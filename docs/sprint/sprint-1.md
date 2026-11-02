@@ -1,1 +1,45 @@
-# Sprint 1
+# Catatan Sprint 1 Tomugo
+
+Sprint 1 berfokus pada penyelesaian fondasi arsitektur, setup kolaborasi terintegrasi, dan spesifikasi kebutuhan awal sistem.
+
+- **Sprint Goal**: Membangun fondasi sistem (database, backend Gin, auth, arsitektur Flutter) serta menyelesaikan integrasi kolaborasi tim (GitHub, Jira, CI/CD).
+- **Epic Acuan**: `TMG-2` (Fondasi Sistem)
+- **Scrum Master**: Rafli Khiyanuran B
+
+## Target User Story & Task Sprint 1
+
+| Kode Tiket | Item Pekerjaan | PIC (Assignee) | Status Jira |
+| --- | --- | --- | --- |
+| TMG-10 | Data toko tersimpan terpusat dalam satu basis data | Muhammad Fajar Nugroho | In Progress |
+| TMG-11 | Desain & skema ERD basis data terpusat | Aslih Maulana Syadat | To Do |
+| TMG-12 | Implementasi API backend basis data terpusat (Gin) | Muhammad Fajar Nugroho | To Do |
+| TMG-13 | Implementasi migrasi database PostgreSQL v18 | Muhammad Fajar Nugroho | To Do |
+| TMG-14 | Unit & Integration testing basis data | Aslih Maulana Syadat | To Do |
+| TMG-15 | Autentikasi masuk sesuai peran (Owner, Kasir, Pembeli) | Zakaria Mujur Prasetyo | In Progress |
+| TMG-16 | Desain UI/UX alur autentikasi dan peran | Zakaria Mujur Prasetyo | In Progress |
+| TMG-17 | Implementasi endpoint API login, register, JWT (Gin) | Muhammad Fajar Nugroho | To Do |
+| TMG-18 | Implementasi halaman login dan register (Flutter) | Zakaria Mujur Prasetyo | To Do |
+| TMG-27 | Kolaborasi tim terintegrasi dan sprint terdokumentasi | Rafli Khiyanuran B | In Progress |
+| TMG-28 | Setup board Agile, GitHub, chat & otomatisasi Jira | Rafli Khiyanuran B | In Progress |
+| TMG-29 | Catatan Sprint 1 (Planning, Review, Retrospektif) | Rafli Khiyanuran B | To Do |
+| TMG-30 | Laporan Requirement IEEE tersusun bertahap | Aslih Maulana Syadat | Done |
+| TMG-31 | Penyusunan SRS Bab 1 & Bab 2 | Aslih Maulana Syadat | Done |
+
+## Pembagian Kerja Anggota
+
+1. **Muhammad Fajar Nugroho (Backend + QA)**:
+   - Menyiapkan koneksi database PostgreSQL v18 dan migrasi skema tabel dasar (`TMG-13`).
+   - Mengembangkan endpoint API autentikasi dan otorisasi JWT berbasis Gin (`TMG-12`, `TMG-17`).
+   - Menyediakan spesifikasi OpenAPI 3.1 dan halaman Scalar docs (`/docs`).
+
+2. **Zakaria Mujur Prasetyo (UI/UX + Frontend + QA)**:
+   - Merancang antarmuka login, register, dan navigasi peran di Figma (`TMG-16`).
+   - Mengimplementasikan halaman antarmuka Flutter menggunakan BLoC dan Clean Architecture (`TMG-18`).
+
+3. **Aslih Maulana Syadat (Product Owner + System Analyst)**:
+   - Merumuskan dokumen SRS / IEEE requirement (`TMG-30`, `TMG-31`).
+   - Menyusun skema relasi data (ERD) dan validasi acceptance criteria (`TMG-11`, `TMG-14`).
+
+4. **Rafli Khiyanuran B (Scrum Master + Frontend Secondary)**:
+   - Mengelola board sprint Jira dan memfasilitasi daily standup serta review (`TMG-27`, `TMG-29`).
+   - Memastikan branch protection, CI/CD pipeline, dan integrasi GitHub-Jira berjalan lancar (`TMG-28`).
