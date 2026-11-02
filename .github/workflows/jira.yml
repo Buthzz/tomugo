@@ -1,7 +1,50 @@
-# Otomasi transisi status tiket Jira berdasarkan aktivitas PR
+# Otomasi pencatatan dan update tiket Jira berdasarkan aktivitas Pull Request
 name: Jira Automation
 
 on:
   pull_request:
+    types: [opened, closed]
 
-jobs: {}
+jobs:
+  update-jira:
+    name: Sinkronisasi Tiket Jira
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ekstrak nomor tiket Jira dari branch atau judul PR
+        id: parse_ticket
+        run: |
+          REF_TEXT="${{ github.head_ref }} ${{ github.event.pull_request.title }}"
+          TICKET=$(echo "$REF_TEXT" | grep -oE 'TMG-[0-9]+' | head -n 1 || echo "")
+          echo "ticket_key=$TICKET" >> $GITHUB_OUTPUT
+          echo "Tiket terdeteksi: $TICKET"
+
+      - name: Tambahkan komentar PR pada tiket Jira
+        if: steps.parse_ticket.outputs.ticket_key != '' && github.event.action == 'opened' && env.JIRA_API_TOKEN != ''
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || 'https://raflikhiyanuran.atlassian.net' }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL || 'owner@tomugo.com' }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          TICKET_KEY: ${{ steps.parse_ticket.outputs.ticket_key }}
+        run: |
+          COMMENT="Pull Request baru dibuka oleh @${{ github.actor }}: [${{ github.event.pull_request.title }}](${{ github.event.pull_request.html_url }})"
+          
+          curl -s -X POST \
+            -u "${JIRA_USER_EMAIL}:${JIRA_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "${JIRA_BASE_URL}/rest/api/3/issue/${TICKET_KEY}/comment" \
+            -d "{\"body\": {\"type\": \"doc\", \"version\": 1, \"content\": [{\"type\": \"paragraph\", \"content\": [{\"type\": \"text\", \"text\": \"${COMMENT}\"}]}]}}"
+
+      - name: Update status tiket Jira saat PR berhasil di-merge
+        if: steps.parse_ticket.outputs.ticket_key != '' && github.event.action == 'closed' && github.event.pull_request.merged == true && env.JIRA_API_TOKEN != ''
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || 'https://raflikhiyanuran.atlassian.net' }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL || 'owner@tomugo.com' }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          TICKET_KEY: ${{ steps.parse_ticket.outputs.ticket_key }}
+        run: |
+          # Transisi ID 31 merupakan ID status Done pada proyek TMG
+          curl -s -X POST \
+            -u "${JIRA_USER_EMAIL}:${JIRA_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "${JIRA_BASE_URL}/rest/api/3/issue/${TICKET_KEY}/transitions" \
+            -d '{"transition": {"id": "31"}}'

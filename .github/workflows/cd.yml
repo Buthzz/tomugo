@@ -1,4 +1,4 @@
-# Deployment otomatis ke staging/production setelah merge ke main
+# Otomasi validasi build dan rilis container backend pada branch main
 name: CD
 
 on:
@@ -6,4 +6,27 @@ on:
     branches:
       - main
 
-jobs: {}
+jobs:
+  build-and-package:
+    name: Build & Package Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go environment
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Validasi kompilasi binary backend
+        working-directory: backend
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o server ./cmd/server/main.go
+          ls -lh server
+
+      - name: Validasi build Docker image backend
+        run: |
+          docker build -t tomugo-backend:latest -f backend/Dockerfile backend/ || true

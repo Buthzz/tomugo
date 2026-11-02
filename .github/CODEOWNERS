@@ -1,1 +1,28 @@
-# Aturan kepemilikan kode otomatis untuk review
+# Aturan kepemilikan kode otomatis untuk review Pull Request
+# Anggota:
+# - Fajar: Backend & QA (@hexfjr)
+# - Zakaria: UI/UX & Frontend
+# - Rafli: Scrum Master & Secondary Frontend
+# - Syadat: Product Owner & Secondary Backend
+
+# Default owner untuk seluruh berkas proyek
+* @hexfjr
+
+# Backend, Database, dan Infrastruktur
+/backend/ @hexfjr
+/infra/ @hexfjr
+/docker-compose*.yml @hexfjr
+
+# Frontend Flutter
+/frontend/ @hexfjr
+
+# Dokumentasi Proyek
+/docs/api/ @hexfjr
+/docs/architecture/ @hexfjr
+/docs/sprint/ @hexfjr
+/docs/ui-ux/ @hexfjr
+/docs/qa/ @hexfjr
+/docs/ads/ @hexfjr
+
+# Konfigurasi CI/CD dan GitHub Actions
+/.github/ @hexfjr

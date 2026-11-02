@@ -1,7 +1,51 @@
-# Memeriksa kualitas kode dengan linter
+# Pengecekan kualitas dan format kode (Linting)
 name: Lint
 
 on:
   pull_request:
+    branches:
+      - develop
+      - main
 
-jobs: {}
+jobs:
+  backend-lint:
+    name: Backend Lint (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go environment
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Jalankan Go Vet
+        run: go vet ./...
+
+  frontend-lint:
+    name: Frontend Lint (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/tomugo_app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter environment
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Unduh dependensi
+        run: flutter pub get
+
+      - name: Jalankan Flutter Analyze
+        run: flutter analyze
