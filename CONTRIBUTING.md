@@ -166,23 +166,38 @@ Related to #78
 
 ## Branching Strategy
 
+> Jira project key: **`TGMU`**  
+> Selalu sertakan Jira issue key di nama branch agar otomatis trigger Jira transition.
+
 ```
 main          ← production (protected, merge via PR only)
 develop       ← integration branch (protected, merge via PR only)
-feature/<scope>-<short-desc>   ← fitur baru
-fix/<scope>-<short-desc>       ← bug fix
-docs/<short-desc>              ← dokumentasi
-refactor/<scope>-<short-desc>  ← refactor
+feature/TGMU-<id>-<short-desc>   ← fitur baru
+fix/TGMU-<id>-<short-desc>       ← bug fix
+docs/TGMU-<id>-<short-desc>      ← dokumentasi
+refactor/TGMU-<id>-<short-desc>  ← refactor
 ```
 
 **Contoh nama branch:**
 ```
-feature/auth-google-oauth
-feature/home-product-list
-fix/auth-null-pointer-login
-docs/update-api-spec
-refactor/user-email-validator
+feature/TGMU-12-auth-login-page
+feature/TGMU-23-home-product-list
+fix/TGMU-34-null-pointer-on-login
+docs/TGMU-45-update-api-spec
+refactor/TGMU-56-extract-email-validator
 ```
+
+### Automation yang terjadi otomatis (GitHub → Jira → Slack)
+
+| Event | Jira Transition | Slack Channel |
+|-------|----------------|---------------|
+| PR opened | `In Progress` → `In Review` | `#dev-prs` |
+| PR review requested | — | `#dev-prs` (tag reviewer) |
+| PR merged to `develop` | `In Review` → `In Testing` | `#dev-prs` |
+| PR merged to `main` | `In Testing` → `Done` | `#dev-deploy` |
+| PR closed (not merged) | → `In Progress` | — |
+| CI failed | — | `#dev-alerts` |
+| Push to `main` | — | `#dev-deploy` |
 
 ---
 
