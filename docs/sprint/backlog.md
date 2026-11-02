@@ -1,1 +1,70 @@
-# Product Backlog
+# Product Backlog Tomugo
+
+Daftar backlog ini disinkronisasikan langsung dengan Jira Project `TOMUGO` (Key: `TMG`).
+URL Board: `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG`
+
+## Daftar Epic
+
+| Kode | Nama Epic | Status |
+| --- | --- | --- |
+| TMG-2 | Fondasi Sistem | In Progress |
+| TMG-3 | Manajemen Toko | To Do |
+| TMG-4 | Kasir (POS) | To Do |
+| TMG-5 | Pemesanan Online | To Do |
+| TMG-6 | Pembayaran | To Do |
+| TMG-7 | Pengiriman | To Do |
+| TMG-8 | Laporan & Analitik | To Do |
+| TMG-9 | Proyek & Dokumentasi | To Do |
+
+## Daftar User Story & Task Utama
+
+### 1. Epic TMG-2: Fondasi Sistem
+- `TMG-10`: [PPL-01] Data toko tersimpan terpusat dalam satu basis data (Assignee: Muhammad Fajar Nugroho)
+  - `TMG-11`: Desain / Rancangan Basis Data Terpusat (Aslih Maulana Syadat)
+  - `TMG-12`: Implementasi Backend/API Basis Data Terpusat (Muhammad Fajar Nugroho)
+  - `TMG-13`: Implementasi Database PostgreSQL Basis Data Terpusat (Muhammad Fajar Nugroho)
+  - `TMG-14`: Unit & Integration Testing Basis Data Terpusat (Aslih Maulana Syadat)
+- `TMG-15`: [PPL-02, PPL-03] Pengguna dapat masuk sesuai perannya (Owner, Kasir, Pembeli) (Assignee: Zakaria Mujur Prasetyo)
+  - `TMG-16`: Desain / Rancangan Autentikasi & Manajemen Peran (Zakaria Mujur Prasetyo)
+  - `TMG-17`: Implementasi Backend/API Autentikasi & Peran (Muhammad Fajar Nugroho)
+  - `TMG-18`: Implementasi Frontend Autentikasi & Peran (Zakaria Mujur Prasetyo)
+  - `TMG-19`: Unit & Integration Testing Autentikasi & Peran (Muhammad Fajar Nugroho)
+- `TMG-20`: [PPL-04] Owner dan kasir dapat memakai aplikasi dengan mudah (Assignee: Zakaria Mujur Prasetyo)
+- `TMG-27`: [PPL-29] Kolaborasi tim terintegrasi dan sprint terdokumentasi (Assignee: Rafli Khiyanuran B)
+  - `TMG-28`: Setup Board Agile, GitHub, Chat & Integrasi (Rafli Khiyanuran B)
+  - `TMG-29`: Catatan Sprint 1 - Planning, Review, Retrospektif (Rafli Khiyanuran B)
+- `TMG-30`: [PPL-30] Laporan Requirement IEEE tersusun bertahap (Assignee: Aslih Maulana Syadat)
+  - `TMG-31`: SRS Bab 1-2 (Introduction & Overall Description) (Aslih Maulana Syadat)
+
+### 2. Epic TMG-3: Manajemen Toko
+- `TMG-23`: [PPL-05] Owner dapat mengelola data barang (Assignee: Zakaria Mujur Prasetyo)
+  - `TMG-24`: Implementasi Desain & UI Manajemen Produk (Zakaria Mujur Prasetyo)
+  - `TMG-25`: Implementasi Backend Manajemen Produk (Muhammad Fajar Nugroho)
+  - `TMG-26`: Testing Manajemen Produk (Rafli Khiyanuran B)
+- `TMG-32`: [PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis (Assignee: Muhammad Fajar Nugroho)
+  - `TMG-33`: Implementasi Backend/API Manajemen Stok (Muhammad Fajar Nugroho)
+  - `TMG-34`: Implementasi Frontend Manajemen Stok (Zakaria Mujur Prasetyo)
+  - `TMG-35`: Testing Manajemen Stok (Aslih Maulana Syadat)
+- `TMG-36`: [PPL-08] Owner mendapat peringatan saat stok hampir habis (Assignee: Aslih Maulana Syadat)
+
+### 3. Epic TMG-4: Kasir (POS)
+- `TMG-38`: [PPL-09, PPL-10] Kasir dapat bertransaksi dengan total dan kembalian otomatis (Assignee: Muhammad Fajar Nugroho)
+- `TMG-42`: [PPL-11] Pembeli mendapat nota untuk setiap transaksi (Assignee: Rafli Khiyanuran B)
+
+### 4. Epic TMG-5: Pemesanan Online
+- `TMG-44`: [PPL-12] Pembeli dapat melihat harga dan ketersediaan barang dari rumah (Assignee: Zakaria Mujur Prasetyo)
+- `TMG-54`: [PPL-13] Pembeli dapat memesan melalui keranjang dan checkout (Assignee: Zakaria Mujur Prasetyo)
+- `TMG-58`: [PPL-14 s.d. PPL-17] Pesanan, status, dan riwayat belanja dapat dipantau (Assignee: Aslih Maulana Syadat)
+
+### 5. Epic TMG-6 & TMG-7: Pembayaran & Pengiriman
+- Transaksi pembayaran tunai dan non-tunai.
+- Integrasi status pengiriman kurir toko / penjemputan mandiri.
+
+### 6. Epic TMG-8: Laporan & Analitik
+- `TMG-196`: [PPL-26, PPL-27] Owner dapat melihat laporan penjualan dan laba (Assignee: Aslih Maulana Syadat)
+
+### 7. Epic TMG-9: Proyek & Dokumentasi
+- `TMG-95`: [PPL-31] Video iklan/branding selesai dan terunggah
+  - `TMG-96`: Penyusunan Naskah & Konsep Video
+  - `TMG-97`: Editing, Voice-over & Musik Bebas Hak Cipta (Rafli Khiyanuran B)
+  - `TMG-98`: Review Bersama & Unggah ke YouTube

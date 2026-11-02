@@ -1,6 +1,22 @@
 # Panduan Kontribusi Tomugo
 
-Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan aturan Pull Request untuk seluruh tim pengembang Tomugo.
+Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan aturan kolaborasi terintegrasi dengan Jira untuk seluruh tim pengembang Tomugo.
+
+## Informasi Proyek & Tim
+
+- Instance Jira: `https://raflikhiyanuran.atlassian.net`
+- Project Name: `TOMUGO`
+- Project Key: `TMG`
+- Status Alur Kerja Jira: `To Do` -> `In Progress` -> `Done`
+
+### Pembagian Peran Tim
+
+| Nama | Akun Jira | Peran Utama | Peran Pendukung |
+| --- | --- | --- | --- |
+| Rafli Khiyanuran B | Rafli Khiyanuran B | Project Lead & Scrum Master | Frontend |
+| Aslih Maulana Syadat | 24-166 Aslih Maulana Syadat | Product Owner & System Analyst | Backend |
+| Zakaria Mujur Prasetyo | Zakaria Mujur Prasetyo (Jek) | UI/UX Designer & Frontend | QA Frontend |
+| Muhammad Fajar Nugroho | 24-103 MUHAMMAD FAJAR NUGROHO | Backend Engineer | QA Backend |
 
 ## Konvensi Pesan Commit (Conventional Commits)
 
@@ -9,87 +25,78 @@ Format standar pesan commit:
 ```
 <type>(<scope>): <deskripsi singkat>
 
-[penjelasan detail / alasan jika diperlukan]
+[penjelasan detail jika diperlukan]
 
-[referensi tiket / issue jika ada]
+[referensi tiket Jira, contoh: TMG-12]
 ```
 
 ### Aturan Penulisan
-- `type` dan `scope` selalu menggunakan huruf kecil (lowercase).
-- Gunakan kalimat imperatif pada deskripsi (contoh: "tambah fitur", "perbaiki validasi", bukan "menambahkan" atau "sudah diperbaiki").
-- Jangan akhiri baris judul dengan tanda titik.
-- Panjang baris judul maksimal 72 karakter.
+- `type` dan `scope` selalu huruf kecil (lowercase).
+- Gunakan kalimat imperatif (contoh: "tambah endpoint", bukan "menambahkan").
+- Judul commit tidak diakhiri tanda titik, maksimal 72 karakter.
 
-### Daftar Type yang Digunakan
+### Daftar Type
 
 | Type | Kapan Digunakan | Contoh |
 | --- | --- | --- |
-| feat | Penambahan fitur baru | feat(auth): tambah endpoint refresh token JWT |
-| fix | Perbaikan bug atau error | fix(login): tangani error pointer null saat email kosong |
-| docs | Perubahan dokumentasi saja | docs(api): perbarui spesifikasi OpenAPI |
-| style | Format kode, spasi, titik koma (tanpa ubah logika) | style(button): rapikan indentasi widget |
-| refactor | Refaktorisasi kode tanpa ubah fitur maupun fix | refactor(user): pisahkan validasi email ke helper |
-| test | Tambah atau perbaiki unit / integration test | test(auth): tambah pengujian unit usecase login |
-| chore | Pembaruan build, dependency, atau konfigurasi | chore(deps): perbarui dependensi gin ke versi terbaru |
-| perf | Peningkatan performa kode atau query | perf(db): tambah indeks pada kolom email pengguna |
-| ci | Konfigurasi CI/CD atau automation | ci: perbarui workflow testing GitHub Actions |
-| build | Perubahan pada sistem build atau Docker | build(docker): optimasi Dockerfile multi-stage |
+| feat | Penambahan fitur baru | feat(auth): buat endpoint register dan login JWT (TMG-17) |
+| fix | Perbaikan bug atau error | fix(db): perbaiki koneksi pool PostgreSQL pgx (TMG-12) |
+| docs | Perubahan dokumentasi | docs(sprint): catat hasil sprint 1 planning (TMG-29) |
+| style | Format kode, spasi (tanpa ubah logika) | style(ui): sesuaikan padding tombol auth (TMG-18) |
+| refactor | Refaktorisasi kode tanpa ubah fitur | refactor(api): ekstrak router Gin v1 (TMG-12) |
+| test | Tambah atau perbaiki pengujian | test(auth): tambah unit test login usecase (TMG-17) |
+| chore | Pembaruan build, tool, atau config | chore(deps): pasang dependensi gin-gonic v1.10.0 |
+| build | Sistem build, Docker, atau CI | build(docker): optimasi Dockerfile multi-stage |
 
-### Scope yang Berlaku di Proyek Tomugo
+### Scope yang Berlaku
 
 | Scope | Area Terkait |
 | --- | --- |
-| auth | Modul autentikasi dan otorisasi |
-| user | Modul profil dan manajemen pengguna |
-| home | Halaman atau modul beranda |
-| onboarding | Alur onboarding pengguna baru |
-| profile | Halaman profil akun |
-| api | Lapisan handler HTTP dan routing backend |
-| db | Migrasi skema database dan koneksi PostgreSQL |
-| ui | Komponen antarmuka atau widget reusable |
-| router | Routing dan navigasi aplikasi |
-| theme | Desain sistem warna, tipografi, dan tema |
-| config | Pengaturan environment dan konfigurasi aplikasi |
-| infra | Konfigurasi Docker, Kubernetes, dan Terraform |
-| ci | Pipeline GitHub Actions dan otomasi |
-| docs | Berkas dokumentasi proyek |
+| auth | Modul autentikasi pengguna dan peran (TMG-15) |
+| store | Modul manajemen toko dan inventaris (TMG-23, TMG-32) |
+| pos | Modul kasir dan transaksi point of sale (TMG-38, TMG-42) |
+| order | Modul pemesanan dan checkout online (TMG-54, TMG-58) |
+| report | Modul laporan penjualan dan laba (TMG-8) |
+| api | Lapisan handler HTTP dan routing backend Gin |
+| db | Migrasi skema database PostgreSQL dan query |
+| ui | Komponen antarmuka atau widget Flutter |
+| router | Routing dan navigasi aplikasi Flutter atau Gin |
+| infra | Konfigurasi Docker, Kubernetes, dan Nginx |
+| docs | Berkas dokumentasi dan SRS |
 
-## Strategi Percabangan (Branching Strategy)
+## Strategi Percabangan (Branching Sesuai Jira)
 
-Proyek ini terintegrasi dengan Jira (Project Key: `TMG`). Setiap pembuatan branch wajib menyertakan kode tiket Jira agar otomatisasi status board berjalan.
+Setiap pengerjaan tiket Jira wajib dibuatkan branch tersendiri dengan menyertakan kode tiket `TMG-<id>`:
 
 ```
-main                         <- branch produksi (terlindungi, hanya via PR)
-develop                      <- branch integrasi (terlindungi, hanya via PR)
-feature/TMG-<id>-<deskripsi> <- branch pengembangan fitur baru
-fix/TMG-<id>-<deskripsi>     <- branch perbaikan bug
-refactor/TMG-<id>-<deskripsi><- branch refaktorisasi
-docs/TMG-<id>-<deskripsi>    <- branch dokumentasi
+main                          <- branch produksi (terlindungi, hanya via PR)
+develop                       <- branch integrasi (terlindungi, hanya via PR)
+feature/TMG-<id>-<deskripsi>  <- branch pengembangan fitur atau story
+fix/TMG-<id>-<deskripsi>      <- branch perbaikan bug
+docs/TMG-<id>-<deskripsi>     <- branch pembaruan dokumentasi
 ```
 
-### Contoh Penamaan Branch
-- `feature/TMG-10-halaman-login-flutter`
-- `feature/TMG-11-endpoint-register-gin`
-- `fix/TMG-25-koneksi-db-timeout`
-- `refactor/TMG-30-repositori-pengguna`
+### Contoh Penamaan Branch Sesuai Tiket Jira
 
-## Otomasi GitHub, Jira, dan Slack
+- `feature/TMG-12-backend-basis-data-toko` (Muhammad Fajar Nugroho)
+- `feature/TMG-13-skema-database-postgresql` (Muhammad Fajar Nugroho)
+- `feature/TMG-17-backend-auth-jwt` (Muhammad Fajar Nugroho)
+- `feature/TMG-18-frontend-auth-ui` (Zakaria Mujur Prasetyo)
+- `feature/TMG-28-setup-integrasi-board-agile` (Rafli Khiyanuran B)
+- `docs/TMG-31-srs-bab-1-dan-2` (Aslih Maulana Syadat)
 
-Setiap aksi pada Pull Request akan memicu otomatisasi:
+## Alur Status Tiket Jira
 
-| Event GitHub | Status di Jira | Notifikasi Slack |
-| --- | --- | --- |
-| PR dibuat (opened) | In Progress -> In Review | Kanal #dev-prs |
-| Permintaan review | Tetap In Review | Kanal #dev-prs (tag reviewer) |
-| PR di-merge ke develop | In Review -> In Testing | Kanal #dev-prs |
-| PR di-merge ke main | In Testing -> Done | Kanal #dev-deploy |
-| PR ditutup tanpa merge | Kembali ke In Progress | - |
-| CI gagal pada PR | - | Kanal #dev-alerts |
+1. Ambil tiket dari kolom `To Do` di Jira board dan pindahkan ke `In Progress`.
+2. Buat branch sesuai format `feature/TMG-<id>-<deskripsi>` dari branch `develop`.
+3. Kerjakan task, buat commit dengan mencantumkan nomor tiket di pesan commit.
+4. Buat Pull Request (PR) ke branch `develop`.
+5. Mintalah review dari rekan setim sesuai pembagian tugas.
+6. Setelah PR di-merge ke `develop` dan diuji, tiket dipindahkan ke `Done`.
 
 ## Aturan Pull Request (PR)
 
 1. Minimal satu anggota tim menyetujui (approve) sebelum PR dapat di-merge.
-2. Seluruh status check CI (pengujian Flutter dan Go) wajib berhasil (hijau).
-3. Judul PR mengikuti konvensi commit yang sama.
+2. Seluruh status check CI (pengujian Flutter dan Go) wajib hijau.
+3. Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): implementasi login page [TMG-18]`).
 4. Gunakan squash merge untuk menggabungkan feature branch ke develop.
-5. Gunakan merge commit saat menggabungkan develop ke main untuk rilis.
