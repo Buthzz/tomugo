@@ -1,10 +1,55 @@
-# Kirim notifikasi ke Slack untuk setiap event penting
+# Otomasi pengiriman notifikasi aktivitas PR dan rilis ke kanal Slack
 name: Slack Notifications
 
 on:
   pull_request:
+    types: [opened, closed]
   push:
     branches:
       - main
 
-jobs: {}
+jobs:
+  notify-pr:
+    name: Notifikasi Pull Request
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && env.SLACK_WEBHOOK_URL != ''
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_PR }}
+    steps:
+      - name: Kirim notifikasi PR ke Slack
+        run: |
+          ACTION="${{ github.event.action }}"
+          TITLE="${{ github.event.pull_request.title }}"
+          URL="${{ github.event.pull_request.html_url }}"
+          AUTHOR="${{ github.actor }}"
+          
+          if [ "$ACTION" = "opened" ]; then
+            TEXT="Pull Request Baru dari @${AUTHOR}: <${URL}|${TITLE}>"
+          elif [ "$ACTION" = "closed" ] && [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+            TEXT="Pull Request Berhasil Di-merge oleh @${AUTHOR}: <${URL}|${TITLE}>"
+          else
+            exit 0
+          fi
+          
+          curl -s -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"${TEXT}\"}" \
+            "${SLACK_WEBHOOK_URL}"
+
+  notify-deploy:
+    name: Notifikasi Rilis Main
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SLACK_WEBHOOK_URL != ''
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
+    steps:
+      - name: Kirim notifikasi rilis main ke Slack
+        run: |
+          COMMIT_MSG="${{ github.event.head_commit.message }}"
+          COMMIT_URL="${{ github.event.head_commit.url }}"
+          AUTHOR="${{ github.actor }}"
+          
+          TEXT="Commit Baru di Branch main oleh @${AUTHOR}: <${COMMIT_URL}|${COMMIT_MSG}>"
+          
+          curl -s -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"${TEXT}\"}" \
+            "${SLACK_WEBHOOK_URL}"

@@ -1,1 +1,28 @@
-# Aturan kepemilikan kode otomatis untuk review
+# Aturan kepemilikan kode otomatis untuk review Pull Request
+# Anggota:
+# - Fajar: Backend & QA (@Buthzz)
+# - Zakaria: UI/UX & Frontend
+# - Rafli: Scrum Master & Secondary Frontend
+# - Syadat: Product Owner & Secondary Backend
+
+# Default owner untuk seluruh berkas proyek
+* @Buthzz
+
+# Backend, Database, dan Infrastruktur
+/backend/ @Buthzz
+/infra/ @Buthzz
+/docker-compose*.yml @Buthzz
+
+# Frontend Flutter
+/frontend/ @Buthzz
+
+# Dokumentasi Proyek
+/docs/api/ @Buthzz
+/docs/architecture/ @Buthzz
+/docs/sprint/ @Buthzz
+/docs/ui-ux/ @Buthzz
+/docs/qa/ @Buthzz
+/docs/ads/ @Buthzz
+
+# Konfigurasi CI/CD dan GitHub Actions
+/.github/ @Buthzz
