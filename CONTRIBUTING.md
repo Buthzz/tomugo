@@ -56,22 +56,22 @@ Format standar pesan commit:
 
 ## Strategi Percabangan (Branching Strategy)
 
-Proyek ini terintegrasi dengan Jira (Project Key: `TGMU`). Setiap pembuatan branch wajib menyertakan kode tiket Jira agar otomatisasi status board berjalan.
+Proyek ini terintegrasi dengan Jira (Project Key: `TMG`). Setiap pembuatan branch wajib menyertakan kode tiket Jira agar otomatisasi status board berjalan.
 
 ```
-main                          <- branch produksi (terlindungi, hanya via PR)
-develop                       <- branch integrasi (terlindungi, hanya via PR)
-feature/TGMU-<id>-<deskripsi> <- branch pengembangan fitur baru
-fix/TGMU-<id>-<deskripsi>     <- branch perbaikan bug
-refactor/TGMU-<id>-<deskripsi><- branch refaktorisasi
-docs/TGMU-<id>-<deskripsi>    <- branch dokumentasi
+main                         <- branch produksi (terlindungi, hanya via PR)
+develop                      <- branch integrasi (terlindungi, hanya via PR)
+feature/TMG-<id>-<deskripsi> <- branch pengembangan fitur baru
+fix/TMG-<id>-<deskripsi>     <- branch perbaikan bug
+refactor/TMG-<id>-<deskripsi><- branch refaktorisasi
+docs/TMG-<id>-<deskripsi>    <- branch dokumentasi
 ```
 
 ### Contoh Penamaan Branch
-- `feature/TGMU-10-halaman-login-flutter`
-- `feature/TGMU-11-endpoint-register-gin`
-- `fix/TGMU-25-koneksi-db-timeout`
-- `refactor/TGMU-30-repositori-pengguna`
+- `feature/TMG-10-halaman-login-flutter`
+- `feature/TMG-11-endpoint-register-gin`
+- `fix/TMG-25-koneksi-db-timeout`
+- `refactor/TMG-30-repositori-pengguna`
 
 ## Otomasi GitHub, Jira, dan Slack
 
