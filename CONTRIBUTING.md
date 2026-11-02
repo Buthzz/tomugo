@@ -30,10 +30,25 @@ Format standar pesan commit:
 [referensi tiket Jira, contoh: TMG-12]
 ```
 
-### Aturan Penulisan
-- `type` dan `scope` selalu huruf kecil (lowercase).
-- Gunakan kalimat imperatif (contoh: "tambah endpoint", bukan "menambahkan").
-- Judul commit tidak diakhiri tanda titik, maksimal 72 karakter.
+### Aturan Penulisan Pesan Commit
+- **Wajib menggunakan Bahasa Indonesia** pada bagian deskripsi dan isi pesan commit.
+- `type` dan `scope` tetap mengikuti standar Conventional Commits (huruf kecil / lowercase).
+- Gunakan bentuk kata kerja imperatif aktif (contoh: **tambah**, **perbaiki**, **sesuaikan**, **hapus**, **perbarui**, **optimasi**).
+- **Hindari** kata kerja pasif atau bentuk lampau (contoh salah: *menambahkan*, *sudah diperbaiki*, *added*, *fixed*).
+- Judul commit tidak diakhiri tanda titik, panjang maksimal 72 karakter.
+- Wajib menyertakan kode tiket Jira terkait di judul atau baris penutup (contoh: `TMG-12`).
+
+### Contoh Pesan Commit Benar vs Salah
+
+| Status | Contoh Pesan Commit | Penjelasan |
+| --- | --- | --- |
+| Benar | `feat(auth): tambah endpoint login jwt (TMG-17)` | Menggunakan kata kerja imperatif Bahasa Indonesia dan kode tiket Jira |
+| Benar | `fix(db): perbaiki koneksi pool postgresql pgx (TMG-12)` | Bahasa Indonesia, ringkas, jelas |
+| Benar | `docs(sprint): perbarui catatan sprint 1 planning (TMG-29)` | Menggunakan kata dasar imperatif |
+| Benar | `chore: sesuaikan konfigurasi codeowners dengan akun tim` | Menggunakan Bahasa Indonesia |
+| Salah | `feat(auth): added jwt login endpoint` | Menggunakan bahasa Inggris dan bentuk lampau (*added*) |
+| Salah | `fix: memperbaiki bug login.` | Menggunakan imbuhan me-, ada tanda titik di akhir, tidak ada scope |
+| Salah | `update file` | Tidak ada type, scope, maupun konteks tiket |
 
 ### Daftar Type
 
