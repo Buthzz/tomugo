@@ -1,28 +1,46 @@
 # Aturan kepemilikan kode otomatis untuk review Pull Request
-# Anggota:
-# - Fajar: Backend & QA (@Buthzz)
-# - Zakaria: UI/UX & Frontend
-# - Rafli: Scrum Master & Secondary Frontend
-# - Syadat: Product Owner & Secondary Backend
+# Pemetaan Peran Tim:
+# - Rafli Khiyanuran B (@RafliKhiyanuranB): Scrum Master, Catatan Sprint (Secondary: Frontend)
+# - Aslih Maulana Syadat (@syadtt): Product Owner, System Analyst (Secondary: Backend)
+# - Zakaria Mujur Prasetyo (@ZekkCode): UI/UX Designer, Frontend Engineer (QA Frontend)
+# - Muhammad Fajar Nugroho (@Buthzz): Backend Engineer, Database (QA Backend)
 
-# Default owner untuk seluruh berkas proyek
+# Default pemilik seluruh berkas proyek
 * @Buthzz
 
-# Backend, Database, dan Infrastruktur
-/backend/ @Buthzz
+# Backend & Database (Utama: Fajar, Pendukung: Syadat)
+/backend/ @Buthzz @syadtt
+/backend/internal/infrastructure/database/ @Buthzz @syadtt
+/backend/internal/domain/ @Buthzz @syadtt
+/backend/internal/service/ @Buthzz @syadtt
+
+# Frontend Flutter (Utama: Zakaria, Pendukung: Rafli)
+/frontend/ @ZekkCode @RafliKhiyanuranB
+/frontend/tomugo_app/lib/presentation/ @ZekkCode @RafliKhiyanuranB
+/frontend/tomugo_app/lib/core/theme/ @ZekkCode
+
+# Desain & UI/UX (Zakaria)
+/docs/ui-ux/ @ZekkCode
+
+# Manajemen Sprint, Agile, & Catatan Rapat (Utama: Rafli, Pendukung: Syadat)
+/docs/sprint/ @RafliKhiyanuranB @syadtt
+
+# Analisis Sistem, Kebutuhan (SRS), & Spesifikasi API (Utama: Syadat, Pendukung: Fajar)
+/docs/architecture/ @syadtt @Buthzz
+/docs/api/ @syadtt @Buthzz
+
+# Pengujian & Quality Assurance (Zakaria: Frontend, Fajar: Backend)
+/docs/qa/ @ZekkCode @Buthzz
+/backend/test/ @Buthzz
+/frontend/tomugo_app/test/ @ZekkCode
+
+# Dokumentasi Umum & Materi Iklan (Semua Anggota)
+/docs/ads/ @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
+/README.md @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
+/CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
+
+# Infrastruktur, Docker, & Otomasi CI/CD (Utama: Fajar, Pendukung: Rafli)
 /infra/ @Buthzz
 /docker-compose*.yml @Buthzz
-
-# Frontend Flutter
-/frontend/ @Buthzz
-
-# Dokumentasi Proyek
-/docs/api/ @Buthzz
-/docs/architecture/ @Buthzz
-/docs/sprint/ @Buthzz
-/docs/ui-ux/ @Buthzz
-/docs/qa/ @Buthzz
-/docs/ads/ @Buthzz
-
-# Konfigurasi CI/CD dan GitHub Actions
-/.github/ @Buthzz
+/.github/ @RafliKhiyanuranB @Buthzz
+/scripts/ @Buthzz
