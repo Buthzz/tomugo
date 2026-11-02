@@ -1,28 +1,46 @@
 # Aturan kepemilikan kode otomatis untuk review Pull Request
-# Anggota:
-# - Fajar: Backend & QA (@hexfjr)
-# - Zakaria: UI/UX & Frontend
-# - Rafli: Scrum Master & Secondary Frontend
-# - Syadat: Product Owner & Secondary Backend
+# Pemetaan Peran Tim:
+# - Rafli Khiyanuran B (@RafliKhiyanuranB): Scrum Master, Catatan Sprint (Secondary: Frontend)
+# - Aslih Maulana Syadat (@syadtt): Product Owner, System Analyst (Secondary: Backend)
+# - Zakaria Mujur Prasetyo (@ZekkCode): UI/UX Designer, Frontend Engineer (QA Frontend)
+# - Muhammad Fajar Nugroho (@hexfjr): Backend Engineer, Database (QA Backend)
 
-# Default owner untuk seluruh berkas proyek
+# Default pemilik seluruh berkas proyek
 * @hexfjr
 
-# Backend, Database, dan Infrastruktur
-/backend/ @hexfjr
+# Backend & Database (Utama: Fajar, Pendukung: Syadat)
+/backend/ @hexfjr @syadtt
+/backend/internal/infrastructure/database/ @hexfjr @syadtt
+/backend/internal/domain/ @hexfjr @syadtt
+/backend/internal/service/ @hexfjr @syadtt
+
+# Frontend Flutter (Utama: Zakaria, Pendukung: Rafli)
+/frontend/ @ZekkCode @RafliKhiyanuranB
+/frontend/tomugo_app/lib/presentation/ @ZekkCode @RafliKhiyanuranB
+/frontend/tomugo_app/lib/core/theme/ @ZekkCode
+
+# Desain & UI/UX (Zakaria)
+/docs/ui-ux/ @ZekkCode
+
+# Manajemen Sprint, Agile, & Catatan Rapat (Utama: Rafli, Pendukung: Syadat)
+/docs/sprint/ @RafliKhiyanuranB @syadtt
+
+# Analisis Sistem, Kebutuhan (SRS), & Spesifikasi API (Utama: Syadat, Pendukung: Fajar)
+/docs/architecture/ @syadtt @hexfjr
+/docs/api/ @syadtt @hexfjr
+
+# Pengujian & Quality Assurance (Zakaria: Frontend, Fajar: Backend)
+/docs/qa/ @ZekkCode @hexfjr
+/backend/test/ @hexfjr
+/frontend/tomugo_app/test/ @ZekkCode
+
+# Dokumentasi Umum & Materi Iklan (Semua Anggota)
+/docs/ads/ @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
+/README.md @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
+/CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
+
+# Infrastruktur, Docker, & Otomasi CI/CD (Utama: Fajar, Pendukung: Rafli)
 /infra/ @hexfjr
 /docker-compose*.yml @hexfjr
-
-# Frontend Flutter
-/frontend/ @hexfjr
-
-# Dokumentasi Proyek
-/docs/api/ @hexfjr
-/docs/architecture/ @hexfjr
-/docs/sprint/ @hexfjr
-/docs/ui-ux/ @hexfjr
-/docs/qa/ @hexfjr
-/docs/ads/ @hexfjr
-
-# Konfigurasi CI/CD dan GitHub Actions
-/.github/ @hexfjr
+/.github/ @RafliKhiyanuranB @hexfjr
+/scripts/ @hexfjr
