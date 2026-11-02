@@ -1,0 +1,1 @@
+-- Migrasi turun: hapus tabel sesi

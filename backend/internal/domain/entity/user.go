@@ -1,0 +1,2 @@
+// Entitas pengguna
+package entity

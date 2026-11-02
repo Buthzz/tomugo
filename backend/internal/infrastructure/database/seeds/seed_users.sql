@@ -1,0 +1,1 @@
+-- Data awal (seed) pengguna untuk development

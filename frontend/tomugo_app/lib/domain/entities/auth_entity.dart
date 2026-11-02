@@ -1,0 +1,1 @@
+// Entitas domain autentikasi

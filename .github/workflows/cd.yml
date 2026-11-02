@@ -1,0 +1,9 @@
+# Deployment otomatis ke staging/production setelah merge ke main
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+
+jobs: {}
