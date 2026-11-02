@@ -1,0 +1,7 @@
+# Memeriksa kualitas kode dengan linter
+name: Lint
+
+on:
+  pull_request:
+
+jobs: {}

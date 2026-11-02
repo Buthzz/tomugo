@@ -1,212 +1,95 @@
-# Contributing to Tomugo
+# Panduan Kontribusi Tomugo
 
-## Commit Message Convention
+Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan aturan Pull Request untuk seluruh tim pengembang Tomugo.
 
-Tomugo menggunakan **Conventional Commits v1.0.0** — standar industri yang kompatibel dengan
-auto-changelog, semantic-release, dan GitHub PR automation.
+## Konvensi Pesan Commit (Conventional Commits)
 
-### Format
-
-```
-<type>(<scope>): <subject>
-
-[body]
-
-[footer(s)]
-```
-
-#### Rules
-- **type** dan **scope** selalu lowercase
-- **subject** gunakan imperative, present tense — "add" bukan "added" / "adds"
-- **subject** tidak diakhiri titik
-- **subject** maksimal 72 karakter
-- **body** (opsional) jelaskan *kenapa*, bukan *apa* — pisahkan dari subject dengan 1 baris kosong
-- **footer** (opsional) untuk breaking change atau issue reference
-
----
-
-### Type yang Valid
-
-| Type | Kapan dipakai | Contoh |
-|------|--------------|--------|
-| `feat` | Fitur baru | `feat(auth): add JWT refresh token` |
-| `fix` | Bug fix | `fix(login): resolve null pointer on empty email` |
-| `docs` | Dokumentasi saja | `docs(readme): update setup instructions` |
-| `style` | Format, whitespace, titik koma — bukan logic | `style(button): fix indentation` |
-| `refactor` | Refactor kode — bukan fitur, bukan fix | `refactor(user): extract validation to separate method` |
-| `test` | Tambah atau update test | `test(auth): add unit test for refresh token usecase` |
-| `chore` | Build process, dependency update, tooling | `chore(deps): upgrade flutter to 3.27` |
-| `perf` | Peningkatan performa | `perf(query): add index on users.email` |
-| `ci` | CI/CD config | `ci: add security audit workflow` |
-| `revert` | Revert commit sebelumnya | `revert: feat(auth): add JWT refresh token` |
-| `build` | Build system atau external dependency | `build(docker): optimize multi-stage backend image` |
-
----
-
-### Scope yang Valid (sesuai project Tomugo)
-
-| Scope | Merujuk ke |
-|-------|-----------|
-| `auth` | Fitur autentikasi |
-| `user` | Fitur user/profil |
-| `home` | Halaman home |
-| `onboarding` | Halaman onboarding |
-| `profile` | Halaman profil |
-| `api` | Backend API layer |
-| `db` | Database / migration |
-| `ui` | UI component / widget |
-| `router` | Routing / navigasi |
-| `theme` | Tema / design system |
-| `config` | Konfigurasi app |
-| `infra` | Infrastructure / docker / k8s |
-| `ci` | CI/CD pipeline |
-| `docs` | Dokumentasi |
-| `deps` | Dependency |
-
----
-
-### Contoh Commit — Lengkap
-
-#### ✅ Benar
+Format standar pesan commit:
 
 ```
-feat(auth): add login with Google OAuth
+<type>(<scope>): <deskripsi singkat>
+
+[penjelasan detail / alasan jika diperlukan]
+
+[referensi tiket / issue jika ada]
 ```
 
-```
-fix(db): handle connection timeout on idle pool
+### Aturan Penulisan
+- `type` dan `scope` selalu menggunakan huruf kecil (lowercase).
+- Gunakan kalimat imperatif pada deskripsi (contoh: "tambah fitur", "perbaiki validasi", bukan "menambahkan" atau "sudah diperbaiki").
+- Jangan akhiri baris judul dengan tanda titik.
+- Panjang baris judul maksimal 72 karakter.
 
-Connection pool was not recovering after 30s idle.
-Added pgx HealthCheckPeriod config to ping every 10s.
+### Daftar Type yang Digunakan
 
-Closes #42
-```
+| Type | Kapan Digunakan | Contoh |
+| --- | --- | --- |
+| feat | Penambahan fitur baru | feat(auth): tambah endpoint refresh token JWT |
+| fix | Perbaikan bug atau error | fix(login): tangani error pointer null saat email kosong |
+| docs | Perubahan dokumentasi saja | docs(api): perbarui spesifikasi OpenAPI |
+| style | Format kode, spasi, titik koma (tanpa ubah logika) | style(button): rapikan indentasi widget |
+| refactor | Refaktorisasi kode tanpa ubah fitur maupun fix | refactor(user): pisahkan validasi email ke helper |
+| test | Tambah atau perbaiki unit / integration test | test(auth): tambah pengujian unit usecase login |
+| chore | Pembaruan build, dependency, atau konfigurasi | chore(deps): perbarui dependensi gin ke versi terbaru |
+| perf | Peningkatan performa kode atau query | perf(db): tambah indeks pada kolom email pengguna |
+| ci | Konfigurasi CI/CD atau automation | ci: perbarui workflow testing GitHub Actions |
+| build | Perubahan pada sistem build atau Docker | build(docker): optimasi Dockerfile multi-stage |
 
-```
-feat(auth)!: replace session-based auth with JWT
+### Scope yang Berlaku di Proyek Tomugo
 
-BREAKING CHANGE: /api/v1/login now returns access_token and
-refresh_token instead of session cookie. Clients must update
-their auth header to Bearer <token>.
+| Scope | Area Terkait |
+| --- | --- |
+| auth | Modul autentikasi dan otorisasi |
+| user | Modul profil dan manajemen pengguna |
+| home | Halaman atau modul beranda |
+| onboarding | Alur onboarding pengguna baru |
+| profile | Halaman profil akun |
+| api | Lapisan handler HTTP dan routing backend |
+| db | Migrasi skema database dan koneksi PostgreSQL |
+| ui | Komponen antarmuka atau widget reusable |
+| router | Routing dan navigasi aplikasi |
+| theme | Desain sistem warna, tipografi, dan tema |
+| config | Pengaturan environment dan konfigurasi aplikasi |
+| infra | Konfigurasi Docker, Kubernetes, dan Terraform |
+| ci | Pipeline GitHub Actions dan otomasi |
+| docs | Berkas dokumentasi proyek |
 
-Closes #15
-```
+## Strategi Percabangan (Branching Strategy)
 
-```
-docs(sprint): add sprint-1 planning notes
-```
-
-```
-refactor(user): extract email validator to core/utils
-
-Moved duplicated email regex from login_form and register_form
-into InputValidator.isValidEmail() utility.
-```
-
-```
-test(auth): add unit test for logout usecase
-```
-
-```
-chore(deps): upgrade go-redis from v8 to v9
-```
-
-```
-ci: add golangci-lint to PR workflow
-```
-
-#### ❌ Salah
-
-```
-# ❌ tidak ada type
-updated login page
-
-# ❌ past tense, tidak ada scope
-fixed: Added null check
-
-# ❌ terlalu panjang dan tidak informatif
-fix: fixed the bug that was happening when user tried to login and the thing crashed
-
-# ❌ huruf kapital di subject
-feat(auth): Add login page
-
-# ❌ titik di akhir subject
-feat(auth): add login page.
-```
-
----
-
-### Breaking Change
-
-Jika commit memperkenalkan perubahan yang **tidak backward compatible**, tambahkan `!` setelah
-type/scope DAN tulis `BREAKING CHANGE:` di footer:
+Proyek ini terintegrasi dengan Jira (Project Key: `TGMU`). Setiap pembuatan branch wajib menyertakan kode tiket Jira agar otomatisasi status board berjalan.
 
 ```
-feat(api)!: change user endpoint response structure
-
-BREAKING CHANGE: /api/v1/users now returns { data: User } instead
-of User directly. Update all client-side response parsers.
+main                          <- branch produksi (terlindungi, hanya via PR)
+develop                       <- branch integrasi (terlindungi, hanya via PR)
+feature/TGMU-<id>-<deskripsi> <- branch pengembangan fitur baru
+fix/TGMU-<id>-<deskripsi>     <- branch perbaikan bug
+refactor/TGMU-<id>-<deskripsi><- branch refaktorisasi
+docs/TGMU-<id>-<deskripsi>    <- branch dokumentasi
 ```
 
----
+### Contoh Penamaan Branch
+- `feature/TGMU-10-halaman-login-flutter`
+- `feature/TGMU-11-endpoint-register-gin`
+- `fix/TGMU-25-koneksi-db-timeout`
+- `refactor/TGMU-30-repositori-pengguna`
 
-### Referensi Issue & PR
+## Otomasi GitHub, Jira, dan Slack
 
-```
-# Tutup issue otomatis saat PR merged ke main
-Closes #12
-Fixes #34
+Setiap aksi pada Pull Request akan memicu otomatisasi:
 
-# Hanya referensi tanpa auto-close
-Refs #56
-Related to #78
-```
+| Event GitHub | Status di Jira | Notifikasi Slack |
+| --- | --- | --- |
+| PR dibuat (opened) | In Progress -> In Review | Kanal #dev-prs |
+| Permintaan review | Tetap In Review | Kanal #dev-prs (tag reviewer) |
+| PR di-merge ke develop | In Review -> In Testing | Kanal #dev-prs |
+| PR di-merge ke main | In Testing -> Done | Kanal #dev-deploy |
+| PR ditutup tanpa merge | Kembali ke In Progress | - |
+| CI gagal pada PR | - | Kanal #dev-alerts |
 
----
+## Aturan Pull Request (PR)
 
-## Branching Strategy
-
-> Jira project key: **`TGMU`**  
-> Selalu sertakan Jira issue key di nama branch agar otomatis trigger Jira transition.
-
-```
-main          ← production (protected, merge via PR only)
-develop       ← integration branch (protected, merge via PR only)
-feature/TGMU-<id>-<short-desc>   ← fitur baru
-fix/TGMU-<id>-<short-desc>       ← bug fix
-docs/TGMU-<id>-<short-desc>      ← dokumentasi
-refactor/TGMU-<id>-<short-desc>  ← refactor
-```
-
-**Contoh nama branch:**
-```
-feature/TGMU-12-auth-login-page
-feature/TGMU-23-home-product-list
-fix/TGMU-34-null-pointer-on-login
-docs/TGMU-45-update-api-spec
-refactor/TGMU-56-extract-email-validator
-```
-
-### Automation yang terjadi otomatis (GitHub → Jira → Slack)
-
-| Event | Jira Transition | Slack Channel |
-|-------|----------------|---------------|
-| PR opened | `In Progress` → `In Review` | `#dev-prs` |
-| PR review requested | — | `#dev-prs` (tag reviewer) |
-| PR merged to `develop` | `In Review` → `In Testing` | `#dev-prs` |
-| PR merged to `main` | `In Testing` → `Done` | `#dev-deploy` |
-| PR closed (not merged) | → `In Progress` | — |
-| CI failed | — | `#dev-alerts` |
-| Push to `main` | — | `#dev-deploy` |
-
----
-
-## Pull Request Rules
-
-1. PR **wajib** di-review minimal **1 orang** sebelum merge
-2. PR title mengikuti format commit message yang sama
-3. Isi PR description sesuai template di `.github/PULL_REQUEST_TEMPLATE/`
-4. Semua CI checks harus **hijau** sebelum merge
-5. Branch harus **up-to-date** dengan `develop` sebelum merge
-6. **Squash merge** untuk feature branch (1 commit per fitur)
-7. **Merge commit** untuk develop → main
+1. Minimal satu anggota tim menyetujui (approve) sebelum PR dapat di-merge.
+2. Seluruh status check CI (pengujian Flutter dan Go) wajib berhasil (hijau).
+3. Judul PR mengikuti konvensi commit yang sama.
+4. Gunakan squash merge untuk menggabungkan feature branch ke develop.
+5. Gunakan merge commit saat menggabungkan develop ke main untuk rilis.

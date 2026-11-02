@@ -1,0 +1,1 @@
+// Konstanta jarak dan ukuran
