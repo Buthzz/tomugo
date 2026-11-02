@@ -1,0 +1,133 @@
+# File Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*.keystore
+*.jks
+
+# Go
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+coverage.html
+profile.out
+vendor/
+
+# Flutter & Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+# pubspec.lock biasanya di-commit untuk aplikasi, abaikan jika diperlukan:
+# pubspec.lock
+linux/flutter/ephemeral/
+windows/flutter/ephemeral/
+macos/Flutter/ephemeral/
+
+# Android Build Artifacts
+.gradle/
+**/android/.gradle/
+local.properties
+**/android/local.properties
+**/android/**/build/
+**/android/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# iOS Build Artifacts
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/app.framework
+**/ios/DerivedData/
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+
+# Database & Storage Lokal
+*.sql.gz
+*.sql.dump
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+postgres-data/
+storage/local/
+uploads/
+
+# Docker & Terraform
+docker-compose.override.yml
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!example.tfvars
+!example.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Nginx
+nginx/logs/
+*.nginx.log
+
+# IDE & Editor
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+*~
+.*.swp
+.*.swo
+
+# Sistem Operasi
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Log & Temporary Files
+*.log
+logs/
+tmp/
+temp/
+*.tmp
