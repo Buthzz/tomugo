@@ -1,1 +1,7 @@
-// Widget test halaman login
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('login page placeholder test', () {
+    expect(true, isTrue);
+  });
+}
