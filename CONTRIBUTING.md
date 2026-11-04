@@ -126,7 +126,7 @@ docs/TMG-<id>-<deskripsi>     <- branch pembaruan dokumentasi
 
 ## Aturan Pull Request (PR)
 
-1. Minimal satu anggota tim menyetujui (approve) sebelum PR dapat di-merge.
+1. Minimal dua anggota tim menyetujui (approve) sebelum PR dapat di-merge ke branch `develop` atau `main` (ditegakkan via GitHub Ruleset).
 2. Seluruh status check CI (pengujian Flutter dan Go) wajib hijau.
 3. Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): implementasi login page [TMG-18]`).
 4. Gunakan squash merge untuk menggabungkan feature branch ke develop.
