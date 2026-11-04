@@ -1,0 +1,135 @@
+// Layanan bisnis manajemen produk
+package service
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/domain/repository"
+	"tomugo/backend/internal/domain/usecase"
+	"tomugo/backend/internal/dto/request"
+	"tomugo/backend/internal/dto/response"
+	appErrors "tomugo/backend/internal/pkg/errors"
+	pkgResponse "tomugo/backend/internal/pkg/response"
+)
+
+type productService struct {
+	productRepo repository.ProductRepository
+}
+
+// NewProductService membuat implementasi ProductUsecase.
+func NewProductService(productRepo repository.ProductRepository) usecase.ProductUsecase {
+	return &productService{productRepo: productRepo}
+}
+
+func (s *productService) CreateProduct(
+	ctx context.Context,
+	creatorID uuid.UUID,
+	req request.CreateProductRequest,
+) (*response.ProductResponse, error) {
+	minStock := req.MinStock
+	if minStock <= 0 {
+		minStock = 5
+	}
+
+	product := &entity.Product{
+		Name:        req.Name,
+		Description: req.Description,
+		ImageURL:    req.ImageURL,
+		SellPrice:   req.SellPrice,
+		BuyPrice:    req.BuyPrice,
+		Stock:       req.Stock,
+		MinStock:    minStock,
+		Unit:        req.Unit,
+		IsActive:    true,
+		CreatedBy:   creatorID,
+	}
+
+	if err := s.productRepo.Create(ctx, product); err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menyimpan produk", err)
+	}
+
+	res := response.FromProductEntity(product)
+	return &res, nil
+}
+
+func (s *productService) GetProductByID(ctx context.Context, id uuid.UUID) (*response.ProductResponse, error) {
+	product, err := s.productRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil data produk", err)
+	}
+	if product == nil {
+		return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, "produk tidak ditemukan")
+	}
+
+	res := response.FromProductEntity(product)
+	return &res, nil
+}
+
+func (s *productService) ListProducts(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error) {
+	products, totalItems, err := s.productRepo.FindAll(ctx, filter)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar produk", err)
+	}
+
+	items := make([]response.ProductResponse, 0, len(products))
+	for i := range products {
+		items = append(items, response.FromProductEntity(&products[i]))
+	}
+
+	pagination := pkgResponse.CalculatePagination(filter.Page, filter.Limit, totalItems)
+
+	return &pkgResponse.PaginatedData{
+		Items:      items,
+		Pagination: pagination,
+	}, nil
+}
+
+func (s *productService) UpdateProduct(
+	ctx context.Context,
+	id uuid.UUID,
+	req request.UpdateProductRequest,
+) (*response.ProductResponse, error) {
+	product, err := s.productRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mencari produk", err)
+	}
+	if product == nil {
+		return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, "produk tidak ditemukan")
+	}
+
+	product.Name = req.Name
+	product.Description = req.Description
+	product.ImageURL = req.ImageURL
+	product.SellPrice = req.SellPrice
+	product.BuyPrice = req.BuyPrice
+	product.Stock = req.Stock
+	product.MinStock = req.MinStock
+	product.Unit = req.Unit
+	if req.IsActive != nil {
+		product.IsActive = *req.IsActive
+	}
+
+	if err := s.productRepo.Update(ctx, product); err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memperbarui produk", err)
+	}
+
+	res := response.FromProductEntity(product)
+	return &res, nil
+}
+
+func (s *productService) DeleteProduct(ctx context.Context, id uuid.UUID) error {
+	product, err := s.productRepo.FindByID(ctx, id)
+	if err != nil {
+		return appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memeriksa produk", err)
+	}
+	if product == nil {
+		return appErrors.NotFound(appErrors.ErrCodeProductNotFound, "produk tidak ditemukan")
+	}
+
+	if err := s.productRepo.Delete(ctx, id); err != nil {
+		return appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menghapus produk", err)
+	}
+	return nil
+}
