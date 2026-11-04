@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/curved_wave_header.dart';
+import '../home/home_page.dart';
 import '../owner/owner_main_screen.dart';
 import 'register_page.dart';
 import 'widgets/auth_state_feedback.dart';
@@ -54,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
       // Kredensial default untuk demo atau masuk langsung
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => const OwnerMainScreen(initialIndex: 2),
+          builder: (_) => const HomePage(),
         ),
       );
     });

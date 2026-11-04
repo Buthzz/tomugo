@@ -4,7 +4,7 @@ import '../../widgets/tomugo_logo.dart';
 import '../auth/login_page.dart';
 import '../owner/owner_main_screen.dart';
 
-/// Halaman Beranda Pembeli TOMUGO
+/// Halaman Beranda TOMUGO setelah login
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
