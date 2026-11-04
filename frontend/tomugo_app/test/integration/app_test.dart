@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('placeholder app integration test', () {
+  test('alur aplikasi placeholder test', () {
     expect(true, isTrue);
   });
 }
