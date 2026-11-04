@@ -1,1 +1,21 @@
-# Docker Compose untuk development dengan hot-reload
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: tomugo_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tomugo
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: tomugo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomugo -d tomugo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata_dev:
