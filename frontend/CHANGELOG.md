@@ -1,0 +1,30 @@
+# Changelog Frontend TOMUGO (Flutter)
+
+Catatan riwayat perubahan antarmuka (UI/UX) dan modul mobile aplikasi TOMUGO di bawah pengelolaan Primary Codeowner Zakaria Mujur Prasetyo (`@ZekkCode`).
+
+Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
+
+---
+
+## [Unreleased]
+
+### Added
+- **feat(pos)**: Implementasi modul transaksi kasir (POS) interaktif dengan in-memory state (`PosController`).
+  - Keranjang belanja kasir dengan perhitungan subtotal & total otomatis.
+  - Validasi stok: barang habis tidak dapat ditambahkan; kuantitas item dibatasi oleh stok yang ada.
+  - Lembar pembayaran kasir (BottomSheet) dengan input uang tunai, shortcut pecahan nominal, dan kembalian otomatis real-time.
+  - Dialog nota bukti transaksi resmi TOMUGO (`ReceiptDialog`).
+  - Pemotongan stok barang otomatis di `ProductController` saat transaksi kasir diselesaikan.
+  - Tiket Jira: `TMG-20`, `TMG-38`.
+- **feat(dashboard)**: Dashboard ringkasan owner (`OwnerSummaryPage`) reaktif membaca total penjualan hari ini, jumlah transaksi, dan peringatan stok menipis/habis secara live dari memori.
+- **feat(tools)**: Tombol reset data demo pada menu Pengaturan Kasir untuk kemudahan pengujian berulang.
+- **docs(frontend)**: Penyusunan panduan resmi dan aturan main baku frontend pada `frontend/README.md`.
+
+---
+
+## [Sprint 1 Baseline]
+
+### Added
+- **feat(store)**: Implementasi modul kelola barang UMKM (`TMG-23` / PPL-05): daftar produk, pencarian, filter status stok, form tambah & ubah barang, dialog konfirmasi hapus, pengaturan akun kasir, dan laporan ringkasan toko.
+- **feat(auth)**: Implementasi tampilan Entrance dan Onboarding berlatar biru resmi TOMUGO (swipeable upper hero + stationary bottom navigation), `LoginPage`, `RegisterPage`, header kurva gelombang biru, form validasi, dan dialog OTP (`TMG-18`).
+- **feat(ui)**: Pembuatan aset master branding logo dan Android Adaptive Launcher Icons (`ic_launcher`, `ic_launcher_round`, `ic_launcher_foreground`) dengan palet resmi `#019FDE` untuk seluruh densitas (`mdpi` hingga `xxxhdpi`).

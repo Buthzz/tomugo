@@ -1,17 +1,47 @@
-# tomugo_app
+# TOMUGO App (Frontend Flutter)
 
-A new Flutter project.
+Aplikasi mobile resmi TOMUGO berbasis Flutter untuk Pembeli dan Pemilik Toko UMKM.
 
-## Getting Started
+> **PENTING**: Seluruh aturan kontribusi, arsitektur, standar UI/UX, dan hak kepemilikan kode (Codeowner) diatur secara terpusat dalam:
+> 
+> 👉 **[Panduan & Aturan Main Frontend TOMUGO](../README.md)**
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## Memulai Aplikasi (Getting Started)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+### Prasyarat
+- Flutter SDK v3.x atau lebih baru
+- Dart SDK v3.x
+- Android Studio / VS Code dengan ekstensi Flutter & Dart
+- Perangkat Android fisik atau Emulator Android (API 26+)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### Menjalankan Aplikasi
+```bash
+# Masuk ke direktori aplikasi
+cd frontend/tomugo_app
+
+# Pasang dependensi
+flutter pub get
+
+# Jalankan aplikasi ke perangkat terhubung
+flutter run
+```
+
+### Menjalankan Pengujian (Quality Check)
+```bash
+# Format kode
+dart format --output=none --set-exit-if-changed lib test
+
+# Static analysis
+flutter analyze
+
+# Unit & Widget Testing
+flutter test
+```
+
+---
+
+## Tim Pengembang Frontend
+- **Lead UI/UX & Frontend Engineer (Codeowner)**: Zakaria Mujur Prasetyo ([@ZekkCode](https://github.com/ZekkCode))
+- **Scrum Master & Secondary Frontend**: Rafli Khiyanuran B ([@RafliKhiyanuranB](https://github.com/RafliKhiyanuranB))
