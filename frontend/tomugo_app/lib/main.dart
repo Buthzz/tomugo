@@ -1,1 +1,23 @@
-// Titik masuk aplikasi Flutter
+import 'package:flutter/material.dart';
+import 'core/theme/app_theme.dart';
+import 'presentation/pages/splash/splash_page.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  final Widget? home;
+
+  const MyApp({super.key, this.home});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'TOMUGO - Belanja Dekat dari Rumah',
+      theme: AppTheme.lightTheme,
+      home: home ?? const SplashPage(),
+    );
+  }
+}
