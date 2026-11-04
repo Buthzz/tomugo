@@ -1,0 +1,5 @@
+-- Migrasi turun: hapus tabel transaksi dan itemnya
+DROP TABLE IF EXISTS transaction_items;
+DROP TABLE IF EXISTS transactions;
+DROP TYPE IF EXISTS transaction_status;
+DROP TYPE IF EXISTS payment_method;

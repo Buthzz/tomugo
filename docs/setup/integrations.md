@@ -59,3 +59,21 @@ Lokasi berkas konfigurasi lokal: `~/.gemini/config/mcp_config.json`
 3. **Pull Request**: Buka PR ke branch `develop`. GitHub Actions akan mengirim notifikasi ke Slack `#dev-prs`.
 4. **Review & Merge**: Setelah PR di-approve dan CI berhasil, merge ke `develop`.
 5. **Penyelesaian**: Pindahkan tiket ke kolom `Done` di Jira setelah verifikasi pengujian.
+
+## 4. Integrasi Object Storage (Cloudflare R2 sebagai S3 Bucket)
+
+Cloudflare R2 digunakan sebagai media storage S3-compatible untuk menampung gambar produk dan bukti transaksi.
+
+### Variabel Lingkungan R2 (Backend `.env`)
+```bash
+R2_ACCOUNT_ID="<cloudflare_account_id>"
+R2_ACCESS_KEY_ID="<cloudflare_r2_access_key>"
+R2_SECRET_ACCESS_KEY="<cloudflare_r2_secret_key>"
+R2_BUCKET_NAME="tomugo-storage"
+R2_ENDPOINT="https://<cloudflare_account_id>.r2.cloudflarestorage.com"
+R2_PUBLIC_URL="https://pub-xxxxxx.r2.dev"
+```
+
+### Catatan Keamanan
+- Seluruh kredensial R2 dikonfigurasi melalui environment variable di server dan `.env`.
+- Jangan pernah melakukan commit berkas `.env` atau kunci API ke repositori GitHub.
