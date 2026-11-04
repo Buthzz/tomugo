@@ -1,6 +1,11 @@
 # Entity Relationship Diagram (ERD) - Tomugo
 
-Dokumen ini memuat rancangan skema basis data relasional terpusat (**PostgreSQL v18**) untuk aplikasi **Tomugo (Toko Kelontong Modern)**.
+Dokumen ini memuat perancangan skema basis data relasional terpusat (**PostgreSQL v18**) untuk aplikasi **Tomugo (Toko Kelontong Modern)**.
+
+- **Kode Tiket Jira**: `TMG-11` (Desain / Rancangan Basis Data Terpusat Toko)
+- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+- **Penanggung Jawab (PIC / System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
+- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
 
 > [!IMPORTANT]
 > **Kebijakan Autentikasi Tunggal (Only Google OAuth)**:
@@ -128,14 +133,126 @@ erDiagram
 
 ---
 
-## 2. Deskripsi Modul & Best Practices
+## 2. Kamus Data & Spesifikasi Skema (Data Dictionary)
 
-1. **Integritas Moneter**:
-   - Seluruh nilai mata uang menggunakan tipe data `NUMERIC(15, 2)` (menghindari floating-point rounding error).
-2. **Keamanan & Peran**:
-   - Autentikasi **Only Google OAuth** menjamin tidak adanya kebocoran hash password di basis data.
-   - Hak akses data dibedakan menggunakan tipe enum `user_role` (`owner`, `kasir`, `pembeli`).
-3. **Penyimpanan Media**:
-   - Gambar produk disimpan di **Cloudflare R2** (S3-compatible bucket) dan hanya menyimpan URL publik / CDN key di kolom `products.image_url`.
-4. **Audit Mutasi Stok**:
-   - Setiap pengurangan stok akibat transaksi kasir maupun pesanan online dicatat secara atomik pada tabel `stock_movements`.
+### 2.1. Tabel `users`
+Menyimpan data seluruh pengguna aplikasi (Owner, Kasir, dan Pembeli).
+| Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | Pengenal unik pengguna |
+| `google_id` | `VARCHAR(255)` | `NOT NULL, UNIQUE` | Subject ID dari Google OAuth |
+| `email` | `VARCHAR(255)` | `NOT NULL, UNIQUE` | Alamat email resmi akun Google |
+| `name` | `VARCHAR(255)` | `NOT NULL` | Nama profil pengguna |
+| `avatar_url` | `TEXT` | `NULL` | Tautan foto avatar pengguna dari Google |
+| `phone` | `VARCHAR(20)` | `NULL` | Nomor WhatsApp / kontak telepon |
+| `role` | `user_role` (ENUM) | `NOT NULL, DEFAULT 'pembeli'` | Peran pengguna (`owner`, `kasir`, `pembeli`) |
+| `is_active` | `BOOLEAN` | `NOT NULL, DEFAULT true` | Status keaktifan akun pengguna |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu pembuatan baris |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu pembaruan data (via trigger) |
+
+### 2.2. Tabel `sessions`
+Menyimpan refresh token dan riwayat sesi aktif untuk otorisasi JWT.
+| Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID sesi unik |
+| `user_id` | `UUID` | `NOT NULL, FK -> users(id) ON DELETE CASCADE` | ID pengguna pemilik sesi |
+| `refresh_token` | `TEXT` | `NOT NULL, UNIQUE` | Hash/token acak otorisasi refresh |
+| `user_agent` | `TEXT` | `NULL` | Informasi browser / model perangkat HP |
+| `ip_address` | `VARCHAR(45)` | `NULL` | Alamat IPv4/IPv6 client |
+| `is_revoked` | `BOOLEAN` | `NOT NULL, DEFAULT false` | Status pencabutan sesi (logout/blacklist) |
+| `expires_at` | `TIMESTAMPTZ` | `NOT NULL` | Batas kedaluwarsa refresh token |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu login/penerbitan sesi |
+
+### 2.3. Tabel `products`
+Menyimpan katalog komoditas barang toko kelontong.
+| Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID produk unik |
+| `name` | `VARCHAR(255)` | `NOT NULL` | Nama barang |
+| `description` | `TEXT` | `NULL` | Deskripsi detail barang |
+| `image_url` | `TEXT` | `NULL` | URL publik gambar di Cloudflare R2 |
+| `sell_price` | `NUMERIC(15,2)` | `NOT NULL, CHECK (sell_price >= 0)` | Harga jual barang ke pelanggan |
+| `buy_price` | `NUMERIC(15,2)` | `NOT NULL, DEFAULT 0, CHECK (buy_price >= 0)` | Harga modal/kulakan barang |
+| `stock` | `INTEGER` | `NOT NULL, DEFAULT 0, CHECK (stock >= 0)` | Kuantitas sisa stok fisik di toko |
+| `min_stock` | `INTEGER` | `NOT NULL, DEFAULT 5, CHECK (min_stock >= 0)` | Batas peringatan restock barang |
+| `unit` | `VARCHAR(50)` | `NOT NULL, DEFAULT 'pcs'` | Satuan fisik barang (pcs, kg, pack) |
+| `is_active` | `BOOLEAN` | `NOT NULL, DEFAULT true` | Status display / penjualan produk |
+| `created_by` | `UUID` | `NULL, FK -> users(id) ON DELETE SET NULL` | Akun owner pencatat produk |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu registrasi produk |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu pembaruan produk |
+
+### 2.4. Tabel `stock_movements`
+Catatan mutasi stok untuk transparansi audit dan akurasi riwayat inventaris.
+| Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID riwayat mutasi |
+| `product_id` | `UUID` | `NOT NULL, FK -> products(id) ON DELETE CASCADE` | Produk yang mengalami perubahan stok |
+| `type` | `stock_movement_type` | `NOT NULL` | Jenis mutasi (`in`, `out`, `adjustment`) |
+| `quantity` | `INTEGER` | `NOT NULL, CHECK (quantity != 0)` | Jumlah selisih pergerakan stok |
+| `reference_type` | `VARCHAR(50)` | `NULL` | Sumber mutasi (`transaction`, `purchase`, `manual`) |
+| `reference_id` | `UUID` | `NULL` | ID transaksi atau pesanan terkait |
+| `notes` | `TEXT` | `NULL` | Alasan penyesuaian / keterangan mutasi |
+| `created_by` | `UUID` | `NULL, FK -> users(id) ON DELETE SET NULL` | Operator pelaksana mutasi |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT now()` | Waktu terjadinya mutasi |
+
+### 2.5. Tabel `transactions` & `transaction_items`
+Pencatatan kasir Point of Sale (POS) langsung di toko fisik.
+| Tabel | Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- | :--- |
+| `transactions` | `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID transaksi unik |
+| `transactions` | `code` | `VARCHAR(64)` | `NOT NULL, UNIQUE` | Kode struk transaksi kasir (misal: `TRX-20261104-001`) |
+| `transactions` | `cashier_id` | `UUID` | `NOT NULL, FK -> users(id)` | Kasir yang memproses transaksi |
+| `transactions` | `total_amount` | `NUMERIC(15,2)` | `NOT NULL, CHECK (total_amount >= 0)` | Total tagihan belanja |
+| `transactions` | `paid_amount` | `NUMERIC(15,2)` | `NOT NULL, CHECK (paid_amount >= 0)` | Jumlah nominal uang yang diserahkan |
+| `transactions` | `change_amount` | `NUMERIC(15,2)` | `NOT NULL, CHECK (change_amount >= 0)` | Nilai uang kembalian |
+| `transactions` | `payment_method`| `payment_method`| `NOT NULL, DEFAULT 'cash'` | Metode pembayaran kasir |
+| `transactions` | `status` | `transaction_status` | `NOT NULL, DEFAULT 'completed'` | Status transaksi kasir |
+| `transaction_items`| `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID baris item belanja |
+| `transaction_items`| `transaction_id`| `UUID` | `NOT NULL, FK -> transactions(id) ON DELETE CASCADE` | ID induk transaksi |
+| `transaction_items`| `product_id` | `UUID` | `NOT NULL, FK -> products(id)` | Produk yang dibeli |
+| `transaction_items`| `quantity` | `INTEGER` | `NOT NULL, CHECK (quantity > 0)` | Kuantitas produk |
+| `transaction_items`| `unit_price` | `NUMERIC(15,2)` | `NOT NULL, CHECK (unit_price >= 0)` | Harga satuan riil saat transaksi |
+| `transaction_items`| `subtotal` | `NUMERIC(15,2)` | `NOT NULL, CHECK (subtotal >= 0)` | Total harga item |
+
+### 2.6. Tabel `orders` & `order_items`
+Pencatatan pesanan online oleh pembeli dari rumah / aplikasi seluler.
+| Tabel | Kolom | Tipe Data | Constraint | Deskripsi |
+| :--- | :--- | :--- | :--- | :--- |
+| `orders` | `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID unik pesanan online |
+| `orders` | `order_number` | `VARCHAR(64)` | `NOT NULL, UNIQUE` | Kode referensi pesanan (misal: `ORD-20261104-001`) |
+| `orders` | `buyer_id` | `UUID` | `NOT NULL, FK -> users(id)` | Pembeli pembuat pesanan |
+| `orders` | `status` | `order_status` | `NOT NULL, DEFAULT 'pending_payment'` | Status alur proses pesanan |
+| `orders` | `delivery_type` | `delivery_type`| `NOT NULL, DEFAULT 'pickup'` | Tipe pengiriman (ambil di toko / kurir) |
+| `orders` | `total_amount` | `NUMERIC(15,2)` | `NOT NULL, CHECK (total_amount >= 0)` | Total pembayaran pesanan |
+| `order_items` | `id` | `UUID` | `PRIMARY KEY, DEFAULT gen_random_uuid()` | ID item pesanan |
+| `order_items` | `order_id` | `UUID` | `NOT NULL, FK -> orders(id) ON DELETE CASCADE` | ID induk pesanan |
+| `order_items` | `product_id` | `UUID` | `NOT NULL, FK -> products(id)` | Produk yang dipesan |
+| `order_items` | `quantity` | `INTEGER` | `NOT NULL, CHECK (quantity > 0)` | Kuantitas item |
+| `order_items` | `unit_price` | `NUMERIC(15,2)` | `NOT NULL, CHECK (unit_price >= 0)` | Harga satuan produk saat checkout |
+| `order_items` | `subtotal` | `NUMERIC(15,2)` | `NOT NULL, CHECK (subtotal >= 0)` | Subtotal belanja per item |
+
+---
+
+## 3. Strategi Pengindeksan & Performa Basis Data
+
+Untuk menjamin performa query tinggi pada pembacaan kasir dan dashboard owner, skema menerapkan indeks berikut:
+1. **Pencarian Pengguna & Autentikasi**:
+   - `idx_users_google_id`: B-Tree pada `users(google_id)` untuk login instan.
+   - `idx_users_role`: B-Tree pada `users(role)` untuk filtering peran pengguna.
+2. **Katalog & Inventaris Produk**:
+   - `idx_products_is_active`: Indeks parsial untuk produk aktif pada katalog pembeli dan kasir.
+   - `idx_products_stock_min`: Mempercepat query peringatan stok restock owner (`stock <= min_stock`).
+3. **Pencarian Transaksi & Audit Mutasi**:
+   - `idx_transactions_cashier_date`: Composite index `(cashier_id, created_at)` untuk laporan kasir harian.
+   - `idx_stock_movements_product_date`: Composite index `(product_id, created_at DESC)` untuk riwayat kartu stok.
+   - `idx_orders_buyer_status`: Composite index `(buyer_id, status)` untuk tab pesanan saya di aplikasi pembeli.
+
+---
+
+## 4. Matriks Pemenuhan Kriteria Penerimaan (Story PPL-01)
+
+| Kriteria Penerimaan Story PPL-01 | Solusi Rancangan Skema Basis Data Terpusat | Status Verifikasi |
+| :--- | :--- | :--- |
+| **1. Data produk, stok, transaksi, dan pesanan tersimpan di satu basis data** | Seluruh tabel (`products`, `stock_movements`, `transactions`, `orders`) terhubung langsung dalam satu relasi PostgreSQL v18 terpusat tanpa sistem terpisah. | **Terpenuhi** |
+| **2. Data tetap ada setelah aplikasi ditutup dan dibuka kembali** | Menggunakan PostgreSQL v18 engine dengan volume persisten Docker, skema relasional ACID compliant, dan transaksi terisolasi. | **Terpenuhi** |
+| **3. Perubahan dari kasir dan pembeli langsung terlihat oleh owner** | Tabel transaksi kasir (`transactions`) dan pesanan pembeli (`orders`) berbagi referensi produk (`products`) yang sama secara *real-time* di satu basis data. | **Terpenuhi** |
