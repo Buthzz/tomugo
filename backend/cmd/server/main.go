@@ -1,2 +1,110 @@
 // Titik masuk aplikasi backend menggunakan framework Gin
 package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/joho/godotenv"
+	"tomugo/backend/internal/config"
+	v1 "tomugo/backend/internal/handler/http/v1"
+	"tomugo/backend/internal/handler/http/middleware"
+	"tomugo/backend/internal/infrastructure/database"
+	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
+	"tomugo/backend/internal/pkg/logger"
+	"tomugo/backend/internal/service"
+)
+
+func main() {
+	// 1. Muat environment variable dari file .env jika ada
+	_ = godotenv.Load()
+	_ = godotenv.Load("../../.env")
+
+	// 2. Muat konfigurasi
+	cfg := config.Load()
+
+	// 3. Inisialisasi structured logger
+	logger.Init(cfg.App.Env)
+	logger.Info("memulai layanan Tomugo Backend", "env", cfg.App.Env, "name", cfg.App.Name)
+
+	// 4. Inisialisasi koneksi database PostgreSQL v18
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	db, err := database.NewPostgresDB(ctx, &cfg.Database)
+	if err != nil {
+		logger.Warn("peringatan: tidak dapat terhubung ke PostgreSQL pada startup awal", "error", err)
+		// Tetap sediakan db instance dengan pool nil agar health check dapat merespons disconnected
+		db = &database.PostgresDB{Pool: nil}
+	} else {
+		defer db.Close()
+	}
+
+	// 5. Inisialisasi Repository
+	var userRepo = repositoryimpl.NewUserRepository(db.Pool)
+	var authRepo = repositoryimpl.NewAuthRepository(db.Pool)
+	var productRepo = repositoryimpl.NewProductRepository(db.Pool)
+
+	// 6. Inisialisasi Service
+	tokenService := service.NewTokenService(&cfg.JWT)
+	authService := service.NewAuthService(userRepo, authRepo, tokenService)
+	userService := service.NewUserService(userRepo)
+	productService := service.NewProductService(productRepo)
+
+	// 7. Inisialisasi Middleware & Handler
+	authMiddleware := middleware.NewAuthMiddleware(authService)
+
+	healthHandler := v1.NewHealthHandler(db)
+	docsHandler := v1.NewDocsHandler()
+	authHandler := v1.NewAuthHandler(authService)
+	userHandler := v1.NewUserHandler(userService)
+	productHandler := v1.NewProductHandler(productService)
+
+	// 8. Daftarkan router
+	router := v1.SetupRouter(v1.RouterConfig{
+		AuthHandler:    authHandler,
+		UserHandler:    userHandler,
+		ProductHandler: productHandler,
+		HealthHandler:  healthHandler,
+		DocsHandler:    docsHandler,
+		AuthMiddleware: authMiddleware,
+	})
+
+	// 9. Jalankan server dengan graceful shutdown
+	serverAddr := fmt.Sprintf(":%s", cfg.Server.Port)
+	srv := &http.Server{
+		Addr:         serverAddr,
+		Handler:      router,
+		ReadTimeout:  time.Duration(cfg.Server.ReadTimeout) * time.Second,
+		WriteTimeout: time.Duration(cfg.Server.WriteTimeout) * time.Second,
+	}
+
+	go func() {
+		logger.Info("server HTTP siap melayani request", "port", cfg.Server.Port)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Error("server HTTP berhenti dengan error", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	// Menunggu sinyal OS untuk graceful shutdown
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	logger.Info("menerima sinyal shutdown, mematikan server secara graceful...")
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutdownCancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		logger.Error("pemadaman server dipaksa berhenti", "error", err)
+	}
+
+	logger.Info("layanan Tomugo Backend berhasil dimatikan dengan aman")
+}
