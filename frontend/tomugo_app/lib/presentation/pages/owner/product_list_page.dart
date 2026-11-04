@@ -1,0 +1,283 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../controllers/product_controller.dart';
+import 'add_product_page.dart';
+import 'edit_product_page.dart';
+import 'widgets/delete_product_dialog.dart';
+import 'widgets/owner_header.dart';
+import 'widgets/product_card.dart';
+
+class ProductListPage extends StatefulWidget {
+  const ProductListPage({super.key});
+
+  @override
+  State<ProductListPage> createState() => _ProductListPageState();
+}
+
+class _ProductListPageState extends State<ProductListPage> {
+  final _searchController = TextEditingController();
+  final _controller = ProductController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onControllerUpdate);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerUpdate);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onControllerUpdate() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final products = _controller.filteredProducts;
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      body: Column(
+        children: [
+          // Header Barang & Stok dengan Tombol "+ Tambah"
+          OwnerHeader(
+            title: 'Barang & Stok',
+            subtitle: 'Toko Sumber Rezeki · Data barang',
+            actionButton: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddProductPage()),
+                );
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                textStyle:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
+          ),
+
+          // Area Pencarian & Filter
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Input Pencarian
+                TextField(
+                  controller: _searchController,
+                  onChanged: (val) => _controller.setSearchQuery(val),
+                  decoration: InputDecoration(
+                    hintText: 'Cari nama barang...',
+                    prefixIcon: const Icon(Icons.search,
+                        color: AppColors.textSecondary, size: 22),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              _controller.clearSearch();
+                            },
+                          )
+                        : null,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Filter Kategori Stok
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip(
+                        label: 'Semua (${_controller.totalProductCount})',
+                        filter: ProductStockFilter.all,
+                        activeBg: AppColors.primary.withValues(alpha: 0.12),
+                        activeText: AppColors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Menipis ≤ 5 (${_controller.lowStockCount})',
+                        filter: ProductStockFilter.lowStock,
+                        activeBg: AppColors.warningLight,
+                        activeText: AppColors.warningText,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Habis (${_controller.outOfStockCount})',
+                        filter: ProductStockFilter.outOfStock,
+                        activeBg: AppColors.dangerLight,
+                        activeText: AppColors.dangerText,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Batas stok menipis: 5 barang atau kurang.',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+
+          // Subheader Info Hitungan Barang
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: Row(
+              children: [
+                Text(
+                  'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang · Harga beli hanya pemilik',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+
+          // Daftar Produk / State Kosong
+          Expanded(
+            child: products.isEmpty
+                ? _buildEmptyState()
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return ProductCard(
+                        product: product,
+                        onEdit: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => EditProductPage(product: product),
+                            ),
+                          );
+                        },
+                        onDelete: () {
+                          DeleteProductDialog.show(context, product, () {
+                            _controller.deleteProduct(product.id);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: AppColors.danger,
+                                content: Text(
+                                    'Barang "${product.name}" berhasil dihapus'),
+                              ),
+                            );
+                          });
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required ProductStockFilter filter,
+    required Color activeBg,
+    required Color activeText,
+  }) {
+    final isSelected = _controller.currentFilter == filter;
+
+    return InkWell(
+      onTap: () => _controller.setFilter(filter),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? activeBg : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? activeText.withValues(alpha: 0.3)
+                : Colors.transparent,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected ? activeText : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.backgroundLight,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.search_off_rounded,
+                size: 36,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Barang tidak ditemukan',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _controller.searchQuery.isNotEmpty
+                  ? 'Tidak ada barang bernama "${_controller.searchQuery}". Coba kata kunci lain.'
+                  : 'Belum ada barang di kategori ini.',
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                _searchController.clear();
+                _controller.clearSearch();
+                _controller.setFilter(ProductStockFilter.all);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+              child: const Text('Hapus filter / pencarian'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
