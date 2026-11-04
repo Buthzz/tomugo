@@ -1,1 +1,39 @@
-# Docker Compose untuk environment production lokal
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: tomugo_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: tomugo
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: tomugo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/internal/infrastructure/database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomugo -d tomugo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tomugo_backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: production
+      APP_PORT: 8080
+      DATABASE_URL: postgres://tomugo:password@postgres:5432/tomugo_db?sslmode=disable
+      JWT_SECRET: tomugo-super-secret-jwt-key-production-32-chars
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

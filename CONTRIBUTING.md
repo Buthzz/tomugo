@@ -11,12 +11,27 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 
 ### Pembagian Peran Tim
 
-| Nama | Akun Jira | Peran Utama | Peran Pendukung |
-| --- | --- | --- | --- |
-| Rafli Khiyanuran B | Rafli Khiyanuran B | Project Lead & Scrum Master | Frontend |
-| Aslih Maulana Syadat | 24-166 Aslih Maulana Syadat | Product Owner & System Analyst | Backend |
-| Zakaria Mujur Prasetyo | Zakaria Mujur Prasetyo (Jek) | UI/UX Designer & Frontend | QA Frontend |
-| Muhammad Fajar Nugroho | 24-103 MUHAMMAD FAJAR NUGROHO | Backend Engineer | QA Backend |
+| Nama | Akun Jira | Peran Utama | Peran Second (Pendukung) |
+| :--- | :--- | :--- | :--- |
+| **Rafli Khiyanuran B** | Rafli Khiyanuran B | Scrum Master + Catatan Sprint | Frontend Secondary |
+| **Aslih Maulana Syadat** | 24-166 Aslih Maulana Syadat | Product Owner + System Analyst | Backend Secondary |
+| **Zakaria Mujur Prasetyo** | Zakaria Mujur Prasetyo (Jek) | UI/UX Designer + Frontend + QA | - |
+| **Muhammad Fajar Nugroho** | 24-103 MUHAMMAD FAJAR NUGROHO | Backend + QA | - |
+| **Semua Anggota Tim** | - | Dokumentasi & Video Iklan | - |
+
+> [!NOTE]
+> **Kebijakan QA**: Balik ke masing-masing developer (Backend QA oleh Fajar, Frontend QA oleh Zakaria).
+
+### Tech Stack & Tools Resmi
+
+- **Frontend**: Flutter (Dart)
+- **Backend**: Golang (Gin Framework)
+- **Database**: PostgreSQL v18
+- **Autentikasi**: Only Google OAuth (Google Sign-In)
+- **S3 Storage Bucket**: Cloudflare R2 (S3-compatible object storage)
+- **Desain UI/UX**: Figma
+- **QA**: Balik ke devnya (pengujian otomatis dan manual oleh pembuat kode)
+- **Tools**: GitHub, Jira Cloud, Slack
 
 ## Konvensi Pesan Commit (Conventional Commits)
 

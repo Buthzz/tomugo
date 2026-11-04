@@ -2,9 +2,30 @@
 
 Sprint 1 berfokus pada penyelesaian fondasi arsitektur, setup kolaborasi terintegrasi, dan spesifikasi kebutuhan awal sistem.
 
-- **Sprint Goal**: Membangun fondasi sistem (database, backend Gin, auth, arsitektur Flutter) serta menyelesaikan integrasi kolaborasi tim (GitHub, Jira, CI/CD).
+- **Sprint Goal**: Membangun fondasi sistem (database PostgreSQL v18, backend Gin, auth, arsitektur Flutter) serta menyelesaikan integrasi kolaborasi tim (GitHub, Jira, CI/CD).
 - **Epic Acuan**: `TMG-2` (Fondasi Sistem)
 - **Scrum Master**: Rafli Khiyanuran B
+
+## Tech Stack & Tools Resmi
+- **Frontend**: Flutter (Dart) - Android APK
+- **Backend**: Golang (Gin Framework)
+- **Database**: PostgreSQL v18 (driver pgx v5)
+- **Autentikasi**: Only Google OAuth (Google Sign-In, tanpa username/password atau metode lain)
+- **S3 Storage Bucket**: Cloudflare R2 (S3-compatible object storage)
+- **Desain UI/UX**: Figma
+- **QA**: Balik ke masing-masing dev (Backend QA oleh Fajar, Frontend QA oleh Zakaria)
+- **Tools**: GitHub, Jira Cloud, Slack
+
+## Pembagian Peran Tim
+- **Peran Utama**:
+  - **Rafli Khiyanuran B**: Scrum Master + Catatan Sprint
+  - **Aslih Maulana Syadat**: Product Owner + System Analyst
+  - **Zakaria Mujur Prasetyo**: UI/UX + Frontend + QA
+  - **Muhammad Fajar Nugroho**: Backend + QA
+  - **Semua**: Dokumentasi & Video Iklan
+- **Peran Second (Pendukung)**:
+  - **Frontend Secondary**: Rafli Khiyanuran B
+  - **Backend Secondary**: Aslih Maulana Syadat
 
 ## Target User Story & Task Sprint 1
 
@@ -43,3 +64,7 @@ Sprint 1 berfokus pada penyelesaian fondasi arsitektur, setup kolaborasi terinte
 4. **Rafli Khiyanuran B (Scrum Master + Frontend Secondary)**:
    - Mengelola board sprint Jira dan memfasilitasi daily standup serta review (`TMG-27`, `TMG-29`).
    - Memastikan branch protection, CI/CD pipeline, dan integrasi GitHub-Jira berjalan lancar (`TMG-28`).
+
+5. **Seluruh Anggota Tim (Kolaborasi Bersama)**:
+   - Penyusunan dan pemutakhiran dokumentasi proyek (arsitektur, backlog, sprint report).
+   - Perencanaan dan produksi video iklan aplikasi Tomugo.
