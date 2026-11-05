@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../controllers/auth_controller.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../auth/login_page.dart';
 import '../owner/owner_main_screen.dart';
 
-/// Halaman Beranda TOMUGO setelah login
+/// Halaman Beranda TOMUGO untuk Pembeli setelah login (PPL-03)
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final authController = AuthController();
+    final currentUser = authController.currentUser;
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
@@ -22,9 +27,13 @@ class HomePage extends StatelessWidget {
                 const Icon(Icons.storefront_rounded, color: AppColors.primary),
             tooltip: 'Mode Pemilik (PPL-05)',
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                    builder: (_) => const OwnerMainScreen(initialIndex: 2)),
+              // Validasi izin akses RBAC (PPL-02/PPL-03 / Scenario 12)
+              RouteGuard.checkAccessOrDeny(
+                context,
+                routeKey: '/owner/dashboard',
+                destination: const OwnerMainScreen(initialIndex: 2),
+                featureName: 'Dashboard Pemilik Toko',
+                requiredRoleName: 'Pemilik Toko',
               );
             },
           ),
@@ -32,7 +41,9 @@ class HomePage extends StatelessWidget {
             icon: const Icon(Icons.logout_rounded,
                 color: AppColors.textSecondary),
             tooltip: 'Keluar',
-            onPressed: () {
+            onPressed: () async {
+              await authController.logout();
+              if (!context.mounted) return;
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => const LoginPage()),
               );
@@ -45,6 +56,7 @@ class HomePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Banner Selamat Datang
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -61,9 +73,9 @@ class HomePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Belanja Cepat & Dekat',
-                          style: TextStyle(
+                        Text(
+                          'Halo, ${currentUser?.name ?? "Pelanggan"}!',
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -71,7 +83,7 @@ class HomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Pesan kebutuhan harian langsung dari toko terdekat.',
+                          'Belanja kebutuhan harian praktis dari toko kelontong sekitar.',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 13,
@@ -90,6 +102,61 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+
+            // Ringkasan Profil Pengguna (Scenario 15: Isolasi Data Pribadi)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Data Akun Pribadi (PPL-03)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(Icons.account_circle_outlined,
+                          size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        currentUser?.email ?? 'buyer@tomugo.com',
+                        style: const TextStyle(
+                            fontSize: 13, color: AppColors.textPrimary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.phone_outlined,
+                          size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        currentUser?.phoneNumber ?? '0812-xxxx-xxxx',
+                        style: const TextStyle(
+                            fontSize: 13, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Riwayat belanja dan pesanan Anda terisolasi aman dan tidak dapat diakses pembeli lain.',
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                        fontStyle: FontStyle.italic),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
             const Text(
               'Akses Cepat Pengujian (PPL-05)',
               style: TextStyle(
@@ -126,9 +193,13 @@ class HomePage extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right_rounded,
                     color: AppColors.textMuted),
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const OwnerMainScreen(initialIndex: 2)),
+                  // Validasi izin akses RBAC (PPL-02/PPL-03 / Scenario 12)
+                  RouteGuard.checkAccessOrDeny(
+                    context,
+                    routeKey: '/owner/dashboard',
+                    destination: const OwnerMainScreen(initialIndex: 2),
+                    featureName: 'Dashboard Pemilik Toko',
+                    requiredRoleName: 'Pemilik Toko',
                   );
                 },
               ),

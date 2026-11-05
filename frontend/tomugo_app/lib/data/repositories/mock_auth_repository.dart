@@ -1,0 +1,410 @@
+// Implementasi mock autentikasi untuk pengujian & demo frontend TOMUGO
+import '../../domain/repositories/auth_repository.dart';
+import '../models/auth_user_model.dart';
+
+class MockAuthRepository implements AuthRepository {
+  AuthUser? _currentUser;
+  GoogleMockCase _activeMockCase = GoogleMockCase.caseAExistingComplete;
+
+  /// Konfigurasi skenario default untuk pengujian Google Sign-In
+  GoogleMockCase get activeMockCase => _activeMockCase;
+  set activeMockCase(GoogleMockCase value) {
+    _activeMockCase = value;
+  }
+
+  // Database kredensial in-memory untuk demo
+  final Map<String, _MockAccountData> _registeredAccounts = {
+    'owner@tomugo.com': _MockAccountData(
+      password: 'password123',
+      user: const AuthUser(
+        id: 'usr-owner-001',
+        email: 'owner@tomugo.com',
+        name: 'Pak Sugeng (Pemilik Toko)',
+        phoneNumber: '081234567890',
+        role: UserRole.owner,
+        isProfileComplete: true,
+        authProvider: AuthProvider.emailPassword,
+        isActive: true,
+      ),
+    ),
+    'kasir@tomugo.com': _MockAccountData(
+      password: 'password123',
+      user: const AuthUser(
+        id: 'usr-cashier-001',
+        email: 'kasir@tomugo.com',
+        name: 'Dewi (Kasir Toko)',
+        phoneNumber: '081311112222',
+        role: UserRole.cashier,
+        isProfileComplete: true,
+        authProvider: AuthProvider.emailPassword,
+        isActive: true,
+      ),
+    ),
+    'kasir.nonaktif@tomugo.com': _MockAccountData(
+      password: 'password123',
+      user: const AuthUser(
+        id: 'usr-cashier-002',
+        email: 'kasir.nonaktif@tomugo.com',
+        name: 'Budi (Kasir Nonaktif)',
+        phoneNumber: '081333334444',
+        role: UserRole.cashier,
+        isProfileComplete: true,
+        authProvider: AuthProvider.emailPassword,
+        isActive: false,
+      ),
+    ),
+    'buyer@tomugo.com': _MockAccountData(
+      password: 'password123',
+      user: const AuthUser(
+        id: 'usr-buyer-001',
+        email: 'buyer@tomugo.com',
+        name: 'Rina Pembeli',
+        phoneNumber: '085712345678',
+        role: UserRole.buyer,
+        isProfileComplete: true,
+        authProvider: AuthProvider.emailPassword,
+        isActive: true,
+      ),
+    ),
+    'linkable@tomugo.com': _MockAccountData(
+      password: 'password123',
+      user: const AuthUser(
+        id: 'usr-link-001',
+        email: 'linkable@tomugo.com',
+        name: 'Ahmad Google User',
+        phoneNumber: '081298765432',
+        role: UserRole.buyer,
+        isProfileComplete: true,
+        authProvider: AuthProvider.emailPassword,
+        isActive: true,
+      ),
+    ),
+  };
+
+  @override
+  Future<AuthResult> loginWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    // Simulasi jeda jaringan
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final normalizedEmail = email.trim().toLowerCase();
+    final account = _registeredAccounts[normalizedEmail];
+
+    // Cek kecocokan email dan kata sandi tanpa membocorkan status eksistensi email
+    if (account == null || account.password != password) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Alamat email atau kata sandi tidak sesuai.',
+      );
+    }
+
+    // Periksa status aktif akun (Scenario 5: Akun Nonaktif)
+    if (!account.user.isActive) {
+      return const AuthResult(
+        status: AuthStatus.accountDisabled,
+        errorMessage:
+            'Akun Anda telah dinonaktifkan oleh pemilik toko. Hubungi pemilik untuk mengaktifkan kembali akses.',
+      );
+    }
+
+    _currentUser = account.user;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: _currentUser,
+    );
+  }
+
+  @override
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+  }) async {
+    // Simulasi interaksi Google Account Picker
+    await Future.delayed(const Duration(milliseconds: 350));
+
+    final selectedCase = mockCase ?? _activeMockCase;
+
+    switch (selectedCase) {
+      case GoogleMockCase.caseAExistingComplete:
+        // Case A: Akun Google terdaftar dan profil lengkap
+        final user = const AuthUser(
+          id: 'usr-google-owner-001',
+          email: 'budi.santoso@gmail.com',
+          name: 'Budi Santoso',
+          phoneNumber: '081234567891',
+          role: UserRole.owner,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return AuthResult(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+
+      case GoogleMockCase.caseBNewUser:
+        // Case B: Akun Google baru, belum memiliki profil lengkap
+        final pendingUser = const AuthUser(
+          id: 'usr-google-new-002',
+          email: 'siti.khadijah@gmail.com',
+          name: 'Siti Khadijah',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: false,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = null;
+        return AuthResult(
+          status: AuthStatus.profileIncomplete,
+          user: pendingUser,
+          onboardingToken: 'mock-onboarding-token-case-b-8899',
+        );
+
+      case GoogleMockCase.caseCIncompleteProfile:
+        // Case C: Akun Google sudah ada tetapi nomor HP/role belum dilengkapi
+        final pendingUser = const AuthUser(
+          id: 'usr-google-inc-003',
+          email: 'ahmad.fauzi@gmail.com',
+          name: 'Ahmad Fauzi',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: false,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = null;
+        return AuthResult(
+          status: AuthStatus.profileIncomplete,
+          user: pendingUser,
+          onboardingToken: 'mock-onboarding-token-case-c-5544',
+        );
+
+      case GoogleMockCase.caseDAccountLinkRequired:
+        // Case D: Email Google sudah terdaftar di sistem via email/password
+        return const AuthResult(
+          status: AuthStatus.accountLinkRequired,
+          existingEmail: 'linkable@tomugo.com',
+          errorMessage:
+              'Email Google ini sudah terhubung dengan akun berbasis kata sandi. Silakan masukkan kata sandi akun Anda untuk menghubungkan akun Google.',
+        );
+
+      case GoogleMockCase.caseCancelled:
+        // Pengguna membatalkan dialog Google Sign-In
+        return const AuthResult(
+          status: AuthStatus.cancelled,
+          errorMessage: 'Proses masuk dengan Google dibatalkan.',
+        );
+
+      case GoogleMockCase.caseNetworkError:
+        // Kesalahan koneksi jaringan atau backend tidak tersedia
+        return const AuthResult(
+          status: AuthStatus.networkError,
+          errorMessage:
+              'Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.',
+        );
+    }
+  }
+
+  @override
+  Future<AuthResult> completeProfile({
+    required String name,
+    required String email,
+    required String phoneNumber,
+    required UserRole role,
+    required bool agreedToTerms,
+    String? onboardingToken,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    // Validasi aturan bisnis
+    if (!agreedToTerms) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+      );
+    }
+
+    if (name.trim().length < 3) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Nama lengkap minimal 3 karakter.',
+      );
+    }
+
+    // Role yang boleh dipilih pengguna umum hanya Buyer atau Owner
+    if (role != UserRole.buyer && role != UserRole.owner) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Peran yang dipilih tidak diizinkan untuk registrasi mandiri.',
+      );
+    }
+
+    // Nomor HP format Indonesia
+    final cleanPhone = phoneNumber.replaceAll(RegExp(r'\s+'), '');
+    if (!RegExp(r'^(8\d{8,12}|08\d{8,12})$').hasMatch(cleanPhone)) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Nomor HP tidak valid. Masukkan format Indonesia yang benar.',
+      );
+    }
+
+    // Skenario simulasi kegagalan jika nama diisi kode khusus pengujian
+    if (name.toUpperCase().contains('SIMULASI_GAGAL')) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Gagal menyimpan profil ke server. Silakan coba beberapa saat lagi.',
+      );
+    }
+
+    final formattedPhone =
+        cleanPhone.startsWith('0') ? cleanPhone : '0$cleanPhone';
+
+    final completedUser = AuthUser(
+      id: 'usr-new-${DateTime.now().millisecondsSinceEpoch}',
+      email: email,
+      name: name.trim(),
+      phoneNumber: formattedPhone,
+      role: role,
+      isProfileComplete: true,
+      authProvider: AuthProvider.google,
+    );
+
+    _currentUser = completedUser;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: completedUser,
+    );
+  }
+
+  @override
+  Future<AuthResult> linkAccount({
+    required String email,
+    required String password,
+    required String googleIdToken,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final normalizedEmail = email.trim().toLowerCase();
+    final account = _registeredAccounts[normalizedEmail];
+
+    if (account == null || account.password != password) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Kata sandi salah. Akun Google tidak dapat ditautkan.',
+      );
+    }
+
+    final linkedUser = account.user.copyWith(
+      authProvider: AuthProvider.google,
+    );
+
+    _currentUser = linkedUser;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: linkedUser,
+    );
+  }
+
+  @override
+  Future<void> logout() async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    _currentUser = null;
+  }
+
+  @override
+  Future<AuthUser?> getCurrentUser() async {
+    return _currentUser;
+  }
+
+  /// Mendapatkan seluruh akun kasir untuk kebutuhan Owner (Phase 5)
+  List<AuthUser> getCashiers() {
+    return _registeredAccounts.values
+        .map((a) => a.user)
+        .where((u) => u.role == UserRole.cashier)
+        .toList();
+  }
+
+  /// Membuat akun kasir baru oleh Owner (Scenario 9)
+  Future<AuthUser> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    final normalizedEmail = email.trim().toLowerCase();
+    final newCashier = AuthUser(
+      id: 'usr-cashier-${DateTime.now().millisecondsSinceEpoch}',
+      email: normalizedEmail,
+      name: name.trim(),
+      phoneNumber: phone.trim(),
+      role: UserRole.cashier,
+      isProfileComplete: true,
+      authProvider: AuthProvider.emailPassword,
+      isActive: true,
+    );
+
+    _registeredAccounts[normalizedEmail] = _MockAccountData(
+      password: password,
+      user: newCashier,
+    );
+
+    return newCashier;
+  }
+
+  /// Mengubah status aktif/nonaktif akun kasir oleh Owner (Scenario 10)
+  Future<bool> setCashierStatus({
+    required String email,
+    required bool isActive,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final normalizedEmail = email.trim().toLowerCase();
+    final account = _registeredAccounts[normalizedEmail];
+    if (account == null) return false;
+
+    _registeredAccounts[normalizedEmail] = _MockAccountData(
+      password: account.password,
+      user: account.user.copyWith(isActive: isActive),
+    );
+
+    // Jika akun kasir yang sedang login dinonaktifkan, batalkan sesi
+    if (_currentUser?.email.toLowerCase() == normalizedEmail && !isActive) {
+      _currentUser = null;
+    }
+
+    return true;
+  }
+
+  /// Memeriksa isolasi data pengguna lain (Scenario 15)
+  /// Pembeli tidak boleh membaca data/pesanan milik pengguna lain
+  bool canAccessUserData({
+    required String requesterId,
+    required String targetUserId,
+  }) {
+    final requester = _registeredAccounts.values.map((a) => a.user).firstWhere(
+        (u) => u.id == requesterId,
+        orElse: () => const AuthUser(id: '', email: '', name: ''));
+
+    // Owner atau Admin memiliki izin supervisi
+    if (requester.role == UserRole.owner || requester.role == UserRole.admin) {
+      return true;
+    }
+
+    // Pembeli atau Kasir hanya boleh mengakses datanya sendiri
+    return requesterId == targetUserId;
+  }
+}
+
+class _MockAccountData {
+  final String password;
+  final AuthUser user;
+
+  const _MockAccountData({
+    required this.password,
+    required this.user,
+  });
+}

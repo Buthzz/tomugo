@@ -1,0 +1,319 @@
+// Controller autentikasi in-memory untuk TOMUGO
+import 'package:flutter/foundation.dart';
+import '../../data/models/auth_user_model.dart';
+import '../../data/repositories/mock_auth_repository.dart';
+import '../../domain/repositories/auth_repository.dart';
+
+class AuthController extends ChangeNotifier {
+  static final AuthController _instance = AuthController._internal();
+  factory AuthController({AuthRepository? repository}) {
+    if (repository != null) {
+      _instance._repository = repository;
+    }
+    return _instance;
+  }
+  AuthController._internal() : _repository = MockAuthRepository();
+
+  AuthRepository _repository;
+
+  AuthUser? _currentUser;
+  AuthUser? _pendingGoogleUser;
+  String? _onboardingToken;
+  bool _isLoading = false;
+  String? _errorMessage;
+  String? _successMessage;
+  AuthResult? _lastResult;
+
+  // Getters
+  AuthUser? get currentUser => _currentUser;
+  AuthUser? get pendingGoogleUser => _pendingGoogleUser;
+  String? get onboardingToken => _onboardingToken;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  String? get successMessage => _successMessage;
+  AuthResult? get lastResult => _lastResult;
+  AuthRepository get repository => _repository;
+
+  bool get isAuthenticated =>
+      _currentUser != null && _currentUser!.isProfileComplete;
+  UserRole? get userRole => _currentUser?.role;
+
+  /// Update repository (berguna untuk testing / mock switching)
+  void setRepository(AuthRepository repo) {
+    _repository = repo;
+    notifyListeners();
+  }
+
+  /// Masuk dengan Alamat Email dan Kata Sandi
+  Future<AuthResult> loginWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    _setLoading(true);
+    _clearMessages();
+
+    try {
+      final result = await _repository.loginWithEmailPassword(
+        email: email,
+        password: password,
+      );
+
+      _lastResult = result;
+      if (result.status == AuthStatus.authenticated) {
+        _currentUser = result.user;
+        _successMessage = 'Berhasil masuk ke TOMUGO.';
+      } else {
+        _errorMessage =
+            result.errorMessage ?? 'Alamat email atau kata sandi tidak sesuai.';
+      }
+
+      _setLoading(false);
+      return result;
+    } catch (e) {
+      final result = AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: 'Terjadi kesalahan sistem: ${e.toString()}',
+      );
+      _errorMessage = result.errorMessage;
+      _setLoading(false);
+      return result;
+    }
+  }
+
+  /// Masuk atau Daftar melalui Google Sign-In resmi
+  Future<AuthResult> signInWithGoogle({GoogleMockCase? mockCase}) async {
+    _setLoading(true);
+    _clearMessages();
+
+    try {
+      final result = await _repository.signInWithGoogle(mockCase: mockCase);
+      _lastResult = result;
+
+      switch (result.status) {
+        case AuthStatus.authenticated:
+          // Case A: Akun Google ada dan profil sudah lengkap
+          _currentUser = result.user;
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
+          _successMessage = 'Berhasil masuk via Google.';
+          break;
+
+        case AuthStatus.profileIncomplete:
+          // Case B & C: Akun Google valid tetapi profil belum lengkap
+          _pendingGoogleUser = result.user;
+          _onboardingToken = result.onboardingToken;
+          break;
+
+        case AuthStatus.accountLinkRequired:
+          // Case D: Email sudah dipakai akun Email/Password
+          _errorMessage = result.errorMessage;
+          break;
+
+        case AuthStatus.cancelled:
+          _errorMessage = result.errorMessage ?? 'Masuk Google dibatalkan.';
+          break;
+
+        case AuthStatus.networkError:
+        case AuthStatus.authFailed:
+        case AuthStatus.accountDisabled:
+          _errorMessage = result.errorMessage ?? 'Gagal masuk dengan Google.';
+          break;
+      }
+
+      _setLoading(false);
+      return result;
+    } catch (e) {
+      final result = AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: 'Koneksi ke layanan Google terganggu: ${e.toString()}',
+      );
+      _errorMessage = result.errorMessage;
+      _setLoading(false);
+      return result;
+    }
+  }
+
+  /// Lengkapi Profil untuk Pengguna Akun Google Baru / Belum Lengkap
+  Future<AuthResult> completeProfile({
+    required String name,
+    required String email,
+    required String phoneNumber,
+    required UserRole role,
+    required bool agreedToTerms,
+  }) async {
+    _setLoading(true);
+    _clearMessages();
+
+    try {
+      final result = await _repository.completeProfile(
+        name: name,
+        email: email,
+        phoneNumber: phoneNumber,
+        role: role,
+        agreedToTerms: agreedToTerms,
+        onboardingToken: _onboardingToken,
+      );
+
+      _lastResult = result;
+      if (result.status == AuthStatus.authenticated) {
+        _currentUser = result.user;
+        _pendingGoogleUser = null;
+        _onboardingToken = null;
+        _successMessage = 'Profil berhasil dilengkapi!';
+      } else {
+        _errorMessage = result.errorMessage ?? 'Gagal melengkapi profil.';
+      }
+
+      _setLoading(false);
+      return result;
+    } catch (e) {
+      final result = AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: 'Gagal menghubungi server: ${e.toString()}',
+      );
+      _errorMessage = result.errorMessage;
+      _setLoading(false);
+      return result;
+    }
+  }
+
+  /// Hubungkan Akun Google ke Akun Lama (Case D)
+  Future<AuthResult> linkAccount({
+    required String email,
+    required String password,
+  }) async {
+    _setLoading(true);
+    _clearMessages();
+
+    try {
+      final result = await _repository.linkAccount(
+        email: email,
+        password: password,
+        googleIdToken: 'mock-google-id-token',
+      );
+
+      _lastResult = result;
+      if (result.status == AuthStatus.authenticated) {
+        _currentUser = result.user;
+        _successMessage = 'Akun Google berhasil dihubungkan!';
+      } else {
+        _errorMessage = result.errorMessage ?? 'Gagal menghubungkan akun.';
+      }
+
+      _setLoading(false);
+      return result;
+    } catch (e) {
+      final result = AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: 'Gagal menghubungkan akun: ${e.toString()}',
+      );
+      _errorMessage = result.errorMessage;
+      _setLoading(false);
+      return result;
+    }
+  }
+
+  /// Keluar dari sesi
+  Future<void> logout() async {
+    await _repository.logout();
+    _currentUser = null;
+    _pendingGoogleUser = null;
+    _onboardingToken = null;
+    _clearMessages();
+    notifyListeners();
+  }
+
+  /// Set pending google user secara manual (untuk testing/preview)
+  void setPendingGoogleUser(AuthUser user, String? onboardingToken) {
+    _pendingGoogleUser = user;
+    _onboardingToken = onboardingToken;
+    notifyListeners();
+  }
+
+  void clearMessages() {
+    _clearMessages();
+    notifyListeners();
+  }
+
+  void _clearMessages() {
+    _errorMessage = null;
+    _successMessage = null;
+  }
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
+  /// Set user aktif secara manual (untuk pengujian role switching / re-login)
+  void setCurrentUser(AuthUser? user) {
+    _currentUser = user;
+    notifyListeners();
+  }
+
+  /// Mendapatkan daftar akun kasir (Phase 5)
+  List<AuthUser> getCashiers() {
+    if (_repository is MockAuthRepository) {
+      return (_repository as MockAuthRepository).getCashiers();
+    }
+    return [];
+  }
+
+  /// Membuat akun kasir baru (Phase 5)
+  Future<AuthUser?> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    if (_repository is MockAuthRepository) {
+      final cashier = await (_repository as MockAuthRepository).createCashier(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+      );
+      notifyListeners();
+      return cashier;
+    }
+    return null;
+  }
+
+  /// Mengaktifkan atau menonaktifkan akun kasir (Phase 5)
+  Future<bool> setCashierStatus({
+    required String email,
+    required bool isActive,
+  }) async {
+    if (_repository is MockAuthRepository) {
+      final success = await (_repository as MockAuthRepository)
+          .setCashierStatus(email: email, isActive: isActive);
+      notifyListeners();
+      return success;
+    }
+    return false;
+  }
+
+  /// Validasi isolasi data pengguna lain (Scenario 15)
+  bool canAccessUserData({required String targetUserId}) {
+    if (_currentUser == null) return false;
+    if (_repository is MockAuthRepository) {
+      return (_repository as MockAuthRepository).canAccessUserData(
+        requesterId: _currentUser!.id,
+        targetUserId: targetUserId,
+      );
+    }
+    return _currentUser!.id == targetUserId;
+  }
+
+  /// Reset state untuk keperluan pengujian
+  void reset() {
+    _currentUser = null;
+    _pendingGoogleUser = null;
+    _onboardingToken = null;
+    _isLoading = false;
+    _errorMessage = null;
+    _successMessage = null;
+    _lastResult = null;
+    notifyListeners();
+  }
+}

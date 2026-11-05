@@ -1,12 +1,17 @@
+// Halaman Masuk TOMUGO Revisi (Email & Password serta Google Sign-In)
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/auth_user_model.dart';
+import '../../controllers/auth_controller.dart';
 import '../../widgets/curved_wave_header.dart';
 import '../home/home_page.dart';
 import '../owner/owner_main_screen.dart';
-import 'register_page.dart';
+import 'complete_profile_page.dart';
+import 'widgets/account_link_bottom_sheet.dart';
 import 'widgets/auth_state_feedback.dart';
+import 'widgets/google_sign_in_button.dart';
 
-/// Halaman Masuk Mobile sesuai spesifikasi Figma (03 Masuk seluler)
+/// Halaman Masuk Mobile TOMUGO
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -15,94 +20,183 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isLoading = false;
-  String? _errorMessage;
-  String? _successMessage;
+
+  final AuthController _authController = AuthController();
+  GoogleMockCase _selectedMockCase = GoogleMockCase.caseAExistingComplete;
+  bool _showMockCaseSelector = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authController.addListener(_onAuthStateChanged);
+  }
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _authController.removeListener(_onAuthStateChanged);
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _handleLogin() {
-    final phone = _phoneController.text.trim();
+  void _onAuthStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _handleEmailPasswordLogin() async {
+    final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    if (phone.isEmpty || password.isEmpty) {
-      setState(() {
-        _errorMessage = 'Silakan masukkan nomor HP dan kata sandi Anda.';
-        _successMessage = null;
-      });
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan masukkan alamat email dan kata sandi Anda.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-      _successMessage = null;
-    });
+    final result = await _authController.loginWithEmailPassword(
+      email: email,
+      password: password,
+    );
 
-    // Simulasi respons login
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
+    if (!mounted) return;
 
-      // Kredensial default untuk demo atau masuk langsung
+    if (result.status == AuthStatus.authenticated) {
+      _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    final result = await _authController.signInWithGoogle(
+      mockCase: _selectedMockCase,
+    );
+
+    if (!mounted) return;
+
+    switch (result.status) {
+      case AuthStatus.authenticated:
+        // Case A: Akun Google ada dan profil lengkap
+        _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
+        break;
+
+      case AuthStatus.profileIncomplete:
+        // Case B & C: Akun Google baru atau profil belum lengkap
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CompleteProfilePage(
+              initialUser: result.user,
+              onboardingToken: result.onboardingToken,
+            ),
+          ),
+        );
+        break;
+
+      case AuthStatus.accountLinkRequired:
+        // Case D: Email sudah dipakai akun Email/Password
+        AccountLinkBottomSheet.show(
+          context,
+          email: result.existingEmail ?? 'pengguna@tomugo.com',
+        );
+        break;
+
+      case AuthStatus.cancelled:
+      case AuthStatus.networkError:
+      case AuthStatus.authFailed:
+      case AuthStatus.accountDisabled:
+        // Ditampilkan otomatis melalui _authController.errorMessage di banner
+        break;
+    }
+  }
+
+  void _navigateBasedOnRole(UserRole role) {
+    if (role == UserRole.owner) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const OwnerMainScreen(initialIndex: 0),
+        ),
+      );
+    } else if (role == UserRole.cashier) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const OwnerMainScreen(initialIndex: 1),
+        ),
+      );
+    } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => const HomePage(),
         ),
       );
-    });
+    }
   }
 
-  void _loginAsOwnerDemo() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const OwnerMainScreen(initialIndex: 2),
+  void _showForgotPasswordDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.info_outline_rounded, color: AppColors.primary),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Lupa Kata Sandi',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Layanan pemulihan kata sandi mandiri via email saat ini sedang dalam proses integrasi backend.\n\n'
+          'Untuk bantuan pemulihan akses akun Anda, silakan hubungi tim dukungan TOMUGO di bantuan@tomugo.com atau gunakan opsi "Lanjutkan dengan Google".',
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Mengerti',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
-    );
-  }
-
-  void _showForgotPassword() {
-    ForgotPasswordBottomSheet.show(
-      context,
-      onSubmitted: (phone) {
-        OtpVerificationBottomSheet.show(
-          context,
-          phoneNumber: phone,
-          onVerified: () {
-            setState(() {
-              _successMessage =
-                  'Kata sandi berhasil diatur ulang! Silakan masuk kembali.';
-              _errorMessage = null;
-            });
-          },
-        );
-      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = _authController.isLoading;
+    final errorMessage = _authController.errorMessage;
+    final successMessage = _authController.successMessage;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Melengkung Biru dengan Logo TOMUGO
             CurvedWaveHeader(
               height: 180,
               showBackButton: Navigator.of(context).canPop(),
               onBackPressed: () => Navigator.of(context).pop(),
             ),
-
             Padding(
               padding:
                   const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
@@ -110,9 +204,9 @@ class _LoginPageState extends State<LoginPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Selamat datang kembali',
+                    'Masuk',
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                       letterSpacing: -0.4,
@@ -129,26 +223,26 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Feedback Banner (Error / Success States)
-                  if (_errorMessage != null)
+                  // Feedback Banner (Error / Success)
+                  if (errorMessage != null)
                     AuthFeedbackBanner(
-                      title: 'Masuk gagal',
-                      message: _errorMessage!,
+                      title: 'Masuk Gagal',
+                      message: errorMessage,
                       isError: true,
-                      onClose: () => setState(() => _errorMessage = null),
+                      onClose: () => _authController.clearMessages(),
                     ),
 
-                  if (_successMessage != null)
+                  if (successMessage != null)
                     AuthFeedbackBanner(
-                      title: 'Berhasil!',
-                      message: _successMessage!,
+                      title: 'Berhasil',
+                      message: successMessage,
                       isError: false,
-                      onClose: () => setState(() => _successMessage = null),
+                      onClose: () => _authController.clearMessages(),
                     ),
 
-                  // Field Nomor HP
+                  // Field Alamat Email
                   const Text(
-                    'Nomor HP',
+                    'Alamat Email',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -157,23 +251,12 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 8),
                   TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      prefixIcon: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 12),
-                        child: const Text(
-                          '+62',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      hintText: '812 3456 7890',
-                      hintStyle: const TextStyle(color: AppColors.textMuted),
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.email_outlined,
+                          color: AppColors.textMuted),
+                      hintText: 'nama@email.com',
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -195,7 +278,6 @@ class _LoginPageState extends State<LoginPage> {
                       prefixIcon: const Icon(Icons.lock_outline_rounded,
                           color: AppColors.textMuted),
                       hintText: '••••••••',
-                      hintStyle: const TextStyle(color: AppColors.textMuted),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
@@ -216,7 +298,7 @@ class _LoginPageState extends State<LoginPage> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: _showForgotPassword,
+                      onPressed: _showForgotPasswordDialog,
                       child: const Text(
                         'Lupa kata sandi?',
                         style: TextStyle(
@@ -230,12 +312,12 @@ class _LoginPageState extends State<LoginPage> {
 
                   const SizedBox(height: 12),
 
-                  // Tombol Masuk
+                  // Tombol Masuk Email/Password
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: _isLoading ? null : _handleLogin,
+                      onPressed: isLoading ? null : _handleEmailPasswordLogin,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -244,80 +326,182 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         elevation: 0,
                       ),
-                      child: _isLoading
+                      child: isLoading
                           ? const SizedBox(
                               width: 24,
                               height: 24,
                               child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2.5),
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
                             )
                           : const Text(
                               'Masuk',
                               style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 22),
 
-                  // Shortcut Masuk sebagai Owner (Untuk Pengujian & Asisten Dosen PPL)
-                  Center(
-                    child: OutlinedButton.icon(
-                      onPressed: _loginAsOwnerDemo,
-                      icon: const Icon(Icons.storefront_rounded,
-                          size: 18, color: AppColors.primaryDark),
-                      label: const Text(
-                        'Masuk Mode Pemilik Toko (Demo PPL-05)',
-                        style: TextStyle(
+                  // Divider "atau"
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Divider(color: AppColors.border, thickness: 1),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Text(
+                          'atau',
+                          style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryDark),
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[500],
+                          ),
+                        ),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor:
-                            AppColors.primaryLight.withValues(alpha: 0.5),
-                        side: const BorderSide(
-                            color: AppColors.secondary, width: 1),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
+                      const Expanded(
+                        child: Divider(color: AppColors.border, thickness: 1),
                       ),
-                    ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // Tombol Resmi Google Sign-In
+                  GoogleSignInButton(
+                    onPressed: _handleGoogleSignIn,
+                    isLoading: isLoading,
+                    label: 'Lanjutkan dengan Google',
                   ),
 
                   const SizedBox(height: 28),
 
-                  // Link Daftar
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Belum punya akun? ',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
+                  // Skenario Mock Selector (Untuk Evaluasi Demo & Pengujian Praktikum)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.scaffoldBackground,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.science_outlined,
+                                      size: 16, color: AppColors.primary),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Skenario Pengujian Mock',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primaryDark,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _showMockCaseSelector =
+                                      !_showMockCaseSelector;
+                                });
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8.0),
+                                child: Text(
+                                  _showMockCaseSelector
+                                      ? 'Tutup'
+                                      : 'Ubah Kasus',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                                builder: (_) => const RegisterPage()),
-                          );
-                        },
-                        child: const Text(
-                          'Daftar',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
+                        if (_showMockCaseSelector) ...[
+                          const SizedBox(height: 10),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
+                          ...GoogleMockCase.values.map((mockCase) {
+                            final isSelected = _selectedMockCase == mockCase;
+                            return InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _selectedMockCase = mockCase;
+                                  _showMockCaseSelector = false;
+                                });
+                              },
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 6.0),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      isSelected
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      size: 16,
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : AppColors.textMuted,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        mockCase.label,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? AppColors.textPrimary
+                                              : AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ] else ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _selectedMockCase.label,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ),
-                    ],
+                        ],
+                      ],
+                    ),
                   ),
+
                   const SizedBox(height: 24),
                 ],
               ),

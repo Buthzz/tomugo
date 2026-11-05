@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../../../core/router/route_guard.dart';
+import '../../../controllers/auth_controller.dart';
 
 class ProductCard extends StatelessWidget {
   final ProductModel product;
@@ -153,27 +155,29 @@ class ProductCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Harga beli (pemilik)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+              // PPL-02: Harga beli disembunyikan dari Kasir / Pembeli
+              if (RouteGuard.canViewBuyPrice(AuthController().userRole))
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text(
+                      'Harga beli (pemilik)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    product.formattedCostPrice,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                    const SizedBox(height: 2),
+                    Text(
+                      product.formattedCostPrice,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
 
