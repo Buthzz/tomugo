@@ -19,8 +19,9 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 | **Muhammad Fajar Nugroho** | 24-103 MUHAMMAD FAJAR NUGROHO | Backend + QA | - |
 | **Semua Anggota Tim** | - | Dokumentasi & Video Iklan | - |
 
-> [!NOTE]
-> **Kebijakan QA**: Balik ke masing-masing developer (Backend QA oleh Fajar, Frontend QA oleh Zakaria).
+> [!IMPORTANT]
+> **Kebijakan QA & Pengujian Mandiri (Shift-Left Testing)**:
+> Sebelum mengajukan Pull Request (PR) ke branch `develop`, setiap pengembang **WAJIB** melakukan pengujian mandiri (*self-QA*) secara menyeluruh di branch sementara masing-masing (Backend QA oleh Fajar, Frontend QA oleh Zakaria). Tujuannya agar branch `develop` selalu berada dalam kondisi stabil dan siap rilis, sehingga beban verifikasi akhir sebelum merge ke `main` menjadi sangat ringan.
 
 ### Tech Stack & Tools Resmi
 
@@ -115,18 +116,27 @@ docs/TMG-<id>-<deskripsi>     <- branch pembaruan dokumentasi
 - `feature/TMG-28-setup-integrasi-board-agile` (Rafli Khiyanuran B)
 - `docs/TMG-31-srs-bab-1-dan-2` (Aslih Maulana Syadat)
 
-## Alur Status Tiket Jira
+## Alur Status Tiket Jira & Siklus Percabangan
+
+Alur kerja wajib mengikuti pola: `branch sementara (fitur/fix) -> develop -> main`.
 
 1. Ambil tiket dari kolom `To Do` di Jira board dan pindahkan ke `In Progress`.
-2. Buat branch sesuai format `feature/TMG-<id>-<deskripsi>` dari branch `develop`.
-3. Kerjakan task, buat commit dengan mencantumkan nomor tiket di pesan commit.
-4. Buat Pull Request (PR) ke branch `develop`.
-5. Mintalah review dari rekan setim sesuai pembagian tugas.
-6. Setelah PR di-merge ke `develop` dan diuji, tiket dipindahkan ke `Done`.
+2. Buat branch sesuai format `feature/TMG-<id>-<deskripsi>` (atau `fix/TMG-<id>-<deskripsi>`) ditarik dari branch `develop`.
+3. Kerjakan task dan buat commit dengan mencantumkan nomor tiket di pesan commit.
+4. **Wajib QA & Pengujian Mandiri di Branch Sementara (Shift-Left Testing)**:
+   Sebelum membuka Pull Request (PR) ke `develop`, pengembang WAJIB melakukan pengujian di lokal:
+   - **Backend**: Jalankan `go test -v ./...` dan `go vet ./...` (wajib lolos 100%).
+   - **Frontend**: Jalankan `flutter test` dan `flutter analyze` (wajib lolos 100% tanpa error/warning).
+   - **Pengujian Fungsional (Manual QA)**: Uji langsung alur fitur sesuai kriteria penerimaan pada kartu Jira.
+   - *Prinsip:* Jangan melempar kode mentah/belum diuji ke PR. Branch `develop` adalah cabang integrasi yang harus selalu sehat untuk meringankan beban pengujian sebelum merge ke `main`.
+5. Buat Pull Request (PR) ke branch `develop` dan lengkapi bukti checklist QA di deskripsi PR.
+6. Mintalah review dari rekan setim (minimal 2 approvals).
+7. Setelah PR di-merge ke `develop` dan diverifikasi pada branch integrasi, tiket dipindahkan ke `Done`.
 
 ## Aturan Pull Request (PR)
 
-1. Minimal dua anggota tim menyetujui (approve) sebelum PR dapat di-merge ke branch `develop` atau `main` (ditegakkan via GitHub Ruleset).
-2. Seluruh status check CI (pengujian Flutter dan Go) wajib hijau.
-3. Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): implementasi login page [TMG-18]`).
-4. Gunakan squash merge untuk menggabungkan feature branch ke develop.
+1. **Wajib Lolos QA Mandiri di Lokal**: Pengembang dilarang membuka PR jika pengujian unit/linter di lokal masih gagal.
+2. **Minimal Dua Approval**: Minimal dua anggota tim menyetujui (approve) sebelum PR dapat di-merge ke branch `develop` atau `main` (ditegakkan via GitHub Ruleset).
+3. **Seluruh Status Check CI Wajib Hijau**: Seluruh checks CI (pengujian Flutter, Go, dan linter) wajib berstatus pass.
+4. **Keterlacakan Tiket Jira**: Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): implementasi login page [TMG-18]`).
+5. **Squash Merge**: Gunakan squash merge untuk menggabungkan feature branch ke develop.
