@@ -1,4 +1,704 @@
 openapi: "3.1.0"
 info:
   title: Tomugo API
-  version: 1.0.0
+  description: |
+    Spesifikasi resmi Kontrak RESTful API Tomugo (Toko Kelontong Modern).
+    
+    ### Kebijakan Autentikasi Tunggal (Only Google OAuth):
+    - Sistem **hanya** menggunakan Google Sign-In via Google ID Token.
+    - Token otorisasi internal diterbitkan dalam bentuk JWT (*Bearer Token*).
+    
+    ### Matriks Peran Pengguna (RBAC):
+    - **Owner**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
+    - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
+    - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
+  version: "1.0.0"
+  contact:
+    name: Tim Pengembang Tomugo
+    email: aslihmaulanasyadat@gmail.com
+servers:
+  - url: http://localhost:8080
+    description: Lingkungan Pengembangan Lokal
+  - url: https://api.tomugo.id
+    description: Server Staging / Produksi
+
+tags:
+  - name: Health
+    description: Pemeriksaan status layanan backend
+  - name: Auth
+    description: Autentikasi Google OAuth & manajemen token JWT (REQ-AUTH / PPL-02, PPL-03)
+  - name: Users
+    description: Manajemen data profil pengguna
+  - name: Products
+    description: Manajemen katalog barang & inventaris toko kelontong (REQ-PROD / PPL-05)
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check server
+      description: Memeriksa ketersediaan server dan koneksi database.
+      responses:
+        "200":
+          description: Layanan backend berjalan normal
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  database:
+                    type: string
+                    example: "connected"
+
+  /api/v1/auth/google:
+    post:
+      tags:
+        - Auth
+      summary: Masuk via Google OAuth (Only Google Sign-In)
+      description: |
+        Menukarkan Google ID Token dari Google Sign-In SDK (Flutter) dengan Access Token dan Refresh Token JWT Tomugo.
+        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `pembeli`.
+      x-story: "PPL-02, PPL-03"
+      x-requirement: "REQ-AUTH-01"
+      x-allowed-roles: ["Semua Pengguna"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleLoginRequest"
+      responses:
+        "200":
+          description: Berhasil masuk / mendaftar via Google
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSuccessResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Memperbarui Access Token JWT
+      description: Menggunakan refresh token untuk mendapatkan access token baru tanpa perlu login ulang.
+      x-requirement: "REQ-AUTH-02"
+      x-allowed-roles: ["Semua Pengguna"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Token baru berhasil diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Keluar / Cabut Sesi
+      description: Mencabut sesi aktif pengguna dan membatalkan refresh token terkait.
+      security:
+        - BearerAuth: []
+      x-requirement: "REQ-AUTH-03"
+      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  description: Refresh token yang ingin dicabut (opsional jika semua sesi)
+      responses:
+        "200":
+          description: Berhasil keluar dari sistem
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BaseSuccessResponse"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/users/me:
+    get:
+      tags:
+        - Users
+      summary: Mengambil profil pengguna saat ini
+      description: Mengembalikan data akun dan peran pengguna berdasarkan token JWT aktif.
+      security:
+        - BearerAuth: []
+      x-requirement: "REQ-AUTH-04"
+      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      responses:
+        "200":
+          description: Profil berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+    patch:
+      tags:
+        - Users
+      summary: Memperbarui profil pengguna saat ini
+      description: Mengubah data nomor telepon atau nama pengguna.
+      security:
+        - BearerAuth: []
+      x-requirement: "REQ-AUTH-05"
+      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Aslih Maulana Syadat"
+                phone:
+                  type: string
+                  example: "081234567890"
+      responses:
+        "200":
+          description: Profil berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/products:
+    get:
+      tags:
+        - Products
+      summary: Daftar katalog produk toko
+      description: |
+        Menampilkan daftar barang toko kelontong dengan dukungan paginasi dan pencarian kata kunci.
+        Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
+      x-story: "PPL-05, PPL-12"
+      x-requirement: "REQ-PROD-01"
+      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      parameters:
+        - name: page
+          in: query
+          description: Nomor halaman (default 1)
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: Jumlah item per halaman (default 10, maksimal 100)
+          schema:
+            type: integer
+            default: 10
+        - name: search
+          in: query
+          description: Kata kunci nama barang
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar produk berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+    post:
+      tags:
+        - Products
+      summary: Menambah produk barang baru
+      description: |
+        Menambahkan komoditas barang baru ke katalog toko kelontong.
+        **Hanya dapat dilakukan oleh Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-05"
+      x-requirement: "REQ-PROD-03"
+      x-allowed-roles: ["owner"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductRequest"
+      responses:
+        "201":
+          description: Produk berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/products/{id}:
+    get:
+      tags:
+        - Products
+      summary: Detail informasi satu produk
+      description: Mengambil data lengkap produk berdasarkan UUID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik produk barang
+          schema:
+            type: string
+            format: uuid
+      x-requirement: "REQ-PROD-02"
+      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      responses:
+        "200":
+          description: Data produk ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+    put:
+      tags:
+        - Products
+      summary: Memperbarui data produk
+      description: |
+        Mengubah informasi harga jual, harga modal, deskripsi, atau batas minimum stok produk.
+        **Hanya dapat dilakukan oleh Owner.**
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik produk
+          schema:
+            type: string
+            format: uuid
+      x-story: "PPL-05"
+      x-requirement: "REQ-PROD-04"
+      x-allowed-roles: ["owner"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductRequest"
+      responses:
+        "200":
+          description: Produk berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+    delete:
+      tags:
+        - Products
+      summary: Menghapus / Menonaktifkan produk
+      description: |
+        Menonaktifkan produk dari penjualan aktif atau menghapus baris produk.
+        **Hanya dapat dilakukan oleh Owner.**
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik produk
+          schema:
+            type: string
+            format: uuid
+      x-story: "PPL-05"
+      x-requirement: "REQ-PROD-05"
+      x-allowed-roles: ["owner"]
+      responses:
+        "200":
+          description: Produk berhasil dinonaktifkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BaseSuccessResponse"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Masukkan Access Token JWT Tomugo dengan format `Bearer <token>`.
+
+  schemas:
+    GoogleLoginRequest:
+      type: object
+      required:
+        - id_token
+      properties:
+        id_token:
+          type: string
+          description: Google ID Token dari autentikasi Google SDK
+          example: "eyJhbGciOiJSUzI1NiIsImtpZCI6Ij...sample_google_id_token"
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refresh_token
+      properties:
+        refresh_token:
+          type: string
+          description: Refresh token acak 64-karakter
+          example: "8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a"
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+        email:
+          type: string
+          format: email
+          example: "pemilik.toko@gmail.com"
+        name:
+          type: string
+          example: "Aslih Maulana Syadat"
+        avatar_url:
+          type: string
+          example: "https://lh3.googleusercontent.com/a/sample_avatar"
+        phone:
+          type: string
+          example: "081234567890"
+        role:
+          type: string
+          enum: [owner, kasir, pembeli]
+          example: "owner"
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T10:00:00Z"
+
+    TokenData:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...sample_access_token"
+        refresh_token:
+          type: string
+          example: "8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a"
+        token_type:
+          type: string
+          example: "Bearer"
+        expires_in:
+          type: integer
+          description: Masa berlaku access token dalam detik (15 menit = 900 detik)
+          example: 900
+
+    AuthSuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "autentikasi berhasil"
+        data:
+          type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/UserProfile"
+            tokens:
+              $ref: "#/components/schemas/TokenData"
+
+    TokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: "#/components/schemas/TokenData"
+
+    BaseSuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "operasi berhasil dijalankan"
+
+    ProductItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "Beras Rojolele 5kg"
+        description:
+          type: string
+          example: "Beras pulen kualitas premium kemasan 5kg"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/beras-5kg.jpg"
+        sell_price:
+          type: number
+          format: double
+          example: 75000.00
+        buy_price:
+          type: number
+          format: double
+          example: 68000.00
+        stock:
+          type: integer
+          example: 25
+        min_stock:
+          type: integer
+          example: 5
+        unit:
+          type: string
+          example: "karung"
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T12:00:00Z"
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total_items:
+          type: integer
+          example: 45
+        total_pages:
+          type: integer
+          example: 5
+
+    ProductListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductItem"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+
+    ProductDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: "#/components/schemas/ProductItem"
+
+    CreateProductRequest:
+      type: object
+      required:
+        - name
+        - sell_price
+        - buy_price
+        - stock
+      properties:
+        name:
+          type: string
+          example: "Minyak Goreng Sania 2L"
+        description:
+          type: string
+          example: "Minyak goreng kelapa sawit pouch 2 liter"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/minyak-sania-2l.jpg"
+        sell_price:
+          type: number
+          minimum: 0
+          example: 36000.00
+        buy_price:
+          type: number
+          minimum: 0
+          example: 32000.00
+        stock:
+          type: integer
+          minimum: 0
+          example: 40
+        min_stock:
+          type: integer
+          default: 5
+          example: 5
+        unit:
+          type: string
+          default: "pouch"
+          example: "pouch"
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Minyak Goreng Sania 2L Pouch"
+        description:
+          type: string
+          example: "Minyak goreng kelapa sawit pouch 2 liter berkualitas"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/minyak-sania-2l.jpg"
+        sell_price:
+          type: number
+          minimum: 0
+          example: 37000.00
+        buy_price:
+          type: number
+          minimum: 0
+          example: 33000.00
+        stock:
+          type: integer
+          minimum: 0
+          example: 35
+        min_stock:
+          type: integer
+          example: 10
+        unit:
+          type: string
+          example: "pouch"
+        is_active:
+          type: boolean
+          example: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              example: "Permintaan tidak valid"
+            details:
+              type: array
+              items:
+                type: string
+              example: ["sell_price wajib bernilai positif"]
+
+  responses:
+    400BadRequest:
+      description: Data masukan tidak valid atau parameter hilang
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    401Unauthorized:
+      description: Token akses tidak sah, kedaluwarsa, atau header Authorization tidak disertakan
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    403Forbidden:
+      description: Pengguna tidak memiliki hak akses / izin (Role tidak mencukupi)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    404NotFound:
+      description: Sumber daya data tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    500InternalError:
+      description: Kesalahan internal server / basis data
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
