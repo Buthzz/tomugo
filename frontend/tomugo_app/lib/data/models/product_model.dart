@@ -8,6 +8,7 @@ class ProductModel {
   final int stock; // Stok Tersedia
   final String? iconName; // Identifikasi ikon untuk visualisasi
   final String category; // Kategori produk untuk pencarian pembeli (PPL-12)
+  final String? imagePath; // Path aset atau URL foto produk (PPL-12 / TMG-44)
 
   const ProductModel({
     required this.id,
@@ -18,10 +19,12 @@ class ProductModel {
     required this.stock,
     this.iconName,
     this.category = 'Sembako',
+    this.imagePath,
   });
 
   bool get isOutOfStock => stock <= 0;
   bool get isLowStock => stock > 0 && stock <= 5;
+  bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
 
   String get formattedSellingPrice => formatRupiah(sellingPrice);
   String get formattedCostPrice => formatRupiah(costPrice);
@@ -49,6 +52,7 @@ class ProductModel {
     int? stock,
     String? iconName,
     String? category,
+    String? imagePath,
   }) {
     return ProductModel(
       id: id ?? this.id,
@@ -59,6 +63,7 @@ class ProductModel {
       stock: stock ?? this.stock,
       iconName: iconName ?? this.iconName,
       category: category ?? this.category,
+      imagePath: imagePath ?? this.imagePath,
     );
   }
 
@@ -72,6 +77,7 @@ class ProductModel {
       'stock': stock,
       'icon_name': iconName,
       'category': category,
+      'image_path': imagePath,
     };
   }
 
@@ -85,6 +91,8 @@ class ProductModel {
       stock: (json['stock'] as num).toInt(),
       iconName: json['icon_name'] as String?,
       category: (json['category'] as String?) ?? 'Sembako',
+      imagePath:
+          (json['image_path'] as String?) ?? (json['image_url'] as String?),
     );
   }
 }

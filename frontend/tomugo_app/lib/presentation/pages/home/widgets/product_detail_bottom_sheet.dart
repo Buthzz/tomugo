@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import 'product_thumbnail.dart';
 
 /// Lembar Detail Informasi Barang untuk Pembeli (PPL-12 / TMG-44)
 /// Memberikan kepastian harga jual resmi dan ketersediaan stok dari rumah.
@@ -35,14 +36,14 @@ class ProductDetailBottomSheet extends StatelessWidget {
       statusTextColor = const Color(0xFFC62828);
       statusTitle = 'Stok Sedang Habis';
       statusDescription =
-          'Barang ini saat ini tidak tersedia di rak toko. Harap cek kembali nanti.';
+          'Stok di rak sedang kosong. Silakan cek kembali nanti.';
       statusIcon = Icons.cancel_rounded;
     } else if (product.isLowStock) {
       statusBg = const Color(0xFFFFF8E1);
       statusTextColor = const Color(0xFFE65100);
       statusTitle = 'Stok Menipis (Sisa ${product.stock} ${product.unit})';
       statusDescription =
-          'Ketersediaan sangat terbatas. Disarankan segera ke toko untuk membeli.';
+          'Sisa sedikit di rak. Segera datang ke Toko Muttoyah sebelum habis.';
       statusIcon = Icons.warning_amber_rounded;
     } else {
       statusBg = const Color(0xFFE8F5E9);
@@ -111,22 +112,27 @@ class ProductDetailBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Foto / Ikon Produk Utama
+            // Foto / Ikon Produk Utama (Menggunakan aset yang sama dengan kartu katalog)
             Center(
               child: Container(
-                width: 90,
-                height: 90,
+                width: 128,
+                height: 128,
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundLight,
+                  color: product.hasImage
+                      ? Colors.white
+                      : AppColors.backgroundLight,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: Center(
-                  child: Icon(
-                    _getProductIcon(product.name),
-                    size: 52,
-                    color: AppColors.primary,
-                  ),
+                child: ProductThumbnail(
+                  product: product,
+                  width: 128,
+                  height: 128,
+                  fallbackIconSize: 54,
+                  imagePadding: const EdgeInsets.all(10),
+                  fit: BoxFit.contain,
+                  cacheWidth: 400,
+                  borderRadius: BorderRadius.circular(19),
                 ),
               ),
             ),
@@ -188,6 +194,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -267,7 +274,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Informasi ketersediaan dan harga barang sesuai pencatatan inventaris toko.',
+                          'Harga dan stok langsung dari catatan Toko Muttoyah.',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
@@ -305,18 +312,5 @@ class ProductDetailBottomSheet extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  IconData _getProductIcon(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('minyak')) return Icons.opacity_rounded;
-    if (lower.contains('gula')) return Icons.grain_rounded;
-    if (lower.contains('beras')) return Icons.rice_bowl_rounded;
-    if (lower.contains('sabun')) return Icons.clean_hands_rounded;
-    if (lower.contains('telur')) return Icons.egg_outlined;
-    if (lower.contains('kopi') || lower.contains('teh')) {
-      return Icons.local_cafe_rounded;
-    }
-    return Icons.inventory_2_rounded;
   }
 }

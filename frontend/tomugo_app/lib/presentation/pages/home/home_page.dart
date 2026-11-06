@@ -195,13 +195,6 @@ class _HomePageState extends State<HomePage> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -240,44 +233,44 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.only(top: 14, bottom: 8),
                   child: SizedBox(
                     height: 38,
-                    child: ListView.builder(
+                    child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: categories.length,
-                      itemBuilder: (context, index) {
-                        final cat = categories[index];
-                        final isSelected = cat == selectedCategory;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            selected: isSelected,
-                            showCheckmark: false,
-                            label: Text(cat),
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
+                      child: Row(
+                        children: categories.map((cat) {
+                          final isSelected = cat == selectedCategory;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              selected: isSelected,
+                              showCheckmark: false,
+                              label: Text(cat),
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                              backgroundColor: Colors.white,
+                              selectedColor: AppColors.primary,
+                              side: BorderSide(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              onSelected: (_) {
+                                _productController.setSelectedCategory(cat);
+                              },
                             ),
-                            backgroundColor: Colors.white,
-                            selectedColor: AppColors.primary,
-                            side: BorderSide(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.border,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            onSelected: (_) {
-                              _productController.setSelectedCategory(cat);
-                            },
-                          ),
-                        );
-                      },
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
                 ),
@@ -290,20 +283,25 @@ class _HomePageState extends State<HomePage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Katalog Barang',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+                      const Flexible(
+                        child: Text(
+                          'Katalog Barang',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         '${products.length} barang',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -358,7 +356,7 @@ class _HomePageState extends State<HomePage> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Informasi harga dan ketersediaan stok barang bersumber dari pencatatan inventaris toko kelontong.',
+                            'Harga dan stok diperbarui langsung dari catatan kasir Toko Muttoyah.',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textSecondary,

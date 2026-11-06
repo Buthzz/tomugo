@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/theme/app_theme.dart';
+import 'package:tomugo_app/data/models/product_model.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 
@@ -226,5 +227,108 @@ void main() {
     // Pastikan tidak ada exception RenderFlex overflow
     final exception = tester.takeException();
     expect(exception, isNull);
+  });
+
+  testWidgets(
+      '9. Produk dengan foto valid menampilkan gambar yang konsisten pada Product Card dan Detail Produk (TMG-44)',
+      (WidgetTester tester) async {
+    configureViewport(tester);
+    await tester.pumpWidget(buildTestableWidget());
+    await tester.pumpAndSettle();
+
+    // Cari Indomie Mi Goreng Original (PRD-006)
+    final searchField =
+        find.widgetWithText(TextField, 'Cari minyak, beras, gula, sabun...');
+    await tester.enterText(searchField, 'Indomie Mi Goreng');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Indomie Mi Goreng Original'), findsOneWidget);
+
+    // Verifikasi widget Image tampil dengan key product_image_PRD-006
+    final cardImageFinder = find.byKey(const ValueKey('product_image_PRD-006'));
+    expect(cardImageFinder, findsOneWidget);
+
+    final cardImage = tester.widget<Image>(cardImageFinder);
+    expect(cardImage.image, isA<ResizeImage>());
+    final cardAsset =
+        (cardImage.image as ResizeImage).imageProvider as AssetImage;
+    expect(
+      cardAsset.assetName,
+      'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
+    );
+
+    // Buka detail produk
+    await tester.tap(find.text('Indomie Mi Goreng Original'));
+    await tester.pumpAndSettle();
+
+    // Sekarang ada 2 Image dengan key product_image_PRD-006 (di card & di bottom sheet)
+    expect(cardImageFinder, findsNWidgets(2));
+    final detailImage = tester.widgetList<Image>(cardImageFinder).last;
+    final detailAsset =
+        (detailImage.image as ResizeImage).imageProvider as AssetImage;
+    expect(detailAsset.assetName, equals(cardAsset.assetName));
+  });
+
+  testWidgets(
+      '10. Produk tanpa foto dan produk dengan path gambar rusak menampilkan fallback placeholder tanpa crash (TMG-44)',
+      (WidgetTester tester) async {
+    configureViewport(tester);
+
+    // Tambahkan produk uji dengan path gambar yang sengaja rusak
+    ProductController().addProduct(
+      const ProductModel(
+        id: 'PRD-BROKEN-IMG',
+        name: 'Produk Gambar Rusak',
+        unit: '1 pcs',
+        sellingPrice: 5000,
+        costPrice: 4000,
+        stock: 10,
+        category: 'Sembako',
+        imagePath: 'assets/images/products/file-tidak-ada.webp',
+      ),
+    );
+
+    await tester.pumpWidget(buildTestableWidget());
+    await tester.pumpAndSettle();
+
+    // Bersihkan exception pemuatan aset palsu dari Flutter test binding
+    tester.takeException();
+    await tester.pump();
+
+    // Produk Gambar Rusak menampilkan fallback icon via errorBuilder
+    expect(find.text('Produk Gambar Rusak'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('product_fallback_PRD-BROKEN-IMG')),
+      findsOneWidget,
+    );
+
+    // Produk tanpa foto (PRD-001 Minyak Goreng) menampilkan fallback icon
+    expect(
+      find.byKey(const ValueKey('product_fallback_PRD-001')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      '11. Layout responsif pada viewport mobile 393dp ketika menampilkan foto produk dan filter kategori baru (TMG-44)',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(buildTestableWidget());
+    await tester.pumpAndSettle();
+
+    // Pilih kategori Minuman & Susu
+    final minumanChip = find.widgetWithText(FilterChip, 'Minuman & Susu');
+    await tester.ensureVisible(minumanChip);
+    await tester.tap(minumanChip);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Frisian Flag Kental Manis Putih'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

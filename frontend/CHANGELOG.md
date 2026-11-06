@@ -9,7 +9,8 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
-- **feat(ui)**: Implementasi antarmuka Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk melihat harga jual, kategori, dan status ketersediaan stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) dari rumah pada **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
+- **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
+- **feat(ui)**: Penambahan 120 foto produk kelontong Indonesia berformat `.webp` (`400x400`, total `1,31 MB`) pada `ProductModel.imagePath` dan `ProductController` (`PRD-006` s/d `PRD-125`), lengkap dengan widget `ProductThumbnail` (`BoxFit.contain`, `cacheWidth`, dan fallback placeholder) (`TMG-44`).
 - **feat(pos)**: Implementasi modul transaksi kasir (POS) interaktif dengan in-memory state (`PosController`).
   - Keranjang belanja kasir dengan perhitungan subtotal & total otomatis.
   - Validasi stok: barang habis tidak dapat ditambahkan; kuantitas item dibatasi oleh stok yang ada.

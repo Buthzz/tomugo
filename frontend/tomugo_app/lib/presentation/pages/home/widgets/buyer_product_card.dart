@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import 'product_thumbnail.dart';
 
 /// Kartu Produk Khusus Pembeli (PPL-12 / TMG-44)
 /// Menampilkan informasi harga jual, ketersediaan stok, dan foto/ikon barang.
@@ -54,38 +55,41 @@ class BuyerProductCard extends StatelessWidget {
                   ? AppColors.border
                   : AppColors.border.withValues(alpha: 0.9),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Wadah Thumbnail Produk & Badge Status
               Container(
-                height: 110,
+                height: 112,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: product.isOutOfStock
-                      ? const Color(0xFFF1F5F9)
-                      : AppColors.backgroundLight,
+                  color: product.hasImage
+                      ? Colors.white
+                      : (product.isOutOfStock
+                          ? const Color(0xFFF1F5F9)
+                          : AppColors.backgroundLight),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(15),
                   ),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppColors.border.withValues(alpha: 0.6),
+                      width: 0.8,
+                    ),
+                  ),
                 ),
                 child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Center(
-                      child: Icon(
-                        _getProductIcon(product.name),
-                        size: 48,
-                        color: product.isOutOfStock
-                            ? AppColors.textMuted
-                            : AppColors.primary,
+                    ProductThumbnail(
+                      product: product,
+                      fallbackIconSize: 46,
+                      imagePadding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+                      fit: BoxFit.contain,
+                      cacheWidth: 320,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(15),
                       ),
                     ),
                     // Badge Status Ketersediaan
@@ -120,6 +124,9 @@ class BuyerProductCard extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 color: badgeTextColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -158,6 +165,8 @@ class BuyerProductCard extends StatelessWidget {
                             const SizedBox(height: 3),
                             Text(
                               product.unit,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.textSecondary,
@@ -184,6 +193,9 @@ class BuyerProductCard extends StatelessWidget {
                                     color: product.isOutOfStock
                                         ? AppColors.textMuted
                                         : AppColors.primary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -192,7 +204,7 @@ class BuyerProductCard extends StatelessWidget {
                           ),
                           Container(
                             padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               color: AppColors.backgroundLight,
                               shape: BoxShape.circle,
                             ),
@@ -213,18 +225,5 @@ class BuyerProductCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  IconData _getProductIcon(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('minyak')) return Icons.opacity_rounded;
-    if (lower.contains('gula')) return Icons.grain_rounded;
-    if (lower.contains('beras')) return Icons.rice_bowl_rounded;
-    if (lower.contains('sabun')) return Icons.clean_hands_rounded;
-    if (lower.contains('telur')) return Icons.egg_outlined;
-    if (lower.contains('kopi') || lower.contains('teh')) {
-      return Icons.local_cafe_rounded;
-    }
-    return Icons.inventory_2_rounded;
   }
 }
