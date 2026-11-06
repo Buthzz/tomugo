@@ -2,6 +2,11 @@
 
 Dokumen ini adalah **pedoman resmi dan aturan main baku** untuk seluruh pengembangan antarmuka (frontend) aplikasi mobile TOMUGO berbasis Flutter.
 
+> [!IMPORTANT]
+> **DOKUMEN KEBENARAN TUNGGAL (ANTI-REGRESI & ANTI-HALUSINASI AGENT):**
+> Untuk status arsitektur terkini, aturan login resmi (Google Sign-In + Email/Password, **DILARANG menggunakan OTP / Nomor HP / tombol Daftar di login**), identitas Pemilik Toko (Ibu Muttoyah), dan peta percabangan branch, wajib membaca:
+> 👉 **[`FRONTEND_STATE_OF_TRUTH.md`](./FRONTEND_STATE_OF_TRUTH.md)** sebelum melakukan modifikasi berkas apapun.
+
 ---
 
 ## 1. Kepemilikan Kode (Code Ownership)

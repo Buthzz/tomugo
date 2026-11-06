@@ -193,11 +193,15 @@ class OwnerSummaryPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Beras Pulen · 5 kg',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 14),
+                            const Expanded(
+                              child: Text(
+                                'Beras Pulen · 5 kg',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 14),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 3),
@@ -224,11 +228,15 @@ class OwnerSummaryPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Sabun Mandi · 80 gram',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 14),
+                            const Expanded(
+                              child: Text(
+                                'Sabun Mandi · 80 gram',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 14),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 3),

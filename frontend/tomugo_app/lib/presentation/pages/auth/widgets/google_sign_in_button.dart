@@ -12,7 +12,7 @@ class GoogleSignInButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.isLoading = false,
-    this.label = 'Lanjutkan dengan Google',
+    this.label = 'Masuk dengan Google',
   });
 
   @override

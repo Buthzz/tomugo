@@ -113,6 +113,12 @@ class AuthController extends ChangeNotifier {
           _errorMessage = result.errorMessage ?? 'Masuk Google dibatalkan.';
           break;
 
+        case AuthStatus.sessionExpired:
+          _currentUser = null;
+          _errorMessage = result.errorMessage ??
+              'Sesi Google Anda telah berakhir. Silakan masuk kembali.';
+          break;
+
         case AuthStatus.networkError:
         case AuthStatus.authFailed:
         case AuthStatus.accountDisabled:
@@ -232,6 +238,13 @@ class AuthController extends ChangeNotifier {
 
   void clearMessages() {
     _clearMessages();
+    notifyListeners();
+  }
+
+  /// Menampilkan pesan kesalahan secara langsung pada UI
+  void setErrorMessage(String message) {
+    _errorMessage = message;
+    _successMessage = null;
     notifyListeners();
   }
 

@@ -127,13 +127,30 @@ class MockAuthRepository implements AuthRepository {
 
     switch (selectedCase) {
       case GoogleMockCase.caseAExistingComplete:
-        // Case A: Akun Google terdaftar dan profil lengkap
+        // Case A: Akun Google terdaftar dan profil lengkap (Owner)
         final user = const AuthUser(
           id: 'usr-google-owner-001',
           email: 'muttoyah@gmail.com',
           name: 'Muttoyah',
           phoneNumber: '081234567891',
           role: UserRole.owner,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return AuthResult(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+
+      case GoogleMockCase.caseABuyerComplete:
+        // Case A2: Akun Google terdaftar dan profil lengkap (Pembeli)
+        final user = const AuthUser(
+          id: 'usr-google-buyer-001',
+          email: 'rina.pembeli@gmail.com',
+          name: 'Rina Pembeli',
+          phoneNumber: '085712345678',
+          role: UserRole.buyer,
           isProfileComplete: true,
           authProvider: AuthProvider.google,
         );
@@ -195,6 +212,23 @@ class MockAuthRepository implements AuthRepository {
           errorMessage: 'Proses masuk dengan Google dibatalkan.',
         );
 
+      case GoogleMockCase.caseAuthFailed:
+        // Kegagalan verifikasi token Google OAuth
+        return const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage:
+              'Autentikasi Google gagal. Token tidak valid atau ditolak oleh server.',
+        );
+
+      case GoogleMockCase.caseSessionExpired:
+        // Sesi Google berakhir / kedaluwarsa
+        _currentUser = null;
+        return const AuthResult(
+          status: AuthStatus.sessionExpired,
+          errorMessage:
+              'Sesi Google Anda telah berakhir. Silakan masuk kembali.',
+        );
+
       case GoogleMockCase.caseNetworkError:
         // Kesalahan koneksi jaringan atau backend tidak tersedia
         return const AuthResult(
@@ -232,12 +266,13 @@ class MockAuthRepository implements AuthRepository {
       );
     }
 
-    // Role yang boleh dipilih pengguna umum hanya Buyer atau Owner
-    if (role != UserRole.buyer && role != UserRole.owner) {
+    // Kebijakan RBAC: Pengguna baru Google hanya mendapat hak akses Pembeli.
+    // Owner dan Kasir tidak boleh mendapatkan hak akses karena memilih role sendiri.
+    if (role != UserRole.buyer) {
       return const AuthResult(
         status: AuthStatus.authFailed,
         errorMessage:
-            'Peran yang dipilih tidak diizinkan untuk registrasi mandiri.',
+            'Akses Pemilik Toko dan Kasir tidak dapat dipilih mandiri saat pendaftaran.',
       );
     }
 

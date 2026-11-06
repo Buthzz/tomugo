@@ -8,6 +8,18 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ## [Unreleased]
 
+### Added
+- **docs(anti-halusinasi)**: Buat dokumen kebenaran tunggal (`frontend/FRONTEND_STATE_OF_TRUTH.md`) sebagai panduan anti-halusinasi dan anti-regresi bagi seluruh AI agent dan developer.
+  - Membakukan larangan pengembalian alur OTP dan login nomor HP.
+  - Membakukan hirarki dua tombol masuk (`Masuk dengan Email` dan `Masuk dengan Google`).
+  - Mendokumentasikan akun mock resmi (Ibu Muttoyah / `Toko Muttoyah`) dan status percabangan git.
+- **feat(auth)**: Penyempurnaan UI login dua langkah dan penanganan status Google Sign-In (`TMG-18`).
+  - Judul "Selamat Datang!" dan deskripsi "Pilih cara masuk ke akun TOMUGO".
+  - Tombol utama "Masuk dengan Email" membuka formulir email & password secara interaktif.
+  - Tombol sekunder "Masuk dengan Google" dengan logo multicolor 22 dp resmi.
+  - Penanganan status komprehensif: `cancelled`, `networkError`, `authFailed`, `sessionExpired`, dan `accountDisabled`.
+  - Penambahan 16 widget test cases (`test/widget/login_page_test.dart`) yang memvalidasi 8 skenario wajib (total 55/55 tests lulus).
+
 ### Fixed
 - **fix(auth)**: Perbaiki aset logo resmi 4-warna Google (`assets/images/google_logo.png`) dan kurva bezier vektor pada `GoogleSignInButton` (`22 dp`) sesuai pedoman Google Identity serta selaraskan identitas pemilik toko `Muttoyah` (`Toko Muttoyah`) pada repositori autentikasi dan header Owner (`TMG-18`).
 

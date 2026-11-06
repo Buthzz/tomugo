@@ -46,17 +46,20 @@ enum AuthStatus {
   cancelled,
   networkError,
   accountDisabled,
+  sessionExpired,
 }
 
-/// Pilihan Kasus Pengujian Mock Google Sign-In
+/// Pilihan Kasus Pengujian Mock Google Sign-In (Mode Development)
 enum GoogleMockCase {
-  caseAExistingComplete(
-      'Case A: Akun Google Terdaftar & Profil Lengkap (Owner/Buyer)'),
-  caseBNewUser('Case B: Akun Google Baru (Belum Lengkap)'),
+  caseAExistingComplete('Case A: Akun Google Lama — Owner (Muttoyah)'),
+  caseABuyerComplete('Case A2: Akun Google Lama — Pembeli (Rina)'),
+  caseBNewUser('Case B: Akun Google Baru (Lengkapi Profil -> Pembeli)'),
   caseCIncompleteProfile('Case C: Akun Google Ada Tapi Profil Belum Lengkap'),
   caseDAccountLinkRequired(
       'Case D: Email Google Sudah Dipakai Akun Email/Password'),
   caseCancelled('Case: Google Sign-In Dibatalkan Pengguna'),
+  caseAuthFailed('Case: Login Google Gagal (Token Ditolak)'),
+  caseSessionExpired('Case: Sesi Google Berakhir (Session Expired)'),
   caseNetworkError('Case: Koneksi Jaringan / Backend Error');
 
   final String label;

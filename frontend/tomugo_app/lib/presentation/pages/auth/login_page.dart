@@ -13,7 +13,14 @@ import 'widgets/google_sign_in_button.dart';
 
 /// Halaman Masuk Mobile TOMUGO
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool initialShowEmailForm;
+  final GoogleMockCase initialMockCase;
+
+  const LoginPage({
+    super.key,
+    this.initialShowEmailForm = false,
+    this.initialMockCase = GoogleMockCase.caseAExistingComplete,
+  });
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -23,14 +30,17 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  late bool _showEmailForm;
 
   final AuthController _authController = AuthController();
-  GoogleMockCase _selectedMockCase = GoogleMockCase.caseAExistingComplete;
+  late GoogleMockCase _selectedMockCase;
   bool _showMockCaseSelector = false;
 
   @override
   void initState() {
     super.initState();
+    _showEmailForm = widget.initialShowEmailForm;
+    _selectedMockCase = widget.initialMockCase;
     _authController.addListener(_onAuthStateChanged);
   }
 
@@ -51,11 +61,22 @@ class _LoginPageState extends State<LoginPage> {
     final password = _passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
+      _authController.setErrorMessage(
+        'Silakan masukkan alamat email dan kata sandi Anda.',
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Silakan masukkan alamat email dan kata sandi Anda.'),
           backgroundColor: AppColors.danger,
         ),
+      );
+      return;
+    }
+
+    final emailRegex = RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$');
+    if (!emailRegex.hasMatch(email)) {
+      _authController.setErrorMessage(
+        'Format alamat email tidak valid (contoh: nama@email.com).',
       );
       return;
     }
@@ -108,6 +129,7 @@ class _LoginPageState extends State<LoginPage> {
       case AuthStatus.cancelled:
       case AuthStatus.networkError:
       case AuthStatus.authFailed:
+      case AuthStatus.sessionExpired:
       case AuthStatus.accountDisabled:
         // Ditampilkan otomatis melalui _authController.errorMessage di banner
         break;
@@ -155,7 +177,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         content: const Text(
           'Layanan pemulihan kata sandi mandiri via email saat ini sedang dalam proses integrasi backend.\n\n'
-          'Untuk bantuan pemulihan akses akun Anda, silakan hubungi tim dukungan TOMUGO di bantuan@tomugo.com atau gunakan opsi "Lanjutkan dengan Google".',
+          'Untuk bantuan pemulihan akses akun Anda, silakan hubungi tim dukungan TOMUGO di bantuan@tomugo.com atau gunakan opsi "Masuk dengan Google".',
           style: TextStyle(
             fontSize: 14,
             height: 1.45,
@@ -204,7 +226,7 @@ class _LoginPageState extends State<LoginPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Masuk',
+                    'Selamat Datang!',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -213,9 +235,11 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Masuk untuk melanjutkan belanja atau mengelola toko Anda.',
-                    style: TextStyle(
+                  Text(
+                    _showEmailForm
+                        ? 'Masukkan email dan kata sandi akun TOMUGO Anda.'
+                        : 'Pilih cara masuk ke akun TOMUGO',
+                    style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                       height: 1.4,
@@ -240,144 +264,260 @@ class _LoginPageState extends State<LoginPage> {
                       onClose: () => _authController.clearMessages(),
                     ),
 
-                  // Field Alamat Email
-                  const Text(
-                    'Alamat Email',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.email_outlined,
-                          color: AppColors.textMuted),
-                      hintText: 'nama@email.com',
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Field Kata Sandi
-                  const Text(
-                    'Kata Sandi',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_outline_rounded,
-                          color: AppColors.textMuted),
-                      hintText: '••••••••',
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          color: AppColors.textSecondary,
+                  if (!_showEmailForm) ...[
+                    // Tampilan Pilihan Cara Masuk Utama
+                    // 1. Tombol Utama: Masuk dengan Email
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        key: const Key('login_with_email_button'),
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                setState(() {
+                                  _showEmailForm = true;
+                                });
+                              },
+                        icon: const Icon(Icons.email_outlined, size: 20),
+                        label: const Text(
+                          'Masuk dengan Email',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                      ),
-                    ),
-                  ),
-
-                  // Lupa Kata Sandi
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _showForgotPasswordDialog,
-                      child: const Text(
-                        'Lupa kata sandi?',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 20),
 
-                  // Tombol Masuk Email/Password
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _handleEmailPasswordLogin,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    // Divider "atau"
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
                         ),
-                        elevation: 0,
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Masuk',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Text(
+                            'atau',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[500],
                             ),
+                          ),
+                        ),
+                        const Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
+                        ),
+                      ],
                     ),
-                  ),
 
-                  const SizedBox(height: 22),
+                    const SizedBox(height: 20),
 
-                  // Divider "atau"
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Divider(color: AppColors.border, thickness: 1),
+                    // 2. Tombol Sekunder: Masuk dengan Google
+                    GoogleSignInButton(
+                      key: const Key('login_with_google_button'),
+                      onPressed: _handleGoogleSignIn,
+                      isLoading: isLoading,
+                      label: 'Masuk dengan Google',
+                    ),
+                  ] else ...[
+                    // Tampilan Form Masuk dengan Email & Password
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Masuk dengan Email',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () {
+                            setState(() {
+                              _showEmailForm = false;
+                            });
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                                vertical: 4.0, horizontal: 4.0),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.arrow_back_ios_new_rounded,
+                                    size: 12, color: AppColors.primary),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Ganti cara',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Field Alamat Email
+                    const Text(
+                      'Alamat Email',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Text(
-                          'atau',
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.email_outlined,
+                            color: AppColors.textMuted),
+                        hintText: 'nama@email.com',
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Field Kata Sandi
+                    const Text(
+                      'Kata Sandi',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.lock_outline_rounded,
+                            color: AppColors.textMuted),
+                        hintText: '••••••••',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+
+                    // Lupa Kata Sandi
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _showForgotPasswordDialog,
+                        child: const Text(
+                          'Lupa kata sandi?',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey[500],
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
-                      const Expanded(
-                        child: Divider(color: AppColors.border, thickness: 1),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Tombol Submit Form Email
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        key: const Key('submit_email_login_button'),
+                        onPressed: isLoading ? null : _handleEmailPasswordLogin,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : const Text(
+                                'Masuk',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
-                    ],
-                  ),
+                    ),
 
-                  const SizedBox(height: 22),
+                    const SizedBox(height: 20),
 
-                  // Tombol Resmi Google Sign-In
-                  GoogleSignInButton(
-                    onPressed: _handleGoogleSignIn,
-                    isLoading: isLoading,
-                    label: 'Lanjutkan dengan Google',
-                  ),
+                    // Divider "atau"
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Text(
+                            'atau',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Alternatif Google Sign-In tetap tersedia
+                    GoogleSignInButton(
+                      key: const Key('login_with_google_button_in_form'),
+                      onPressed: _handleGoogleSignIn,
+                      isLoading: isLoading,
+                      label: 'Masuk dengan Google',
+                    ),
+                  ],
 
                   const SizedBox(height: 28),
 
