@@ -31,14 +31,14 @@ Sprint 1 berfokus pada penyelesaian fondasi arsitektur, setup kolaborasi terinte
 
 | Kode Tiket | Item Pekerjaan | PIC (Assignee) | Status Jira |
 | --- | --- | --- | --- |
-| TMG-10 | Data toko tersimpan terpusat dalam satu basis data | Muhammad Fajar Nugroho | In Progress |
-| TMG-11 | Desain & skema ERD basis data terpusat | Aslih Maulana Syadat | To Do |
-| TMG-12 | Implementasi API backend basis data terpusat (Gin) | Muhammad Fajar Nugroho | To Do |
-| TMG-13 | Implementasi migrasi database PostgreSQL v18 | Muhammad Fajar Nugroho | To Do |
-| TMG-14 | Unit & Integration testing basis data | Aslih Maulana Syadat | To Do |
+| TMG-10 | Data toko tersimpan terpusat dalam satu basis data | Muhammad Fajar Nugroho | Done |
+| TMG-11 | Desain & skema ERD basis data terpusat | Aslih Maulana Syadat | Done |
+| TMG-12 | Implementasi API backend basis data terpusat (Gin) | Muhammad Fajar Nugroho | Done |
+| TMG-13 | Implementasi migrasi database PostgreSQL v18 | Muhammad Fajar Nugroho | Done |
+| TMG-14 | Unit & Integration testing basis data | Aslih Maulana Syadat | Done |
 | TMG-15 | Autentikasi masuk sesuai peran (Owner, Kasir, Pembeli) | Zakaria Mujur Prasetyo | In Progress |
 | TMG-16 | Desain UI/UX alur autentikasi dan peran | Zakaria Mujur Prasetyo | In Progress |
-| TMG-17 | Implementasi endpoint API login, register, JWT (Gin) | Muhammad Fajar Nugroho | To Do |
+| TMG-17 | Implementasi endpoint API login, register, JWT (Gin) | Muhammad Fajar Nugroho | Done |
 | TMG-18 | Implementasi halaman login dan register (Flutter) | Zakaria Mujur Prasetyo | To Do |
 | TMG-27 | Kolaborasi tim terintegrasi dan sprint terdokumentasi | Rafli Khiyanuran B | In Progress |
 | TMG-28 | Setup board Agile, GitHub, chat & otomatisasi Jira | Rafli Khiyanuran B | In Progress |
