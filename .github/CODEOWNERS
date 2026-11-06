@@ -47,7 +47,7 @@
 /CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
 
 # Infrastruktur, Docker, & Otomasi CI/CD (Utama: Fajar, Pendukung: Rafli)
-/infra/ @Buthzz @RafliKhiyanuranB
 /docker-compose*.yml @Buthzz @RafliKhiyanuranB
+/Makefile @Buthzz @RafliKhiyanuranB
 /scripts/ @Buthzz @RafliKhiyanuranB
 /.github/ @RafliKhiyanuranB @Buthzz

@@ -93,7 +93,7 @@ Format standar pesan commit:
 | db | Migrasi skema database PostgreSQL dan query |
 | ui | Komponen antarmuka atau widget Flutter |
 | router | Routing dan navigasi aplikasi Flutter atau Gin |
-| infra | Konfigurasi Docker dan Nginx |
+| infra | Konfigurasi Docker, Makefile, dan otomasi skrip |
 | docs | Berkas dokumentasi dan SRS |
 
 ## Strategi Percabangan (Branching Sesuai Jira)
@@ -157,7 +157,7 @@ Jika PR mengalami merge conflict dengan `develop` (atau `main` pada PR rilis), c
 | :--- | :--- | :--- |
 | Frontend (Flutter) di `frontend/` | Zakaria Mujur Prasetyo | Rafli Khiyanuran B |
 | Backend (Golang) dan database di `backend/` | Muhammad Fajar Nugroho | Aslih Maulana Syadat |
-| Infrastruktur, Docker, dan CI/CD (`infra/`, `scripts/`, `.github/`, `docker-compose*.yml`) | Muhammad Fajar Nugroho | Rafli Khiyanuran B |
+| Infrastruktur, Docker, dan CI/CD (`Makefile`, `scripts/`, `.github/`, `docker-compose*.yml`) | Muhammad Fajar Nugroho | Rafli Khiyanuran B |
 
 Untuk dokumentasi, conflict diselesaikan oleh pemilik dokumennya:
 
