@@ -8,6 +8,9 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ## [Unreleased]
 
+### Fixed
+- **fix(auth)**: Perbaiki aset logo resmi 4-warna Google (`assets/images/google_logo.png`) dan kurva bezier vektor pada `GoogleSignInButton` (`22 dp`) sesuai pedoman Google Identity serta selaraskan identitas pemilik toko `Muttoyah` (`Toko Muttoyah`) pada repositori autentikasi dan header Owner (`TMG-18`).
+
 ### Added
 - **feat(rbac)**: Penegakan Role-Based Access Control (RBAC) pada routing dan komponen antarmuka aplikasi (`RouteGuard`, `AccessDeniedPage`, `AppRouter`) sesuai user story PPL-02 dan PPL-03 (`TMG-16`, `TMG-18`).
   - Pembatasan menu sensitif Owner (Laporan Usaha, Ringkasan Omzet, Pengaturan Kasir) dari akses peran Kasir dan Pembeli.

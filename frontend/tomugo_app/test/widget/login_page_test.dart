@@ -73,7 +73,11 @@ void main() {
     // Verifikasi Divider "atau" & Tombol Google
     expect(find.text('atau'), findsOneWidget);
     expect(find.byType(GoogleSignInButton), findsOneWidget);
+    expect(find.byType(GoogleLogoIcon), findsOneWidget);
     expect(find.text('Lanjutkan dengan Google'), findsOneWidget);
+    final logoSize = tester.getSize(find.byType(GoogleLogoIcon));
+    expect(logoSize.width, inInclusiveRange(20.0, 24.0));
+    expect(logoSize.height, inInclusiveRange(20.0, 24.0));
 
     // Verifikasi TIDAK ADA elemen OTP atau pendaftaran manual lama
     expect(find.text('Nomor HP'), findsNothing);

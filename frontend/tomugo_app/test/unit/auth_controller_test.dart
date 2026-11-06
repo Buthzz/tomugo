@@ -24,7 +24,7 @@ void main() {
       expect(result.status, AuthStatus.authenticated);
       expect(authController.isAuthenticated, isTrue);
       expect(authController.currentUser?.role, UserRole.owner);
-      expect(authController.currentUser?.name, contains('Pak Sugeng'));
+      expect(authController.currentUser?.name, contains('Muttoyah'));
       expect(authController.errorMessage, isNull);
       expect(authController.successMessage, isNotNull);
     });
@@ -76,7 +76,7 @@ void main() {
       expect(result.status, AuthStatus.authenticated);
       expect(authController.isAuthenticated, isTrue);
       expect(authController.currentUser?.authProvider, AuthProvider.google);
-      expect(authController.currentUser?.name, 'Budi Santoso');
+      expect(authController.currentUser?.name, 'Muttoyah');
       expect(authController.currentUser?.role, UserRole.owner);
     });
 
@@ -338,7 +338,7 @@ void main() {
       expect(authController.canAccessUserData(targetUserId: 'usr-link-001'),
           isFalse);
 
-      // Logout dan login sebagai Owner Sugeng (usr-owner-001)
+      // Logout dan login sebagai Owner Muttoyah (usr-owner-001)
       await authController.logout();
       await authController.loginWithEmailPassword(
         email: 'owner@tomugo.com',

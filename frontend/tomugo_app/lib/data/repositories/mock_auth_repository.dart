@@ -19,7 +19,7 @@ class MockAuthRepository implements AuthRepository {
       user: const AuthUser(
         id: 'usr-owner-001',
         email: 'owner@tomugo.com',
-        name: 'Pak Sugeng (Pemilik Toko)',
+        name: 'Muttoyah (Pemilik Toko)',
         phoneNumber: '081234567890',
         role: UserRole.owner,
         isProfileComplete: true,
@@ -130,8 +130,8 @@ class MockAuthRepository implements AuthRepository {
         // Case A: Akun Google terdaftar dan profil lengkap
         final user = const AuthUser(
           id: 'usr-google-owner-001',
-          email: 'budi.santoso@gmail.com',
-          name: 'Budi Santoso',
+          email: 'muttoyah@gmail.com',
+          name: 'Muttoyah',
           phoneNumber: '081234567891',
           role: UserRole.owner,
           isProfileComplete: true,
