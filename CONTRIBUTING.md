@@ -21,7 +21,7 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 
 > [!IMPORTANT]
 > **Kebijakan QA & Pengujian Mandiri (Shift-Left Testing)**:
-> Sebelum mengajukan Pull Request (PR) ke branch `develop`, setiap pengembang **WAJIB** melakukan pengujian mandiri (*self-QA*) secara menyeluruh di branch sementara masing-masing (Backend QA oleh Fajar, Frontend QA oleh Zakaria). Tujuannya agar branch `develop` selalu berada dalam kondisi stabil dan siap rilis, sehingga beban verifikasi akhir sebelum merge ke `main` menjadi sangat ringan.
+> Sebelum mengajukan Pull Request (PR) ke branch `develop`, setiap pengembang **WAJIB** melakukan pengujian mandiri (*self-QA*) secara menyeluruh di branch kerja sementara masing-masing (Backend QA oleh Fajar, Frontend QA oleh Zakaria). Tujuannya agar branch `develop` selalu berada dalam kondisi stabil dan siap rilis, sehingga beban verifikasi akhir sebelum merge ke `main` menjadi sangat ringan.
 
 ### Tech Stack & Tools Resmi
 
@@ -53,11 +53,12 @@ Format standar pesan commit:
 - **Hindari** kata kerja pasif atau bentuk lampau (contoh salah: *menambahkan*, *sudah diperbaiki*, *added*, *fixed*).
 - Judul commit tidak diakhiri tanda titik, panjang maksimal 72 karakter.
 - Wajib menyertakan kode tiket Jira terkait di judul atau baris penutup (contoh: `TMG-12`).
+- Commit revisi (perbaikan dari hasil review) **tetap wajib** memakai kode tiket Jira yang sama dengan PR-nya. Jangan dihilangkan.
 
 ### Contoh Pesan Commit Benar vs Salah
 
 | Status | Contoh Pesan Commit | Penjelasan |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | Benar | `feat(auth): tambah endpoint login jwt (TMG-17)` | Menggunakan kata kerja imperatif Bahasa Indonesia dan kode tiket Jira |
 | Benar | `fix(db): perbaiki koneksi pool postgresql pgx (TMG-12)` | Bahasa Indonesia, ringkas, jelas |
 | Benar | `docs(sprint): perbarui catatan sprint 1 planning (TMG-29)` | Menggunakan kata dasar imperatif |
@@ -69,7 +70,7 @@ Format standar pesan commit:
 ### Daftar Type
 
 | Type | Kapan Digunakan | Contoh |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | feat | Penambahan fitur baru | feat(auth): buat endpoint register dan login JWT (TMG-17) |
 | fix | Perbaikan bug atau error | fix(db): perbaiki koneksi pool PostgreSQL pgx (TMG-12) |
 | docs | Perubahan dokumentasi | docs(sprint): catat hasil sprint 1 planning (TMG-29) |
@@ -82,7 +83,7 @@ Format standar pesan commit:
 ### Scope yang Berlaku
 
 | Scope | Area Terkait |
-| --- | --- |
+| :--- | :--- |
 | auth | Modul autentikasi pengguna dan peran (TMG-15) |
 | store | Modul manajemen toko dan inventaris (TMG-23, TMG-32) |
 | pos | Modul kasir dan transaksi point of sale (TMG-38, TMG-42) |
@@ -97,14 +98,20 @@ Format standar pesan commit:
 
 ## Strategi Percabangan (Branching Sesuai Jira)
 
-Setiap pengerjaan tiket Jira wajib dibuatkan branch tersendiri dengan menyertakan kode tiket `TMG-<id>`:
+Alur kode di Tomugo selalu satu arah: **branch kerja (sementara) -> `develop` -> `main`**. Tidak ada push langsung ke `develop` maupun `main`; semua perubahan masuk lewat Pull Request.
 
 ```
-main                          <- branch produksi (terlindungi, hanya via PR)
-develop                       <- branch integrasi (terlindungi, hanya via PR)
-feature/TMG-<id>-<deskripsi>  <- branch pengembangan fitur atau story
-fix/TMG-<id>-<deskripsi>      <- branch perbaikan bug
-docs/TMG-<id>-<deskripsi>     <- branch pembaruan dokumentasi
+branch kerja  --PR (squash merge)-->  develop  --PR rilis (merge commit)-->  main
+```
+
+Setiap pengerjaan tiket Jira wajib dibuatkan branch kerja tersendiri dengan menyertakan kode tiket `TMG-<id>`. Branch kerja bersifat sementara dan dihapus setelah PR di-merge:
+
+```
+main                          <- branch produksi (terlindungi, hanya via PR dari develop)
+develop                       <- branch integrasi (terlindungi, hanya via PR dari branch kerja)
+feature/TMG-<id>-<deskripsi>  <- branch kerja: pengembangan fitur atau story
+fix/TMG-<id>-<deskripsi>      <- branch kerja: perbaikan bug
+docs/TMG-<id>-<deskripsi>     <- branch kerja: pembaruan dokumentasi
 ```
 
 ### Contoh Penamaan Branch Sesuai Tiket Jira
@@ -116,27 +123,81 @@ docs/TMG-<id>-<deskripsi>     <- branch pembaruan dokumentasi
 - `feature/TMG-28-setup-integrasi-board-agile` (Rafli Khiyanuran B)
 - `docs/TMG-31-srs-bab-1-dan-2` (Aslih Maulana Syadat)
 
-## Alur Status Tiket Jira & Siklus Percabangan
-
-Alur kerja wajib mengikuti pola: `branch sementara (fitur/fix) -> develop -> main`.
+## Alur Status Tiket Jira
 
 1. Ambil tiket dari kolom `To Do` di Jira board dan pindahkan ke `In Progress`.
-2. Buat branch sesuai format `feature/TMG-<id>-<deskripsi>` (atau `fix/TMG-<id>-<deskripsi>`) ditarik dari branch `develop`.
-3. Kerjakan task dan buat commit dengan mencantumkan nomor tiket di pesan commit.
-4. **Wajib QA & Pengujian Mandiri di Branch Sementara (Shift-Left Testing)**:
+2. Buat branch kerja dari branch `develop` terbaru dengan format `feature/TMG-<id>-<deskripsi>` (atau `fix/` dan `docs/` sesuai jenis pekerjaan).
+3. Kerjakan task, buat commit dengan mencantumkan kode tiket di pesan commit.
+4. **Wajib QA & Pengujian Mandiri di Branch Kerja (Shift-Left Testing)**:
    Sebelum membuka Pull Request (PR) ke `develop`, pengembang WAJIB melakukan pengujian di lokal:
    - **Backend**: Jalankan `go test -v ./...` dan `go vet ./...` (wajib lolos 100%).
    - **Frontend**: Jalankan `flutter test` dan `flutter analyze` (wajib lolos 100% tanpa error/warning).
    - **Pengujian Fungsional (Manual QA)**: Uji langsung alur fitur sesuai kriteria penerimaan pada kartu Jira.
    - *Prinsip:* Jangan melempar kode mentah/belum diuji ke PR. Branch `develop` adalah cabang integrasi yang harus selalu sehat untuk meringankan beban pengujian sebelum merge ke `main`.
 5. Buat Pull Request (PR) ke branch `develop` dan lengkapi bukti checklist QA di deskripsi PR.
-6. Mintalah review dari rekan setim (minimal 2 approvals).
-7. Setelah PR di-merge ke `develop` dan diverifikasi pada branch integrasi, tiket dipindahkan ke `Done`.
+6. Mintalah review dari rekan setim sesuai pembagian tugas.
+7. Setelah PR di-merge ke `develop` dan diuji, tiket dipindahkan ke `Done`, lalu branch kerja dihapus.
+8. Perubahan di `develop` naik ke `main` lewat PR rilis (lihat bagian **Rilis ke main**).
 
 ## Aturan Pull Request (PR)
 
 1. **Wajib Lolos QA Mandiri di Lokal**: Pengembang dilarang membuka PR jika pengujian unit/linter di lokal masih gagal.
 2. **Minimal Dua Approval**: Minimal dua anggota tim menyetujui (approve) sebelum PR dapat di-merge ke branch `develop` atau `main` (ditegakkan via GitHub Ruleset).
 3. **Seluruh Status Check CI Wajib Hijau**: Seluruh checks CI (pengujian Flutter, Go, dan linter) wajib berstatus pass.
-4. **Keterlacakan Tiket Jira**: Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): implementasi login page [TMG-18]`).
-5. **Squash Merge**: Gunakan squash merge untuk menggabungkan feature branch ke develop.
+4. **Keterlacakan Tiket Jira**: Judul PR wajib menyertakan kode tiket Jira (contoh: `feat(auth): buat halaman login [TMG-18]`). Pengecualian: PR rilis ke `main` (lihat bagian **Rilis ke main**).
+5. **Squash Merge**: Gunakan squash merge untuk menggabungkan branch kerja ke `develop`.
+6. **Satu PR Satu Tujuan**: Satu PR untuk satu tujuan. Jelaskan apa yang diubah di deskripsi PR.
+7. **Hapus Branch Kerja**: Hapus branch kerja setelah PR di-merge.
+
+## Penyelesaian Conflict
+
+Jika PR mengalami merge conflict dengan `develop` (atau `main` pada PR rilis), conflict **hanya boleh diselesaikan oleh penanggung jawab (role utama) di area yang konflik**. Anggota yang mengerjakan sebagai role second (pendukung) tidak ikut menyelesaikan conflict-nya. Tujuannya supaya conflict diselesaikan oleh orang yang paling paham konteks kodenya dan tidak ada kode yang tertimpa.
+
+| Area | Penanggung jawab (role utama) | Role second (tidak menyelesaikan conflict) |
+| :--- | :--- | :--- |
+| Frontend (Flutter) | Zakaria Mujur Prasetyo | Rafli Khiyanuran B |
+| Backend (Golang) | Muhammad Fajar Nugroho | Aslih Maulana Syadat |
+
+Untuk dokumentasi, conflict diselesaikan oleh pemilik dokumen tersebut (misalnya SRS oleh Aslih, catatan sprint oleh Rafli).
+
+Langkah penanganannya:
+
+1. Jika PR yang dikerjakan sebagai role second terkena conflict, beri tahu penanggung jawab lewat komentar PR atau Slack beserta link PR-nya. Jangan diselesaikan sendiri, termasuk lewat tombol resolve conflict di GitHub.
+2. Penanggung jawab menyelesaikan conflict di **branch kerja yang sama** (ambil perubahan terbaru dari `develop`, selesaikan conflict, lalu push). PR yang sama ter-update, tidak perlu PR baru, dan kode Jira tetap sama.
+3. Setelah conflict selesai, pastikan status check CI hijau dan minta review ulang jika perlu.
+4. Jika PR dikerjakan langsung oleh penanggung jawab areanya, conflict diselesaikan oleh yang bersangkutan.
+
+## Rilis ke main
+
+Perubahan di `develop` dirilis ke `main` lewat PR tersendiri:
+
+1. Buat PR dari `develop` ke `main` saat perubahan sudah diuji dan tiket terkait sudah `Done`.
+2. Judul PR rilis tidak memakai satu kode tiket, contoh: `release: rilis sprint 2`. Daftar kode tiket yang ikut rilis ditulis di deskripsi PR.
+3. Aturan approval dan CI sama seperti PR lain (minimal dua approval, status check hijau).
+4. Gunakan **merge commit** (bukan squash) agar riwayat `develop` dan `main` tidak bercabang.
+
+## Penanganan Revisi dan Bug
+
+### Revisi hasil review (PR masih open)
+
+- Push commit revisi ke **branch kerja yang sama**. PR otomatis ter-update, jangan buat PR baru.
+- Tetap gunakan **kode Jira tiket yang sama**. Revisi tidak membutuhkan tiket Jira baru karena masih bagian dari pekerjaan di tiket tersebut.
+- Setelah push, balas komentar reviewer dan minta review ulang. Status tiket tetap `In Progress`.
+
+### PR sudah closed (belum merged)
+
+- Jika branch kerja masih ada dan PR ditutup bukan karena ditolak, **reopen** PR lalu push pembaruan.
+- Jika PR tidak bisa di-reopen atau branch perlu dibuat ulang dari `develop` terbaru, buat **PR baru** dan cantumkan link PR lama di deskripsi. Kode Jira dan tiket tetap sama.
+
+### Bug atau error setelah PR di-merge
+
+| Kondisi | Tindakan |
+| :--- | :--- |
+| Tiket belum `Done` (bug ditemukan saat pengujian di `develop`) | Buat branch `fix/TMG-<id>-<deskripsi>` dari `develop` terbaru dengan kode tiket yang sama, lalu PR baru ke `develop`. |
+| Tiket sudah `Done`, atau bug ditemukan di `main` | Buat tiket Jira bug baru dan hubungkan (link) ke tiket asal. Gunakan kode tiket bug tersebut pada branch `fix/TMG-<id-baru>-<deskripsi>`, commit, dan PR. Alur: PR ke `develop`, lalu PR rilis ke `main`. |
+
+Untuk bug mendesak di production: beri prioritas tinggi di Jira, kabari tim di Slack, dan percepat review. Alurnya tetap branch kerja -> `develop` -> `main`.
+
+### Perubahan requirement (bukan bug)
+
+Jika permintaan berubah setelah PR di-merge, itu dihitung sebagai scope baru. Buat tiket Jira baru, jangan digabung ke tiket lama.
