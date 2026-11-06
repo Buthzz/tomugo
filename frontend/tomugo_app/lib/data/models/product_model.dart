@@ -1,4 +1,4 @@
-/// Model data produk / barang inventaris Tomugo (PPL-05)
+/// Model data produk / barang inventaris Tomugo (PPL-05, PPL-12)
 class ProductModel {
   final String id;
   final String name;
@@ -7,6 +7,7 @@ class ProductModel {
   final int costPrice; // Harga Beli (Khusus Pemilik)
   final int stock; // Stok Tersedia
   final String? iconName; // Identifikasi ikon untuk visualisasi
+  final String category; // Kategori produk untuk pencarian pembeli (PPL-12)
 
   const ProductModel({
     required this.id,
@@ -16,6 +17,7 @@ class ProductModel {
     required this.costPrice,
     required this.stock,
     this.iconName,
+    this.category = 'Sembako',
   });
 
   bool get isOutOfStock => stock <= 0;
@@ -46,6 +48,7 @@ class ProductModel {
     int? costPrice,
     int? stock,
     String? iconName,
+    String? category,
   }) {
     return ProductModel(
       id: id ?? this.id,
@@ -55,6 +58,7 @@ class ProductModel {
       costPrice: costPrice ?? this.costPrice,
       stock: stock ?? this.stock,
       iconName: iconName ?? this.iconName,
+      category: category ?? this.category,
     );
   }
 
@@ -67,6 +71,7 @@ class ProductModel {
       'cost_price': costPrice,
       'stock': stock,
       'icon_name': iconName,
+      'category': category,
     };
   }
 
@@ -79,6 +84,7 @@ class ProductModel {
       costPrice: (json['cost_price'] as num).toInt(),
       stock: (json['stock'] as num).toInt(),
       iconName: json['icon_name'] as String?,
+      category: (json['category'] as String?) ?? 'Sembako',
     );
   }
 }

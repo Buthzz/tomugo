@@ -3,7 +3,7 @@ import '../../data/models/product_model.dart';
 
 enum ProductStockFilter { all, lowStock, outOfStock }
 
-/// State Controller untuk mengelola data produk & stok Tomugo (PPL-05)
+/// State Controller untuk mengelola data produk & stok Tomugo (PPL-05, PPL-12)
 class ProductController extends ChangeNotifier {
   static final ProductController _instance = ProductController._internal();
   factory ProductController() => _instance;
@@ -15,10 +15,15 @@ class ProductController extends ChangeNotifier {
   final List<ProductModel> _products = [];
   String _searchQuery = '';
   ProductStockFilter _currentFilter = ProductStockFilter.all;
+  String _selectedCategory = 'Semua';
 
   List<ProductModel> get allProducts => List.unmodifiable(_products);
   String get searchQuery => _searchQuery;
   ProductStockFilter get currentFilter => _currentFilter;
+  String get selectedCategory => _selectedCategory;
+
+  List<String> get availableCategories =>
+      const ['Semua', 'Sembako', 'Kebersihan'];
 
   int get totalProductCount => _products.length;
   int get lowStockCount => _products.where((p) => p.isLowStock).length;
@@ -36,11 +41,18 @@ class ProductController extends ChangeNotifier {
 
       if (!matchesFilter) return false;
 
+      // Filter kategori produk (PPL-12)
+      if (_selectedCategory != 'Semua' &&
+          product.category != _selectedCategory) {
+        return false;
+      }
+
       // Filter pencarian teks
       if (_searchQuery.trim().isEmpty) return true;
       final query = _searchQuery.toLowerCase().trim();
       return product.name.toLowerCase().contains(query) ||
-          product.unit.toLowerCase().contains(query);
+          product.unit.toLowerCase().contains(query) ||
+          product.category.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -57,6 +69,27 @@ class ProductController extends ChangeNotifier {
   void setFilter(ProductStockFilter filter) {
     _currentFilter = filter;
     notifyListeners();
+  }
+
+  void setSelectedCategory(String category) {
+    _selectedCategory = category;
+    notifyListeners();
+  }
+
+  void resetFilters() {
+    _searchQuery = '';
+    _currentFilter = ProductStockFilter.all;
+    _selectedCategory = 'Semua';
+    notifyListeners();
+  }
+
+  /// Ambil produk berdasarkan ID
+  ProductModel? getProductById(String id) {
+    try {
+      return _products.firstWhere((p) => p.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Tambah barang baru
@@ -80,15 +113,6 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ambil produk berdasarkan ID
-  ProductModel? getProductById(String id) {
-    try {
-      return _products.firstWhere((p) => p.id == id);
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Kurangi stok barang saat transaksi kasir berhasil diselesaikan
   bool reduceStock(String id, int quantity) {
     final index = _products.indexWhere((p) => p.id == id);
@@ -102,12 +126,13 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  /// Reset data demo ke kondisi awal
+  /// Kembalikan data produk ke kondisi awal demo
   void resetDefaultProducts() {
     _products.clear();
-    _initDefaultProducts();
     _searchQuery = '';
     _currentFilter = ProductStockFilter.all;
+    _selectedCategory = 'Semua';
+    _initDefaultProducts();
     notifyListeners();
   }
 
@@ -122,6 +147,7 @@ class ProductController extends ChangeNotifier {
         costPrice: 15000,
         stock: 24,
         iconName: 'oil',
+        category: 'Sembako',
       ),
       const ProductModel(
         id: 'PRD-002',
@@ -131,6 +157,7 @@ class ProductController extends ChangeNotifier {
         costPrice: 14000,
         stock: 18,
         iconName: 'sugar',
+        category: 'Sembako',
       ),
       const ProductModel(
         id: 'PRD-003',
@@ -140,6 +167,7 @@ class ProductController extends ChangeNotifier {
         costPrice: 65000,
         stock: 4, // Menipis (<= 5)
         iconName: 'rice',
+        category: 'Sembako',
       ),
       const ProductModel(
         id: 'PRD-004',
@@ -149,6 +177,7 @@ class ProductController extends ChangeNotifier {
         costPrice: 3500,
         stock: 0, // Habis
         iconName: 'soap',
+        category: 'Kebersihan',
       ),
       const ProductModel(
         id: 'PRD-005',
@@ -158,6 +187,7 @@ class ProductController extends ChangeNotifier {
         costPrice: 24000,
         stock: 12,
         iconName: 'egg',
+        category: 'Sembako',
       ),
     ]);
   }
