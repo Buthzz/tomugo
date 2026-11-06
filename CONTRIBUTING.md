@@ -77,7 +77,7 @@ Format standar pesan commit:
 | style | Format kode, spasi (tanpa ubah logika) | style(ui): sesuaikan padding tombol auth (TMG-18) |
 | refactor | Refaktorisasi kode tanpa ubah fitur | refactor(api): ekstrak router Gin v1 (TMG-12) |
 | test | Tambah atau perbaiki pengujian | test(auth): tambah unit test login usecase (TMG-17) |
-| chore | Pembaruan build, tool, atau config | chore(deps): pasang dependensi gin-gonic v1.10.0 |
+| chore | Pembaruan build, tool, atau config | chore(deps): perbarui dependensi gin-gonic ke versi terbaru |
 | build | Sistem build, Docker, atau CI | build(docker): optimasi Dockerfile multi-stage |
 
 ### Scope yang Berlaku
@@ -93,7 +93,7 @@ Format standar pesan commit:
 | db | Migrasi skema database PostgreSQL dan query |
 | ui | Komponen antarmuka atau widget Flutter |
 | router | Routing dan navigasi aplikasi Flutter atau Gin |
-| infra | Konfigurasi Docker, Kubernetes, dan Nginx |
+| infra | Konfigurasi Docker dan Nginx |
 | docs | Berkas dokumentasi dan SRS |
 
 ## Strategi Percabangan (Branching Sesuai Jira)
@@ -155,10 +155,19 @@ Jika PR mengalami merge conflict dengan `develop` (atau `main` pada PR rilis), c
 
 | Area | Penanggung jawab (role utama) | Role second (tidak menyelesaikan conflict) |
 | :--- | :--- | :--- |
-| Frontend (Flutter) | Zakaria Mujur Prasetyo | Rafli Khiyanuran B |
-| Backend (Golang) | Muhammad Fajar Nugroho | Aslih Maulana Syadat |
+| Frontend (Flutter) di `frontend/` | Zakaria Mujur Prasetyo | Rafli Khiyanuran B |
+| Backend (Golang) dan database di `backend/` | Muhammad Fajar Nugroho | Aslih Maulana Syadat |
+| Infrastruktur, Docker, dan CI/CD (`infra/`, `scripts/`, `.github/`, `docker-compose*.yml`) | Muhammad Fajar Nugroho | Rafli Khiyanuran B |
 
-Untuk dokumentasi, conflict diselesaikan oleh pemilik dokumen tersebut (misalnya SRS oleh Aslih, catatan sprint oleh Rafli).
+Untuk dokumentasi, conflict diselesaikan oleh pemilik dokumennya:
+
+| Dokumen | Penanggung jawab |
+| :--- | :--- |
+| UI/UX (`docs/ui-ux/`) | Zakaria Mujur Prasetyo |
+| Catatan sprint (`docs/sprint/`) | Rafli Khiyanuran B |
+| SRS dan spesifikasi API (`docs/architecture/`, `docs/api/`) | Aslih Maulana Syadat |
+| QA (`docs/qa/`) | Zakaria Mujur Prasetyo (frontend) dan Muhammad Fajar Nugroho (backend) |
+| Dokumen bersama (`README.md`, `CONTRIBUTING.md`, `docs/ads/`) | Penulis PR menyelesaikan sendiri, karena kepemilikannya semua anggota tim |
 
 Langkah penanganannya:
 
