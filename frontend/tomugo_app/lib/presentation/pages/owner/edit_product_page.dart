@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
+import 'widgets/product_image_picker_field.dart';
 
 class EditProductPage extends StatefulWidget {
   final ProductModel product;
@@ -23,11 +24,13 @@ class _EditProductPageState extends State<EditProductPage> {
 
   bool _isSaved = false;
   late ProductModel _currentProduct;
+  String? _selectedImagePath;
 
   @override
   void initState() {
     super.initState();
     _currentProduct = widget.product;
+    _selectedImagePath = widget.product.imagePath;
     _nameController = TextEditingController(text: widget.product.name);
     _unitController = TextEditingController(text: widget.product.unit);
     _sellingPriceController =
@@ -36,10 +39,16 @@ class _EditProductPageState extends State<EditProductPage> {
         TextEditingController(text: widget.product.costPrice.toString());
     _stockController =
         TextEditingController(text: widget.product.stock.toString());
+    _nameController.addListener(_onNameChanged);
+  }
+
+  void _onNameChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _unitController.dispose();
     _sellingPriceController.dispose();
@@ -69,6 +78,8 @@ class _EditProductPageState extends State<EditProductPage> {
       sellingPrice: sellingPrice,
       costPrice: costPrice,
       stock: stock,
+      imagePath: _selectedImagePath,
+      clearImagePath: _selectedImagePath == null,
     );
 
     ProductController().updateProduct(updated);
@@ -175,6 +186,21 @@ class _EditProductPageState extends State<EditProductPage> {
                             ),
                           ),
                           const SizedBox(height: 20),
+
+                          // Foto Barang Lama & Preview Penggantian Foto
+                          ProductImagePickerField(
+                            selectedImagePath: _selectedImagePath,
+                            initialImagePath: widget.product.imagePath,
+                            productId: _currentProduct.id,
+                            productName: _nameController.text.trim(),
+                            category: _currentProduct.category,
+                            onImageChanged: (newPath) {
+                              setState(() {
+                                _selectedImagePath = newPath;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 18),
 
                           // Nama Barang
                           const Text(

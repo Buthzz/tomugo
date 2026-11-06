@@ -61,7 +61,7 @@ frontend/
     ├── android/                    # Konfigurasi native Android & Adaptive Launcher Icons
     ├── assets/                     # Aset visual resmi TOMUGO
     │   ├── icons/                  # Ikon master launcher
-    │   └── images/                 # Ilustrasi transparan (Belanja, Toko, Keranjang)
+    │   └── images/                 # Ilustrasi transparan & 120 foto produk .webp (products/)
     ├── lib/
     │   ├── core/
     │   │   ├── constants/          # Nilai konstanta aplikasi
@@ -75,8 +75,8 @@ frontend/
     │   └── main.dart               # Entry point aplikasi TOMUGO
     └── test/
         ├── integration/            # Pengujian alur integrasi aplikasi
-        ├── unit/                   # Pengujian unit logic
-        └── widget/                 # Pengujian komponen antarmuka Flutter
+        ├── unit/                   # Pengujian unit logic & regresi model produk
+        └── widget/                 # Pengujian komponen antarmuka Flutter (Pembeli, Owner, Kasir, Auth)
 ```
 
 ---
@@ -89,6 +89,8 @@ Setiap pekerjaan wajib memiliki tiket Jira di board TOMUGO (`https://raflikhiyan
 - **Fitur Baru**: `feature/TMG-<id>-<deskripsi-singkat>`
   *Contoh*: `feature/TMG-18-frontend-auth-ui` (Auth & Onboarding)
   *Contoh*: `feature/TMG-23-owner-product-ui` (Kelola Barang Owner)
+  *Contoh*: `feature/TMG-23-foto-produk-owner` (Foto Produk Asli pada Kelola Barang Owner)
+  *Contoh*: `feature/TMG-44-katalog-pembeli-ui` (Katalog Produk Pembeli & 120 Foto WebP)
   *Contoh*: `feature/TMG-20-frontend-owner-ui` (Simulasi Kasir POS & Usability)
 - **Perbaikan Bug**: `fix/TMG-<id>-<deskripsi-singkat>`
   *Contoh*: `fix/TMG-18-perbaiki-validasi-password`
@@ -99,6 +101,8 @@ Setiap pekerjaan wajib memiliki tiket Jira di board TOMUGO (`https://raflikhiyan
   * `feat(ui): perbarui branding logo dan app launcher icon tomugo (TMG-18)`
   * `feat(auth): buat tampilan entrance onboarding dan autentikasi (TMG-18)`
   * `feat(store): buat antarmuka kelola barang dan navigasi owner (TMG-23)`
+  * `feat(ui): tambah foto produk asli webp pada katalog pembeli [TMG-44]`
+  * `feat(store): tampilkan foto produk asli pada kelola barang owner [TMG-23]`
   * `feat(pos): implementasi transaksi kasir interaktif dan sinkronisasi stok in-memory (TMG-20, TMG-38)`
 
 ### Checklist Wajib Sebelum Mengajukan Pull Request (Quality Gates)
@@ -111,7 +115,7 @@ dart format --output=none --set-exit-if-changed lib test
 # 2. Pastikan tidak ada satupun warning atau error dari compiler
 flutter analyze
 
-# 3. Pastikan 100% tes lolos tanpa kegagalan (16/16 tests passed)
+# 3. Pastikan 100% tes lolos tanpa kegagalan (34/34 tests passed)
 flutter test
 ```
 
