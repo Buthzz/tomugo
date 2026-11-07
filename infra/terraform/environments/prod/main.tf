@@ -1,1 +1,0 @@
-# Konfigurasi infrastruktur environment production
