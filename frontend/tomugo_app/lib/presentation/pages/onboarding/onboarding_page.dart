@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../auth/login_page.dart';
-import '../auth/register_page.dart';
 
 /// Halaman Onboarding & Entrance resmi TOMUGO
 /// Arsitektur: Swipeable Content di atas + Persistent Fixed Bottom Navigation di bawah
@@ -26,7 +25,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         return 'Lanjut';
       case 2:
       default:
-        return 'Daftar';
+        return 'Masuk';
     }
   }
 
@@ -43,19 +42,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
         curve: Curves.easeInOutCubic,
       );
     } else {
-      _navigateToRegister();
+      _navigateToLogin();
     }
   }
 
   void _navigateToLogin() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const LoginPage()),
-    );
-  }
-
-  void _navigateToRegister() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RegisterPage()),
     );
   }
 

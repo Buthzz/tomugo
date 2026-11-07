@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../../data/models/product_model.dart';
 import '../../widgets/tomugo_logo.dart';
@@ -9,7 +11,7 @@ import '../owner/owner_main_screen.dart';
 import 'widgets/buyer_product_card.dart';
 import 'widgets/product_detail_bottom_sheet.dart';
 
-/// Halaman Beranda & Katalog Produk Pembeli (PPL-12 / TMG-44)
+/// Halaman Beranda & Katalog Produk Pembeli (PPL-12 / TMG-44, PPL-03)
 /// Memungkinkan pembeli melihat daftar harga jual dan ketersediaan stok barang dari rumah.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -45,6 +47,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final authController = AuthController();
+    final currentUser = authController.currentUser;
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
@@ -52,24 +57,28 @@ class _HomePageState extends State<HomePage> {
         elevation: 0,
         title: const TomugoLogo(height: 30),
         actions: [
-          if (kDebugMode)
-            IconButton(
-              icon: const Icon(Icons.admin_panel_settings_outlined,
-                  color: AppColors.textSecondary),
-              tooltip: '[Debug Demo] Mode Pemilik',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const OwnerMainScreen(initialIndex: 2),
-                  ),
-                );
-              },
-            ),
+          IconButton(
+            icon:
+                const Icon(Icons.storefront_rounded, color: AppColors.primary),
+            tooltip: 'Mode Pemilik (PPL-05)',
+            onPressed: () {
+              // Validasi izin akses RBAC (PPL-02/PPL-03 / Scenario 12)
+              RouteGuard.checkAccessOrDeny(
+                context,
+                routeKey: '/owner/dashboard',
+                destination: const OwnerMainScreen(initialIndex: 2),
+                featureName: 'Dashboard Pemilik Toko',
+                requiredRoleName: 'Pemilik Toko',
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.logout_rounded,
                 color: AppColors.textSecondary),
             tooltip: 'Keluar',
-            onPressed: () {
+            onPressed: () async {
+              await authController.logout();
+              if (!context.mounted) return;
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => const LoginPage()),
               );

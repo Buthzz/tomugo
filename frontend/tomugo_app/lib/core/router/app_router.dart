@@ -1,1 +1,100 @@
-// Konfigurasi router GoRouter
+import 'package:flutter/material.dart';
+import '../../presentation/pages/auth/access_denied_page.dart';
+import '../../presentation/pages/auth/complete_profile_page.dart';
+import '../../presentation/pages/auth/login_page.dart';
+import '../../presentation/pages/home/home_page.dart';
+import '../../presentation/pages/onboarding/onboarding_page.dart';
+import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
+import '../../presentation/pages/owner/owner_main_screen.dart';
+import '../../presentation/pages/owner/owner_report_page.dart';
+import '../../presentation/pages/splash/splash_page.dart';
+import 'route_guard.dart';
+
+/// Definisi rute dan navigator utama aplikasi TOMUGO
+class AppRouter {
+  static const String splash = '/';
+  static const String onboarding = '/onboarding';
+  static const String login = '/login';
+  static const String completeProfile = '/complete-profile';
+  static const String buyerHome = '/buyer/home';
+  static const String ownerDashboard = '/owner/dashboard';
+  static const String ownerReport = '/owner/report';
+  static const String ownerCashiers = '/owner/cashier_settings';
+  static const String accessDenied = '/access-denied';
+
+  static Route<dynamic> generateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case splash:
+        return MaterialPageRoute(builder: (_) => const SplashPage());
+
+      case onboarding:
+        return MaterialPageRoute(builder: (_) => const OnboardingPage());
+
+      case login:
+        return MaterialPageRoute(builder: (_) => const LoginPage());
+
+      case completeProfile:
+        return MaterialPageRoute(builder: (_) => const CompleteProfilePage());
+
+      case buyerHome:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/buyer/home',
+            featureName: 'Beranda Belanja Pembeli',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const HomePage(),
+          ),
+        );
+
+      case ownerDashboard:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/owner/dashboard',
+            featureName: 'Dashboard Pemilik Toko',
+            requiredRoleName: 'Pemilik Toko',
+            child: const OwnerMainScreen(initialIndex: 0),
+          ),
+        );
+
+      case ownerReport:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/owner/report',
+            featureName: 'Laporan Usaha & Laba',
+            requiredRoleName: 'Pemilik Toko',
+            child: const OwnerReportPage(),
+          ),
+        );
+
+      case ownerCashiers:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/owner/cashier_settings',
+            featureName: 'Manajemen Akun Kasir',
+            requiredRoleName: 'Pemilik Toko',
+            child: const OwnerCashierSettingsPage(),
+          ),
+        );
+
+      case accessDenied:
+        return MaterialPageRoute(
+          builder: (_) => const AccessDeniedPage(
+            featureName: 'Halaman Terproteksi',
+          ),
+        );
+
+      default:
+        return MaterialPageRoute(
+          builder: (_) => Scaffold(
+            body: Center(
+              child: Text('Rute ${settings.name} tidak ditemukan.'),
+            ),
+          ),
+        );
+    }
+  }
+}

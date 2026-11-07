@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
+import '../../controllers/auth_controller.dart';
 import 'owner_cashier_settings_page.dart';
 import 'owner_report_page.dart';
 import 'owner_summary_page.dart';
@@ -10,8 +13,10 @@ import 'widgets/owner_header.dart';
 class OwnerMainScreen extends StatefulWidget {
   final int initialIndex;
 
-  const OwnerMainScreen(
-      {super.key, this.initialIndex = 2}); // Default ke Tab 2 (Barang & Stok)
+  const OwnerMainScreen({
+    super.key,
+    this.initialIndex = 2, // Default ke Tab 2 (Barang & Stok)
+  });
 
   @override
   State<OwnerMainScreen> createState() => _OwnerMainScreenState();
@@ -23,7 +28,13 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    final role = AuthController().userRole;
+    // Kasir diarahkan default ke Tab 1 (POS Kasir) jika dipanggil dengan index 0
+    if (role == UserRole.cashier && widget.initialIndex == 0) {
+      _currentIndex = 1;
+    } else {
+      _currentIndex = widget.initialIndex;
+    }
   }
 
   void _onTabSelected(int index) {
@@ -34,13 +45,32 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Definisi halaman dengan perlindungan RBAC (Phase 4 / PPL-02)
     final List<Widget> pages = [
-      OwnerSummaryPage(onNavigateToTab: _onTabSelected),
+      RouteGuard.protect(
+        context: context,
+        routeKey: '/owner/dashboard',
+        featureName: 'Ringkasan Omzet Toko',
+        requiredRoleName: 'Pemilik Toko',
+        child: OwnerSummaryPage(onNavigateToTab: _onTabSelected),
+      ),
       const PosCashierPage(),
       const ProductListPage(),
       _buildOrdersView(),
-      const OwnerReportPage(),
-      const OwnerCashierSettingsPage(),
+      RouteGuard.protect(
+        context: context,
+        routeKey: '/owner/report',
+        featureName: 'Laporan Penjualan & Laba Usaha',
+        requiredRoleName: 'Pemilik Toko',
+        child: const OwnerReportPage(),
+      ),
+      RouteGuard.protect(
+        context: context,
+        routeKey: '/owner/cashier_settings',
+        featureName: 'Manajemen Akun Kasir',
+        requiredRoleName: 'Pemilik Toko',
+        child: const OwnerCashierSettingsPage(),
+      ),
     ];
 
     return Scaffold(

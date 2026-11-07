@@ -9,6 +9,26 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **docs(anti-halusinasi)**: Buat dokumen kebenaran tunggal (`frontend/FRONTEND_STATE_OF_TRUTH.md`) sebagai panduan anti-halusinasi dan anti-regresi bagi seluruh AI agent dan developer.
+  - Membakukan larangan pengembalian alur OTP dan login nomor HP.
+  - Membakukan hirarki dua tombol masuk (`Masuk dengan Email` dan `Masuk dengan Google`).
+  - Mendokumentasikan akun mock resmi (Ibu Muttoyah / `Toko Muttoyah`) dan status percabangan git.
+- **feat(auth)**: Penyempurnaan UI login dua langkah dan penanganan status Google Sign-In (`TMG-18`).
+  - Judul "Selamat Datang!" dan deskripsi "Pilih cara masuk ke akun TOMUGO".
+  - Tombol utama "Masuk dengan Email" membuka formulir email & password secara interaktif.
+  - Tombol sekunder "Masuk dengan Google" dengan logo multicolor 22 dp resmi.
+  - Penanganan status komprehensif: `cancelled`, `networkError`, `authFailed`, `sessionExpired`, dan `accountDisabled`.
+  - Penambahan 16 widget test cases (`test/widget/login_page_test.dart`) yang memvalidasi 8 skenario wajib (total 55/55 tests lulus).
+- **feat(rbac)**: Penegakan Role-Based Access Control (RBAC) pada routing dan komponen antarmuka aplikasi (`RouteGuard`, `AccessDeniedPage`, `AppRouter`) sesuai user story PPL-02 dan PPL-03 (`TMG-16`, `TMG-18`).
+  - Pembatasan menu sensitif Owner (Laporan Usaha, Ringkasan Omzet, Pengaturan Kasir) dari akses peran Kasir dan Pembeli.
+  - Penyembunyian harga modal/beli barang dari antarmuka Kasir dan Pembeli pada `ProductCard` (aturan privasi bisnis UMKM PPL-02).
+  - Halaman penolakan akses resmi TOMUGO (`AccessDeniedPage`) dengan status peran aktif, izin minimum, tombol kembali ke beranda resmi, dan opsi keluar/ganti akun.
+  - Proteksi navigasi tombol Mode Pemilik pada `HomePage` pembeli dengan pengalihan otomatis ke `AccessDeniedPage`.
+- **feat(cashier)**: Penyempurnaan modul Manajemen Akun Kasir oleh Owner (`OwnerCashierSettingsPage` / Phase 5 / PPL-02).
+  - Integrasi live state kasir dengan `AuthController` & `MockAuthRepository` (daftar kasir, tambah kasir, toggle aktif/nonaktif).
+  - Formulir pembuatan akun kasir baru lengkap dengan validasi nama, email login (`@tomugo.com`), nomor HP, kata sandi sementara, dan keterangan pembatasan izin POS.
+  - Dialog konfirmasi resmi sebelum penonaktifan kasir (`AlertDialog`) dengan catatan audit trail: riwayat transaksi lama tetap tersimpan rapi di sistem.
+  - Dukungan status `AuthStatus.accountDisabled`: kasir nonaktif langsung ditolak saat login dengan pesan informatif dalam Bahasa Indonesia.
 - **feat(store)**: Integrasi foto produk `.webp` asli pada antarmuka Kelola Barang Owner (`ProductListPage`, `ProductCard`, `AddProductPage`, `EditProductPage`), lembar detail barang khusus pemilik (`OwnerProductDetailSheet` dengan metrik harga beli & estimasi laba per satuan), serta pemilih foto produk (`ProductImagePickerField`) dengan validasi ekstensi file (`.webp`, `.png`, `.jpg`, `.jpeg`) dan ukuran maksimal `2 MB` (`TMG-23`).
 - **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
 - **feat(ui)**: Penambahan 120 foto produk kelontong Indonesia berformat `.webp` (`400x400`, total `1,31 MB`) pada `ProductModel.imagePath` dan `ProductController` (`PRD-006` s/d `PRD-125`), lengkap dengan widget `ProductThumbnail` (`BoxFit.contain`, `cacheWidth`, dan fallback placeholder) (`TMG-44`).
@@ -28,6 +48,12 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 - **feat(tools)**: Tombol reset data demo pada menu Pengaturan Kasir untuk kemudahan pengujian berulang.
 - **docs(frontend)**: Penyusunan panduan resmi dan aturan main baku frontend pada `frontend/README.md`.
 
+### Fixed
+- **fix(auth)**: Perbaiki aset logo resmi 4-warna Google (`assets/images/google_logo.png`) dan kurva bezier vektor pada `GoogleSignInButton` (`22 dp`) sesuai pedoman Google Identity serta selaraskan identitas pemilik toko `Muttoyah` (`Toko Muttoyah`) pada repositori autentikasi dan header Owner (`TMG-18`).
+
+### Removed
+- **refactor(auth)**: Menghapus alur login nomor HP, formulir pendaftaran manual umum, dan verifikasi OTP dari alur aktif antarmuka TOMUGO (`OtpVerificationBottomSheet` dan pendaftaran manual dilepas dari navigasi aktif).
+- **refactor(onboarding)**: Memperbarui CTA slide terakhir onboarding langsung mengarah ke `LoginPage`.
 ---
 
 ## [Sprint 1 Baseline]
