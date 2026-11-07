@@ -80,6 +80,37 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ambil produk berdasarkan ID
+  ProductModel? getProductById(String id) {
+    try {
+      return _products.firstWhere((p) => p.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Kurangi stok barang saat transaksi kasir berhasil diselesaikan
+  bool reduceStock(String id, int quantity) {
+    final index = _products.indexWhere((p) => p.id == id);
+    if (index == -1) return false;
+
+    final current = _products[index];
+    if (current.stock < quantity) return false;
+
+    _products[index] = current.copyWith(stock: current.stock - quantity);
+    notifyListeners();
+    return true;
+  }
+
+  /// Reset data demo ke kondisi awal
+  void resetDefaultProducts() {
+    _products.clear();
+    _initDefaultProducts();
+    _searchQuery = '';
+    _currentFilter = ProductStockFilter.all;
+    notifyListeners();
+  }
+
   /// Data awal sesuai mockups desain Figma
   void _initDefaultProducts() {
     _products.addAll([

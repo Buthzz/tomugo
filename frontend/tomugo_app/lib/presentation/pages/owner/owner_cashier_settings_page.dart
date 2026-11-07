@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../data/models/auth_user_model.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/pos_controller.dart';
+import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / PPL-02)
@@ -422,6 +424,42 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
+  void _resetDemoState() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Data Demo?'),
+        content: const Text(
+          'Seluruh data barang, stok, dan riwayat transaksi kasir akan dikembalikan ke kondisi awal pengujian.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              ProductController().resetDefaultProducts();
+              PosController().resetDemoData();
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  backgroundColor: AppColors.primary,
+                  content: Text('Data demo berhasil di-reset ke kondisi awal.'),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -431,7 +469,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
           // Header Pengaturan
           const OwnerHeader(
             title: 'Pengaturan',
-            subtitle: 'Kelola akun kasir toko Anda',
+            subtitle: 'Kelola akun kasir & data toko Anda',
           ),
 
           // Konten Pengaturan
@@ -450,6 +488,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         onPressed: () {},
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 18, vertical: 10),
                           shape: RoundedRectangleBorder(
@@ -490,6 +529,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                       label: const Text('+ Buat akun'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
@@ -654,6 +694,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                       backgroundColor: isActive
                                           ? AppColors.danger
                                           : AppColors.primary,
+                                      foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 10),
                                     ),
@@ -704,6 +745,52 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Kartu Reset Data Pengujian (Demo Tool)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Alat Pengujian Demo Frontend',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _resetDemoState,
+                          icon: const Icon(Icons.restart_alt_rounded,
+                              size: 18, color: AppColors.danger),
+                          label: const Text('Reset Data Demo ke Kondisi Awal'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                            side: const BorderSide(color: AppColors.danger),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
