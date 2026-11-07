@@ -1,0 +1,152 @@
+# Panduan & Aturan Main Frontend TOMUGO (Flutter)
+
+Dokumen ini adalah **pedoman resmi dan aturan main baku** untuk seluruh pengembangan antarmuka (frontend) aplikasi mobile TOMUGO berbasis Flutter.
+
+---
+
+## 1. Kepemilikan Kode (Code Ownership)
+
+Sesuai berkas konvensi repository [`.github/CODEOWNERS`](../.github/CODEOWNERS):
+
+| Peran | Akun GitHub | Nama Anggota | Tanggung Jawab Utama |
+|---|---|---|---|
+| **Primary Codeowner** | **`@ZekkCode`** | **Zakaria Mujur Prasetyo** | **UI/UX Designer, Lead Frontend Engineer & QA Frontend** |
+| Secondary Reviewer | `@RafliKhiyanuranB` | Rafli Khiyanuran B | Scrum Master & Secondary Frontend |
+
+### Hak & Otoritas Codeowner (`@ZekkCode`):
+1. **Otoritas Desain & UI/UX**: Seluruh tata letak, komponen visual, skema warna, tipografi, dan aset branding berada di bawah pengawasan langsung `@ZekkCode`.
+2. **Review Wajib**: Setiap Pull Request (PR) yang menambahkan, mengubah, atau menghapus berkas di dalam:
+   - `/frontend/`
+   - `/frontend/tomugo_app/lib/presentation/`
+   - `/frontend/tomugo_app/lib/core/theme/`
+   - `/frontend/tomugo_app/test/`
+   - `/docs/ui-ux/`
+   **WAJIB menyertakan `@ZekkCode` sebagai reviewer dan mendapatkan approval** sebelum dapat digabungkan (*merge*).
+
+---
+
+## 2. Aturan Main Berkolaborasi (Rules of Engagement)
+
+Bagi seluruh anggota tim pengembang (Backend Engineer, QA, Scrum Master, maupun kontributor lain), perhatikan aturan berikut saat berinteraksi dengan modul frontend:
+
+### A. Larangan Keras (Strict Constraints)
+- **DILARANG MERGE LANGSUNG KE `main`**: Branch `main` adalah branch produksi yang dilindungi. Semua pekerjaan fitur dan perbaikan bug wajib melalui branch `develop`.
+- **DILARANG COMMIT LANGSUNG KE `develop`**: Tidak boleh melakukan push langsung (*direct push*) ke `develop`. Seluruh perubahan wajib diajukan melalui Pull Request.
+- **DILARANG MENGGUNAKAN FRAME MOCKUP PONSEL SEBAGAI ASET UI**: Screenshot Figma atau mockup smartphone hanyalah referensi desain. Seluruh elemen antarmuka (background kubah, bukit lengkung, tombol, logo, kartu produk) wajib direkonstruksi menggunakan Flutter Widgets native.
+- **DILARANG MENGUBAH WARNA ATAU TEMA TANPA PERSETUJUAN**: Warna resmi TOMUGO adalah `#019FDE` (Biru TOMUGO) dan palet turunannya yang telah dibakukan di `lib/core/theme/app_colors.dart`.
+
+### B. Prosedur Jika Tim Backend Ingin Menghubungkan API ke Frontend
+Jika tim Backend (Fajar / Syadat) ingin mengintegrasikan endpoint REST API Gin atau model DTO ke dalam Flutter:
+1. Koordinasikan terlebih dahulu dengan `@ZekkCode` mengenai skema request, response JSON, dan state loading/error.
+2. Buat branch baru dari branch `develop` terbaru dengan format:
+   ```bash
+   git switch develop
+   git pull origin develop
+   git switch -c feature/TMG-<id>-integrasi-api-<nama-fitur>
+   ```
+3. Implementasikan integrasi di lapisan data/service tanpa merusak struktur visual di `presentation/`.
+4. Buka Pull Request ke branch **`develop`** dan tandai **`@ZekkCode`** sebagai reviewer utama.
+
+---
+
+## 3. Struktur Direktori & Arsitektur Frontend
+
+Aplikasi Flutter TOMUGO berada pada direktori `frontend/tomugo_app` dengan struktur modular yang bersih:
+
+```
+frontend/
+├── README.md                       # Pedoman & aturan main baku frontend (Dokumen ini)
+├── CHANGELOG.md                    # Catatan perubahan berkala frontend
+└── tomugo_app/
+    ├── android/                    # Konfigurasi native Android & Adaptive Launcher Icons
+    ├── assets/                     # Aset visual resmi TOMUGO
+    │   ├── icons/                  # Ikon master launcher
+    │   └── images/                 # Ilustrasi transparan (Belanja, Toko, Keranjang)
+    ├── lib/
+    │   ├── core/
+    │   │   ├── constants/          # Nilai konstanta aplikasi
+    │   │   └── theme/              # Desain sistem: AppColors (#019FDE), AppTheme
+    │   ├── data/
+    │   │   └── models/             # Data model (ProductModel, CartItemModel, TransactionModel)
+    │   ├── presentation/
+    │   │   ├── controllers/        # In-memory controllers (ProductController, PosController)
+    │   │   ├── pages/              # Halaman aplikasi per modul (splash, onboarding, auth, home, owner)
+    │   │   └── widgets/            # Reusable components (AppButton, AppTextField, CurvedWaveHeader)
+    │   └── main.dart               # Entry point aplikasi TOMUGO
+    └── test/
+        ├── integration/            # Pengujian alur integrasi aplikasi
+        ├── unit/                   # Pengujian unit logic
+        └── widget/                 # Pengujian komponen antarmuka Flutter
+```
+
+---
+
+## 4. Alur Percabangan & Pembuatan Pull Request
+
+### Format Penamaan Branch Sesuai Tiket Jira
+Setiap pekerjaan wajib memiliki tiket Jira di board TOMUGO (`https://raflikhiyanuran.atlassian.net`):
+
+- **Fitur Baru**: `feature/TMG-<id>-<deskripsi-singkat>`
+  *Contoh*: `feature/TMG-18-frontend-auth-ui` (Auth & Onboarding)
+  *Contoh*: `feature/TMG-23-owner-product-ui` (Kelola Barang Owner)
+  *Contoh*: `feature/TMG-20-frontend-owner-ui` (Simulasi Kasir POS & Usability)
+- **Perbaikan Bug**: `fix/TMG-<id>-<deskripsi-singkat>`
+  *Contoh*: `fix/TMG-18-perbaiki-validasi-password`
+
+### Konvensi Commit Pesan (Conventional Commits)
+- **Wajib menggunakan Bahasa Indonesia** dengan bentuk kata kerja imperatif aktif (tanpa imbuhan me- dan tanpa bentuk lampau).
+- Wajib menyertakan kode tiket Jira terkait:
+  * `feat(ui): perbarui branding logo dan app launcher icon tomugo (TMG-18)`
+  * `feat(auth): buat tampilan entrance onboarding dan autentikasi (TMG-18)`
+  * `feat(store): buat antarmuka kelola barang dan navigasi owner (TMG-23)`
+  * `feat(pos): implementasi transaksi kasir interaktif dan sinkronisasi stok in-memory (TMG-20, TMG-38)`
+
+### Checklist Wajib Sebelum Mengajukan Pull Request (Quality Gates)
+Sebelum membuat PR ke `develop`, jalankan tiga pengujian wajib ini dari folder `frontend/tomugo_app`:
+
+```bash
+# 1. Pastikan seluruh format kode rapi sesuai standar Dart
+dart format --output=none --set-exit-if-changed lib test
+
+# 2. Pastikan tidak ada satupun warning atau error dari compiler
+flutter analyze
+
+# 3. Pastikan 100% tes lolos tanpa kegagalan (16/16 tests passed)
+flutter test
+```
+
+---
+
+## 5. Prosedur Penanganan Masalah Saat Testing di `develop`
+
+Jika saat integrasi tim di branch `develop` ditemukan isu pada antarmuka frontend:
+1. **Jangan panik dan jangan lakukan force commit langsung ke `develop`**.
+2. Tarik kode `develop` terbaru ke branch lokal Anda:
+   ```bash
+   git switch develop
+   git pull origin develop
+   ```
+3. Pindah ke branch fitur terkait atau buat branch perbaikan:
+   ```bash
+   git switch feature/TMG-20-frontend-owner-ui
+   # atau
+   git switch -c fix/TMG-20-<deskripsi-bug>
+   ```
+4. Lakukan perbaikan pada widget yang bermasalah, jalankan `flutter test` dan `flutter analyze`.
+5. Commit dengan pesan jelas dan push ke remote.
+6. Buat PR baru ke branch **`develop`** dengan reviewer `@ZekkCode` dan Scrum Master `@RafliKhiyanuranB`.
+
+---
+
+## 6. Catatan Perubahan (Changelog Frontend)
+
+Seluruh riwayat penambahan fitur dan perubahan frontend dicatat terpusat di:
+👉 **[`frontend/CHANGELOG.md`](./CHANGELOG.md)**
+
+---
+
+## 7. Kontak & Persetujuan
+
+Untuk pertanyaan seputar aset desain, token warna, mockup Figma, dan standar UI/UX TOMUGO:
+- **Lead Designer & Frontend**: Zakaria Mujur Prasetyo (`@ZekkCode`)
+- **Referensi Desain**: Direktori [`docs/ui-ux/`](../docs/ui-ux/) dan berkas `design-system.md`.

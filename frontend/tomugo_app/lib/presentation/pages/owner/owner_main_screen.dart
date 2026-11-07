@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../controllers/product_controller.dart';
 import 'owner_cashier_settings_page.dart';
 import 'owner_report_page.dart';
 import 'owner_summary_page.dart';
+import 'pos_cashier_page.dart';
 import 'product_list_page.dart';
 import 'widgets/owner_header.dart';
 
@@ -36,7 +36,7 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   Widget build(BuildContext context) {
     final List<Widget> pages = [
       OwnerSummaryPage(onNavigateToTab: _onTabSelected),
-      _buildCashierView(),
+      const PosCashierPage(),
       const ProductListPage(),
       _buildOrdersView(),
       const OwnerReportPage(),
@@ -49,7 +49,7 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
         children: pages,
       ),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border, width: 1)),
         ),
@@ -93,89 +93,6 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  /// Tampilan Kasir (Memvalidasi Kriteria Penerimaan 3: Perubahan langsung tampil di kasir)
-  Widget _buildCashierView() {
-    final controller = ProductController();
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        final products = controller.allProducts;
-        return Scaffold(
-          backgroundColor: AppColors.scaffoldBackground,
-          body: Column(
-            children: [
-              const OwnerHeader(
-                title: 'Halaman Kasir',
-                subtitle:
-                    'Katalog barang aktif kasir · Sinkron langsung dengan data owner',
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.successLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: AppColors.success.withValues(alpha: 0.3)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.sync_rounded,
-                          color: AppColors.success, size: 20),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Kriteria Penerimaan 3: Setiap perubahan harga & stok di tab Barang langsung otomatis tampil di sini.',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.successText,
-                              fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final item = products[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.backgroundLight,
-                          child: Icon(Icons.inventory_2_outlined,
-                              color: AppColors.primary, size: 20),
-                        ),
-                        title: Text(
-                          '${item.name} ${item.unit}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text('Stok: ${item.stock}'),
-                        trailing: Text(
-                          item.formattedSellingPrice,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 

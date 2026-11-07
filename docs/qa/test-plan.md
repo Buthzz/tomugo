@@ -1,1 +1,75 @@
-# Rencana Pengujian
+# Rencana Pengujian Basis Data Terpusat (Test Plan) - Tomugo
+
+- **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko)
+- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+- **Penanggung Jawab (PIC / QA System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
+- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
+- **Target Basis Data**: PostgreSQL v18 (Driver `github.com/jackc/pgx/v5`)
+
+---
+
+## 1. Pendahuluan & Tujuan Pengujian
+
+Pengujian basis data terpusat bertujuan untuk memastikan seluruh data toko (katalog produk, riwayat mutasi stok, transaksi kasir POS, dan pesanan online) tersimpan secara handal, aman, terpusat, dan konsisten dalam PostgreSQL v18. Pengujian memvalidasi bahwa sistem terbebas dari kehilangan data (*data loss*), integritas referensial terjaga (*referential integrity*), serta transaksi memenuhi kaidah **ACID** (*Atomicity, Consistency, Isolation, Durability*).
+
+---
+
+## 2. Lingkup Pengujian (Scope)
+
+### 2.1. Termasuk dalam Pengujian (In-Scope)
+1. **Pengujian Skema & Constraint (Unit Testing)**:
+   - Validasi keberadaan tabel: `users`, `sessions`, `products`, `stock_movements`, `transactions`, `transaction_items`, `orders`, `order_items`.
+   - Validasi constraint integritas: `PRIMARY KEY (UUID)`, `FOREIGN KEY`, `UNIQUE (google_id, email, code, order_number)`.
+   - Validasi batasan nilai: `CHECK (sell_price >= 0)`, `CHECK (stock >= 0)`, `CHECK (quantity > 0)`.
+   - Validasi enum PostgreSQL: `user_role`, `stock_movement_type`, `payment_method`, `transaction_status`, `order_status`.
+2. **Pengujian Transaksional & Integrasi (Integration Testing)**:
+   - Validasi *connection pool* `pgxpool.Pool` (akuisisi koneksi, konkurensi, idle connection, timeout handling).
+   - Validasi atomisitas transaksi kasir: pembuatan struk transaksi + pemotongan stok barang + pencatatan kartu mutasi stok dalam satu blok transaksi database.
+   - Validasi rollback transaksi jika terjadi galat (misal saldo tidak cukup atau stok tidak mencukupi) agar tidak timbul data parsial (*orphan records*).
+   - Validasi persistensi data setelah container di-restart (kriteria penerimaan PPL-01 #2).
+   - Validasi isolasi data multi-peran (Owner, Kasir, Pembeli) mengakses relasi yang sama (kriteria penerimaan PPL-01 #3).
+
+### 2.2. Tidak Termasuk dalam Pengujian (Out-of-Scope)
+- Pengujian antarmuka grafis Flutter (diuji tersendiri pada tiket `TMG-18` dan `TMG-23`).
+- Pengujian gateway pembayaran eksternal pihak ketiga (masuk ke Sprint pembayaran online).
+
+---
+
+## 3. Strategi & Pendekatan Pengujian
+
+```mermaid
+flowchart TD
+    A["1. Unit Test Skema & Entity Model"] --> B["2. Integration Test pgx Connection Pool"]
+    B --> C["3. Migration & Seeding Verification"]
+    C --> D["4. Transaksional ACID & Mutasi Stok"]
+    D --> E["5. Pengujian Persistensi & Restart"]
+```
+
+1. **Automated Unit Testing**:
+   - Dijalankan via test suite Golang `testing` package pada lapisan entity model dan validator skema.
+2. **Automated Integration Testing**:
+   - Menjalankan koneksi langsung ke PostgreSQL instance terisolasi (`TEST_INTEGRATION_DB`), mengeksekusi operasi DML, mengecek assert, dan melakukan rollback / cleanup data uji.
+3. **Continuous Integration (CI)**:
+   - Terintegrasi dalam GitHub Actions workflow `.github/workflows/ci.yml` pada setiap pembuatan Pull Request ke branch `develop` dan `main`.
+
+---
+
+## 4. Lingkungan Pengujian (Test Environment)
+
+| Komponen | Spesifikasi Lingkungan Uji | Keterangan |
+| :--- | :--- | :--- |
+| **Database Server** | PostgreSQL v18 (Alpine Container) | Port 5432, UTF-8 charset |
+| **Driver Koneksi** | `jackc/pgx/v5` + `jackc/puddle/v2` | Driver native PostgreSQL berkinerja tinggi |
+| **Database Uji** | `tomugo_test` | Terpisah dari database pengembangan (`tomugo_dev`) |
+| **Tool Migrasi** | `golang-migrate` / Script SQL up/down | 000001 s.d. 000006 |
+| **Runner Test** | Go 1.23+ runtime via GitHub Actions | `go test -v ./...` |
+
+---
+
+## 5. Kriteria Penerimaan & Definition of Done (DoD) Pengujian
+
+1. **Kelulusan Eksekusi**: Seluruh skenario pengujian kritis (`PPL-01`) berstatus **Pass** (100%).
+2. **Zero Inconsistency**: Tidak ada data stok negatif (`stock < 0`) yang berhasil tersimpan di tabel `products`.
+3. **Atomic Consistency**: Jika pembuatan transaksi kasir gagal di tengah jalan, mutasi stok dan item transaksi wajib di-rollback secara utuh.
+4. **Referential Safety**: Penghapusan data induk yang memiliki relasi aktif ditolak (`ON DELETE RESTRICT`) atau dibersihkan sesuai desain (`ON DELETE CASCADE` untuk sesi).
+5. **CI Pipeline Hijau**: Seluruh test case terkompilasi dan lulus dalam pipeline GitHub Actions tanpa kegagalan.
