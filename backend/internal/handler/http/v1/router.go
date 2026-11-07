@@ -27,10 +27,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	r.Use(middleware.CORSMiddleware())
 	r.Use(middleware.RateLimiter(200)) // batas 200 request per menit per IP
 
-	// Public Health Check & Docs
+	// Public Health Check & Scalar Docs
 	r.GET("/health", cfg.HealthHandler.Check)
 	r.GET("/docs", cfg.DocsHandler.ServeDocs)
 	r.GET("/api/v1/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
+	r.GET("/docs/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
+	r.GET("/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
 
 	// API v1 Group
 	v1 := r.Group("/api/v1")

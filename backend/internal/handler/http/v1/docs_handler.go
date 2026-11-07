@@ -4,6 +4,7 @@ package v1
 import (
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,14 +36,34 @@ func (h *DocsHandler) ServeDocs(c *gin.Context) {
 	c.String(http.StatusOK, scalarHTML)
 }
 
-// ServeOpenAPISpec melayani berkas openapi.yaml.
+// ServeOpenAPISpec melayani berkas openapi.yaml dengan prioritas berkas termutakhir (latest openapi).
 func (h *DocsHandler) ServeOpenAPISpec(c *gin.Context) {
-	paths := []string{"docs/openapi.yaml", "backend/docs/openapi.yaml"}
-	for _, p := range paths {
-		if _, err := os.Stat(p); err == nil {
-			c.File(p)
-			return
+	candidatePaths := []string{
+		"docs/api/openapi.yaml",
+		"docs/openapi.yaml",
+		"backend/docs/openapi.yaml",
+		"../docs/api/openapi.yaml",
+		"../docs/openapi.yaml",
+		"../backend/docs/openapi.yaml",
+	}
+
+	var latestPath string
+	var latestModTime time.Time
+
+	for _, p := range candidatePaths {
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+			if latestPath == "" || fi.ModTime().After(latestModTime) {
+				latestPath = p
+				latestModTime = fi.ModTime()
+			}
 		}
 	}
+
+	if latestPath != "" {
+		c.Header("Content-Type", "application/yaml; charset=utf-8")
+		c.File(latestPath)
+		return
+	}
+
 	c.JSON(http.StatusNotFound, gin.H{"error": "spesifikasi OpenAPI belum tersedia"})
 }
