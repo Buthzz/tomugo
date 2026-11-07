@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../controllers/auth_controller.dart';
 import '../../../widgets/tomugo_logo.dart';
+import '../../auth/login_page.dart';
 
 class OwnerHeader extends StatelessWidget {
   final String title;
@@ -20,6 +22,9 @@ class OwnerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authController = AuthController();
+    final roleLabel = authController.currentUser?.role.label ?? 'Pemilik';
+
     return Container(
       color: AppColors.primary,
       padding: EdgeInsets.only(
@@ -31,7 +36,7 @@ class OwnerHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top bar: Branding & Profile Role
+          // Top bar: Branding & Profile Role Menu
           Row(
             children: [
               if (showBackButton) ...[
@@ -49,29 +54,69 @@ class OwnerHeader extends StatelessWidget {
                 isWhite: true,
               ),
               const Spacer(),
-              // Badge Peran Pemilik
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.ownerBadgeBg,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Pemilik',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
+              // Badge Peran dengan Menu Keluar
+              PopupMenuButton<String>(
+                onSelected: (val) async {
+                  if (val == 'logout') {
+                    await authController.logout();
+                    if (!context.mounted) return;
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginPage()),
+                      (route) => false,
+                    );
+                  }
+                },
+                itemBuilder: (ctx) => [
+                  PopupMenuItem(
+                    value: 'role',
+                    enabled: false,
+                    child: Text(
+                      'Akun: ${authController.currentUser?.name ?? "Muttoyah"}',
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppColors.textPrimary,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(Icons.keyboard_arrow_down,
-                        color: Colors.white, size: 16),
-                  ],
+                  ),
+                  const PopupMenuItem(
+                    value: 'logout',
+                    child: Row(
+                      children: [
+                        Icon(Icons.logout, size: 18, color: AppColors.danger),
+                        SizedBox(width: 8),
+                        Text('Keluar',
+                            style: TextStyle(
+                              color: AppColors.danger,
+                              fontWeight: FontWeight.w600,
+                            )),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.ownerBadgeBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        roleLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.keyboard_arrow_down,
+                          color: Colors.white, size: 16),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -99,14 +144,18 @@ class OwnerHeader extends StatelessWidget {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 13,
+                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (actionButton != null) actionButton!,
+              if (actionButton != null) ...[
+                const SizedBox(width: 12),
+                actionButton!,
+              ],
             ],
           ),
         ],
