@@ -77,3 +77,26 @@ R2_PUBLIC_URL="https://pub-xxxxxx.r2.dev"
 ### Catatan Keamanan
 - Seluruh kredensial R2 dikonfigurasi melalui environment variable di server dan `.env`.
 - Jangan pernah melakukan commit berkas `.env` atau kunci API ke repositori GitHub.
+
+## 5. Alat Pengujian REST API Resmi: Bruno (Menggantikan Postman)
+
+Tim Tomugo menggunakan **Bruno** sebagai REST API Client resmi untuk pengujian interaktif endpoint backend, verifikasi kontrak API, dan debugging integrasi dengan Flutter.
+
+### Mengapa Menggunakan Bruno?
+- **Git-Native**: Seluruh request tersimpan sebagai file `.bru` di folder `docs/api/bruno/` dan ikut terlacak di Git (version-controlled).
+- **Offline-First & Bebas Cloud Lock-In**: Tidak memerlukan pendaftaran akun cloud, data rahasia tidak dikirim ke pihak ketiga.
+- **Dukungan Lingkungan**: Dilengkapi konfigurasi environment lokal dan server staging.
+
+### Panduan Membuka Koleksi di Aplikasi Bruno:
+1. Buka aplikasi **Bruno** (tersedia sebagai Flatpak `com.usebruno.Bruno` di sistem).
+2. Klik tombol **Open Collection**.
+3. Navigasikan ke direktori repositori: `docs/api/bruno`.
+4. Pilih environment **Local** di pojok kanan atas aplikasi.
+5. Koleksi siap digunakan untuk pengujian endpoint Health, Autentikasi Google, Profil User, dan CRUD Produk.
+
+## 6. Dokumentasi API Interaktif: Scalar & OpenAPI 3.1 (Latest)
+
+Dokumentasi API disajikan secara interaktif melalui antarmuka **Scalar**:
+- **Scalar Docs URL**: `http://localhost:8080/docs` (atau `https://<host-server-uji>/docs`).
+- **Prioritas Spesifikasi**: Menggunakan standar **OpenAPI 3.1** yang secara dinamis memprioritaskan berkas spesifikasi termutakhir (*latest openapi*) dari repositori.
+- **Rute Ekspor Spesifikasi**: `GET /api/v1/openapi.yaml`, `GET /docs/openapi.yaml`, dan `GET /openapi.yaml`.
