@@ -59,8 +59,8 @@ class CurvedWaveHeader extends StatelessWidget {
                     left: 16,
                     top: 12,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white, size: 22),
+                      icon: const Icon(Icons.arrow_back_rounded,
+                          color: Colors.white, size: 24),
                       onPressed:
                           onBackPressed ?? () => Navigator.of(context).pop(),
                       splashRadius: 24,

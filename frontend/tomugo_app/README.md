@@ -1,6 +1,6 @@
 # TOMUGO App (Frontend Flutter)
 
-Aplikasi mobile resmi TOMUGO berbasis Flutter untuk Pembeli dan Pemilik Toko UMKM.
+Aplikasi mobile Android resmi TOMUGO berbasis Flutter untuk Pembeli dan Pemilik Toko UMKM. (Platform: **Android Only**).
 
 > **PENTING**: Seluruh aturan kontribusi, arsitektur, standar UI/UX, dan hak kepemilikan kode (Codeowner) diatur secara terpusat dalam:
 > 
