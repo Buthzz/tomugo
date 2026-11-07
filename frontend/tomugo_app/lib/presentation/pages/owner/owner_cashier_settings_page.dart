@@ -469,7 +469,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
           // Header Pengaturan
           const OwnerHeader(
             title: 'Pengaturan',
-            subtitle: 'Kelola akun kasir & data toko Anda',
+            subtitle: 'Kelola akun kasir toko Anda',
           ),
 
           // Konten Pengaturan

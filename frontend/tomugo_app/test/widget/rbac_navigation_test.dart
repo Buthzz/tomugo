@@ -109,7 +109,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // Kasir berada di Tab Kasir
-    expect(find.text('Halaman Kasir'), findsOneWidget);
+    expect(find.text('Kasir Toko (POS)'), findsOneWidget);
 
     // Kasir mencoba klik icon/tab Laporan (Index 4) di BottomNavigationBar
     final reportTabIcon = find.byIcon(Icons.insert_chart_outlined);
