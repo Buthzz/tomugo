@@ -25,7 +25,7 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 
 ### Tech Stack & Tools Resmi
 
-- **Frontend**: Flutter (Dart)
+- **Frontend**: Flutter (Dart) - Khusus Aplikasi Mobile Android (Android-Only)
 - **Backend**: Golang (Gin Framework)
 - **Database**: PostgreSQL v18
 - **Autentikasi**: Only Google OAuth (Google Sign-In)
