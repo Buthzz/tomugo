@@ -43,13 +43,13 @@ class ProductDetailBottomSheet extends StatelessWidget {
       statusTextColor = const Color(0xFFE65100);
       statusTitle = 'Stok Menipis (Sisa ${product.stock} ${product.unit})';
       statusDescription =
-          'Sisa sedikit di rak. Segera datang ke Toko Muttoyah sebelum habis.';
+          'Sisa sedikit di rak. Segera datang ke Toko Muttayah sebelum habis.';
       statusIcon = Icons.warning_amber_rounded;
     } else {
       statusBg = const Color(0xFFE8F5E9);
       statusTextColor = const Color(0xFF2E7D32);
       statusTitle = 'Stok Tersedia (${product.stock} ${product.unit})';
-      statusDescription = 'Barang siap dibeli langsung di Toko Muttoyah.';
+      statusDescription = 'Barang siap dibeli langsung di Toko Muttayah.';
       statusIcon = Icons.check_circle_rounded;
     }
 
@@ -265,7 +265,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Toko Muttoyah (Pemilik: Muttoyah)',
+                          'Toko Muttayah (Pemilik: Muttayah)',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
@@ -274,7 +274,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Harga dan stok langsung dari catatan Toko Muttoyah.',
+                          'Harga dan stok langsung dari catatan Toko Muttayah.',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,

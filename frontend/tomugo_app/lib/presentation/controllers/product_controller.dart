@@ -141,7 +141,7 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Data awal inventaris Toko Muttoyah Go (TOMUGO):
+  /// Data awal inventaris Toko Muttayah Go (TOMUGO):
   /// - PRD-001 s/d PRD-005: 5 produk pokok baseline (tanpa foto kemasan -> menguji fallback placeholder)
   /// - PRD-006 s/d PRD-125: 120 produk kelontong Indonesia dengan foto asli WebP (TMG-44)
   void _initDefaultProducts() {

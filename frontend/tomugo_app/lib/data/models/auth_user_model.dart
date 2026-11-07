@@ -51,7 +51,8 @@ enum AuthStatus {
 
 /// Pilihan Kasus Pengujian Mock Google Sign-In (Mode Development)
 enum GoogleMockCase {
-  caseAExistingComplete('Case A: Akun Google Lama — Owner (Muttoyah)'),
+  caseAExistingComplete('Case A: Akun Google Lama — Owner (Muttayah)'),
+  caseCashierComplete('Case: Akun Kasir — Kasir Demo'),
   caseABuyerComplete('Case A2: Akun Google Lama — Pembeli (Rina)'),
   caseBNewUser('Case B: Akun Google Baru (Lengkapi Profil -> Pembeli)'),
   caseCIncompleteProfile('Case C: Akun Google Ada Tapi Profil Belum Lengkap'),
