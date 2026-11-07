@@ -128,7 +128,6 @@ class ProductThumbnail extends StatelessWidget {
 
     return null;
   }
-
   Widget _buildFallbackPlaceholder() {
     return Center(
       key: ValueKey('product_fallback_${product.id}'),
