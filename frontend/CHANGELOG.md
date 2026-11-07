@@ -9,6 +9,8 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
+- **feat(ui)**: Penambahan 120 foto produk kelontong Indonesia berformat `.webp` (`400x400`, total `1,31 MB`) pada `ProductModel.imagePath` dan `ProductController` (`PRD-006` s/d `PRD-125`), lengkap dengan widget `ProductThumbnail` (`BoxFit.contain`, `cacheWidth`, dan fallback placeholder) (`TMG-44`).
 - **chore(mobile)**: Restrukturisasi platform menjadi khusus Android (Android-Only) sesuai kebutuhan operasional toko UMKM.
   - Menghapus seluruh direktori platform iOS (`ios/`) dan referensi Xcode metadata.
   - Mengabaikan folder `**/ios/` secara otomatis pada `.gitignore` monorepo dan aplikasi.
