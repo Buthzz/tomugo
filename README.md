@@ -8,7 +8,7 @@ Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan a
 
 | Komponen | Teknologi | Keterangan |
 | :--- | :--- | :--- |
-| **Frontend** | **Flutter** (Dart) | Aplikasi mobile lintas platform (target utama Android APK) dengan Clean Architecture & BLoC |
+| **Frontend** | **Flutter** (Dart) | Aplikasi mobile khusus Android (Android-Only, target APK & AAB) dengan Clean Architecture & State Management |
 | **Backend** | **Golang** (Gin Gonic) | RESTful API terpusat, modular architecture, performa tinggi |
 | **Database** | **PostgreSQL v18** | Basis data relasional terpusat dengan driver pgx v5 |
 | **Autentikasi** | **Only Google OAuth** | Masuk aplikasi eksklusif menggunakan Google Sign-In (tanpa username/password) |

@@ -13,12 +13,12 @@
 Jelaskan perubahan kode apa saja yang dilakukan dalam PR ini:
 - 
 
-### Checklist Mandiri Pengembang
-- [ ] Kode sudah diuji di lokal dan berjalan dengan baik
-- [ ] Tidak ada error dari linter (`flutter analyze` / `golangci-lint` / `go vet`)
-- [ ] Format pesan commit sudah mematuhi Conventional Commits
-- [ ] Nama branch sesuai format `feature/TMG-<id>-<deskripsi>` atau `fix/TMG-<id>-<deskripsi>`
-- [ ] Dokumentasi (OpenAPI / Swagger / README) sudah diperbarui jika ada perubahan API
+### Checklist Mandiri Pengembang (Wajib QA di Branch Sementara Sebelum Buka PR)
+- [ ] **Automated Test Lokal**: Pengujian unit/integrasi telah dijalankan dan lulus 100% (`go test -v ./...` atau `flutter test`)
+- [ ] **Linter Bersih**: Tidak ada error atau warning dari analisis statis (`go vet ./...` atau `flutter analyze`)
+- [ ] **Manual / Functional QA**: Alur fitur telah diverifikasi secara fungsional sesuai kriteria penerimaan tiket Jira
+- [ ] **Standar Commit**: Format pesan commit mematuhi Conventional Commits dalam Bahasa Indonesia imperatif aktif
+- [ ] **Aturan Percabangan**: Branch sementara ditarik dari `develop` dan target base PR mengarah ke `develop` (bukan langsung ke `main`)
 
-### Tangkapan Layar (Opsional untuk UI Frontend)
-*(Lampirkan cuplikan layar antarmuka jika terdapat perubahan UI Flutter)*
+### Bukti Pengujian / QA Mandiri
+*(Sertakan ringkasan output pengujian terminal atau tangkapan layar antarmuka jika terdapat perubahan UI Flutter)*

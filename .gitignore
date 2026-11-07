@@ -1,4 +1,14 @@
-# File Environment & Secrets
+# .gitignore Tomugo (monorepo: backend Golang + frontend Flutter)
+#
+# Catatan:
+# - .gitignore hanya berlaku untuk file yang belum pernah di-commit. Jika secret
+#   sudah terlanjur ter-commit, ganti (rotasi) kuncinya, jangan hanya menghapus file.
+# - Simpan juga .gitignore bawaan `flutter create` di frontend/tomugo_app/.
+# - Pola yang mengandung "/" di tengah hanya cocok dari root repo, jadi untuk
+#   folder di dalam subproyek gunakan awalan "**/".
+# - pubspec.lock sengaja di-commit (ini aplikasi), jadi tidak di-ignore.
+
+# Secrets & environment
 .env
 .env.*
 !.env.example
@@ -9,8 +19,10 @@
 *.p12
 *.keystore
 *.jks
+key.properties
+client_secret*.json
 
-# Go
+# Go (backend)
 bin/
 *.exe
 *.exe~
@@ -21,111 +33,71 @@ bin/
 *.out
 coverage.txt
 coverage.html
-profile.out
 vendor/
+go.work
+go.work.sum
 
-# Flutter & Dart
+# Flutter & Dart (frontend)
 .dart_tool/
-.packages
-.flutter-plugins
+.pub-cache/
+.pub/
 .flutter-plugins-dependencies
 build/
 coverage/
-# pubspec.lock biasanya di-commit untuk aplikasi, abaikan jika diperlukan:
-# pubspec.lock
-linux/flutter/ephemeral/
-windows/flutter/ephemeral/
-macos/Flutter/ephemeral/
+migrate_working_dir/
+app.*.symbols
+app.*.map.json
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
+**/macos/Flutter/ephemeral/
 
-# Android Build Artifacts
+# Android
 .gradle/
-**/android/.gradle/
+.cxx/
 local.properties
-**/android/local.properties
-**/android/**/build/
+GeneratedPluginRegistrant.java
 **/android/captures/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
 *.apk
 *.aab
-*.ap_
-*.dex
 
-# iOS Build Artifacts
-**/ios/Pods/
-**/ios/.symlinks/
-**/ios/Flutter/Flutter.framework
-**/ios/Flutter/Flutter.podspec
-**/ios/Flutter/Generated.xcconfig
-**/ios/Flutter/app.framework
-**/ios/DerivedData/
-*.pbxuser
-!default.pbxuser
-*.mode1v3
-!default.mode1v3
-*.mode2v3
-!default.mode2v3
-*.perspectivev3
-!default.perspectivev3
+# iOS (Frontend Tomugo khusus Android; abaikan seluruh folder ios/ jika ter-generate lokal)
+**/ios/
+DerivedData/
 xcuserdata/
 
-# Database & Storage Lokal
+# Database & penyimpanan lokal (storage produksi memakai Cloudflare R2)
 *.sql.gz
-*.sql.dump
 *.dump
 *.bak
-*.sqlite
-*.sqlite3
-*.db
 pgdata/
 postgres-data/
-storage/local/
-uploads/
+# Sesuaikan path berikut jika folder lokalnya ada di tempat lain
+/backend/storage/local/
+/backend/uploads/
 
-# Docker & Terraform
+# Docker
 docker-compose.override.yml
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfstate.backup
-crash.log
-crash.*.log
-*.tfvars
-*.tfvars.json
-!example.tfvars
-!example.tfvars.json
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
 
-# Nginx
-nginx/logs/
-*.nginx.log
-
-# IDE & Editor
+# IDE & editor
 .idea/
 .vscode/
 *.iml
-*.iws
 *.ipr
+*.iws
 *.swp
 *.swo
 *~
-.*.swp
-.*.swo
 
-# Sistem Operasi
+# Sistem operasi
 .DS_Store
-.AppleDouble
-.LSOverride
 ._*
 Thumbs.db
-Thumbs.db:encryptable
-ehthumbs.db
-ehthumbs_vista.db
 Desktop.ini
-$RECYCLE.BIN/
 
-# Log & Temporary Files
+# Log & file sementara
 *.log
 logs/
 tmp/

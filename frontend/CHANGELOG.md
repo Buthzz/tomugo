@@ -9,6 +9,11 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **chore(mobile)**: Restrukturisasi platform menjadi khusus Android (Android-Only) sesuai kebutuhan operasional toko UMKM.
+  - Menghapus seluruh direktori platform iOS (`ios/`) dan referensi Xcode metadata.
+  - Mengabaikan folder `**/ios/` secara otomatis pada `.gitignore` monorepo dan aplikasi.
+  - Menghapus dependensi tidak terpakai `cupertino_icons` demi optimasi ukuran APK dan efisiensi memori.
+  - Memperbarui ikon navigasi kembali pada header kurva ke `Icons.arrow_back_rounded` sesuai pedoman *Material Design 3* Android.
 - **feat(pos)**: Implementasi modul transaksi kasir (POS) interaktif dengan in-memory state (`PosController`).
   - Keranjang belanja kasir dengan perhitungan subtotal & total otomatis.
   - Validasi stok: barang habis tidak dapat ditambahkan; kuantitas item dibatasi oleh stok yang ada.
