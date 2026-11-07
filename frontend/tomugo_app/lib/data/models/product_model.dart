@@ -25,9 +25,12 @@ class ProductModel {
   bool get isOutOfStock => stock <= 0;
   bool get isLowStock => stock > 0 && stock <= 5;
   bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
+  int get grossProfit => sellingPrice - costPrice;
 
   String get formattedSellingPrice => formatRupiah(sellingPrice);
   String get formattedCostPrice => formatRupiah(costPrice);
+  String get formattedGrossProfit =>
+      formatRupiah(grossProfit < 0 ? 0 : grossProfit);
 
   static String formatRupiah(int amount) {
     final str = amount.toString();
@@ -53,6 +56,7 @@ class ProductModel {
     String? iconName,
     String? category,
     String? imagePath,
+    bool clearImagePath = false,
   }) {
     return ProductModel(
       id: id ?? this.id,
@@ -63,7 +67,7 @@ class ProductModel {
       stock: stock ?? this.stock,
       iconName: iconName ?? this.iconName,
       category: category ?? this.category,
-      imagePath: imagePath ?? this.imagePath,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
     );
   }
 

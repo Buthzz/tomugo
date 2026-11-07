@@ -5,6 +5,7 @@ import 'add_product_page.dart';
 import 'edit_product_page.dart';
 import 'widgets/delete_product_dialog.dart';
 import 'widgets/owner_header.dart';
+import 'widgets/owner_product_detail_sheet.dart';
 import 'widgets/product_card.dart';
 
 class ProductListPage extends StatefulWidget {
@@ -46,7 +47,7 @@ class _ProductListPageState extends State<ProductListPage> {
           // Header Barang & Stok dengan Tombol "+ Tambah"
           OwnerHeader(
             title: 'Barang & Stok',
-            subtitle: 'Toko Sumber Rezeki · Data barang',
+            subtitle: 'Toko Muttoyah · Data barang',
             actionButton: ElevatedButton.icon(
               onPressed: () {
                 Navigator.of(context).push(
@@ -141,10 +142,12 @@ class _ProductListPageState extends State<ProductListPage> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: Row(
               children: [
-                Text(
-                  'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang · Harga beli hanya pemilik',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang · Harga beli hanya pemilik',
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textSecondary),
+                  ),
                 ),
               ],
             ),
@@ -161,6 +164,20 @@ class _ProductListPageState extends State<ProductListPage> {
                       final product = products[index];
                       return ProductCard(
                         product: product,
+                        onTap: () {
+                          OwnerProductDetailSheet.show(
+                            context,
+                            product: product,
+                            onEdit: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      EditProductPage(product: product),
+                                ),
+                              );
+                            },
+                          );
+                        },
                         onEdit: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
