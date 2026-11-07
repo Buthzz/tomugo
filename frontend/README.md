@@ -79,6 +79,10 @@ frontend/
         └── widget/                 # Pengujian komponen antarmuka Flutter
 ```
 
+> [!IMPORTANT]
+> **Kebijakan Platform Khusus Android (Android-Only)**:
+> Sesuai ruang lingkup proyek dan prinsip *lean mobile engineering*, aplikasi mobile TOMUGO dikembangkan **khusus untuk platform Android**. Seluruh direktori platform iOS (`ios/`) dan dependensi `cupertino_icons` ditiadakan untuk menjaga repositori dan bundle aplikasi tetap ramping, bebas dari artefak Xcode yang tidak terpakai, serta 100% konsisten mengadopsi standar *Material Design 3*.
+
 ---
 
 ## 4. Alur Percabangan & Pembuatan Pull Request

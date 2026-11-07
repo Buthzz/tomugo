@@ -63,16 +63,8 @@ GeneratedPluginRegistrant.java
 *.apk
 *.aab
 
-# iOS
-**/ios/Pods/
-**/ios/.symlinks/
-**/ios/Flutter/App.framework
-**/ios/Flutter/Flutter.framework
-**/ios/Flutter/Flutter.podspec
-**/ios/Flutter/Generated.xcconfig
-**/ios/Flutter/ephemeral/
-**/ios/Flutter/flutter_export_environment.sh
-**/ios/Runner/GeneratedPluginRegistrant.*
+# iOS (Frontend Tomugo khusus Android; abaikan seluruh folder ios/ jika ter-generate lokal)
+**/ios/
 DerivedData/
 xcuserdata/
 
