@@ -1,26 +1,35 @@
 # Aturan kepemilikan kode otomatis untuk review Pull Request
+#
+# Catatan penggunaan:
+# - Jika beberapa aturan cocok dengan satu file, aturan paling bawah yang menang
+#   (menggantikan, bukan menambah owner dari aturan di atasnya).
+# - Cukup satu owner dari baris yang cocok yang perlu approve untuk memenuhi syarat code owner.
+# - Penulis PR tidak bisa approve PR-nya sendiri, jadi setiap baris wajib punya
+#   minimal dua owner agar PR tidak buntu.
+# - CODEOWNERS tidak membedakan peran utama dan second; keduanya sama-sama bisa approve.
+#   Siapa yang menyelesaikan merge conflict diatur di CONTRIBUTING.md.
+# - File ini hanya memblokir merge jika opsi "Require review from Code Owners"
+#   aktif di GitHub Ruleset.
+# - GitHub membaca file ini dari branch tujuan PR, jadi file harus ada di develop dan main.
+# - Letakkan file ini di .github/CODEOWNERS agar otomatis dilindungi aturan /.github/ di bawah.
+#
 # Pemetaan Peran Tim:
 # - Rafli Khiyanuran B (@RafliKhiyanuranB): Scrum Master, Catatan Sprint (Secondary: Frontend)
 # - Aslih Maulana Syadat (@syadtt): Product Owner, System Analyst (Secondary: Backend)
 # - Zakaria Mujur Prasetyo (@ZekkCode): UI/UX Designer, Frontend Engineer (QA Frontend)
 # - Muhammad Fajar Nugroho (@hexfjr): Backend Engineer, Database (QA Backend)
 
-# Default pemilik seluruh berkas proyek
-* @hexfjr
+# Default untuk berkas yang tidak cocok dengan aturan lain (maintainer repo)
+* @hexfjr @RafliKhiyanuranB
 
-# Backend & Database (Utama: Fajar, Pendukung: Syadat)
+# Backend, Database, & Pengujian Backend (Utama: Fajar, Pendukung: Syadat)
 /backend/ @hexfjr @syadtt
-/backend/internal/infrastructure/database/ @hexfjr @syadtt
-/backend/internal/domain/ @hexfjr @syadtt
-/backend/internal/service/ @hexfjr @syadtt
 
-# Frontend Flutter (Utama: Zakaria, Pendukung: Rafli)
+# Frontend Flutter, Tema, & Pengujian Frontend (Utama: Zakaria, Pendukung: Rafli)
 /frontend/ @ZekkCode @RafliKhiyanuranB
-/frontend/tomugo_app/lib/presentation/ @ZekkCode @RafliKhiyanuranB
-/frontend/tomugo_app/lib/core/theme/ @ZekkCode
 
-# Desain & UI/UX (Zakaria)
-/docs/ui-ux/ @ZekkCode
+# Desain & UI/UX (Utama: Zakaria, Pendukung: Rafli)
+/docs/ui-ux/ @ZekkCode @RafliKhiyanuranB
 
 # Manajemen Sprint, Agile, & Catatan Rapat (Utama: Rafli, Pendukung: Syadat)
 /docs/sprint/ @RafliKhiyanuranB @syadtt
@@ -31,8 +40,6 @@
 
 # Pengujian & Quality Assurance (Zakaria: Frontend, Fajar: Backend)
 /docs/qa/ @ZekkCode @hexfjr
-/backend/test/ @hexfjr
-/frontend/tomugo_app/test/ @ZekkCode
 
 # Dokumentasi Umum & Materi Iklan (Semua Anggota)
 /docs/ads/ @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
@@ -40,7 +47,7 @@
 /CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
 
 # Infrastruktur, Docker, & Otomasi CI/CD (Utama: Fajar, Pendukung: Rafli)
-/infra/ @hexfjr
-/docker-compose*.yml @hexfjr
+/docker-compose*.yml @hexfjr @RafliKhiyanuranB
+/Makefile @hexfjr @RafliKhiyanuranB
+/scripts/ @hexfjr @RafliKhiyanuranB
 /.github/ @RafliKhiyanuranB @hexfjr
-/scripts/ @hexfjr

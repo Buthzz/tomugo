@@ -54,7 +54,7 @@ flowchart TD
 
 | Kategori | Teknologi | Deskripsi & Peran |
 | :--- | :--- | :--- |
-| **Frontend** | **Flutter** (Dart) | Aplikasi mobile lintas platform (target utama Android APK). Menggunakan Clean Architecture & BLoC state management. |
+| **Frontend** | **Flutter** (Dart) | Aplikasi mobile Android (Android-Only, target APK & AAB). Menggunakan Clean Architecture & BLoC state management. |
 | **Backend** | **Golang** (Gin Gonic) | RESTful API terpusat dengan arsitektur modular, routing cepat, dan performa tinggi. |
 | **Database** | **PostgreSQL v18** | Basis data relasional ACID untuk integritas data toko, transaksi, dan stok. Driver: `pgx/v5`. |
 | **Autentikasi** | **Only Google OAuth** | Masuk sistem tunggal menggunakan Google Sign-In (verifikasi Google ID Token & terbitan JWT internal). Tidak ada username/password konvensional. |
