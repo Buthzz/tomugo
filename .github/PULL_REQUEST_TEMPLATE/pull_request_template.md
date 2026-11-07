@@ -13,12 +13,14 @@
 Jelaskan perubahan kode apa saja yang dilakukan dalam PR ini:
 - 
 
-### Checklist Mandiri Pengembang (Wajib QA di Branch Sementara Sebelum Buka PR)
-- [ ] **Automated Test Lokal**: Pengujian unit/integrasi telah dijalankan dan lulus 100% (`go test -v ./...` atau `flutter test`)
-- [ ] **Linter Bersih**: Tidak ada error atau warning dari analisis statis (`go vet ./...` atau `flutter analyze`)
-- [ ] **Manual / Functional QA**: Alur fitur telah diverifikasi secara fungsional sesuai kriteria penerimaan tiket Jira
-- [ ] **Standar Commit**: Format pesan commit mematuhi Conventional Commits dalam Bahasa Indonesia imperatif aktif
-- [ ] **Aturan Percabangan**: Branch sementara ditarik dari `develop` dan target base PR mengarah ke `develop` (bukan langsung ke `main`)
+### Checklist Definition of Done (DoD - 4 Poin)
+- [ ] **1. Kriteria Penerimaan Terpenuhi**: Fitur sesuai *Acceptance Criteria* tiket Jira dan RBAC tervalidasi.
+- [ ] **2. QA Mandiri & Linter Bersih**:
+  - [ ] Go: `go test -v ./...` lulus dan `go vet ./...` bersih (0 issues).
+  - [ ] Flutter: `flutter test` lulus dan `flutter analyze` bersih (no issues).
+  - [ ] Keamanan: Tidak ada secret/API key/credential ter-commit (menggunakan `.env`).
+- [ ] **3. Review & Approval**: Siap ditinjau oleh minimal 2 *reviewer* sesuai `.github/CODEOWNERS` dan bebas merge conflict.
+- [ ] **4. CI/CD & Keterlacakan Jira**: Seluruh pipeline GitHub Actions hijau dan branch kerja siap di-merge (*squash merge* ke `develop`).
 
 ### Bukti Pengujian / QA Mandiri
 *(Sertakan ringkasan output pengujian terminal atau tangkapan layar antarmuka jika terdapat perubahan UI Flutter)*

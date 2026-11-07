@@ -141,6 +141,24 @@ docs/TMG-<id>-<deskripsi>     <- branch kerja: pembaruan dokumentasi
 7. Setelah PR di-merge ke `develop` dan diuji, tiket dipindahkan ke `Done`, lalu branch kerja dihapus.
 8. Perubahan di `develop` naik ke `main` lewat PR rilis (lihat bagian **Rilis ke main**).
 
+## Standar Kesiapan: Definition of Done (DoD)
+
+Setiap tiket pekerjaan dan Pull Request wajib memenuhi **4 poin utama Definition of Done (DoD)** sebelum dinyatakan *Done*:
+
+1. **Kriteria Penerimaan Terpenuhi**: Seluruh *Acceptance Criteria* pada tiket Jira telah terimplementasi dan terverifikasi secara fungsional.
+2. **Pengujian Mandiri Lulus 100% & Linter Bersih**:
+   - Backend: `go test -v ./...` lulus dan `go vet ./...` bersih (0 warning/error).
+   - Frontend: `flutter test` lulus dan `flutter analyze` bersih (no issues).
+   - Keamanan: Kunci API/rahasia tidak pernah di-commit (wajib `.env` ter-ignore).
+3. **Review & Approval Minimal 2 Anggota Tim**:
+   - PR ditinjau dan disetujui minimal oleh dua *reviewer* sesuai aturan `.github/CODEOWNERS`.
+   - Bebas dari *merge conflict* dengan branch tujuan.
+4. **CI/CD Hijau & Keterlacakan Jira**:
+   - Pipeline GitHub Actions (`CI`) berstatus hijau (*Pass*).
+   - PR di-merge (*squash merge* ke `develop`), branch kerja dihapus, dan tiket Jira diperbarui ke *Done* dengan mencantumkan tautan PR.
+
+Dokumentasi lengkap DoD dapat dilihat di [`docs/sprint/definition-of-done.md`](docs/sprint/definition-of-done.md).
+
 ## Aturan Pull Request (PR)
 
 1. **Wajib Lolos QA Mandiri di Lokal**: Pengembang dilarang membuka PR jika pengujian unit/linter di lokal masih gagal.
