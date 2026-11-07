@@ -1,4 +1,4 @@
-/// Model data produk / barang inventaris Tomugo (PPL-05)
+/// Model data produk / barang inventaris Tomugo (PPL-05, PPL-12)
 class ProductModel {
   final String id;
   final String name;
@@ -7,6 +7,8 @@ class ProductModel {
   final int costPrice; // Harga Beli (Khusus Pemilik)
   final int stock; // Stok Tersedia
   final String? iconName; // Identifikasi ikon untuk visualisasi
+  final String category; // Kategori produk untuk pencarian pembeli (PPL-12)
+  final String? imagePath; // Path aset atau URL foto produk (PPL-12 / TMG-44)
 
   const ProductModel({
     required this.id,
@@ -16,13 +18,19 @@ class ProductModel {
     required this.costPrice,
     required this.stock,
     this.iconName,
+    this.category = 'Sembako',
+    this.imagePath,
   });
 
   bool get isOutOfStock => stock <= 0;
   bool get isLowStock => stock > 0 && stock <= 5;
+  bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
+  int get grossProfit => sellingPrice - costPrice;
 
   String get formattedSellingPrice => formatRupiah(sellingPrice);
   String get formattedCostPrice => formatRupiah(costPrice);
+  String get formattedGrossProfit =>
+      formatRupiah(grossProfit < 0 ? 0 : grossProfit);
 
   static String formatRupiah(int amount) {
     final str = amount.toString();
@@ -46,6 +54,9 @@ class ProductModel {
     int? costPrice,
     int? stock,
     String? iconName,
+    String? category,
+    String? imagePath,
+    bool clearImagePath = false,
   }) {
     return ProductModel(
       id: id ?? this.id,
@@ -55,6 +66,8 @@ class ProductModel {
       costPrice: costPrice ?? this.costPrice,
       stock: stock ?? this.stock,
       iconName: iconName ?? this.iconName,
+      category: category ?? this.category,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
     );
   }
 
@@ -67,6 +80,8 @@ class ProductModel {
       'cost_price': costPrice,
       'stock': stock,
       'icon_name': iconName,
+      'category': category,
+      'image_path': imagePath,
     };
   }
 
@@ -79,6 +94,9 @@ class ProductModel {
       costPrice: (json['cost_price'] as num).toInt(),
       stock: (json['stock'] as num).toInt(),
       iconName: json['icon_name'] as String?,
+      category: (json['category'] as String?) ?? 'Sembako',
+      imagePath:
+          (json['image_path'] as String?) ?? (json['image_url'] as String?),
     );
   }
 }

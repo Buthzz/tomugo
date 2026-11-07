@@ -29,6 +29,9 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - Formulir pembuatan akun kasir baru lengkap dengan validasi nama, email login (`@tomugo.com`), nomor HP, kata sandi sementara, dan keterangan pembatasan izin POS.
   - Dialog konfirmasi resmi sebelum penonaktifan kasir (`AlertDialog`) dengan catatan audit trail: riwayat transaksi lama tetap tersimpan rapi di sistem.
   - Dukungan status `AuthStatus.accountDisabled`: kasir nonaktif langsung ditolak saat login dengan pesan informatif dalam Bahasa Indonesia.
+- **feat(store)**: Integrasi foto produk `.webp` asli pada antarmuka Kelola Barang Owner (`ProductListPage`, `ProductCard`, `AddProductPage`, `EditProductPage`), lembar detail barang khusus pemilik (`OwnerProductDetailSheet` dengan metrik harga beli & estimasi laba per satuan), serta pemilih foto produk (`ProductImagePickerField`) dengan validasi ekstensi file (`.webp`, `.png`, `.jpg`, `.jpeg`) dan ukuran maksimal `2 MB` (`TMG-23`).
+- **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
+- **feat(ui)**: Penambahan 120 foto produk kelontong Indonesia berformat `.webp` (`400x400`, total `1,31 MB`) pada `ProductModel.imagePath` dan `ProductController` (`PRD-006` s/d `PRD-125`), lengkap dengan widget `ProductThumbnail` (`BoxFit.contain`, `cacheWidth`, dan fallback placeholder) (`TMG-44`).
 - **chore(mobile)**: Restrukturisasi platform menjadi khusus Android (Android-Only) sesuai kebutuhan operasional toko UMKM.
   - Menghapus seluruh direktori platform iOS (`ios/`) dan referensi Xcode metadata.
   - Mengabaikan folder `**/ios/` secara otomatis pada `.gitignore` monorepo dan aplikasi.

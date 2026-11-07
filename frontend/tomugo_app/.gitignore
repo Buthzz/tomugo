@@ -45,3 +45,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Raw uncompressed source product photos & catalog dump (use optimized WebP in assets/images/products/)
+assets/images/foto-produk/
+assets/images/data/
+*.lnk
