@@ -14,7 +14,8 @@ Sprint 1 berfokus pada penyelesaian fondasi arsitektur, setup kolaborasi terinte
 - **S3 Storage Bucket**: Cloudflare R2 (S3-compatible object storage)
 - **Desain UI/UX**: Figma
 - **QA**: Balik ke masing-masing dev (Backend QA oleh Fajar, Frontend QA oleh Zakaria)
-- **Tools**: GitHub, Jira Cloud, Slack
+- **Pengujian API**: Bruno (menggantikan Postman, koleksi `.bru` di `docs/api/bruno`)
+- **Tools**: GitHub, Jira Cloud, Slack, Bruno
 
 ## Pembagian Peran Tim
 - **Peran Utama**:

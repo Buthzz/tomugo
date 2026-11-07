@@ -32,7 +32,9 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 - **S3 Storage Bucket**: Cloudflare R2 (S3-compatible object storage)
 - **Desain UI/UX**: Figma
 - **QA**: Balik ke devnya (pengujian otomatis dan manual oleh pembuat kode)
-- **Tools**: GitHub, Jira Cloud, Slack
+- **Dokumentasi API**: Scalar UI di `/docs` dengan prioritas spesifikasi OpenAPI 3.1 termutakhir (*latest openapi*)
+- **Pengujian API**: Bruno (menggantikan Postman, koleksi `.bru` di `docs/api/bruno`)
+- **Tools**: GitHub, Jira Cloud, Slack, Bruno
 
 ## Konvensi Pesan Commit (Conventional Commits)
 

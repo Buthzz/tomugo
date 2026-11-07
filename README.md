@@ -15,6 +15,8 @@ Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan a
 | **S3 Storage Bucket** | **Cloudflare R2** | Penyimpanan file/gambar produk berbasis S3-compatible object storage (bebas biaya egress) |
 | **Desain UI/UX** | **Figma** | Desain antarmuka, design system, dan prototipe alur interaksi pengguna |
 | **QA (Quality Assurance)** | **Balik ke masing-masing dev** | Pengujian unit test & integration test dilakukan mandiri oleh developer terkait (Backend QA oleh Fajar, Frontend QA oleh Zakaria) |
+| **Dokumentasi API** | **Scalar & OpenAPI 3.1** | Dokumentasi interaktif modern via Scalar (`/docs`) dengan prioritas spesifikasi OpenAPI 3.1 termutakhir (*latest openapi*) |
+| **Pengujian API** | **Bruno** | Client pengujian REST API offline-first & version-controlled (menggantikan Postman) |
 
 > [!IMPORTANT]
 > **Kebijakan Autentikasi Tunggal (Only Google OAuth)**:
@@ -42,6 +44,7 @@ Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan a
 * **GitHub**: Repositori monorepo, version control, PR review, dan CI/CD automation via GitHub Actions.
 * **Jira Cloud**: Manajemen sprint, backlog, issue tracking, dan keterlacakan tugas (`TMG`).
 * **Slack**: Notifikasi webhook otomatis (PR, CI alert, deploy) dan saluran komunikasi asinkron tim.
+* **Bruno**: Pengujian interaktif endpoint RESTful API terpusat, version-controlled collection (.bru) langsung di repositori Git tanpa cloud lock-in.
 
 ---
 
@@ -53,7 +56,7 @@ tomugo/
 ├── frontend/         # Aplikasi Mobile Flutter (tomugo_app: UI, BLoC, models, assets)
 ├── docs/             # Dokumentasi proyek lengkap
 │   ├── ads/          # Creative brief, storyboard, dan naskah video iklan
-│   ├── api/          # Spesifikasi OpenAPI & koleksi Postman
+│   ├── api/          # Spesifikasi OpenAPI & koleksi Bruno
 │   ├── architecture/ # System overview, ADR, ERD, data flow
 │   ├── qa/           # Test plan, kasus uji, bug report template
 │   ├── setup/        # Panduan integrasi Jira, GitHub, Slack, MCP, & R2

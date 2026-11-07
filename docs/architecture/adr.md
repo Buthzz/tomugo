@@ -80,3 +80,50 @@ Aplikasi membutuhkan alur masuk yang praktis, aman, dan tanpa kerumitan lupa pas
 - Tidak ada risiko kebocoran hash password di database.
 - Backend tidak perlu mengelola alur forgot password, reset password, atau verifikasi email manual.
 - Pengguna wajib memiliki akun Google untuk mengakses aplikasi.
+
+---
+
+## ADR-004: Pemilihan Bruno sebagai Client Pengujian REST API (Menggantikan Postman)
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-07
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Pengembangan antarmuka mobile Flutter dan backend Golang membutuhkan alat pengujian API interaktif untuk memverifikasi kontrak endpoint, memeriksa respons status HTTP, dan melakukan debugging alur autentikasi maupun CRUD produk. Sebelumnya, koleksi diekspor dalam format JSON Postman tunggal (`postman_collection.json`). Namun, Postman mewajibkan akun cloud eksternal untuk sinkronisasi workspace, berpotensi memicu konflik merge pada berkas JSON raksasa, dan menimbulkan risiko kebocoran token atau data staging ke server pihak ketiga.
+
+### Keputusan
+Menggunakan **Bruno** sebagai REST API Client resmi tim Tomugo menggantikan Postman:
+1. **Penyimpanan Berbasis Git (Git-Native)**: Koleksi permintaan API disimpan dalam bentuk folder dan berkas teks biasa berformat `.bru` langsung di dalam repositori (`docs/api/bruno/`).
+2. **Offline-First & Tanpa Akun Pihak Ketiga**: Bruno tidak mewajibkan login akun cloud atau koneksi ke cloud vendor pihak ketiga.
+3. **Environment Lokal & Staging**: Variabel runtime (`baseUrl`, `accessToken`, `refreshToken`) dikelola melalui environment lokal (`docs/api/bruno/environments/Local.bru`).
+
+### Konsekuensi
+- Berkas `postman_collection.json` dihapus dari repositori.
+- Seluruh perubahan endpoint (Auth, Produk, Stok, Transaksi POS) wajib didokumentasikan dalam format `.bru` di `docs/api/bruno/`.
+- Perubahan endpoint dapat di-review baris per baris melalui Pull Request di GitHub.
+- Seluruh pengembang dan QA tim Tomugo diwajibkan menggunakan aplikasi Bruno (tersedia via Flatpak/desktop).
+
+---
+
+## ADR-005: Dokumentasi API Interaktif Berbasis Scalar dengan Prioritas Latest OpenAPI 3.1
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-07
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Aplikasi membutuhkan dokumentasi kontrak API yang selalu mutakhir, mudah dibaca, interaktif, dan terintegrasi langsung dengan runtime backend Gin agar tim frontend Flutter dan backend Golang memiliki satu acuan kontrak (*single source of truth*). Penggunaan Swagger UI konvensional memiliki tampilan yang sudah tertinggal dan berat, sementara dokumentasi statis seringkali tidak sinkron dengan berkas spesifikasi termutakhir.
+
+### Keputusan
+1. **Penyajian Dokumentasi Interaktif Menggunakan Scalar**:
+   - Backend Go menyajikan antarmuka **Scalar API Reference** modern di rute publik `GET /docs`.
+   - Menggunakan CDN resmi `@scalar/api-reference` yang ringan, responsif, dan mendukung fitur pencarian cepat serta contoh payload interaktif.
+2. **Prioritas Berkas Spesifikasi Termutakhir (Latest OpenAPI 3.1)**:
+   - Handler backend (`DocsHandler.ServeOpenAPISpec`) secara dinamis memindai berkas spesifikasi `openapi.yaml` dari beberapa lokasi kandidat (`docs/api/openapi.yaml`, `docs/openapi.yaml`, `backend/docs/openapi.yaml`) dan memprioritaskan berkas dengan waktu modifikasi termutakhir (*latest modified timestamp*).
+   - Standar skema spesifikasi menggunakan versi **OpenAPI 3.1.0** (versi standar terkini).
+
+### Konsekuensi
+- Dokumentasi interaktif selalu dapat diakses secara langsung di browser melalui `http://localhost:8080/docs` atau server uji `https://<host>/docs`.
+- Perubahan pada spesifikasi `openapi.yaml` langsung terefleksi pada Scalar UI tanpa perlu re-build backend secara berulang.
+- Backend menyediakan rute `/api/v1/openapi.yaml`, `/docs/openapi.yaml`, dan `/openapi.yaml` untuk kemudahan konsumsi oleh tools eksternal.
