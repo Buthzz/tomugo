@@ -29,6 +29,11 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - Formulir pembuatan akun kasir baru lengkap dengan validasi nama, email login (`@tomugo.com`), nomor HP, kata sandi sementara, dan keterangan pembatasan izin POS.
   - Dialog konfirmasi resmi sebelum penonaktifan kasir (`AlertDialog`) dengan catatan audit trail: riwayat transaksi lama tetap tersimpan rapi di sistem.
   - Dukungan status `AuthStatus.accountDisabled`: kasir nonaktif langsung ditolak saat login dengan pesan informatif dalam Bahasa Indonesia.
+- **chore(mobile)**: Restrukturisasi platform menjadi khusus Android (Android-Only) sesuai kebutuhan operasional toko UMKM.
+  - Menghapus seluruh direktori platform iOS (`ios/`) dan referensi Xcode metadata.
+  - Mengabaikan folder `**/ios/` secara otomatis pada `.gitignore` monorepo dan aplikasi.
+  - Menghapus dependensi tidak terpakai `cupertino_icons` demi optimasi ukuran APK dan efisiensi memori.
+  - Memperbarui ikon navigasi kembali pada header kurva ke `Icons.arrow_back_rounded` sesuai pedoman *Material Design 3* Android.
 - **feat(pos)**: Implementasi modul transaksi kasir (POS) interaktif dengan in-memory state (`PosController`).
   - Keranjang belanja kasir dengan perhitungan subtotal & total otomatis.
   - Validasi stok: barang habis tidak dapat ditambahkan; kuantitas item dibatasi oleh stok yang ada.

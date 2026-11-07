@@ -26,5 +26,5 @@ Lampirkan cuplikan layar atau log error dari backend/frontend jika tersedia.
 
 ### Lingkungan Pengujian
 - Komponen: Frontend (Flutter) / Backend (Gin) / Database (PostgreSQL)
-- Sistem Operasi / Perangkat: Linux / Windows / Android / iOS
+- Sistem Operasi / Perangkat: Linux / Windows / Android (Aplikasi Mobile Khusus Android)
 - Versi Browser / Aplikasi:
