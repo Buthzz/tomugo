@@ -33,28 +33,48 @@ class ProductThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasValidPath = product.hasImage;
+    final String? rawPath = product.imagePath?.trim();
+    final bool hasValidPath = rawPath != null && rawPath.isNotEmpty;
 
     Widget content;
     if (hasValidPath) {
-      content = Padding(
-        padding: imagePadding,
-        child: Opacity(
-          opacity: product.isOutOfStock ? 0.55 : 1.0,
-          child: Image.asset(
-            product.imagePath!,
-            key: ValueKey('product_image_${product.id}'),
-            width: width,
-            height: height,
-            fit: fit,
-            cacheWidth: cacheWidth,
-            filterQuality: FilterQuality.medium,
-            errorBuilder: (context, error, stackTrace) {
-              return _buildFallbackPlaceholder();
-            },
+      final bool isNetwork =
+          rawPath.startsWith('http://') || rawPath.startsWith('https://');
+      if (isNetwork && !isValidNetworkImageUrl(rawPath)) {
+        content = _buildFallbackPlaceholder();
+      } else {
+        content = Padding(
+          padding: imagePadding,
+          child: Opacity(
+            opacity: product.isOutOfStock ? 0.55 : 1.0,
+            child: isNetwork
+                ? Image.network(
+                    rawPath,
+                    key: ValueKey('product_image_${product.id}'),
+                    width: width,
+                    height: height,
+                    fit: fit,
+                    cacheWidth: cacheWidth,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (context, error, stackTrace) {
+                      return _buildFallbackPlaceholder();
+                    },
+                  )
+                : Image.asset(
+                    rawPath,
+                    key: ValueKey('product_image_${product.id}'),
+                    width: width,
+                    height: height,
+                    fit: fit,
+                    cacheWidth: cacheWidth,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (context, error, stackTrace) {
+                      return _buildFallbackPlaceholder();
+                    },
+                  ),
           ),
-        ),
-      );
+        );
+      }
     } else {
       content = _buildFallbackPlaceholder();
     }
@@ -68,6 +88,46 @@ class ProductThumbnail extends StatelessWidget {
     return content;
   }
 
+  /// Validasi URL gambar dari API (hanya menerima skema HTTP/HTTPS dengan host valid)
+  static bool isValidNetworkImageUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) return false;
+    if (uri.scheme != 'https' && uri.scheme != 'http') return false;
+    if (uri.host.trim().isEmpty) return false;
+    return true;
+  }
+
+  /// Validasi ekstensi dan ukuran file gambar untuk form Tambah/Ubah Barang Owner
+  /// Mengembalikan pesan error jika tidak valid, atau `null` jika valid.
+  static String? validateImageFile({
+    required String fileNameOrPath,
+    int? fileSizeBytes,
+    int maxSizeBytes = 2 * 1024 * 1024, // Maksimal 2 MB
+  }) {
+    final cleaned = fileNameOrPath.trim().toLowerCase();
+    if (cleaned.isEmpty) {
+      return 'Pilih file gambar terlebih dahulu.';
+    }
+
+    const allowedExtensions = ['.webp', '.png', '.jpg', '.jpeg'];
+    final hasValidExtension =
+        allowedExtensions.any((ext) => cleaned.endsWith(ext));
+    if (!hasValidExtension) {
+      return 'Format file tidak didukung. Gunakan .webp, .png, .jpg, atau .jpeg.';
+    }
+
+    if (fileSizeBytes != null) {
+      if (fileSizeBytes <= 0) {
+        return 'Ukuran file gambar tidak valid (0 byte).';
+      }
+      if (fileSizeBytes > maxSizeBytes) {
+        final maxMb = (maxSizeBytes / (1024 * 1024)).toStringAsFixed(0);
+        return 'Ukuran gambar melebihi batas maksimal $maxMb MB.';
+      }
+    }
+
+    return null;
+  }
   Widget _buildFallbackPlaceholder() {
     return Center(
       key: ValueKey('product_fallback_${product.id}'),

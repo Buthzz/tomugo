@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
+import 'widgets/product_image_picker_field.dart';
 
 class AddProductPage extends StatefulWidget {
   const AddProductPage({super.key});
@@ -19,8 +20,21 @@ class _AddProductPageState extends State<AddProductPage> {
   final _costPriceController = TextEditingController();
   final _stockController = TextEditingController(text: '0');
 
+  String? _selectedImagePath;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.addListener(_onNameChanged);
+  }
+
+  void _onNameChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _nameController.removeListener(_onNameChanged);
     _nameController.dispose();
     _unitController.dispose();
     _sellingPriceController.dispose();
@@ -51,6 +65,7 @@ class _AddProductPageState extends State<AddProductPage> {
       sellingPrice: sellingPrice,
       costPrice: costPrice,
       stock: stock,
+      imagePath: _selectedImagePath,
     );
 
     ProductController().addProduct(newProduct);
@@ -110,6 +125,18 @@ class _AddProductPageState extends State<AddProductPage> {
                         ),
                       ),
                       const SizedBox(height: 20),
+
+                      // Komponen Foto Produk & Preview
+                      ProductImagePickerField(
+                        selectedImagePath: _selectedImagePath,
+                        productName: _nameController.text.trim(),
+                        onImageChanged: (newPath) {
+                          setState(() {
+                            _selectedImagePath = newPath;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 18),
 
                       // Nama Barang
                       const Text(

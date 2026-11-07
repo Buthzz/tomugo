@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/data/models/product_model.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/pages/home/widgets/product_thumbnail.dart';
 
 void main() {
   group('ProductModel & ProductController Backward Compatibility Regression',
@@ -63,6 +64,69 @@ void main() {
       expect(updated.imagePath, 'assets/images/products/prd-006-indomie.webp');
       expect(updated.stock, 10);
       expect(updated.sellingPrice, 12000);
+      expect(updated.grossProfit, 3000);
+      expect(updated.formattedGrossProfit, 'Rp3.000');
+
+      // Verifikasi penghapusan foto produk via clearImagePath (TMG-23)
+      final cleared = updated.copyWith(clearImagePath: true);
+      expect(cleared.imagePath, isNull);
+      expect(cleared.hasImage, isFalse);
+      expect(cleared.name, 'Deterjen Bubuk');
+    });
+
+    test(
+        'ProductThumbnail.validateImageFile dan isValidNetworkImageUrl memvalidasi tipe file, ukuran, dan skema URL (TMG-23)',
+        () {
+      // Tipe file valid & ukuran di bawah 2 MB
+      expect(
+        ProductThumbnail.validateImageFile(
+          fileNameOrPath: 'assets/images/products/prd-006-indomie.webp',
+          fileSizeBytes: 512 * 1024,
+        ),
+        isNull,
+      );
+      expect(
+        ProductThumbnail.validateImageFile(
+          fileNameOrPath: 'foto_barang.jpg',
+          fileSizeBytes: 1024 * 1024,
+        ),
+        isNull,
+      );
+
+      // Tipe file tidak didukung (.exe / .pdf)
+      expect(
+        ProductThumbnail.validateImageFile(fileNameOrPath: 'malware.exe'),
+        contains('Format file tidak didukung'),
+      );
+      expect(
+        ProductThumbnail.validateImageFile(fileNameOrPath: 'katalog.pdf'),
+        contains('Format file tidak didukung'),
+      );
+
+      // Ukuran file melebihi batas 2 MB
+      expect(
+        ProductThumbnail.validateImageFile(
+          fileNameOrPath: 'foto_resolusi_tinggi.png',
+          fileSizeBytes: 3 * 1024 * 1024,
+        ),
+        contains('Ukuran gambar melebihi batas maksimal 2 MB'),
+      );
+
+      // Validasi URL gambar API
+      expect(
+        ProductThumbnail.isValidNetworkImageUrl(
+          'https://cdn.tomugo.id/products/prd-006.webp',
+        ),
+        isTrue,
+      );
+      expect(
+        ProductThumbnail.isValidNetworkImageUrl('ftp://invalid-host/img.webp'),
+        isFalse,
+      );
+      expect(
+        ProductThumbnail.isValidNetworkImageUrl('javascript:alert(1)'),
+        isFalse,
+      );
     });
 
     test(
