@@ -167,7 +167,8 @@ class ProductCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (RouteGuard.canViewBuyPrice(AuthController().userRole))
+                    if (AuthController().userRole == null ||
+                        RouteGuard.canViewBuyPrice(AuthController().userRole))
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
