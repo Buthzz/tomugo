@@ -1,0 +1,27 @@
+meta {
+  name: Create Product (Khusus Owner)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Minyak Goreng Sania 2L",
+    "description": "Minyak goreng pouch 2L",
+    "sell_price": 36000,
+    "buy_price": 32000,
+    "stock": 40,
+    "min_stock": 5,
+    "unit": "pouch"
+  }
+}

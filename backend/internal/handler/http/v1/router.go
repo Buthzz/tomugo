@@ -1,2 +1,76 @@
 // Pendaftaran semua route API v1 menggunakan Gin Engine
 package v1
+
+import (
+	"github.com/gin-gonic/gin"
+	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/handler/http/middleware"
+)
+
+// RouterConfig membungkus semua handler dan middleware yang diperlukan untuk routing.
+type RouterConfig struct {
+	AuthHandler    *AuthHandler
+	UserHandler    *UserHandler
+	ProductHandler *ProductHandler
+	HealthHandler  *HealthHandler
+	DocsHandler    *DocsHandler
+	AuthMiddleware *middleware.AuthMiddleware
+}
+
+// SetupRouter mendaftarkan seluruh rute endpoint API ke Gin Engine.
+func SetupRouter(cfg RouterConfig) *gin.Engine {
+	r := gin.New()
+
+	// Global Middlewares
+	r.Use(middleware.RecoveryMiddleware())
+	r.Use(middleware.LoggerMiddleware())
+	r.Use(middleware.CORSMiddleware())
+	r.Use(middleware.RateLimiter(200)) // batas 200 request per menit per IP
+
+	// Public Health Check & Scalar Docs
+	r.GET("/health", cfg.HealthHandler.Check)
+	r.GET("/docs", cfg.DocsHandler.ServeDocs)
+	r.GET("/api/v1/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
+	r.GET("/docs/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
+	r.GET("/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
+
+	// API v1 Group
+	v1 := r.Group("/api/v1")
+	{
+		// Authentication Routes (Only Google OAuth)
+		authGroup := v1.Group("/auth")
+		{
+			authGroup.POST("/google", cfg.AuthHandler.GoogleLogin)
+			authGroup.POST("/refresh", cfg.AuthHandler.RefreshToken)
+			authGroup.POST("/logout", cfg.AuthMiddleware.RequireAuth(), cfg.AuthHandler.Logout)
+		}
+
+		// User Profile Routes
+		userGroup := v1.Group("/users")
+		userGroup.Use(cfg.AuthMiddleware.RequireAuth())
+		{
+			userGroup.GET("/me", cfg.UserHandler.GetProfile)
+			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
+		}
+
+		// Product Management Routes (PPL-05)
+		productGroup := v1.Group("/products")
+		{
+			// Katalog dapat dilihat publik atau semua peran
+			productGroup.GET("", cfg.ProductHandler.ListProducts)
+			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
+
+			// Operasi modifikasi hanya boleh dilakukan Owner (PPL-05 / PPL-02)
+			ownerOnly := productGroup.Group("")
+			ownerOnly.Use(cfg.AuthMiddleware.RequireAuth())
+			ownerOnly.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+			{
+				ownerOnly.POST("", cfg.ProductHandler.CreateProduct)
+				ownerOnly.PUT("/:id", cfg.ProductHandler.UpdateProduct)
+				ownerOnly.DELETE("/:id", cfg.ProductHandler.DeleteProduct)
+			}
+		}
+	}
+
+	return r
+}

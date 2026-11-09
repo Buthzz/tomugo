@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/theme/app_theme.dart';
+import 'package:tomugo_app/presentation/controllers/pos_controller.dart';
+import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/pages/owner/pos_cashier_page.dart';
+
+void main() {
+  setUp(() {
+    ProductController().resetDefaultProducts();
+    PosController().resetDemoData();
+  });
+
+  testWidgets('Memuat PosCashierPage dan menambahkan produk ke keranjang',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const PosCashierPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verifikasi Header Kasir & Banner Simulasi
+    expect(find.text('Kasir Toko (POS)'), findsOneWidget);
+    expect(
+        find.text(
+            'Mode Simulasi POS: Transaksi memotong stok barang di memori.'),
+        findsOneWidget);
+
+    // Verifikasi Produk Tampil (Minyak Goreng 1 liter)
+    expect(find.text('Minyak Goreng 1 liter'), findsOneWidget);
+
+    // Tekan tombol Tambah pada item pertama
+    final tambahButton = find.widgetWithText(ElevatedButton, 'Tambah').first;
+    await tester.tap(tambahButton);
+    await tester.pumpAndSettle();
+
+    // Verifikasi Bar Bawah Keranjang Muncul
+    expect(find.text('1 barang di keranjang'), findsOneWidget);
+    expect(find.text('Bayar'), findsOneWidget);
+  });
+}
