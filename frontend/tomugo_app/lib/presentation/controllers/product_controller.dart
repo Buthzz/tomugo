@@ -1,16 +1,28 @@
 import 'package:flutter/foundation.dart';
 import '../../data/models/product_model.dart';
+import '../../data/repositories/product_repository_impl.dart';
+import '../../domain/repositories/product_repository.dart';
 
 enum ProductStockFilter { all, lowStock, outOfStock }
 
-/// State Controller untuk mengelola data produk & stok Tomugo (PPL-05, PPL-12)
+/// State Controller untuk mengelola data produk & stok Tomugo (PPL-05, PPL-12, TMG-46)
 class ProductController extends ChangeNotifier {
   static final ProductController _instance = ProductController._internal();
-  factory ProductController() => _instance;
+  factory ProductController({ProductRepository? repository}) {
+    if (repository != null) {
+      _instance._repository = repository;
+    }
+    return _instance;
+  }
 
   ProductController._internal() {
     _initDefaultProducts();
   }
+
+  ProductRepository _repository = ProductRepositoryImpl();
+  bool _isLoading = false;
+  String? _errorMessage;
+  bool _isFromApi = false;
 
   final List<ProductModel> _products = [];
   String _searchQuery = '';
@@ -21,6 +33,13 @@ class ProductController extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   ProductStockFilter get currentFilter => _currentFilter;
   String get selectedCategory => _selectedCategory;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get isFromApi => _isFromApi;
+
+  void setRepository(ProductRepository repository) {
+    _repository = repository;
+  }
 
   List<String> get availableCategories => const [
         'Semua',
@@ -131,12 +150,39 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
+  /// Mengambil daftar katalog produk dari backend RESTful API (TMG-46)
+  Future<void> fetchCatalogProducts({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final items = await _repository.getCatalogProducts(limit: 100);
+      if (items.isNotEmpty) {
+        _products.clear();
+        _products.addAll(items);
+        _isFromApi = true;
+      }
+      _errorMessage = null;
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui katalog dari server: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Kembalikan data produk ke kondisi awal demo
   void resetDefaultProducts() {
     _products.clear();
     _searchQuery = '';
     _currentFilter = ProductStockFilter.all;
     _selectedCategory = 'Semua';
+    _isFromApi = false;
+    _errorMessage = null;
+    _isLoading = false;
     _initDefaultProducts();
     notifyListeners();
   }
