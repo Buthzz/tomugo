@@ -92,7 +92,8 @@ Mengapa terkadang AI melihat kode lama?
 - **Jangan pernah menyalin file dari `develop` untuk menimpa pekerjaan di branch fitur!**
 
 ### Peta Branch:
-- `feature/TMG-18-revisi-auth-email-google`: **[BRANCH AKTIF REVISI AUTH]** Berisi implementasi final `LoginPage`, `GoogleSignInButton`, `CompleteProfilePage`, dan 16 test cases `login_page_test.dart`.
+- `feature/TMG-46-frontend-katalog-api`: **[BRANCH AKTIF INTEGRASI API KATALOG]** Berisi implementasi live API katalog pembeli `GET /api/v1/products`, safe mapping model, offline banner & error handling, serta 99/99 test cases lulus.
+- `feature/TMG-18-revisi-auth-email-google`: Berisi implementasi final `LoginPage`, `GoogleSignInButton`, `CompleteProfilePage`, dan 16 test cases `login_page_test.dart`.
 - `feature/TMG-23-foto-produk-owner`: Berisi foto produk asli katalog Owner.
 - `feature/TMG-44-katalog-pembeli-ui`: Berisi foto produk asli katalog Pembeli.
 - `feature/TMG-20-frontend-owner-ui`: Berisi antarmuka Kasir POS interaktif in-memory.
@@ -122,7 +123,7 @@ dart format --output=none --set-exit-if-changed lib test
 # 2. Pastikan compiler bersih dari segala error, warning, dan deprecation hint
 flutter analyze
 
-# 3. Pastikan 100% tes otomatis lulus (55/55 passed)
+# 3. Pastikan 100% tes otomatis lulus (99/99 passed)
 flutter test
 ```
 
