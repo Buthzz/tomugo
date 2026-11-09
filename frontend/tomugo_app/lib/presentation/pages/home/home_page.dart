@@ -161,7 +161,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'Toko Muttoyah',
+                          'Toko Muttayah',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -171,7 +171,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Pemilik: Muttoyah',
+                          'Pemilik: Muttayah',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.95),
                             fontSize: 12,
@@ -363,7 +363,7 @@ class _HomePageState extends State<HomePage> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Harga dan stok diperbarui langsung dari catatan kasir Toko Muttoyah.',
+                            'Harga dan stok diperbarui langsung dari catatan kasir Toko Muttayah.',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textSecondary,

@@ -47,7 +47,7 @@ class _ProductListPageState extends State<ProductListPage> {
           // Header Barang & Stok dengan Tombol "+ Tambah"
           OwnerHeader(
             title: 'Barang & Stok',
-            subtitle: 'Toko Muttoyah · Data barang',
+            subtitle: 'Toko Muttayah · Data barang',
             actionButton: ElevatedButton.icon(
               onPressed: () {
                 Navigator.of(context).push(

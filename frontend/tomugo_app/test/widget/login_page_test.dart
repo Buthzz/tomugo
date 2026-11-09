@@ -165,9 +165,9 @@ void main() {
     await tester.tap(googleBtn);
     await tester.pumpAndSettle();
 
-    // Auth handler dieksekusi: pengguna terautentikasi Muttoyah dan navigasi ke OwnerMainScreen
+    // Auth handler dieksekusi: pengguna terautentikasi Muttayah dan navigasi ke OwnerMainScreen
     expect(AuthController().isAuthenticated, isTrue);
-    expect(AuthController().currentUser?.email, 'muttoyah@gmail.com');
+    expect(AuthController().currentUser?.email, 'muttayah@gmail.com');
     expect(find.byType(OwnerMainScreen), findsOneWidget);
   });
 
@@ -222,9 +222,9 @@ void main() {
         find.textContaining('Sesi Google Anda telah berakhir'), findsOneWidget);
   });
 
-  // 7. Skenario 7: Navigasi role (Owner Muttoyah -> OwnerMainScreen, Buyer -> HomePage)
+  // 7. Skenario 7: Navigasi role (Owner Muttayah -> OwnerMainScreen, Buyer -> HomePage)
   testWidgets(
-      'Skenario 7a: Navigasi role Owner (Muttoyah) menuju ke OwnerMainScreen',
+      'Skenario 7a: Navigasi role Owner (Muttayah) menuju ke OwnerMainScreen',
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
@@ -273,6 +273,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets(
+      'Skenario 7d: Google Sign-In Case Akun Kasir — Kasir Demo langsung navigasi ke OwnerMainScreen tab Kasir (POS)',
+      (WidgetTester tester) async {
+    configureMobileScreen(tester);
+
+    await tester.pumpWidget(const MaterialApp(
+        home: LoginPage(initialMockCase: GoogleMockCase.caseCashierComplete)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('login_with_google_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OwnerMainScreen), findsOneWidget);
+    expect(AuthController().userRole, UserRole.cashier);
+    expect(find.text('Kasir Toko (POS)'), findsOneWidget);
   });
 
   // 8. Skenario 8: Responsif tanpa overflow pada mobile screen

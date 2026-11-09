@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
@@ -24,7 +25,7 @@ void main() {
       expect(result.status, AuthStatus.authenticated);
       expect(authController.isAuthenticated, isTrue);
       expect(authController.currentUser?.role, UserRole.owner);
-      expect(authController.currentUser?.name, contains('Muttoyah'));
+      expect(authController.currentUser?.name, contains('Muttayah'));
       expect(authController.errorMessage, isNull);
       expect(authController.successMessage, isNotNull);
     });
@@ -76,8 +77,27 @@ void main() {
       expect(result.status, AuthStatus.authenticated);
       expect(authController.isAuthenticated, isTrue);
       expect(authController.currentUser?.authProvider, AuthProvider.google);
-      expect(authController.currentUser?.name, 'Muttoyah');
+      expect(authController.currentUser?.name, 'Muttayah');
       expect(authController.currentUser?.role, UserRole.owner);
+    });
+
+    test(
+        '3b. Google Sign-In Case: Akun Kasir — Kasir Demo langsung masuk dengan role Kasir dan hak akses POS',
+        () async {
+      final result = await authController.signInWithGoogle(
+        mockCase: GoogleMockCase.caseCashierComplete,
+      );
+
+      expect(result.status, AuthStatus.authenticated);
+      expect(authController.isAuthenticated, isTrue);
+      expect(authController.currentUser?.authProvider, AuthProvider.google);
+      expect(authController.currentUser?.name, 'Dewi (Kasir Toko)');
+      expect(authController.currentUser?.role, UserRole.cashier);
+      expect(authController.currentUser?.email, 'dewi.kasir@gmail.com');
+      expect(RouteGuard.hasPermission(authController.userRole, '/pos'), isTrue);
+      expect(
+          RouteGuard.canViewFinancialReports(authController.userRole), isFalse);
+      expect(RouteGuard.canViewBuyPrice(authController.userRole), isFalse);
     });
 
     // Skenario 4: Google new account (Case B)
@@ -338,7 +358,7 @@ void main() {
       expect(authController.canAccessUserData(targetUserId: 'usr-link-001'),
           isFalse);
 
-      // Logout dan login sebagai Owner Muttoyah (usr-owner-001)
+      // Logout dan login sebagai Owner Muttayah (usr-owner-001)
       await authController.logout();
       await authController.loginWithEmailPassword(
         email: 'owner@tomugo.com',

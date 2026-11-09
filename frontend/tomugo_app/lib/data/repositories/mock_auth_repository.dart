@@ -19,7 +19,7 @@ class MockAuthRepository implements AuthRepository {
       user: const AuthUser(
         id: 'usr-owner-001',
         email: 'owner@tomugo.com',
-        name: 'Muttoyah (Pemilik Toko)',
+        name: 'Muttayah (Pemilik Toko)',
         phoneNumber: '081234567890',
         role: UserRole.owner,
         isProfileComplete: true,
@@ -130,10 +130,27 @@ class MockAuthRepository implements AuthRepository {
         // Case A: Akun Google terdaftar dan profil lengkap (Owner)
         final user = const AuthUser(
           id: 'usr-google-owner-001',
-          email: 'muttoyah@gmail.com',
-          name: 'Muttoyah',
+          email: 'muttayah@gmail.com',
+          name: 'Muttayah',
           phoneNumber: '081234567891',
           role: UserRole.owner,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return AuthResult(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+
+      case GoogleMockCase.caseCashierComplete:
+        // Case: Akun Kasir — Kasir Demo
+        final user = const AuthUser(
+          id: 'usr-google-cashier-001',
+          email: 'dewi.kasir@gmail.com',
+          name: 'Dewi (Kasir Toko)',
+          phoneNumber: '081311112222',
+          role: UserRole.cashier,
           isProfileComplete: true,
           authProvider: AuthProvider.google,
         );
