@@ -9,6 +9,13 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **feat(ui)**: Integrasi katalog online pembeli ke REST API backend (`TMG-46` / `TMG-45` / `TMG-113`).
+  - Koneksi live ke endpoint backend `GET /api/v1/products` dan `GET /api/v1/products/:id` via `HttpApiClient` dan `ProductRepositoryImpl`.
+  - Pemetaan model `ProductModel.fromJson` aman dan adaptif terhadap field API v1 (`sell_price`, `buy_price`, `image_url`) dengan tetap menjaga kompatibilitas penuh model internal (`selling_price`, `cost_price`, `image_path`).
+  - Penanganan status UI komprehensif pada `HomePage`: loading spinner inisial, offline warning banner saat server down dengan cache lokal, error state terpusat dengan tombol "Coba Lagi", serta empty state pencarian & filter kategori.
+  - Dukungan pull-to-refresh (`RefreshIndicator`) pada katalog pembeli untuk pembaruan instan.
+  - Penegakan akses publik katalog tanpa login sesuai keputusan arsitektur `TMG-113`.
+  - Penambahan unit test `catalog_api_test.dart` (13 skenario) dan widget test `catalog_api_widget_test.dart` (4 skenario) dengan total 99/99 tests lulus 100%.
 - **docs(anti-halusinasi)**: Buat dokumen kebenaran tunggal (`frontend/FRONTEND_STATE_OF_TRUTH.md`) sebagai panduan anti-halusinasi dan anti-regresi bagi seluruh AI agent dan developer.
   - Membakukan larangan pengembalian alur OTP dan login nomor HP.
   - Membakukan hirarki dua tombol masuk (`Masuk dengan Email` dan `Masuk dengan Google`).

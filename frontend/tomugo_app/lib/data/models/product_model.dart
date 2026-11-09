@@ -85,14 +85,28 @@ class ProductModel {
     };
   }
 
+  static int _parseInt(dynamic value, [int defaultValue = 0]) {
+    if (value == null) return defaultValue;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      final parsed = num.tryParse(value.trim());
+      if (parsed != null) return parsed.toInt();
+    }
+    return defaultValue;
+  }
+
   factory ProductModel.fromJson(Map<String, dynamic> json) {
+    final sellPriceRaw = json['sell_price'] ?? json['selling_price'];
+    final costPriceRaw = json['buy_price'] ?? json['cost_price'];
+    final stockRaw = json['stock'];
+
     return ProductModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
       unit: (json['unit'] as String?) ?? '',
-      sellingPrice: (json['selling_price'] as num).toInt(),
-      costPrice: (json['cost_price'] as num).toInt(),
-      stock: (json['stock'] as num).toInt(),
+      sellingPrice: _parseInt(sellPriceRaw, 0),
+      costPrice: _parseInt(costPriceRaw, 0),
+      stock: _parseInt(stockRaw, 0),
       iconName: json['icon_name'] as String?,
       category: (json['category'] as String?) ?? 'Sembako',
       imagePath:
