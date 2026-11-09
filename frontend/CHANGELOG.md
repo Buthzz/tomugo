@@ -14,7 +14,7 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - **Kartu Produk Grid Owner (`OwnerProductGridCard`)**: Menampilkan thumbnail berfokus visual (`BoxFit.contain`), badge stok, nama produk 2 baris, harga jual, harga beli (khusus pemilik), serta tombol aksi Ubah dan Hapus.
   - **Kartu Produk List Pembeli (`BuyerProductListCard`)**: Menampilkan thumbnail, nama barang, kategori, satuan, badge stok, dan harga jual tanpa membocorkan harga modal/beli pemilik.
   - **Preservasi State**: Pencarian teks (`TextField`) dan filter kategori stok tetap bertahan saat beralih antara tampilan Grid dan List tanpa reset state.
-  - **Integrasi Foto Sembako Asli**: Menghubungkan aset foto sembako nyata (`telur-ayam.jpg`, `minyak-goreng.png`, `gula.png`, `beras-pulen.png`) ke data default `ProductController` (`PRD-001`, `PRD-002`, `PRD-003`, `PRD-005`), dengan mempertahankan fallback placeholder pada `PRD-004`.
+  - **Integrasi Foto Sembako Asli**: Menghubungkan aset foto sembako WebP teroptimasi (`.webp`) ke data default `ProductController` (`PRD-001`, `PRD-002`, `PRD-003`, `PRD-005`), dengan mempertahankan fallback placeholder pada `PRD-004`.
   - Penambahan pengujian widget komprehensif `product_view_organizer_test.dart` (4 skenario pengujian) dengan total 108/108 tests lulus 100%.
 - **feat(ui)**: Refinement navigasi berbasis peran Owner/Kasir dan halaman Profil V2 (`TMG-20-15` / `TMG-20` / `TMG-15` / `TMG-117`).
   - **Navbar Pemilik (Owner)** disederhanakan menjadi tepat 5 tab utama: `Ringkasan`, `Barang`, `Pesanan`, `Laporan`, dan `Profil`.

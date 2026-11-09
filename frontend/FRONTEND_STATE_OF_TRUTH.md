@@ -171,15 +171,16 @@ Penyempurnaan tampilan barang Owner dan Pembeli mengadopsi standar layout katalo
 3. **Kartu Produk Pembeli (`BuyerProductCard` & `BuyerProductListCard`)**:
    - Menampilkan informasi esensial konsumen (Nama, Kategori, Satuan, Harga Jual, Status Ketersediaan).
    - **Penegakan Privasi RBAC**: Harga modal/beli (`costPrice`) dan keuntungan kotor (`grossProfit`) TIDAK PERNAH dibocorkan ke konsumen.
-4. **Integrasi Foto Sembako Asli**:
-   - Foto sembako asli (`assets/images/foto-produk/`) terhubung ke model produk default:
-     - `PRD-001` (Minyak Goreng 1L) -> `minyak-goreng.png`
-     - `PRD-002` (Gula Pasir 1kg) -> `gula.png`
-     - `PRD-003` (Beras Pulen 5kg) -> `beras-pulen.png`
+4. **Integrasi Foto Sembako Asli (WebP Teroptimasi)**:
+   - Seluruh foto produk menggunakan format standar WebP pada direktori resmi `assets/images/products/`:
+     - `PRD-001` (Minyak Goreng 1L) -> `assets/images/products/prd-001-minyak-goreng.webp`
+     - `PRD-002` (Gula Pasir 1kg) -> `assets/images/products/prd-002-gula-pasir.webp`
+     - `PRD-003` (Beras Pulen 5kg) -> `assets/images/products/prd-003-beras-pulen.webp`
      - `PRD-004` (Sabun Mandi 80g) -> tanpa foto (fallback placeholder)
-     - `PRD-005` (Telur Ayam 1kg) -> `telur-ayam.jpg`
+     - `PRD-005` (Telur Ayam 1kg) -> `assets/images/products/prd-005-telur-ayam.webp`
+     - Referensi `mi-instan.webp` -> `assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp`
 5. **Identitas Toko pada Nota Transaksi**:
    - Nama toko pada nota transaksi POS (`receipt_dialog.dart`) adalah **TOKO MUTTOYAH** dengan identitas resmi *"Mitra Resmi TOMUGO"*. Dilarang keras menggunakan *"Toko Sumber Rezeki"*.
 6. **Branch Fitur & Bugfix**:
    - PR A: `feature/TMG-23-grid-list-foto-produk`
-   - PR B: `fix/TMG-42-nama-toko-nota`
+   - PR B: `fix/TMG-42-nama-toko-nota` (Merged to develop via PR #42)

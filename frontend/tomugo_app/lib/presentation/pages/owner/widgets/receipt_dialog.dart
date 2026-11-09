@@ -48,7 +48,7 @@ class ReceiptDialog extends StatelessWidget {
             // Header Toko
             const Center(
               child: Text(
-                'TOKO SUMBER REZEKI',
+                'TOKO MUTTOYAH',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
