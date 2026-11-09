@@ -1,1 +1,38 @@
-// Kontrak interface repository autentikasi
+// Kontrak interface repository autentikasi TOMUGO
+import '../../data/models/auth_user_model.dart';
+
+abstract class AuthRepository {
+  /// Masuk dengan alamat email dan kata sandi
+  Future<AuthResult> loginWithEmailPassword({
+    required String email,
+    required String password,
+  });
+
+  /// Masuk atau daftar menggunakan Google Sign-In
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+  });
+
+  /// Lengkapi profil untuk akun Google baru atau profil belum lengkap
+  Future<AuthResult> completeProfile({
+    required String name,
+    required String email,
+    required String phoneNumber,
+    required UserRole role,
+    required bool agreedToTerms,
+    String? onboardingToken,
+  });
+
+  /// Menautkan akun Google ke akun email/password yang sudah ada
+  Future<AuthResult> linkAccount({
+    required String email,
+    required String password,
+    required String googleIdToken,
+  });
+
+  /// Keluar dari sesi aplikasi
+  Future<void> logout();
+
+  /// Mendapatkan data pengguna yang sedang login saat ini
+  Future<AuthUser?> getCurrentUser();
+}

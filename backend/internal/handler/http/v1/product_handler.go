@@ -1,0 +1,156 @@
+// Handler endpoint manajemen produk
+package v1
+
+import (
+	"errors"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"tomugo/backend/internal/domain/repository"
+	"tomugo/backend/internal/domain/usecase"
+	"tomugo/backend/internal/dto/request"
+	"tomugo/backend/internal/handler/http/middleware"
+	appErrors "tomugo/backend/internal/pkg/errors"
+	"tomugo/backend/internal/pkg/response"
+)
+
+// ProductHandler menangani request HTTP terkait produk.
+type ProductHandler struct {
+	productUsecase usecase.ProductUsecase
+}
+
+// NewProductHandler membuat instance ProductHandler baru.
+func NewProductHandler(productUsecase usecase.ProductUsecase) *ProductHandler {
+	return &ProductHandler{productUsecase: productUsecase}
+}
+
+// ListProducts menangani GET /api/v1/products.
+func (h *ProductHandler) ListProducts(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	search := c.Query("search")
+
+	var isActive *bool
+	if activeStr := c.Query("is_active"); activeStr != "" {
+		val := activeStr == "true"
+		isActive = &val
+	}
+
+	filter := repository.ProductFilter{
+		Search:   search,
+		IsActive: isActive,
+		Page:     page,
+		Limit:    limit,
+	}
+
+	result, err := h.productUsecase.ListProducts(c.Request.Context(), filter)
+	if err != nil {
+		response.InternalServerError(c, "gagal mengambil daftar produk")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil daftar produk", result)
+}
+
+// GetProduct menangani GET /api/v1/products/:id.
+func (h *ProductHandler) GetProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id produk tidak valid", nil)
+		return
+	}
+
+	prod, err := h.productUsecase.GetProductByID(c.Request.Context(), id)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal mengambil detail produk")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil detail produk", prod)
+}
+
+// CreateProduct menangani POST /api/v1/products (Khusus Owner).
+func (h *ProductHandler) CreateProduct(c *gin.Context) {
+	userID, err := middleware.GetUserIDFromContext(c)
+	if err != nil {
+		response.Unauthorized(c, "sesi tidak sah")
+		return
+	}
+
+	var req request.CreateProductRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload produk tidak valid", err.Error())
+		return
+	}
+
+	prod, err := h.productUsecase.CreateProduct(c.Request.Context(), userID, req)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal membuat produk baru")
+		return
+	}
+
+	response.Created(c, "produk berhasil ditambahkan", prod)
+}
+
+// UpdateProduct menangani PUT /api/v1/products/:id (Khusus Owner).
+func (h *ProductHandler) UpdateProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id produk tidak valid", nil)
+		return
+	}
+
+	var req request.UpdateProductRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload pembaruan produk tidak valid", err.Error())
+		return
+	}
+
+	prod, err := h.productUsecase.UpdateProduct(c.Request.Context(), id, req)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal memperbarui produk")
+		return
+	}
+
+	response.OK(c, "produk berhasil diperbarui", prod)
+}
+
+// DeleteProduct menangani DELETE /api/v1/products/:id (Khusus Owner).
+func (h *ProductHandler) DeleteProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id produk tidak valid", nil)
+		return
+	}
+
+	if err := h.productUsecase.DeleteProduct(c.Request.Context(), id); err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal menghapus produk")
+		return
+	}
+
+	response.OK(c, "produk berhasil dihapus", nil)
+}

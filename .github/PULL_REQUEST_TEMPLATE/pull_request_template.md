@@ -13,12 +13,14 @@
 Jelaskan perubahan kode apa saja yang dilakukan dalam PR ini:
 - 
 
-### Checklist Mandiri Pengembang
-- [ ] Kode sudah diuji di lokal dan berjalan dengan baik
-- [ ] Tidak ada error dari linter (`flutter analyze` / `golangci-lint` / `go vet`)
-- [ ] Format pesan commit sudah mematuhi Conventional Commits
-- [ ] Nama branch sesuai format `feature/TMG-<id>-<deskripsi>` atau `fix/TMG-<id>-<deskripsi>`
-- [ ] Dokumentasi (OpenAPI / Swagger / README) sudah diperbarui jika ada perubahan API
+### Checklist Definition of Done (DoD - 4 Poin)
+- [ ] **1. Kriteria Penerimaan Terpenuhi**: Fitur sesuai *Acceptance Criteria* tiket Jira dan RBAC tervalidasi.
+- [ ] **2. QA Mandiri & Linter Bersih**:
+  - [ ] Go: `go test -v ./...` lulus dan `go vet ./...` bersih (0 issues).
+  - [ ] Flutter: `flutter test` lulus dan `flutter analyze` bersih (no issues).
+  - [ ] Keamanan: Tidak ada secret/API key/credential ter-commit (menggunakan `.env`).
+- [ ] **3. Review & Approval**: Siap ditinjau oleh minimal 2 *reviewer* sesuai `.github/CODEOWNERS` dan bebas merge conflict.
+- [ ] **4. CI/CD & Keterlacakan Jira**: Seluruh pipeline GitHub Actions hijau dan branch kerja siap di-merge (*squash merge* ke `develop`).
 
-### Tangkapan Layar (Opsional untuk UI Frontend)
-*(Lampirkan cuplikan layar antarmuka jika terdapat perubahan UI Flutter)*
+### Bukti Pengujian / QA Mandiri
+*(Sertakan ringkasan output pengujian terminal atau tangkapan layar antarmuka jika terdapat perubahan UI Flutter)*
