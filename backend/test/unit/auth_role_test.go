@@ -16,31 +16,35 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// TestRequireRoles_OwnerAllowed memvalidasi bahwa peran Owner diizinkan mengakses rute terproteksi Owner
+// TestRequireRoles_OwnerAllowed memvalidasi bahwa peran Pemilik/Owner diizinkan mengakses rute terproteksi Pemilik
 func TestRequireRoles_OwnerAllowed(t *testing.T) {
-	r := gin.New()
-	authMiddleware := middleware.NewAuthMiddleware(nil)
+	testRoles := []entity.UserRole{entity.RolePemilik, entity.RoleOwner}
+	for _, role := range testRoles {
+		t.Run("Allowed_"+string(role), func(t *testing.T) {
+			r := gin.New()
+			authMiddleware := middleware.NewAuthMiddleware(nil)
 
-	r.GET("/owner-route", func(c *gin.Context) {
-		// Mock inject context peran Owner
-		c.Set(middleware.ContextKeyUserRole, entity.RoleOwner)
-		c.Next()
-	}, authMiddleware.RequireRoles(entity.RoleOwner), func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "sukses"})
-	})
+			r.GET("/owner-route", func(c *gin.Context) {
+				c.Set(middleware.ContextKeyUserRole, role)
+				c.Next()
+			}, authMiddleware.RequireRoles(entity.RolePemilik), func(c *gin.Context) {
+				c.JSON(http.StatusOK, gin.H{"status": "sukses"})
+			})
 
-	req, _ := http.NewRequest(http.MethodGet, "/owner-route", nil)
-	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
+			req, _ := http.NewRequest(http.MethodGet, "/owner-route", nil)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Errorf("Owner seharusnya diizinkan (HTTP 200), didapat status code: %d", w.Code)
+			if w.Code != http.StatusOK {
+				t.Errorf("Pemilik seharusnya diizinkan (HTTP 200), didapat status code: %d", w.Code)
+			}
+		})
 	}
 }
 
-// TestRequireRoles_ForbiddenForKasirAndBuyer memvalidasi penolakan akses rute Owner untuk Kasir dan Buyer (HTTP 403)
+// TestRequireRoles_ForbiddenForKasirAndBuyer memvalidasi penolakan akses rute Pemilik untuk Kasir dan Pembeli (HTTP 403)
 func TestRequireRoles_ForbiddenForKasirAndBuyer(t *testing.T) {
-	testRoles := []entity.UserRole{entity.RoleKasir, entity.RoleBuyer}
+	testRoles := []entity.UserRole{entity.RoleKasir, entity.RolePembeli, entity.RoleBuyer}
 
 	for _, role := range testRoles {
 		t.Run("Role_"+string(role), func(t *testing.T) {
@@ -50,7 +54,7 @@ func TestRequireRoles_ForbiddenForKasirAndBuyer(t *testing.T) {
 			r.POST("/manage-product", func(c *gin.Context) {
 				c.Set(middleware.ContextKeyUserRole, role)
 				c.Next()
-			}, authMiddleware.RequireRoles(entity.RoleOwner), func(c *gin.Context) {
+			}, authMiddleware.RequireRoles(entity.RolePemilik), func(c *gin.Context) {
 				c.JSON(http.StatusCreated, gin.H{"status": "produk dibuat"})
 			})
 

@@ -88,16 +88,25 @@ func (r *userRepo) FindByGoogleID(ctx context.Context, googleID string) (*entity
 func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error) {
 	query := `
 		INSERT INTO users (google_id, email, name, avatar_url, role, is_active)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		VALUES (
+			$1, $2, $3, $4, 
+			CASE 
+				WHEN $5 IN ('pemilik', 'owner') THEN 'pemilik'::user_role
+				WHEN $5 IN ('kasir', 'cashier') THEN 'kasir'::user_role
+				WHEN $5 IN ('pembeli', 'buyer') THEN 'pembeli'::user_role
+				ELSE 'pembeli'::user_role
+			END, 
+			$6
+		)
 		ON CONFLICT (email) DO UPDATE
 		SET
 			google_id = EXCLUDED.google_id,
 			name = EXCLUDED.name,
 			avatar_url = EXCLUDED.avatar_url,
 			role = CASE 
-				WHEN EXCLUDED.role = 'owner' THEN 'owner'::user_role
-				WHEN EXCLUDED.role = 'kasir' THEN 'kasir'::user_role
-				WHEN EXCLUDED.role = 'buyer' THEN 'buyer'::user_role
+				WHEN EXCLUDED.role IN ('pemilik', 'owner') THEN 'pemilik'::user_role
+				WHEN EXCLUDED.role IN ('kasir', 'cashier') THEN 'kasir'::user_role
+				WHEN EXCLUDED.role IN ('pembeli', 'buyer') THEN 'pembeli'::user_role
 				ELSE users.role 
 			END,
 			updated_at = NOW()

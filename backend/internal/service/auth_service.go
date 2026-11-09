@@ -94,10 +94,11 @@ func (s *authService) GoogleLogin(
 		return nil, err
 	}
 
-	// Tentukan peran default: jika email owner khusus atau terdaftar maka owner, default buyer
-	role := entity.RoleBuyer
+	// Tentukan peran default: jika email pemilik khusus atau terdaftar maka pemilik, default pembeli
+	role := entity.RolePembeli
 	ownerEmails := os.Getenv("OWNER_EMAILS")
 	isOwner := strings.HasPrefix(googleUser.Email, "owner@") ||
+		strings.HasPrefix(googleUser.Email, "pemilik@") ||
 		strings.EqualFold(googleUser.Email, "mfajarninforutm@gmail.com")
 
 	if !isOwner && ownerEmails != "" {
@@ -110,7 +111,7 @@ func (s *authService) GoogleLogin(
 	}
 
 	if isOwner {
-		role = entity.RoleOwner
+		role = entity.RolePemilik
 	} else if strings.HasPrefix(googleUser.Email, "kasir@") {
 		role = entity.RoleKasir
 	}

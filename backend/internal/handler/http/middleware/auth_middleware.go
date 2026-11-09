@@ -76,8 +76,9 @@ func (m *AuthMiddleware) RequireRoles(allowedRoles ...entity.UserRole) gin.Handl
 			return
 		}
 
+		normalizedUserRole := entity.NormalizeRole(userRole)
 		for _, allowed := range allowedRoles {
-			if userRole == allowed {
+			if normalizedUserRole == entity.NormalizeRole(allowed) {
 				c.Next()
 				return
 			}
