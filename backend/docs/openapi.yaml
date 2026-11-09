@@ -17,10 +17,10 @@ info:
     name: Tim Pengembang Tomugo
     email: developer@tomugo.com
 servers:
+  - url: https://api-tomugo.zenx.my.id
+    description: Server Produksi / Staging Uji (Arcane)
   - url: http://localhost:8080
     description: Lingkungan Pengembangan Lokal
-  - url: https://api.tomugo.id
-    description: Server Staging / Produksi
 
 tags:
   - name: Health

@@ -84,6 +84,7 @@ docker-compose.override.yml
 # IDE & editor
 .idea/
 .vscode/
+.wrangler/
 *.iml
 *.ipr
 *.iws
