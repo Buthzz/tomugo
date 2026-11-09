@@ -7,13 +7,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// UserRole adalah peran pengguna dalam sistem Tomugo.
+// UserRole adalah peran pengguna dalam sistem Tomugo (Owner, Kasir, Buyer).
 type UserRole string
 
 const (
 	RoleOwner   UserRole = "owner"
 	RoleKasir   UserRole = "kasir"
-	RolePembeli UserRole = "pembeli"
+	RoleBuyer   UserRole = "buyer"
+	RolePembeli UserRole = "buyer" // Alias kompatibilitas
 )
 
 // User merepresentasikan entitas pengguna yang terdaftar melalui Google OAuth.

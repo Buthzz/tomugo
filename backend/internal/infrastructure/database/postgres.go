@@ -66,6 +66,9 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 		"min_conns", poolConfig.MinConns,
 	)
 
+	// Pastikan enum user_role di PostgreSQL menyertakan 'buyer' (Owner, Kasir, Buyer)
+	_, _ = pool.Exec(ctx, "ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'buyer'")
+
 	return &PostgresDB{Pool: pool}, nil
 }
 
