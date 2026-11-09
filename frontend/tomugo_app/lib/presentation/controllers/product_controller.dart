@@ -201,6 +201,7 @@ class ProductController extends ChangeNotifier {
         stock: 24,
         iconName: 'oil',
         category: 'Sembako',
+        imagePath: 'assets/images/foto-produk/minyak-goreng.png',
       ),
       const ProductModel(
         id: 'PRD-002',
@@ -211,6 +212,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         iconName: 'sugar',
         category: 'Sembako',
+        imagePath: 'assets/images/foto-produk/gula.png',
       ),
       const ProductModel(
         id: 'PRD-003',
@@ -221,6 +223,7 @@ class ProductController extends ChangeNotifier {
         stock: 4, // Menipis (<= 5)
         iconName: 'rice',
         category: 'Sembako',
+        imagePath: 'assets/images/foto-produk/beras-pulen.png',
       ),
       const ProductModel(
         id: 'PRD-004',
@@ -241,6 +244,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         iconName: 'egg',
         category: 'Sembako',
+        imagePath: 'assets/images/foto-produk/telur-ayam.jpg',
       ),
       const ProductModel(
         id: 'PRD-006',

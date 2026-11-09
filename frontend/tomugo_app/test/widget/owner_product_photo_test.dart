@@ -5,6 +5,7 @@ import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/owner/add_product_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/edit_product_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/product_list_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/widgets/product_card.dart';
 
 void main() {
   setUp(() {
@@ -25,21 +26,38 @@ void main() {
         await tester.pumpWidget(buildTestable(const ProductListPage()));
         await tester.pumpAndSettle();
 
-        // Produk baseline pertama (PRD-001 Minyak Goreng) memakai ikon fallback
+        // Beralih ke tampilan daftar (List View) untuk menguji format kartu daftar
+        if (find
+            .byKey(const ValueKey('view_mode_list'))
+            .evaluate()
+            .isNotEmpty) {
+          await tester.tap(find.byKey(const ValueKey('view_mode_list')));
+          await tester.pumpAndSettle();
+        }
+
+        // Produk baseline pertama (PRD-001 Minyak Goreng) memakai foto sembako asli
         expect(find.text('Minyak Goreng'), findsOneWidget);
-        expect(find.byKey(const ValueKey('product_fallback_PRD-001')),
+        expect(find.byKey(const ValueKey('product_image_PRD-001')),
             findsOneWidget);
         expect(find.text('Harga jual'), findsWidgets);
         expect(find.text('Harga beli (pemilik)'), findsWidgets);
         expect(find.text('Ubah'), findsWidgets);
         expect(find.text('Hapus'), findsWidgets);
 
-        // Cari produk berfoto (PRD-006 Indomie Mi Goreng Original)
+        // Cari produk tanpa foto (PRD-004 Sabun Mandi) untuk memvalidasi fallback icon
         final searchField = find.byType(TextField);
+        await tester.enterText(searchField, 'Sabun Mandi');
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(ProductCard, 'Sabun Mandi'), findsOneWidget);
+        expect(find.byKey(const ValueKey('product_fallback_PRD-004')),
+            findsOneWidget);
+
+        // Cari produk berfoto webp (PRD-006 Indomie Mi Goreng Original)
         await tester.enterText(searchField, 'Indomie Mi Goreng');
         await tester.pumpAndSettle();
 
-        expect(find.text('Indomie Mi Goreng Original'), findsOneWidget);
+        expect(find.widgetWithText(ProductCard, 'Indomie Mi Goreng Original'),
+            findsOneWidget);
         final imageFinder = find.byKey(const ValueKey('product_image_PRD-006'));
         expect(imageFinder, findsOneWidget);
 
@@ -66,6 +84,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Ketuk kartu produk untuk membuka OwnerProductDetailSheet
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('owner_product_card_PRD-006')),
+        );
         await tester.tap(
           find.byKey(const ValueKey('owner_product_card_PRD-006')),
         );
@@ -129,8 +150,12 @@ void main() {
         expect(
             find.textContaining('Format file tidak didukung'), findsOneWidget);
 
-        // Buka kembali dialog pemilih foto dan pilih foto produk terdaftar (PRD-006)
+        // Buka kembali dialog pemilih foto dan cari foto produk terdaftar (PRD-006)
         await tester.tap(find.byKey(const ValueKey('btn_pick_product_image')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+            find.byKey(const ValueKey('field_search_photo_catalog')),
+            'Mi Goreng Original');
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('photo_option_PRD-006')));
         await tester.pumpAndSettle();
@@ -191,6 +216,10 @@ void main() {
 
         // Ganti foto dengan PRD-007 (Indomie Ayam Bawang)
         await tester.tap(find.byKey(const ValueKey('btn_pick_product_image')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+            find.byKey(const ValueKey('field_search_photo_catalog')),
+            'Ayam Bawang');
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('photo_option_PRD-007')));
         await tester.pumpAndSettle();
