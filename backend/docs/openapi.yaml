@@ -11,7 +11,7 @@ info:
     ### Matriks Peran Pengguna (RBAC):
     - **Owner**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
     - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
-    - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
+    - **Buyer**: Melihat katalog barang dan membuat pesanan online dari rumah.
   version: "1.0.0"
   contact:
     name: Tim Pengembang Tomugo
@@ -64,7 +64,7 @@ paths:
       summary: Masuk via Google OAuth (Only Google Sign-In)
       description: |
         Menukarkan Google ID Token dari Google Sign-In SDK (Flutter) dengan Access Token dan Refresh Token JWT Tomugo.
-        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `pembeli`.
+        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `buyer`.
       x-story: "PPL-02, PPL-03"
       x-requirement: "REQ-AUTH-01"
       x-allowed-roles: ["Semua Pengguna"]
@@ -123,7 +123,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-03"
-      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      x-allowed-roles: ["owner", "kasir", "buyer"]
       requestBody:
         required: false
         content:
@@ -153,7 +153,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-04"
-      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      x-allowed-roles: ["owner", "kasir", "buyer"]
       responses:
         "200":
           description: Profil berhasil diambil
@@ -177,7 +177,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-05"
-      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      x-allowed-roles: ["owner", "kasir", "buyer"]
       requestBody:
         required: true
         content:
@@ -219,7 +219,7 @@ paths:
         Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
       x-story: "PPL-05, PPL-12"
       x-requirement: "REQ-PROD-01"
-      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      x-allowed-roles: ["owner", "kasir", "buyer"]
       parameters:
         - name: page
           in: query
@@ -296,7 +296,7 @@ paths:
             type: string
             format: uuid
       x-requirement: "REQ-PROD-02"
-      x-allowed-roles: ["owner", "kasir", "pembeli"]
+      x-allowed-roles: ["owner", "kasir", "buyer"]
       responses:
         "200":
           description: Data produk ditemukan
@@ -432,7 +432,7 @@ components:
           example: "081234567890"
         role:
           type: string
-          enum: [owner, kasir, pembeli]
+          enum: [owner, kasir, buyer]
           example: "owner"
         is_active:
           type: boolean

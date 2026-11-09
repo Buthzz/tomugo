@@ -97,6 +97,7 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 			role = CASE 
 				WHEN EXCLUDED.role = 'owner' THEN 'owner'::user_role
 				WHEN EXCLUDED.role = 'kasir' THEN 'kasir'::user_role
+				WHEN EXCLUDED.role = 'buyer' THEN 'buyer'::user_role
 				ELSE users.role 
 			END,
 			updated_at = NOW()
