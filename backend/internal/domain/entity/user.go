@@ -2,20 +2,38 @@
 package entity
 
 import (
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-// UserRole adalah peran pengguna dalam sistem Tomugo (Owner, Kasir, Buyer).
+// UserRole adalah peran resmi pengguna dalam sistem Tomugo (Pemilik, Kasir, Pembeli).
 type UserRole string
 
 const (
-	RoleOwner   UserRole = "owner"
+	RolePemilik UserRole = "pemilik"
 	RoleKasir   UserRole = "kasir"
-	RoleBuyer   UserRole = "buyer"
-	RolePembeli UserRole = "buyer" // Alias kompatibilitas
+	RolePembeli UserRole = "pembeli"
+
+	// Alias kompatibilitas
+	RoleOwner UserRole = "pemilik"
+	RoleBuyer UserRole = "pembeli"
 )
+
+// NormalizeRole menormalkan representasi string atau alias peran ke peran resmi sistem.
+func NormalizeRole(r UserRole) UserRole {
+	switch strings.ToLower(string(r)) {
+	case "pemilik", "owner":
+		return RolePemilik
+	case "kasir", "cashier":
+		return RoleKasir
+	case "pembeli", "buyer":
+		return RolePembeli
+	default:
+		return r
+	}
+}
 
 // User merepresentasikan entitas pengguna yang terdaftar melalui Google OAuth.
 type User struct {
