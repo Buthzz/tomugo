@@ -9,9 +9,9 @@ info:
     - Token otorisasi internal diterbitkan dalam bentuk JWT (*Bearer Token*).
     
     ### Matriks Peran Pengguna (RBAC):
-    - **Owner**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
+    - **Pemilik**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
     - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
-    - **Buyer**: Melihat katalog barang dan membuat pesanan online dari rumah.
+    - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
   version: "1.0.0"
   contact:
     name: Tim Pengembang Tomugo
@@ -123,7 +123,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-03"
-      x-allowed-roles: ["owner", "kasir", "buyer"]
+      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       requestBody:
         required: false
         content:
@@ -153,7 +153,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-04"
-      x-allowed-roles: ["owner", "kasir", "buyer"]
+      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       responses:
         "200":
           description: Profil berhasil diambil
@@ -177,7 +177,7 @@ paths:
       security:
         - BearerAuth: []
       x-requirement: "REQ-AUTH-05"
-      x-allowed-roles: ["owner", "kasir", "buyer"]
+      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       requestBody:
         required: true
         content:
@@ -219,7 +219,7 @@ paths:
         Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
       x-story: "PPL-05, PPL-12"
       x-requirement: "REQ-PROD-01"
-      x-allowed-roles: ["owner", "kasir", "buyer"]
+      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       parameters:
         - name: page
           in: query
@@ -258,7 +258,7 @@ paths:
         - BearerAuth: []
       x-story: "PPL-05"
       x-requirement: "REQ-PROD-03"
-      x-allowed-roles: ["owner"]
+      x-allowed-roles: ["pemilik"]
       requestBody:
         required: true
         content:
@@ -296,7 +296,7 @@ paths:
             type: string
             format: uuid
       x-requirement: "REQ-PROD-02"
-      x-allowed-roles: ["owner", "kasir", "buyer"]
+      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       responses:
         "200":
           description: Data produk ditemukan
@@ -325,7 +325,7 @@ paths:
             format: uuid
       x-story: "PPL-05"
       x-requirement: "REQ-PROD-04"
-      x-allowed-roles: ["owner"]
+      x-allowed-roles: ["pemilik"]
       requestBody:
         required: true
         content:
@@ -366,7 +366,7 @@ paths:
             format: uuid
       x-story: "PPL-05"
       x-requirement: "REQ-PROD-05"
-      x-allowed-roles: ["owner"]
+      x-allowed-roles: ["pemilik"]
       responses:
         "200":
           description: Produk berhasil dinonaktifkan
@@ -432,8 +432,8 @@ components:
           example: "081234567890"
         role:
           type: string
-          enum: [owner, kasir, buyer]
-          example: "owner"
+          enum: [pemilik, kasir, pembeli]
+          example: "pemilik"
         is_active:
           type: boolean
           example: true

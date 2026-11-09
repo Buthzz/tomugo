@@ -14,15 +14,16 @@ enum UserRole {
 
   static UserRole fromString(String? role) {
     switch (role?.toLowerCase()) {
+      case 'pemilik':
       case 'owner':
         return UserRole.owner;
-      case 'cashier':
       case 'kasir':
+      case 'cashier':
         return UserRole.cashier;
       case 'admin':
         return UserRole.admin;
-      case 'buyer':
       case 'pembeli':
+      case 'buyer':
       default:
         return UserRole.buyer;
     }
