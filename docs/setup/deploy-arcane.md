@@ -24,20 +24,51 @@ Buka browser dan login ke dashboard Arcane server Anda:
 http://<IP_VPS_ANDA>:3552
 ```
 
-### Langkah 2: Buat Project / Stack Baru
-1. Di bilah navigasi kiri, pilih menu **Projects** (atau **Stacks**).
-2. Klik tombol **+ New Project** / **Add Stack**.
-3. Pilih metode pembuatan: **From Git Repository** (GitOps).
+### Langkah 2: Tambahkan Git Sync Baru
+1. Di bilah navigasi kiri, pilih menu **Projects** (atau **Git Sync**).
+2. Klik tombol **Add Git Sync**.
+3. Pada modal **Add Git Sync**, pastikan tab **Pull** aktif (*Configuration lives in the repository; Arcane pulls it in*).
 
-### Langkah 3: Konfigurasi Sumber Repositori Git
-Isi formulir integrasi Git sebagai berikut:
-- **Project Name**: `tomugo` (atau `tomugo-backend`)
-- **Repository URL**: `https://github.com/hexfjr/tomugo.git`
-- **Branch**: `develop` (atau `main` untuk rilis produksi)
-- **Compose Path**: `docker-compose.yml`
+### Langkah 3: Konfigurasi Field Modal "Add Git Sync"
+Sesuaikan kolom formulir sebagai berikut:
+- **Sync Name**: `tomugo-backend` (atau nama penanda bebas)
+- **Target Type**: `Project`
+- **Project**: `Create a new project` (atau sambungkan ke project tomugo yang sudah ada)
+- **Git Repository**: Pilih repositori GitHub `hexfjr/tomugo` (atau `Buthzz/tomugo`)
+- **Branch**: `main` (untuk versi rilis stabil `v0.1.0`) atau `develop`
+- **Compose File Path**: `docker-compose.yml`
+- **Auto Sync**: Aktifkan (ON), misalnya interval setiap `5` menit
+- **Sync Files**: ⚠️ **WAJIB DIAKTIFKAN (TURN ON)**!
+  > [!IMPORTANT]
+  > Opsi **Sync Files** wajib aktif agar Arcane tidak hanya menarik berkas `docker-compose.yml`, tetapi juga menduplikasi folder `./backend` (konteks build Dockerfile) dan `./backend/internal/infrastructure/database/migrations` (skrip SQL migrasi PostgreSQL). Tanpa ini, build image backend akan gagal.
+- **Pull Image After Sync**: Disarankan aktif (ON) agar base image PostgreSQL v18 dan Golang Alpine selalu diperbarui.
+- **Redeploy After Sync**: Disarankan aktif (ON) agar kontainer otomatis direka ulang dengan image segar setiap kali ada commit/merge baru pada branch.
 
-### Langkah 4: Masukkan Environment Variables (.env) di Arcane
-Pada tab **Environment** / **Secrets** di Arcane, salin dan sesuaikan variabel lingkungan produksi (mengacu pada `.env.example` repositori):
+---
+
+## 4. Konfigurasi Domain Publik (Reverse Proxy ke Port 8080)
+Layanan backend Tomugo mengekspos port `8080:8080`. Untuk mengarahkan domain publik **`https://api-tomugo.zenx.my.id`**:
+Arahkan reverse proxy (Nginx, Caddy, atau Cloudflare Tunnel) ke `http://127.0.0.1:8080`.
+
+Contoh konfigurasi Nginx:
+```nginx
+server {
+    server_name api-tomugo.zenx.my.id;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+---
+
+## 5. Masukkan Environment Variables (.env) di Arcane
+Pada tab **Environment** / **Secrets** di Arcane Project, salin dan sesuaikan variabel lingkungan produksi (mengacu pada `.env.example` repositori):
 
 ```env
 # PostgreSQL v18 (digunakan oleh service postgres)
@@ -60,6 +91,8 @@ DB_MAX_CONN_IDLE_TIME_MINUTES=5
 
 # JWT Secret (Wajib minimal 32 karakter acak)
 JWT_SECRET=tomugo-super-secret-jwt-key-production-32-chars-long
+JWT_ACCESS_EXPIRES_MINUTES=60
+JWT_REFRESH_EXPIRES_DAYS=30
 
 # Google OAuth (Only Google Sign-In)
 GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
@@ -73,18 +106,9 @@ R2_ENDPOINT=https://your-cloudflare-account-id.r2.cloudflarestorage.com
 R2_PUBLIC_URL=https://pub-xxxxxx.r2.dev
 ```
 
-### Langkah 5: Eksekusi Deploy
-1. Klik tombol **Deploy** / **Build and Start**.
-2. Arcane akan:
-   - Melakukan `git clone` atau `git pull` dari repositori Tomugo.
-   - Mengunduh image `postgres:18-alpine` untuk basis data.
-   - Menjalankan build image kontainer backend dari `backend/Dockerfile` multi-stage.
-   - Menjalankan migrasi SQL otomatis pada database saat inisialisasi pertama via `/docker-entrypoint-initdb.d`.
-   - Menjalankan health check kontainer.
-
 ---
 
-## 4. Opsi Alternatif: Deploy via Host Server (Direct / Terminal)
+## 6. Opsi Alternatif: Deploy via Host Server (Direct / Terminal)
 Jika Arcane dikonfigurasi untuk memonitor folder lokal pada server (misal `/opt/stacks`):
 
 ```bash
@@ -95,7 +119,7 @@ ssh user@<IP_SERVER>
 cd /opt/stacks
 
 # 3. Clone atau pull repositori
-git clone -b develop https://github.com/hexfjr/tomugo.git tomugo
+git clone -b main https://github.com/hexfjr/tomugo.git tomugo
 cd tomugo
 
 # 4. Buat file .env produksi dari template
@@ -109,7 +133,7 @@ Setelah dijalankan di host, kontainer akan otomatis muncul dan dapat dipantau di
 
 ---
 
-## 5. Verifikasi & Smoke Test Pasca-Deploy (TMG-107)
+## 7. Verifikasi & Smoke Test Pasca-Deploy (TMG-107)
 
 Lakukan pengujian cepat (*smoke test*) untuk memastikan kedua kontainer berjalan normal:
 
@@ -122,23 +146,28 @@ Lakukan pengujian cepat (*smoke test*) untuk memastikan kedua kontainer berjalan
 - Buka tab **Logs** pada `tomugo_backend`: Pastikan server Gin aktif (`Listening and serving HTTP on :8080`).
 
 ### 3. Uji Endpoint Publik via Browser / Terminal
-- **Health Check**:
+- **Health Check via Domain Publik**:
   ```bash
-  curl -i http://<IP_SERVER_ATAU_DOMAIN>:8080/health
+  curl -i https://api-tomugo.zenx.my.id/health
   ```
   *Respon yang diharapkan:* `HTTP/1.1 200 OK` dengan `"status": "ok"` dan `"database": "connected"`.
 
 - **Dokumentasi API Scalar**:
   Buka di browser:
   ```
-  http://<IP_SERVER_ATAU_DOMAIN>:8080/docs
+  https://api-tomugo.zenx.my.id/docs
   ```
   Halaman interaktif Scalar akan menampilkan seluruh kontrak endpoint OpenAPI 3.1 Tomugo.
 
+- **Uji Katalog Produk**:
+  ```bash
+  curl -i https://api-tomugo.zenx.my.id/api/v1/products
+  ```
+
 ---
 
-## 6. Penyelesaian Tiket Jira
+## 8. Penyelesaian Tiket Jira
 Setelah server terverifikasi:
 1. Masuk ke tiket Jira [TMG-107](https://raflikhiyanuran.atlassian.net/browse/TMG-107).
-2. Tambahkan komentar berisi URL publik endpoint `/health`, versi tag, dan hasil smoke test.
+2. Tambahkan komentar berisi URL publik endpoint `https://api-tomugo.zenx.my.id/health`, versi tag `v0.1.0`, dan hasil smoke test.
 3. Transisikan tiket **TMG-107** ke **Done**.
