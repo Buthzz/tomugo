@@ -84,9 +84,9 @@ func TestProductEntity_Constraints(t *testing.T) {
 // TestUserEntity_Roles memvalidasi integritas peran pengguna sesuai ENUM PostgreSQL user_role (TC-DB-002)
 func TestUserEntity_Roles(t *testing.T) {
 	validRoles := map[entity.UserRole]bool{
-		entity.RoleOwner:   true,
-		entity.RoleKasir:   true,
-		entity.RolePembeli: true,
+		entity.RoleOwner: true,
+		entity.RoleKasir: true,
+		entity.RoleBuyer: true,
 	}
 
 	testCases := []struct {
@@ -95,7 +95,7 @@ func TestUserEntity_Roles(t *testing.T) {
 	}{
 		{entity.RoleOwner, true},
 		{entity.RoleKasir, true},
-		{entity.RolePembeli, true},
+		{entity.RoleBuyer, true},
 		{entity.UserRole("superadmin"), false},
 		{entity.UserRole("admin"), false},
 		{entity.UserRole(""), false},

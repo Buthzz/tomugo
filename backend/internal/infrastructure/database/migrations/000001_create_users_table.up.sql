@@ -8,7 +8,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 DO $$ BEGIN
-    CREATE TYPE user_role AS ENUM ('owner', 'kasir', 'pembeli');
+    CREATE TYPE user_role AS ENUM ('owner', 'kasir', 'buyer', 'pembeli');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
     name         VARCHAR(255)        NOT NULL,
     avatar_url   TEXT,
     phone        VARCHAR(25),
-    role         user_role           NOT NULL DEFAULT 'pembeli',
+    role         user_role           NOT NULL DEFAULT 'buyer',
     is_active    BOOLEAN             NOT NULL DEFAULT TRUE,
     created_at   TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     updated_at   TIMESTAMPTZ         NOT NULL DEFAULT NOW()
