@@ -32,7 +32,7 @@ class OwnerSummaryPage extends StatelessWidget {
             children: [
               // Header Ringkasan
               const OwnerHeader(
-                title: 'Selamat pagi, Ibu Muttoyah',
+                title: 'Selamat pagi, Ibu Muttayah',
                 subtitle: 'Ringkasan toko hari ini · Data live in-memory',
               ),
 

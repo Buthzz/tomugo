@@ -34,8 +34,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verifikasi Header Toko & Badge
-    expect(find.text('Toko Muttoyah'), findsOneWidget);
-    expect(find.text('Pemilik: Muttoyah'), findsOneWidget);
+    expect(find.text('Toko Muttayah'), findsOneWidget);
+    expect(find.text('Pemilik: Muttayah'), findsOneWidget);
     expect(find.text('Buka • Info Inventaris'), findsOneWidget);
 
     // Verifikasi Kolom Pencarian & Kategori
@@ -190,7 +190,7 @@ void main() {
     // Lembar Detail Terbuka
     expect(find.text('Harga Resmi Toko'), findsOneWidget);
     expect(find.text('Stok Tersedia (24 1 liter)'), findsOneWidget);
-    expect(find.text('Barang siap dibeli langsung di Toko Muttoyah.'),
+    expect(find.text('Barang siap dibeli langsung di Toko Muttayah.'),
         findsOneWidget);
 
     // BATASAN SCOPE TMG-44: Tidak boleh ada alur checkout/pembayaran

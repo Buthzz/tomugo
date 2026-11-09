@@ -71,7 +71,7 @@ class OwnerHeader extends StatelessWidget {
                     value: 'role',
                     enabled: false,
                     child: Text(
-                      'Akun: ${authController.currentUser?.name ?? "Muttoyah"}',
+                      'Akun: ${authController.currentUser?.name ?? "Muttayah"}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
