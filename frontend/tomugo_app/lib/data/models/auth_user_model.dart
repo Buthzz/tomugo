@@ -17,10 +17,12 @@ enum UserRole {
       case 'owner':
         return UserRole.owner;
       case 'cashier':
+      case 'kasir':
         return UserRole.cashier;
       case 'admin':
         return UserRole.admin;
       case 'buyer':
+      case 'pembeli':
       default:
         return UserRole.buyer;
     }
