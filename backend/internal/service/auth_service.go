@@ -99,7 +99,8 @@ func (s *authService) GoogleLogin(
 	ownerEmails := os.Getenv("OWNER_EMAILS")
 	isOwner := strings.HasPrefix(googleUser.Email, "owner@") ||
 		strings.HasPrefix(googleUser.Email, "pemilik@") ||
-		strings.EqualFold(googleUser.Email, "owner@tomugo.com")
+		strings.EqualFold(googleUser.Email, "owner@tomugo.com") ||
+		strings.EqualFold(googleUser.Email, "kasir@tomugo.com")
 
 	if !isOwner && ownerEmails != "" {
 		for _, e := range strings.Split(ownerEmails, ",") {
