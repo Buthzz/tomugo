@@ -38,9 +38,9 @@ func TestRequireRoles_OwnerAllowed(t *testing.T) {
 	}
 }
 
-// TestRequireRoles_ForbiddenForKasirAndPembeli memvalidasi penolakan akses rute Owner untuk Kasir dan Pembeli (HTTP 403)
-func TestRequireRoles_ForbiddenForKasirAndPembeli(t *testing.T) {
-	testRoles := []entity.UserRole{entity.RoleKasir, entity.RolePembeli}
+// TestRequireRoles_ForbiddenForKasirAndBuyer memvalidasi penolakan akses rute Owner untuk Kasir dan Buyer (HTTP 403)
+func TestRequireRoles_ForbiddenForKasirAndBuyer(t *testing.T) {
+	testRoles := []entity.UserRole{entity.RoleKasir, entity.RoleBuyer}
 
 	for _, role := range testRoles {
 		t.Run("Role_"+string(role), func(t *testing.T) {
