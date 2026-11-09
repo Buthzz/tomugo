@@ -7,7 +7,7 @@ services:
       - .env
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tomugo}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TomugoSecurePass2026!}
       POSTGRES_DB: ${POSTGRES_DB:-tomugo_db}
     ports:
       - "5432:5432"
@@ -16,9 +16,10 @@ services:
       - ./backend/internal/infrastructure/database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tomugo} -d ${POSTGRES_DB:-tomugo_db}"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
   backend:
     build:
@@ -33,8 +34,8 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_PORT: ${APP_PORT:-8080}
-      DATABASE_URL: ${DATABASE_URL}
-      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: ${DATABASE_URL:-postgres://tomugo:TomugoSecurePass2026!@postgres:5432/tomugo_db?sslmode=disable}
+      JWT_SECRET: ${JWT_SECRET:-tomugo-super-secret-jwt-key-production-32-chars-long}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
