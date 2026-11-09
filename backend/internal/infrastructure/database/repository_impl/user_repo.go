@@ -89,10 +89,16 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 	query := `
 		INSERT INTO users (google_id, email, name, avatar_url, role, is_active)
 		VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (google_id) DO UPDATE
+		ON CONFLICT (email) DO UPDATE
 		SET
+			google_id = EXCLUDED.google_id,
 			name = EXCLUDED.name,
 			avatar_url = EXCLUDED.avatar_url,
+			role = CASE 
+				WHEN EXCLUDED.role = 'owner' THEN 'owner'::user_role
+				WHEN EXCLUDED.role = 'kasir' THEN 'kasir'::user_role
+				ELSE users.role 
+			END,
 			updated_at = NOW()
 		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
 	`
