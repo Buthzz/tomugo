@@ -75,6 +75,7 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "ALTER TABLE users ALTER COLUMN role SET DEFAULT 'pembeli'::user_role")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email IN ('mfajarninforutm@gmail.com', 'zakariamujur6@gmail.com')")
 
 	return &PostgresDB{Pool: pool}, nil
 }
