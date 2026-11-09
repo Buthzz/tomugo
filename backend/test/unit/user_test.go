@@ -33,7 +33,7 @@ func TestCalculatePagination(t *testing.T) {
 }
 
 func TestUserRoles(t *testing.T) {
-	roles := []entity.UserRole{entity.RoleOwner, entity.RoleKasir, entity.RoleBuyer}
+	roles := []entity.UserRole{entity.RolePemilik, entity.RoleKasir, entity.RolePembeli, entity.RoleOwner, entity.RoleBuyer}
 	for _, r := range roles {
 		if string(r) == "" {
 			t.Errorf("role tidak boleh string kosong")
