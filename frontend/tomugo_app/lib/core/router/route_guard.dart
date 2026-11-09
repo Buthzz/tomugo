@@ -20,6 +20,9 @@ class RouteGuard {
     // Rute Kasir / POS
     '/pos': [UserRole.owner, UserRole.cashier],
 
+    // Rute Profil Pengguna
+    '/profile': [UserRole.owner, UserRole.cashier, UserRole.buyer],
+
     // Rute Pembeli
     '/buyer/home': [UserRole.buyer, UserRole.owner],
     '/buyer/cart': [UserRole.buyer],

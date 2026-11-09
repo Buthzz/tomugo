@@ -123,8 +123,31 @@ dart format --output=none --set-exit-if-changed lib test
 # 2. Pastikan compiler bersih dari segala error, warning, dan deprecation hint
 flutter analyze
 
-# 3. Pastikan 100% tes otomatis lulus (99/99 passed)
+# 3. Pastikan 100% tes otomatis lulus (104/104 passed)
 flutter test
 ```
 
 Jika salah satu dari ketiga perintah di atas gagal, **perbaiki kodenya terlebih dahulu**. Jangan pernah mengabaikan kegagalan tes atau menghapus tes yang sudah ada tanpa izin dari Primary Codeowner (`@ZekkCode`).
+
+---
+
+## 8. Standar Navigasi Berbasis Peran & Profil V2 (TMG-20-15 / TMG-117)
+
+Perubahan navigasi Owner dan Kasir V2 menyederhanakan tab navigasi bawah dan menegakkan pemisahan wewenang operasional:
+
+| Peran | Jumlah Tab Bawah | Daftar Tab Resmi | Akses POS | Akses Pengaturan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Owner / Pemilik** | **5 Tab** | `Ringkasan` (0), `Barang` (1), `Pesanan` (2), `Laporan` (3), `Profil` (4) | Via tombol shortcut **"Buka Kasir"** pada `OwnerSummaryPage` (dengan tombol kembali) | Ikon gear di sudut kanan atas header (`OwnerHeader`) |
+| **Kasir / Cashier** | **3 Tab** | `Beranda` (0), `Kasir (POS)` (1), `Profil` (2) | Tab utama ke-2 (`Kasir (POS)`) | Tidak memiliki akses pengaturan administratif/toko |
+
+### Aturan Baku Navigasi & Profil V2:
+1. **Tidak Ada Tab Kasir di Navbar Owner**: Tab Kasir dihapus dari bottom navigation Owner. Owner membuka POS melalui kartu Ringkasan ("Buka Kasir") dan kembali via tombol back header.
+2. **Pengaturan Berpindah ke Header**: Pengaturan toko & kasir diakses dari icon gear kanan atas pada `OwnerHeader` (hanya tampil untuk peran Pemilik/Owner).
+3. **Katalog Kasir Bersih**: Tab Beranda Kasir menampilkan katalog barang (`Katalog Toko`) tanpa tombol "+ Tambah", tanpa tombol "Ubah/Hapus", dan tanpa harga modal/beli (`costPrice`).
+4. **Halaman Profil Terpadu (`ProfilePage`)**:
+   - Memadukan hierarki visual Alfagift yang bersih dengan identitas warna `#019FDE` TOMUGO.
+   - Header kartu identitas toko/pengguna dengan role badge (`Pemilik Toko` / `Kasir`).
+   - Kartu informasi akun pribadi (Nama, Email, Peran, Status).
+   - Menu aksi & pengaturan operasional sesuai peran.
+   - Tombol keluar aman dengan dialog konfirmasi (`AlertDialog`).
+5. **Branch Fitur Aktif**: `feature/TMG-20-15-navigasi-owner-kasir`.

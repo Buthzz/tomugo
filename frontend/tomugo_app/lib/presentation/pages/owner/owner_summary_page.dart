@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import 'pos_cashier_page.dart';
 import 'widgets/owner_header.dart';
 
 class OwnerSummaryPage extends StatelessWidget {
@@ -43,9 +44,17 @@ class OwnerSummaryPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Tombol Buka Kasir
+                      // Tombol Buka Kasir (Navigasi Mandiri dengan Tombol Kembali / Phase 4)
                       ElevatedButton.icon(
-                        onPressed: () => onNavigateToTab(1), // Tab Kasir
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PosCashierPage(
+                                showBackButton: true,
+                              ),
+                            ),
+                          );
+                        },
                         icon: const Icon(Icons.point_of_sale_rounded, size: 20),
                         label: const Text(
                           'Buka Kasir',
@@ -106,7 +115,7 @@ class OwnerSummaryPage extends StatelessWidget {
                           // Stok Perlu Diperiksa (Dinamis dari ProductController)
                           Expanded(
                             child: InkWell(
-                              onTap: () => onNavigateToTab(2), // Tab Barang
+                              onTap: () => onNavigateToTab(1), // Tab 1: Barang
                               borderRadius: BorderRadius.circular(16),
                               child: Container(
                                 decoration: BoxDecoration(
@@ -150,7 +159,7 @@ class OwnerSummaryPage extends StatelessWidget {
                           // Pesanan Belum Diproses
                           Expanded(
                             child: InkWell(
-                              onTap: () => onNavigateToTab(3), // Tab Pesanan
+                              onTap: () => onNavigateToTab(2), // Tab 2: Pesanan
                               borderRadius: BorderRadius.circular(16),
                               child: Container(
                                 decoration: BoxDecoration(
@@ -279,7 +288,7 @@ class OwnerSummaryPage extends StatelessWidget {
                               width: double.infinity,
                               child: OutlinedButton(
                                 onPressed: () =>
-                                    onNavigateToTab(2), // Tab Barang
+                                    onNavigateToTab(1), // Tab 1: Barang
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.primary,
                                   side: const BorderSide(
