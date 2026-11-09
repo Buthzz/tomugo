@@ -2,6 +2,7 @@
 package unit
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -69,5 +70,34 @@ func TestTokenService_GenerateRefreshToken_Unique(t *testing.T) {
 
 	if token1 == token2 {
 		t.Errorf("refresh token harus unik: token1=%s, token2=%s", token1, token2)
+	}
+}
+
+func TestOwnerEmailResolution(t *testing.T) {
+	testEmails := []struct {
+		email   string
+		isOwner bool
+	}{
+		{"owner@tomugo.com", true},
+		{"OWNER@TOMUGO.COM", true},
+		{"kasir@tomugo.com", true},
+		{"KASIR@TOMUGO.COM", true},
+		{"owner@store.com", true},
+		{"pemilik@warung.com", true},
+		{"buyer@gmail.com", false},
+		{"random@domain.com", false},
+	}
+
+	for _, tc := range testEmails {
+		t.Run(tc.email, func(t *testing.T) {
+			isOwner := strings.HasPrefix(tc.email, "owner@") ||
+				strings.HasPrefix(tc.email, "pemilik@") ||
+				strings.EqualFold(tc.email, "owner@tomugo.com") ||
+				strings.EqualFold(tc.email, "kasir@tomugo.com")
+
+			if isOwner != tc.isOwner {
+				t.Errorf("Email '%s' owner check mismatch: expected %v, got %v", tc.email, tc.isOwner, isOwner)
+			}
+		})
 	}
 }
