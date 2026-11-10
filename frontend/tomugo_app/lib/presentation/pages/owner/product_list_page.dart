@@ -8,6 +8,7 @@ import 'edit_product_page.dart';
 import 'widgets/delete_product_dialog.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/owner_product_detail_sheet.dart';
+import 'widgets/owner_product_grid_card.dart';
 import 'widgets/product_card.dart';
 
 class ProductListPage extends StatefulWidget {
@@ -20,6 +21,7 @@ class ProductListPage extends StatefulWidget {
 class _ProductListPageState extends State<ProductListPage> {
   final _searchController = TextEditingController();
   final _controller = ProductController();
+  bool _isGridView = true;
 
   @override
   void initState() {
@@ -147,37 +149,97 @@ class _ProductListPageState extends State<ProductListPage> {
             ),
           ),
 
-          // Subheader Info Hitungan Barang
+          // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang · Harga beli hanya pemilik',
+                    'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang${isOwner ? ' · Harga beli hanya pemilik' : ''}',
                     style: const TextStyle(
                         fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Toggle Grid / List View Organizer (TMG-23 / TMG-117)
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('view_mode_grid'),
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        color: _isGridView
+                            ? AppColors.primary
+                            : AppColors.textMuted,
+                        tooltip: 'Tampilan Grid (2 kolom)',
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints(),
+                        onPressed: () {
+                          if (!_isGridView) setState(() => _isGridView = true);
+                        },
+                      ),
+                      Container(width: 1, height: 18, color: AppColors.border),
+                      IconButton(
+                        key: const ValueKey('view_mode_list'),
+                        icon: const Icon(Icons.view_list_rounded, size: 20),
+                        color: !_isGridView
+                            ? AppColors.primary
+                            : AppColors.textMuted,
+                        tooltip: 'Tampilan Daftar (List)',
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints(),
+                        onPressed: () {
+                          if (_isGridView) setState(() => _isGridView = false);
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
 
-          // Daftar Produk / State Kosong
+          // Daftar Produk / Grid Produk / State Kosong
           Expanded(
             child: products.isEmpty
                 ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                    itemCount: products.length,
-                    itemBuilder: (context, index) {
-                      final product = products[index];
-                      return ProductCard(
-                        product: product,
-                        onTap: () {
-                          OwnerProductDetailSheet.show(
-                            context,
+                : _isGridView
+                    ? GridView.builder(
+                        key: const ValueKey('owner_product_grid_view'),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 245,
+                        ),
+                        itemCount: products.length,
+                        itemBuilder: (context, index) {
+                          final product = products[index];
+                          return OwnerProductGridCard(
                             product: product,
+                            onTap: () {
+                              OwnerProductDetailSheet.show(
+                                context,
+                                product: product,
+                                onEdit: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          EditProductPage(product: product),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
                             onEdit: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -186,30 +248,66 @@ class _ProductListPageState extends State<ProductListPage> {
                                 ),
                               );
                             },
+                            onDelete: () {
+                              DeleteProductDialog.show(context, product, () {
+                                _controller.deleteProduct(product.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: AppColors.danger,
+                                    content: Text(
+                                        'Barang "${product.name}" berhasil dihapus'),
+                                  ),
+                                );
+                              });
+                            },
                           );
                         },
-                        onEdit: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => EditProductPage(product: product),
-                            ),
+                      )
+                    : ListView.builder(
+                        key: const ValueKey('owner_product_list_view'),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                        itemCount: products.length,
+                        itemBuilder: (context, index) {
+                          final product = products[index];
+                          return ProductCard(
+                            product: product,
+                            onTap: () {
+                              OwnerProductDetailSheet.show(
+                                context,
+                                product: product,
+                                onEdit: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          EditProductPage(product: product),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                            onEdit: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      EditProductPage(product: product),
+                                ),
+                              );
+                            },
+                            onDelete: () {
+                              DeleteProductDialog.show(context, product, () {
+                                _controller.deleteProduct(product.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: AppColors.danger,
+                                    content: Text(
+                                        'Barang "${product.name}" berhasil dihapus'),
+                                  ),
+                                );
+                              });
+                            },
                           );
                         },
-                        onDelete: () {
-                          DeleteProductDialog.show(context, product, () {
-                            _controller.deleteProduct(product.id);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                backgroundColor: AppColors.danger,
-                                content: Text(
-                                    'Barang "${product.name}" berhasil dihapus'),
-                              ),
-                            );
-                          });
-                        },
-                      );
-                    },
-                  ),
+                      ),
           ),
         ],
       ),
