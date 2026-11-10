@@ -9,6 +9,15 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **feat(ui)**: Refinement navigasi berbasis peran Owner/Kasir dan halaman Profil V2 (`TMG-20-15` / `TMG-20` / `TMG-15` / `TMG-117`).
+  - **Navbar Pemilik (Owner)** disederhanakan menjadi tepat 5 tab utama: `Ringkasan`, `Barang`, `Pesanan`, `Laporan`, dan `Profil`.
+  - Tombol **Pengaturan** dipindahkan dari bottom navigation ke ikon roda gigi di sudut kanan atas header (`OwnerHeader`), lengkap dengan menu pintas pengaturan akun kasir dan toko.
+  - Akses POS (Kasir) oleh Pemilik dilakukan melalui shortcut interaktif *"Buka Kasir"* di `OwnerSummaryPage` dengan tombol navigasi kembali (`showBackButton: true`) yang mulus.
+  - **Navbar Kasir (Cashier)** disederhanakan menjadi tepat 3 tab operasional terfokus: `Beranda` (katalog produk tanpa harga beli/aksi manajemen), `Kasir (POS)` (halaman transaksi penjualan), dan `Profil`.
+  - Halaman **Profil (`ProfilePage`)** terpadu berbasis peran (mengadopsi hierarki visual Alfagift berpadu identitas desain TOMUGO): kartu identitas toko/pengguna dengan lencana peran (`Pemilik Toko` / `Kasir`), ringkasan akun, menu pengaturan operasional sesuai peran, serta aksi keluar akun aman dengan dialog konfirmasi.
+  - Penegakan **RBAC & Privasi Bisnis UMKM**: kasir dan pembeli dibatasi dari akses Laporan Usaha, harga beli/modal (`costPrice`), keuntungan kotor (`grossProfit`), dan tombol ubah/hapus barang (`ProductCard`, `OwnerProductDetailSheet`).
+  - Penambahan rute baru `/pos` dan `/profile` pada `AppRouter` dan proteksi `RouteGuard`.
+  - Penambahan pengujian widget komprehensif `navbar_v2_navigation_test.dart` (5 skenario navigasi peran) dan pembaruan `rbac_navigation_test.dart` dengan total 104/104 tests lulus 100%.
 - **feat(ui)**: Integrasi katalog online pembeli ke REST API backend (`TMG-46` / `TMG-45` / `TMG-113`).
   - Koneksi live ke endpoint backend `GET /api/v1/products` dan `GET /api/v1/products/:id` via `HttpApiClient` dan `ProductRepositoryImpl`.
   - Pemetaan model `ProductModel.fromJson` aman dan adaptif terhadap field API v1 (`sell_price`, `buy_price`, `image_url`) dengan tetap menjaga kompatibilitas penuh model internal (`selling_price`, `cost_price`, `image_path`).
