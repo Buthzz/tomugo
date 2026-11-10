@@ -46,3 +46,11 @@ const (
 	ErrCodeProductAlreadyExists = "PRODUCT_ALREADY_EXISTS"
 	ErrCodeProductInvalidInput = "PRODUCT_INVALID_INPUT"
 )
+
+// Kode error manajemen stok & inventaris (TMG-35 / PPL-06, PPL-07)
+const (
+	ErrCodeInsufficientStock      = "INSUFFICIENT_STOCK"
+	ErrCodeInvalidStockMovement   = "INVALID_STOCK_MOVEMENT"
+	ErrCodeNegativeStockDisallowed = "NEGATIVE_STOCK_DISALLOWED"
+)
+
