@@ -7,6 +7,8 @@ import '../../presentation/pages/onboarding/onboarding_page.dart';
 import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
 import '../../presentation/pages/owner/owner_main_screen.dart';
 import '../../presentation/pages/owner/owner_report_page.dart';
+import '../../presentation/pages/owner/pos_cashier_page.dart';
+import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/splash/splash_page.dart';
 import 'route_guard.dart';
 
@@ -21,6 +23,8 @@ class AppRouter {
   static const String ownerReport = '/owner/report';
   static const String ownerCashiers = '/owner/cashier_settings';
   static const String accessDenied = '/access-denied';
+  static const String cashierPos = '/pos';
+  static const String profile = '/profile';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -77,6 +81,28 @@ class AppRouter {
             featureName: 'Manajemen Akun Kasir',
             requiredRoleName: 'Pemilik Toko',
             child: const OwnerCashierSettingsPage(),
+          ),
+        );
+
+      case cashierPos:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/pos',
+            featureName: 'Kasir Toko (POS)',
+            requiredRoleName: 'Kasir / Pemilik',
+            child: const PosCashierPage(showBackButton: true),
+          ),
+        );
+
+      case profile:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/profile',
+            featureName: 'Profil Pengguna',
+            requiredRoleName: 'Pengguna Terdaftar',
+            child: const ProfilePage(showBackButton: true),
           ),
         );
 

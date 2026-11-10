@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../widgets/tomugo_logo.dart';
 import '../../auth/login_page.dart';
+import '../owner_cashier_settings_page.dart';
 
 class OwnerHeader extends StatelessWidget {
   final String title;
@@ -10,6 +12,8 @@ class OwnerHeader extends StatelessWidget {
   final Widget? actionButton;
   final bool showBackButton;
   final VoidCallback? onBack;
+  final bool showSettingsButton;
+  final VoidCallback? onSettings;
 
   const OwnerHeader({
     super.key,
@@ -18,12 +22,16 @@ class OwnerHeader extends StatelessWidget {
     this.actionButton,
     this.showBackButton = false,
     this.onBack,
+    this.showSettingsButton = true,
+    this.onSettings,
   });
 
   @override
   Widget build(BuildContext context) {
     final authController = AuthController();
     final roleLabel = authController.currentUser?.role.label ?? 'Pemilik';
+    final isOwnerOrAdmin = authController.userRole == UserRole.owner ||
+        authController.userRole == UserRole.admin;
 
     return Container(
       color: AppColors.primary,
@@ -54,10 +62,41 @@ class OwnerHeader extends StatelessWidget {
                 isWhite: true,
               ),
               const Spacer(),
+              // Ikon Pengaturan di Kanan Atas Header (Phase 6 / Refinement V2)
+              if (showSettingsButton &&
+                  isOwnerOrAdmin &&
+                  title != 'Pengaturan') ...[
+                IconButton(
+                  tooltip: 'Pengaturan',
+                  icon: const Icon(Icons.settings_outlined,
+                      color: Colors.white, size: 22),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: onSettings ??
+                      () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const OwnerCashierSettingsPage(
+                              showBackButton: true,
+                            ),
+                          ),
+                        );
+                      },
+                ),
+                const SizedBox(width: 12),
+              ],
               // Badge Peran dengan Menu Keluar
               PopupMenuButton<String>(
                 onSelected: (val) async {
-                  if (val == 'logout') {
+                  if (val == 'settings') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const OwnerCashierSettingsPage(
+                          showBackButton: true,
+                        ),
+                      ),
+                    );
+                  } else if (val == 'logout') {
                     await authController.logout();
                     if (!context.mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
@@ -79,6 +118,22 @@ class OwnerHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (isOwnerOrAdmin)
+                    const PopupMenuItem(
+                      value: 'settings',
+                      child: Row(
+                        children: [
+                          Icon(Icons.settings_outlined,
+                              size: 18, color: AppColors.textPrimary),
+                          SizedBox(width: 8),
+                          Text('Pengaturan Kasir',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              )),
+                        ],
+                      ),
+                    ),
                   const PopupMenuItem(
                     value: 'logout',
                     child: Row(

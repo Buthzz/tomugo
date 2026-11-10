@@ -16,7 +16,7 @@ void main() {
   testWidgets('Memuat halaman Barang & Stok dan menampilkan produk awal',
       (WidgetTester tester) async {
     await tester
-        .pumpWidget(const MyApp(home: OwnerMainScreen(initialIndex: 2)));
+        .pumpWidget(const MyApp(home: OwnerMainScreen(initialIndex: 1)));
     await tester.pumpAndSettle();
 
     // Verifikasi teks header & tombol tambah

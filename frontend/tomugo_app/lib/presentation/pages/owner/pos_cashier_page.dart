@@ -8,7 +8,14 @@ import 'widgets/receipt_dialog.dart';
 
 /// Halaman Kasir Interaktif (Point of Sale) TOMUGO (TMG-20, TMG-38)
 class PosCashierPage extends StatefulWidget {
-  const PosCashierPage({super.key});
+  final bool showBackButton;
+  final VoidCallback? onBack;
+
+  const PosCashierPage({
+    super.key,
+    this.showBackButton = false,
+    this.onBack,
+  });
 
   @override
   State<PosCashierPage> createState() => _PosCashierPageState();
@@ -44,9 +51,11 @@ class _PosCashierPageState extends State<PosCashierPage> {
           body: Column(
             children: [
               // Header Kasir
-              const OwnerHeader(
+              OwnerHeader(
                 title: 'Kasir Toko (POS)',
                 subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
+                showBackButton: widget.showBackButton,
+                onBack: widget.onBack,
               ),
 
               // Banner Simulasi
