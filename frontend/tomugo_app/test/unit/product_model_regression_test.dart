@@ -137,7 +137,9 @@ void main() {
 
       // Verifikasi 125 produk (5 produk pokok baseline + 120 produk dengan foto WebP)
       expect(controller.totalProductCount, 125);
-      expect(controller.getProductById('PRD-001')!.hasImage, isFalse);
+      // PRD-001 menggunakan foto sembako asli (TMG-23), sedangkan PRD-004 tetap tanpa foto sebagai fallback
+      expect(controller.getProductById('PRD-001')!.hasImage, isTrue);
+      expect(controller.getProductById('PRD-004')!.hasImage, isFalse);
 
       // Pastikan seluruh 120 produk berfoto (PRD-006 s/d PRD-125) memiliki file .webp fisik di disk
       for (int i = 6; i <= 125; i++) {
