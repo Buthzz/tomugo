@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../presentation/pages/auth/access_denied_page.dart';
 import '../../presentation/pages/auth/complete_profile_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
-import '../../presentation/pages/home/home_page.dart';
+import '../../presentation/pages/home/buyer_main_screen.dart';
 import '../../presentation/pages/onboarding/onboarding_page.dart';
 import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
 import '../../presentation/pages/owner/owner_main_screen.dart';
@@ -47,7 +47,7 @@ class AppRouter {
             routeKey: '/buyer/home',
             featureName: 'Beranda Belanja Pembeli',
             requiredRoleName: 'Pembeli / Pemilik',
-            child: const HomePage(),
+            child: const BuyerMainScreen(),
           ),
         );
 
