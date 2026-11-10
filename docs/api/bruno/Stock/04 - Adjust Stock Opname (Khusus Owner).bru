@@ -1,0 +1,29 @@
+meta {
+  name: 04 - Adjust Stock Opname (Khusus Owner)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "new_stock": 25,
+    "reason": "Stok opname mingguan fisik oleh Pemilik Toko"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.type: eq adjustment
+}

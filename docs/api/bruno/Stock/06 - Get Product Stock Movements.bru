@@ -1,0 +1,25 @@
+meta {
+  name: 06 - Get Product Stock Movements
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products/{{testProductId}}/movements?limit=10&offset=0
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  limit: 10
+  offset: 0
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 03 - Deduct Stock Overselling (Harus Ditolak)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/deduct
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "quantity": 9999,
+    "reference_type": "pos_transaction",
+    "notes": "Percobaan transaksi melebihi kapasitas fisik stok (Pencegahan Overselling PPL-06)"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error.code: eq INSUFFICIENT_STOCK
+}
