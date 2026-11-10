@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../controllers/auth_controller.dart';
+import '../../../widgets/debug_role_switcher_sheet.dart';
 import '../../../widgets/tomugo_logo.dart';
 import '../../auth/login_page.dart';
 import '../owner_cashier_settings_page.dart';
@@ -54,14 +56,19 @@ class OwnerHeader extends StatelessWidget {
                   constraints: const BoxConstraints(),
                   onPressed: onBack ?? () => Navigator.of(context).pop(),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
               ],
               // Logo Tomugo Resmi
               const TomugoLogo(
-                height: 28,
+                height: 24,
                 isWhite: true,
               ),
               const Spacer(),
+              // Kontrol Mode Uji Debug (TMG-18)
+              if (kDebugMode) ...[
+                const DebugTestModeButton(isWhite: true),
+                const SizedBox(width: 6),
+              ],
               // Ikon Pengaturan di Kanan Atas Header (Phase 6 / Refinement V2)
               if (showSettingsButton &&
                   isOwnerOrAdmin &&
@@ -83,94 +90,100 @@ class OwnerHeader extends StatelessWidget {
                         );
                       },
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 6),
               ],
               // Badge Peran dengan Menu Keluar
-              PopupMenuButton<String>(
-                onSelected: (val) async {
-                  if (val == 'settings') {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const OwnerCashierSettingsPage(
-                          showBackButton: true,
+              Flexible(
+                child: PopupMenuButton<String>(
+                  onSelected: (val) async {
+                    if (val == 'settings') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const OwnerCashierSettingsPage(
+                            showBackButton: true,
+                          ),
+                        ),
+                      );
+                    } else if (val == 'logout') {
+                      await authController.logout();
+                      if (!context.mounted) return;
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const LoginPage()),
+                        (route) => false,
+                      );
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem(
+                      value: 'role',
+                      enabled: false,
+                      child: Text(
+                        'Akun: ${authController.currentUser?.name ?? "Muttayah"}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                    );
-                  } else if (val == 'logout') {
-                    await authController.logout();
-                    if (!context.mounted) return;
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginPage()),
-                      (route) => false,
-                    );
-                  }
-                },
-                itemBuilder: (ctx) => [
-                  PopupMenuItem(
-                    value: 'role',
-                    enabled: false,
-                    child: Text(
-                      'Akun: ${authController.currentUser?.name ?? "Muttayah"}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: AppColors.textPrimary,
-                      ),
                     ),
-                  ),
-                  if (isOwnerOrAdmin)
+                    if (isOwnerOrAdmin)
+                      const PopupMenuItem(
+                        value: 'settings',
+                        child: Row(
+                          children: [
+                            Icon(Icons.settings_outlined,
+                                size: 18, color: AppColors.textPrimary),
+                            SizedBox(width: 8),
+                            Text('Pengaturan Kasir',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                )),
+                          ],
+                        ),
+                      ),
                     const PopupMenuItem(
-                      value: 'settings',
+                      value: 'logout',
                       child: Row(
                         children: [
-                          Icon(Icons.settings_outlined,
-                              size: 18, color: AppColors.textPrimary),
+                          Icon(Icons.logout, size: 18, color: AppColors.danger),
                           SizedBox(width: 8),
-                          Text('Pengaturan Kasir',
+                          Text('Keluar',
                               style: TextStyle(
-                                color: AppColors.textPrimary,
+                                color: AppColors.danger,
                                 fontWeight: FontWeight.w600,
                               )),
                         ],
                       ),
                     ),
-                  const PopupMenuItem(
-                    value: 'logout',
+                  ],
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.ownerBadgeBg,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.logout, size: 18, color: AppColors.danger),
-                        SizedBox(width: 8),
-                        Text('Keluar',
-                            style: TextStyle(
-                              color: AppColors.danger,
-                              fontWeight: FontWeight.w600,
-                            )),
+                        Flexible(
+                          child: Text(
+                            roleLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.keyboard_arrow_down,
+                            color: Colors.white, size: 14),
                       ],
                     ),
-                  ),
-                ],
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.ownerBadgeBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        roleLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.keyboard_arrow_down,
-                          color: Colors.white, size: 16),
-                    ],
                   ),
                 ),
               ),

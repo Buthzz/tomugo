@@ -8,6 +8,15 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ## [Unreleased]
 
+### Fixed
+- **fix(ui)**: Pindahkan kontrol pengujian role mock dari halaman Auth ke header debug kanan atas (`TMG-18` / `PPL-02` / `PPL-03`).
+  - Menghilangkan panel accordion "Skenario Pengujian Mock" dari antarmuka login aktif (`LoginPage`), memulihkan tampilan login dua langkah resmi yang bersih dan fokus pengguna tanpa mengorbankan parameter testing `initialMockCase`.
+  - Memperkenalkan komponen `DebugTestModeButton` berikon flask (`Icons.science_outlined`) dengan tooltip "Mode Uji" pada sudut kanan atas header shell aplikasi (`OwnerHeader` dan `HomePage.appBar`).
+  - Menyediakan modal bottom sheet `Mode Pengujian` untuk beralih cepat antar skenario peran mock: Pemilik Toko (`owner@tomugo.com`), Kasir (`kasir@tomugo.com`), dan Pembeli (`buyer@tomugo.com`).
+  - **Keamanan Produksi Mutlak (Security & Zero-Backdoor)**: Kontrol dibungkus ketat dengan `kDebugMode` (pada release build menghasilkan `SizedBox.shrink()` tanpa backdoor URL/deep-link). Pergantian role hanya diizinkan jika runtime menggunakan `MockAuthRepository`. Jika dijalankan pada production repository, switching dinonaktifkan dengan peringatan informatif.
+  - Alur pergantian role mengakhiri sesi lama secara higienis via `authController.logout()` lalu melakukan autentikasi ulang dengan akun fixture resmi dan navigasi `pushAndRemoveUntil((route) => false)`.
+  - Penambahan suite pengujian widget komprehensif `test/widget/debug_role_switcher_test.dart` (9 skenario pengujian) dengan total 118/118 tests lulus 100%.
+
 ### Added
 - **feat(ui)**: Pilihan tampilan barang Grid (2 kolom) & List serta integrasi foto sembako asli (`TMG-23` / `TMG-44` / `TMG-117`).
   - **Tampilan Grid & List (Product View Organizer)**: Mendukung pengalihan tampilan Grid (default 2 kolom, susunan awal 2×3 kartu) dan List pada antarmuka Owner (`ProductListPage`) dan antarmuka Pembeli (`HomePage`).
