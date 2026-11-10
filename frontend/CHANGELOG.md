@@ -9,6 +9,14 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **feat(pos)**: Tambah pilihan tampilan produk Grid (2 kolom) & List dan integrasi foto katalog pada POS Kasir (`TMG-38` / `TMG-20` / `TMG-23`).
+  - **Product View Organizer POS**: Kasir dapat mengubah mode tampilan produk antara Grid (default 2 kolom) dan List view via kontrol toggle `[Grid]` dan `[List]` di subheader produk kasir.
+  - **Kartu Produk Grid Kasir (`PosProductGridCard`)**: Menampilkan thumbnail foto produk resmi (`ProductThumbnail`, `BoxFit.contain`), lencana status stok (Habis, Sisa N, Stok: N), nama produk maksimal 2 baris, harga jual resmi, serta tombol Tambah atau counter kuantitas interaktif.
+  - **Kartu Produk List Kasir (`PosProductListCard`)**: Menampilkan foto produk di sisi kiri, nama barang, harga jual, status stok, serta tombol aksi cepat di sisi kanan.
+  - **Preservasi Transaksi & Keranjang Aktif**: Mengganti mode tampilan antara Grid dan List mempertahankan seluruh state transaksi aktif (keranjang belanja, kuantitas item, pencarian teks, subtotal, dan total pembayaran) tanpa reset state.
+  - **Integrasi Foto Katalog Tunggal (Single Source of Truth)**: Menghubungkan aset foto resmi yang sama dengan katalog Owner dan Pembeli berdasarkan `product.id` dan `product.imagePath` (`PRD-001`, `PRD-002`, `PRD-003`, `PRD-005`), serta fallback placeholder resmi untuk produk tanpa foto (`PRD-004`).
+  - **Proteksi Logika Bisnis & RBAC**: Kasir tidak pernah melihat harga beli/modal (`costPrice`), margin laba, atau tombol manajemen barang. Barang dengan stok 0 dinonaktifkan secara otomatis. Identitas toko pada nota transaksi tetap terverifikasi sebagai **Toko Muttoyah**.
+  - Penambahan suite pengujian widget komprehensif `pos_grid_list_test.dart` (14 skenario pengujian) dengan total 123/123 tests lulus 100%.
 - **feat(ui)**: Pilihan tampilan barang Grid (2 kolom) & List serta integrasi foto sembako asli (`TMG-23` / `TMG-44` / `TMG-117`).
   - **Tampilan Grid & List (Product View Organizer)**: Mendukung pengalihan tampilan Grid (default 2 kolom, susunan awal 2×3 kartu) dan List pada antarmuka Owner (`ProductListPage`) dan antarmuka Pembeli (`HomePage`).
   - **Kartu Produk Grid Owner (`OwnerProductGridCard`)**: Menampilkan thumbnail berfokus visual (`BoxFit.contain`), badge stok, nama produk 2 baris, harga jual, harga beli (khusus pemilik), serta tombol aksi Ubah dan Hapus.

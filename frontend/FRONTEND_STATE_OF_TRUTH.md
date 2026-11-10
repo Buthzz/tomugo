@@ -184,3 +184,24 @@ Penyempurnaan tampilan barang Owner dan Pembeli mengadopsi standar layout katalo
 6. **Branch Fitur & Bugfix**:
    - PR A: `feature/TMG-23-grid-list-foto-produk`
    - PR B: `fix/TMG-42-nama-toko-nota` (Merged to develop via PR #42)
+   - PR POS: `feature/TMG-38-pos-grid-list-foto-produk`
+
+---
+
+## 11. Standar Tampilan Produk POS Kasir (TMG-38 / POS Grid/List & Photo Integration)
+
+Penyempurnaan area pemilihan produk pada modul POS Kasir (`PosCashierPage`):
+
+1. **Product View Organizer POS (Grid & List)**:
+   - **Default View**: Grid 2 kolom (`crossAxisCount: 2`, `mainAxisExtent: 236`), memperlihatkan 6 produk pertama dalam susunan 2 kolom × 3 baris secara proporsional.
+   - **Toggle Tampilan**: Kasir dapat beralih antara Grid (`pos_view_mode_grid`) dan List (`pos_view_mode_list`) secara instan melalui kontrol toggle pada subheader produk.
+   - **Preservasi Transaksi & Keranjang Aktif**: Mengganti mode tampilan antara Grid dan List mempertahankan seluruh state transaksi aktif (keranjang belanja, kuantitas item, pencarian teks, subtotal, dan total pembayaran) tanpa reset state.
+2. **Kartu Produk POS (`PosProductGridCard` & `PosProductListCard`)**:
+   - **Thumbnail Foto Produk Asli**: Menggunakan `ProductThumbnail` dengan `BoxFit.contain` dan format WebP resmi berdasarkan `product.id` dan `product.imagePath`.
+   - **Lencana Status Stok**: Menampilkan badge stok di sudut thumbnail (Habis, Sisa N, Stok: N).
+   - **Tombol Tambah & Counter Kuantitas**: Mendukung penambahan langsung ke keranjang dengan tombol `Tambah`, atau penambahan/pengurangan kuantitas via tombol counter `[-]` dan `[+]`.
+   - **Proteksi Stok 0**: Produk dengan stok 0 otomatis menampilkan lencana `Habis` dan tombol dinonaktifkan sehingga tidak dapat ditambahkan ke transaksi kasir.
+3. **Penegakan Privasi RBAC Kasir**:
+   - Harga beli/modal (`costPrice`), margin laba, dan HPP **TIDAK PERNAH** ditampilkan pada antarmuka Kasir.
+4. **Identitas Toko**:
+   - Nota transaksi POS (`ReceiptDialog`) menampilkan nama resmi **TOKO MUTTOYAH**.
