@@ -1,0 +1,29 @@
+meta {
+  name: 05 - Adjust Stock Kasir (Harus 403 Forbidden)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "new_stock": 100,
+    "reason": "Kasir mencoba bypass penyesuaian stok tanpa otorisasi owner"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.success: eq false
+  res.body.error.code: eq FORBIDDEN
+}

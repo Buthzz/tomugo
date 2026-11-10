@@ -18,6 +18,8 @@ Sprint 1 berfokus pada penyelesaian fondasi arsitektur sistem, basis data terpus
 - **S3 Storage Bucket**: Cloudflare R2 (S3-compatible object storage)
 - **Desain UI/UX**: Figma
 - **QA**: Balik ke masing-masing dev (Backend QA oleh Fajar, Frontend QA oleh Zakaria)
+- **Payment Gateway**: Duitku (Mode Sandbox untuk pembayaran online QRIS dinamis, VA, dan E-Wallet)
+- **Ongkir & Pengiriman**: Biteship (Sandbox / Mode Testing untuk kalkulasi ongkir real-time & kurir)
 - **Dokumentasi API**: Scalar UI di `/docs` dengan spesifikasi termutakhir OpenAPI 3.1
 - **Pengujian API**: Bruno (menggantikan Postman, koleksi `.bru` di `docs/api/bruno`)
 - **Tools**: GitHub, Jira Cloud, Slack, Bruno
