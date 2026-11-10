@@ -100,3 +100,51 @@ Dokumentasi API disajikan secara interaktif melalui antarmuka **Scalar**:
 - **Scalar Docs URL**: `http://localhost:8080/docs` (atau `https://<host-server-uji>/docs`).
 - **Prioritas Spesifikasi**: Menggunakan standar **OpenAPI 3.1** yang secara dinamis memprioritaskan berkas spesifikasi termutakhir (*latest openapi*) dari repositori.
 - **Rute Ekspor Spesifikasi**: `GET /api/v1/openapi.yaml`, `GET /docs/openapi.yaml`, dan `GET /openapi.yaml`.
+
+---
+
+## 7. Integrasi Payment Gateway: Duitku (Mode Sandbox)
+
+Untuk pemrosesan pembayaran online non-tunai (QRIS Dinamis, Virtual Account Bank, E-Wallet) pada pemesanan online pembeli (`orders`), TOMUGO menggunakan **Duitku Payment Gateway**.
+
+### Konfigurasi Lingkungan (Backend `.env`)
+```bash
+# Payment Gateway (Duitku Sandbox)
+DUITKU_MERCHANT_CODE="D12345"
+DUITKU_API_KEY="your-duitku-sandbox-api-key"
+DUITKU_ENV="sandbox" # Nilai: sandbox | production
+DUITKU_CALLBACK_URL="http://localhost:8080/api/v1/payments/duitku/callback"
+```
+
+### Karakteristik & Alur Integrasi:
+1. **Duitku Sandbox Endpoint**: `https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`
+2. **Kalkulasi Signature MD5**:
+   Setiap permintaan transaksi dan verifikasi callback webhook menghitung hash:
+   ```text
+   signature = MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)
+   ```
+3. **Notifikasi Webhook Server-to-Server**:
+   Saat pembeli menyelesaikan pembayaran melalui QRIS atau Virtual Account, Duitku mengirim HTTP POST ke callback URL TOMUGO. Backend memverifikasi signature dan memperbarui status pesanan menjadi `paid`.
+
+---
+
+## 8. Integrasi Layanan Ongkir & Pengiriman: Biteship (Sandbox / Mode Testing)
+
+Untuk perhitungan ongkos kirim real-time dan pemesanan kurir pengantaran barang ke rumah pembeli, TOMUGO menggunakan **Biteship (Sandbox / Mode Testing)**.
+
+### Konfigurasi Lingkungan (Backend `.env`)
+```bash
+# Shipping & Courier Aggregator (Biteship Testing Mode)
+BITESHIP_API_KEY="biteship_test.your-biteship-test-api-key"
+BITESHIP_ENV="sandbox" # Nilai: sandbox | production
+BITESHIP_ORIGIN_POSTAL_CODE="69112" # Kode pos fisik toko kelontong
+```
+
+### Fitur Utama yang Disediakan Biteship:
+1. **Cek Ongkos Kirim Real-Time (`POST /v1/rates/couriers`)**:
+   Menghitung tarif ongkir multi-ekspedisi berdasarkan berat barang, koordinat/kode pos toko asal, dan alamat pembeli.
+2. **Pilihan Kurir Lengkap**:
+   - Kurir Instan & Same-day: GrabExpress, GoSend (cocok untuk barang sembako cepat rusak).
+   - Kurir Reguler: J&T, SiCepat, Anteraja, JNE.
+3. **Pemesanan Kurir & Pelacakan Resi Otomatis (`POST /v1/orders`)**:
+   Menerbitkan nomor resi kurir dan menerima update pergerakan paket secara real-time via webhook Biteship `POST /api/v1/shipping/biteship/webhook`.

@@ -1,0 +1,30 @@
+meta {
+  name: 02 - Deduct Stock (Kasir POS)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/deduct
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "quantity": 5,
+    "reference_type": "pos_transaction",
+    "notes": "Transaksi Kasir POS Shift 1"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.type: eq out
+}

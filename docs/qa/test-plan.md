@@ -31,7 +31,7 @@ Pengujian basis data terpusat bertujuan untuk memastikan seluruh data toko (kata
 
 ### 2.2. Tidak Termasuk dalam Pengujian (Out-of-Scope)
 - Pengujian antarmuka grafis Flutter (diuji tersendiri pada tiket `TMG-18` dan `TMG-23`).
-- Pengujian gateway pembayaran eksternal pihak ketiga (masuk ke Sprint pembayaran online).
+- Pengujian live production gateway Duitku dan kurir Biteship (menggunakan mode Sandbox / Mode Testing).
 
 ---
 
@@ -94,7 +94,8 @@ Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data 
 2. **Automated Integration Testing (`backend/test/integration/stock_integration_test.go`)**:
    - Memvalidasi transaksi atomik pada PostgreSQL v18 (tabel `products` dan `stock_movements`).
    - Memverifikasi eksekusi rollback bila salah satu operasi mutasi gagal.
-3. **Koleksi Pengujian API Postman (`docs/qa/stock_management_api.postman_collection.json`)**:
+3. **Koleksi Pengujian API Bruno (`docs/api/bruno/Stock/`)**:
+   - Menggunakan format `.bru` resmi (ADR-004) git-native menggantikan Postman JSON.
    - **Endpoint Teruji**:
      - `POST /api/v1/stocks/add`: Uji penambahan stok barang masuk oleh Owner.
      - `POST /api/v1/stocks/deduct`: Uji pemotongan stok transaksi POS oleh Kasir.
@@ -104,7 +105,7 @@ Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data 
      - `POST /api/v1/stocks/deduct` (Simulasi Konkurensi): Uji dua permintaan serentak untuk stok terakhir (bersama TMG-119).
 
 ### 6.3. Kriteria Selesai (Definition of Done) Tiket TMG-35
-- [x] Koleksi Postman tersimpan pada `docs/qa/stock_management_api.postman_collection.json`.
+- [x] Koleksi Bruno tersimpan pada direktori resmi `docs/api/bruno/Stock/` sesuai ADR-004.
 - [x] Rincian kasus uji tercatat lengkap di `docs/qa/test-cases.md` (TC-STK-001 s/d TC-STK-008).
 - [x] Unit test dan integration test terkompilasi dan lulus tanpa regresi.
 - [x] Penolakan stok negatif terbukti efektif pada level entitas domain, service, dan skema database.
