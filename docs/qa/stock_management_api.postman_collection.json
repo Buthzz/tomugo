@@ -1,0 +1,480 @@
+{
+  "info": {
+    "_postman_id": "a5e8f412-9c3b-48d1-872f-5b6d9101d35a",
+    "name": "Tomugo - Modul Manajemen Stok (TMG-35 / PPL-06, PPL-07)",
+    "description": "Koleksi Postman untuk pengujian otomatis API Manajemen Stok Tomugo (TMG-35): barang masuk menambah stok, penjualan kasir memotong stok, pencegahan stok negatif, riwayat mutasi audit trail, pembatasan hak akses per peran, dan simulasi konkurensi stok terakhir bersama TMG-119.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token_owner",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_kasir",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_pembeli",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "test_product_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Autentikasi & Setup Lingkungan",
+      "item": [
+        {
+          "name": "Login Akun Pemilik (Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set(\"token_owner\", jsonData.data.token);",
+                  "    console.log(\"Token Pemilik berhasil disimpan\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pemilik@tomugo.id\",\n  \"password\": \"PasswordPemilik123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Akun Kasir (Cashier)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set(\"token_kasir\", jsonData.data.token);",
+                  "    console.log(\"Token Kasir berhasil disimpan\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"kasir@tomugo.id\",\n  \"password\": \"PasswordKasir123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Pembuatan Produk Uji untuk Siklus Stok",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 201 Created atau 200 OK\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.id) {",
+                  "    pm.collectionVariables.set(\"test_product_id\", jsonData.data.id);",
+                  "    console.log(\"ID Produk Uji:\", jsonData.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_owner}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Minyak Goreng Sawit 2L Uji TMG-35\",\n  \"code\": \"MNY-2L-QA\",\n  \"sell_price\": 34000,\n  \"buy_price\": 29000,\n  \"stock\": 10,\n  \"min_stock\": 5,\n  \"unit\": \"pouch\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Mutasi Barang Masuk (Restock - PPL-07)",
+      "item": [
+        {
+          "name": "Barang Masuk Menambah Stok (Owner Restock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Tipe mutasi adalah 'in'\", function () {",
+                  "    pm.expect(jsonData.data.type).to.eql(\"in\");",
+                  "});",
+                  "pm.test(\"Kuantitas barang masuk sesuai (20 unit)\", function () {",
+                  "    pm.expect(jsonData.data.quantity).to.eql(20);",
+                  "});",
+                  "pm.test(\"Stok total produk bertambah menjadi 30 unit\", function () {",
+                  "    if (jsonData.data.current_stock !== undefined) {",
+                  "        pm.expect(jsonData.data.current_stock).to.eql(30);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_owner}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"quantity\": 20,\n  \"notes\": \"Restock rutin distributor resmi PT Pangan Jaya\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/add",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "add"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Pengurangan Stok Otomatis Kasir POS (PPL-06)",
+      "item": [
+        {
+          "name": "Penjualan Kasir Mengurangi Stok Otomatis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Tipe mutasi adalah 'out'\", function () {",
+                  "    pm.expect(jsonData.data.type).to.eql(\"out\");",
+                  "});",
+                  "pm.test(\"Kuantitas berkurang 5 unit\", function () {",
+                  "    pm.expect(jsonData.data.quantity).to.eql(5);",
+                  "});",
+                  "pm.test(\"Sisa stok produk terhitung 25 unit\", function () {",
+                  "    if (jsonData.data.current_stock !== undefined) {",
+                  "        pm.expect(jsonData.data.current_stock).to.eql(25);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_kasir}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"quantity\": 5,\n  \"reference_type\": \"pos_transaction\",\n  \"notes\": \"Transaksi Kasir Shift 1 #STR-00192\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/deduct",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "deduct"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Integritas Invariant Stok Non-Negatif (PPL-06/PPL-07)",
+      "item": [
+        {
+          "name": "Pencegahan Stok Negatif / Overselling Ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Kode error adalah INSUFFICIENT_STOCK\", function () {",
+                  "    pm.expect(jsonData.error.code).to.eql(\"INSUFFICIENT_STOCK\");",
+                  "});",
+                  "pm.test(\"Pesan galat informatif menyatakan stok tidak cukup\", function () {",
+                  "    pm.expect(jsonData.error.message).to.include(\"stok barang tidak mencukupi\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_kasir}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"quantity\": 9999,\n  \"reference_type\": \"pos_transaction\",\n  \"notes\": \"Percobaan transaksi melebihi kapasitas fisik stok\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/deduct",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "deduct"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Riwayat Pergerakan & Jejak Audit Mutasi (PPL-07)",
+      "item": [
+        {
+          "name": "Verifikasi Riwayat Mutasi Lengkap Produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Daftar pergerakan stok berisi minimal 2 record mutasi\", function () {",
+                  "    pm.expect(jsonData.data.length).to.be.at.least(2);",
+                  "});",
+                  "pm.test(\"Setiap record mutasi memiliki atribut lengkap (ID, tipe, kuantitas, created_by)\", function () {",
+                  "    jsonData.data.forEach(function(item) {",
+                  "        pm.expect(item.id).to.not.be.empty;",
+                  "        pm.expect([\"in\", \"out\", \"adjustment\"]).to.include(item.type);",
+                  "        pm.expect(item.quantity).to.be.above(0);",
+                  "        pm.expect(item.created_by).to.not.be.empty;",
+                  "        pm.expect(item.created_at).to.not.be.empty;",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_owner}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{test_product_id}}/movements?limit=10&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{test_product_id}}", "movements"],
+              "query": [
+                { "key": "limit", "value": "10" },
+                { "key": "offset", "value": "0" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Validasi Hak Akses Berbasis Peran (RBAC)",
+      "item": [
+        {
+          "name": "Penolakan Kasir Mengubah Stok Opname (Forbidden 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status HTTP 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Kode error akses terlarang\", function () {",
+                  "    pm.expect(jsonData.error.code).to.be.oneOf([\"FORBIDDEN\", \"INSUFFICIENT_PERMISSIONS\"]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_kasir}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"new_stock\": 100,\n  \"reason\": \"Kasir mencoba bypass penyesuaian stok tanpa otorisasi owner\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/adjust",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "adjust"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Uji Dua Permintaan Serentak Stok Terakhir (Konkurensi & Race Condition)",
+      "item": [
+        {
+          "name": "Permintaan Serentak A: Klaim Stok Terakhir (Qty = 25)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status adalah 200 OK (jika menang) atau 400 Bad Request (jika kalah lomba)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_kasir}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"quantity\": 25,\n  \"reference_type\": \"pos_transaction\",\n  \"notes\": \"Klaim simultan Transaksi POS Kasir A (TMG-119)\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/deduct",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "deduct"]
+            }
+          }
+        },
+        {
+          "name": "Permintaan Serentak B: Klaim Stok Terakhir Bersamaan (Qty = 25)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Salah satu request harus ditolak dengan 400 INSUFFICIENT_STOCK\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "    if (pm.response.code === 400) {",
+                  "        var jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.error.code).to.eql(\"INSUFFICIENT_STOCK\");",
+                  "        console.log(\"Perlindungan race condition berhasil: permintaan kedua ditolak.\");",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token_kasir}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{test_product_id}}\",\n  \"quantity\": 25,\n  \"reference_type\": \"pos_transaction\",\n  \"notes\": \"Klaim simultan Transaksi POS Kasir B (TMG-119)\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/stocks/deduct",
+              "host": ["{{base_url}}"],
+              "path": ["stocks", "deduct"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

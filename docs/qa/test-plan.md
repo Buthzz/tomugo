@@ -73,3 +73,38 @@ flowchart TD
 3. **Atomic Consistency**: Jika pembuatan transaksi kasir gagal di tengah jalan, mutasi stok dan item transaksi wajib di-rollback secara utuh.
 4. **Referential Safety**: Penghapusan data induk yang memiliki relasi aktif ditolak (`ON DELETE RESTRICT`) atau dibersihkan sesuai desain (`ON DELETE CASCADE` untuk sesi).
 5. **CI Pipeline Hijau**: Seluruh test case terkompilasi dan lulus dalam pipeline GitHub Actions tanpa kegagalan.
+
+
+---
+
+## 6. Rencana Pengujian Modul Manajemen & Mutasi Stok (`TMG-35` / `PPL-06, PPL-07`)
+
+### 6.1. Deskripsi & Tujuan
+Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data fisik barang dagangan toko kelontong Tomugo. Pengujian memvalidasi bahwa transaksi kasir memotong stok secara real-time dan otomatis (PPL-06), penambahan stok tercatat transparan (PPL-07), invariant stok non-negatif terlindungi dari race condition (bersama TMG-119), dan pembatasan hak akses berbasis peran (RBAC) diterapkan secara ketat.
+
+### 6.2. Komponen Pengujian & Artefak
+1. **Automated Unit Testing (`backend/test/unit/stock_test.go`)**:
+   - Memvalidasi logika domain (`product.DeductStock`, `product.AddStock`, `product.HasSufficientStock`).
+   - Memvalidasi skenario usecase service:
+     - Mutasi barang masuk (restock) menambah stok.
+     - Penjualan kasir POS mengurangi stok.
+     - Penolakan transaksi saat kuantitas diminta melebihi sisa stok (`INSUFFICIENT_STOCK`).
+     - Penolakan angka minus pada stok opname (`NEGATIVE_STOCK_DISALLOWED`).
+     - Simulasi konkurensi pemotongan stok serentak dengan *mutex locking*.
+2. **Automated Integration Testing (`backend/test/integration/stock_integration_test.go`)**:
+   - Memvalidasi transaksi atomik pada PostgreSQL v18 (tabel `products` dan `stock_movements`).
+   - Memverifikasi eksekusi rollback bila salah satu operasi mutasi gagal.
+3. **Koleksi Pengujian API Postman (`docs/qa/stock_management_api.postman_collection.json`)**:
+   - **Endpoint Teruji**:
+     - `POST /api/v1/stocks/add`: Uji penambahan stok barang masuk oleh Owner.
+     - `POST /api/v1/stocks/deduct`: Uji pemotongan stok transaksi POS oleh Kasir.
+     - `POST /api/v1/stocks/deduct` (Overselling): Uji penolakan pemotongan berlebih (HTTP 400).
+     - `GET /api/v1/products/:id/movements`: Verifikasi kronologi riwayat mutasi barang (Audit Trail).
+     - `POST /api/v1/stocks/adjust` (RBAC): Uji penolakan akses Kasir pada fitur stok opname (HTTP 403).
+     - `POST /api/v1/stocks/deduct` (Simulasi Konkurensi): Uji dua permintaan serentak untuk stok terakhir (bersama TMG-119).
+
+### 6.3. Kriteria Selesai (Definition of Done) Tiket TMG-35
+- [x] Koleksi Postman tersimpan pada `docs/qa/stock_management_api.postman_collection.json`.
+- [x] Rincian kasus uji tercatat lengkap di `docs/qa/test-cases.md` (TC-STK-001 s/d TC-STK-008).
+- [x] Unit test dan integration test terkompilasi dan lulus tanpa regresi.
+- [x] Penolakan stok negatif terbukti efektif pada level entitas domain, service, dan skema database.

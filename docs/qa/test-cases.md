@@ -3,9 +3,12 @@
 - **Tiket Terkait**: 
   - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (PPL-01)
   - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (PPL-02, PPL-03)
-- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+  - `TMG-35`: Unit & Integration Testing - Manajemen Stok (PPL-06, PPL-07)
+- **User Story Induk**: 
+  - `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+  - `TMG-32` ([PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis)
 - **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
+- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem) & Sprint 2 (Alur Kasir & Stok)
 
 ---
 
@@ -155,3 +158,98 @@
   4. Lakukan query pembacaan ulang seluruh tabel.
 * **Hasil yang Diharapkan**: Seluruh baris data utuh tanpa ada record yang hilang atau corrupt.
 * **Hasil Aktual**: Pass.
+
+---
+
+## 3. Modul Manajemen & Mutasi Stok (TMG-35 / PPL-06, PPL-07)
+
+### 3.1. Ringkasan Kasus Uji Manajemen Stok
+
+| Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-STK-001** | Pengurangan Stok | Pengurangan kuantitas stok otomatis saat transaksi kasir berhasil (PPL-06) | Highest | Unit / Service | Pass |
+| **TC-STK-002** | Pencegahan Overselling | Penolakan transaksi saat kuantitas diminta melebihi stok yang ada | Highest | Unit / Domain | Pass |
+| **TC-STK-003** | Constraint Non-Negatif | Invariant stok tidak boleh bernilai negatif (`stock >= 0`) | Highest | Schema / Unit | Pass |
+| **TC-STK-004** | Mutasi Barang Masuk | Penambahan stok (restock) dan pencatatan mutasi tipe `in` (PPL-07) | High | Unit / Service | Pass |
+| **TC-STK-005** | Mutasi Barang Keluar | Pencatatan riwayat mutasi tipe `out` dengan referensi transaksi kasir | Highest | Unit / Integration | Pass |
+| **TC-STK-006** | Penyesuaian Stok Opname | Penyesuaian stok opname dan pencatatan mutasi tipe `adjustment` | High | Unit / Service | Pass |
+| **TC-STK-007** | Integritas Jejak Audit | Kelengkapan atribut audit mutasi (`product_id`, `quantity`, `created_by`) | High | Unit / Schema | Pass |
+| **TC-STK-008** | Konkurensi & Reversal | Perlindungan race condition stok kasir dan pengembalian saat pembatalan | Highest | Unit / Concurrency | Pass |
+
+### 3.2. Rincian Kasus Uji Manajemen Stok (Detailed Test Cases)
+
+#### TC-STK-001: Pengurangan Stok Otomatis Saat Transaksi Penjualan Berhasil (PPL-06)
+* **Tujuan**: Memastikan kuantitas stok produk berkurang tepat sejumlah item yang ditransaksikan kasir.
+* **Pra-kondisi**: Produk A memiliki sisa stok 50 unit.
+* **Langkah Pengujian**:
+  1. Kasir melakukan transaksi POS untuk 10 unit Produk A.
+  2. Panggil usecase `DeductStock` dengan payload `quantity: 10`, `reference_type: "pos_transaction"`.
+  3. Periksa nilai sisa stok pada produk.
+* **Data Uji**: `stock_awal = 50`, `deduct_qty = 10`.
+* **Hasil yang Diharapkan**: Sisa stok produk menjadi 40, diterbitkan objek `StockMovement` tipe `out` dengan `quantity = 10`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-002: Penolakan Transaksi Saat Stok Tidak Mencukupi (Overselling Prevention)
+* **Tujuan**: Menjamin aplikasi tidak menjual barang yang stok fisiknya tidak tersedia di toko kelontong.
+* **Pra-kondisi**: Produk B memiliki sisa stok 2 unit.
+* **Langkah Pengujian**:
+  1. Kasir mencoba menjual 5 unit Produk B.
+  2. Panggil usecase `DeductStock` dengan payload `quantity: 5`.
+* **Data Uji**: `stock_awal = 2`, `deduct_qty = 5`.
+* **Hasil yang Diharapkan**: Sistem menolak dengan error `INSUFFICIENT_STOCK` (HTTP 400), stok produk tidak berubah (tetap 2), dan tidak ada mutasi yang tercatat.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-003: Invariant Stok Non-Negatif (Stock Non-Negative Constraint)
+* **Tujuan**: Memastikan integritas data stok tidak pernah menembus angka minus baik di entitas domain maupun basis data.
+* **Pra-kondisi**: Entitas domain produk aktif.
+* **Langkah Pengujian**:
+  1. Coba manipulasi stok produk dengan nilai minus pada penyesuaian stok atau update langsung.
+  2. Verifikasi validasi domain dan database constraint `products_stock_check`.
+* **Hasil yang Diharapkan**: Sistem menolak perubahan dan mengembalikan error `NEGATIVE_STOCK_DISALLOWED`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-004: Pencatatan Mutasi Barang Masuk / Restock (PPL-07)
+* **Tujuan**: Memastikan penambahan stok dari supplier tercatat dalam mutasi dan menambah jumlah fisik stok.
+* **Pra-kondisi**: Produk C memiliki stok 15 unit.
+* **Langkah Pengujian**:
+  1. Owner melakukan restock sebanyak 30 unit Produk C.
+  2. Panggil usecase `AddStock` dengan `quantity: 30`, `operator_id: <owner_id>`, `notes: "Restock supplier"`.
+* **Hasil yang Diharapkan**: Stok produk bertambah menjadi 45 unit, tercatat mutasi bertipe `in` dengan `quantity: 30`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-005: Pencatatan Mutasi Barang Keluar (Kasir POS)
+* **Tujuan**: Memastikan setiap pemotongan stok kasir memiliki relasi dengan ID transaksi dan kasir yang bertugas.
+* **Pra-kondisi**: Transaksi kasir POS aktif.
+* **Langkah Pengujian**:
+  1. Eksekusi pemotongan stok dengan `reference_type: "pos_transaction"`, `reference_id: <tx_id>`.
+  2. Verifikasi foreign key dan kolom riwayat mutasi.
+* **Hasil yang Diharapkan**: Tercatat baris mutasi tipe `out` dengan `reference_type` dan `reference_id` yang valid.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-006: Penyesuaian Stok Opname (Stock Adjustment)
+* **Tujuan**: Mengakomodasi ketidaksesuaian stok fisik akibat barang rusak atau kadaluwarsa.
+* **Pra-kondisi**: Produk D tercatat memiliki stok 20 unit.
+* **Langkah Pengujian**:
+  1. Owner menemukan 2 barang bocor dan menetapkan stok fisik menjadi 18 unit.
+  2. Panggil usecase `AdjustStock` dengan `new_stock: 18`, `reason: "Stok opname barang bocor"`.
+* **Hasil yang Diharapkan**: Stok diperbarui menjadi 18 unit, tercatat mutasi tipe `adjustment` dengan kuantitas selisih 2 unit dan catatan alasan.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-007: Integritas Jejak Audit Mutasi Stok (PPL-07)
+* **Tujuan**: Memastikan seluruh data mutasi memiliki penanggung jawab (`created_by`), waktu pencatatan (`created_at`), dan tipe yang valid.
+* **Pra-kondisi**: Data mutasi stok dibuat.
+* **Langkah Pengujian**:
+  1. Periksa validasi method `movement.Validate()`.
+  2. Uji penolakan mutasi tanpa `product_id`, tanpa `created_by`, atau kuantitas <= 0.
+* **Hasil yang Diharapkan**: Validasi menolak data tidak lengkap, riwayat tersimpan utuh untuk transparansi audit owner.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-008: Perlindungan Konkurensi & Kompensasi Pembatalan Transaksi
+* **Tujuan**: Mencegah *race condition* saat banyak transaksi bersamaan dan mengembalikan stok jika transaksi kasir dibatalkan.
+* **Pra-kondisi**: Produk E memiliki stok 10 unit.
+* **Langkah Pengujian**:
+  1. Jalankan 15 permintaan pemotongan stok simultan secara konkuren.
+  2. Lakukan simulasi pembatalan transaksi (reversal) pada transaksi yang gagal bayar.
+* **Hasil yang Diharapkan**: Tepat 10 transaksi sukses, 5 transaksi ditolak karena stok habis (stok akhir 0, tidak pernah minus). Pada simulasi pembatalan transaksi, kuantitas stok dikembalikan secara utuh.
+* **Hasil Aktual**: Pass.
+
