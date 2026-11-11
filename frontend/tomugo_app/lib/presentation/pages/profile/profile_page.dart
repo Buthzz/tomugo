@@ -30,14 +30,20 @@ class ProfilePage extends StatelessWidget {
             authController.userRole == UserRole.admin;
         final isCashier = authController.userRole == UserRole.cashier;
 
-        final roleLabel =
-            user?.role.label ?? (isOwner ? 'Pemilik Toko' : 'Kasir');
-        final userName =
-            user?.name ?? (isOwner ? 'Ibu Muttayah' : 'Dewi Kasir');
-        final userEmail =
-            user?.email ?? (isOwner ? 'owner@tomugo.com' : 'kasir@tomugo.com');
+        final roleLabel = user?.role.label ??
+            (isOwner ? 'Pemilik Toko' : (isCashier ? 'Kasir' : 'Pembeli'));
+        final userName = user?.name ??
+            (isOwner
+                ? 'Ibu Muttayah'
+                : (isCashier ? 'Dewi Kasir' : 'Rina Pembeli'));
+        final userEmail = user?.email ??
+            (isOwner
+                ? 'owner@tomugo.com'
+                : (isCashier ? 'kasir@tomugo.com' : 'buyer@tomugo.com'));
         final userPhone = user?.phoneNumber ??
-            (isOwner ? '+62 812-3456-7890' : '+62 813-1111-2222');
+            (isOwner
+                ? '+62 812-3456-7890'
+                : (isCashier ? '+62 813-1111-2222' : '+62 812-9876-5432'));
         final authProviderLabel =
             user?.authProvider.label ?? 'Email & Kata Sandi';
 
@@ -50,7 +56,9 @@ class ProfilePage extends StatelessWidget {
                 title: 'Profil Pengguna',
                 subtitle: isOwner
                     ? 'Pengaturan akun dan toko'
-                    : 'Informasi akun kasir operasional',
+                    : (isCashier
+                        ? 'Informasi akun kasir operasional'
+                        : 'Informasi akun dan aktivitas belanja'),
                 showBackButton: showBackButton,
                 showSettingsButton: isOwner,
               ),
@@ -107,7 +115,9 @@ class ProfilePage extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isOwner
                                           ? AppColors.primaryLight
-                                          : AppColors.successLight,
+                                          : (isCashier
+                                              ? AppColors.successLight
+                                              : const Color(0xFFE0F2FE)),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -117,7 +127,9 @@ class ProfilePage extends StatelessWidget {
                                         fontWeight: FontWeight.bold,
                                         color: isOwner
                                             ? AppColors.primary
-                                            : AppColors.successText,
+                                            : (isCashier
+                                                ? AppColors.successText
+                                                : const Color(0xFF0284C7)),
                                       ),
                                     ),
                                   ),
@@ -252,7 +264,9 @@ class ProfilePage extends StatelessWidget {
                       Text(
                         isOwner
                             ? 'Pengaturan Toko & Kasir'
-                            : 'Operasional Kasir',
+                            : (isCashier
+                                ? 'Operasional Kasir'
+                                : 'Bantuan & Informasi Toko'),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -364,6 +378,60 @@ class ProfilePage extends StatelessWidget {
                                 trailing: const Icon(Icons.chevron_right,
                                     color: AppColors.textSecondary),
                                 onTap: () => _showCashierGuideDialog(context),
+                              ),
+                            ] else ...[
+                              ListTile(
+                                leading: const Icon(Icons.storefront_rounded,
+                                    color: AppColors.primary),
+                                title: const Text('Informasi Toko Muttoyah',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Toko Muttoyah · Jl. Raya Kamal No. 12',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () => _showStoreInfoDialog(context),
+                              ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                leading: const Icon(Icons.support_agent_rounded,
+                                    color: AppColors.primary),
+                                title: const Text('Bantuan & Layanan Pelanggan',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Pusat bantuan belanja & kontak toko',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () => _showCustomerHelpDialog(context),
+                              ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                leading: const Icon(Icons.shield_outlined,
+                                    color: AppColors.success),
+                                title: const Text(
+                                    'Ketentuan Layanan & Privasi (PPL-03)',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Isolasi data pembeli & privasi akun',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () => _showPrivacyPolicyDialog(context),
                               ),
                             ],
                           ],
@@ -504,6 +572,119 @@ class ProfilePage extends StatelessWidget {
             SizedBox(height: 6),
             Text('4. Cetak nota bukti transaksi pembeli setelah lunas.',
                 style: TextStyle(fontSize: 13, height: 1.4)),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCustomerHelpDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.support_agent_rounded,
+                color: AppColors.primary, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Bantuan & Layanan',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            ),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                'Butuh bantuan terkait ketersediaan stok atau belanja di Toko Muttoyah?',
+                style: TextStyle(fontSize: 13, height: 1.4)),
+            SizedBox(height: 12),
+            Text('Layanan Pelanggan:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('bantuan@tomugo.com',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            SizedBox(height: 10),
+            Text('Kontak Toko / WhatsApp:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('+62 812-3456-7890 (Ibu Muttayah)',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            SizedBox(height: 10),
+            Text('Jam Operasional:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('Senin - Minggu: 06:00 - 21:00 WIB',
+                style: TextStyle(fontSize: 13)),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPrivacyPolicyDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.shield_outlined, color: AppColors.success, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Privasi & Isolasi Data',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            ),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ketentuan Privasi & Isolasi Data (PPL-03):',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 8),
+            Text(
+              '1. Data akun, email, dan nomor HP Anda tersimpan aman dan terisolasi.',
+              style: TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+            SizedBox(height: 6),
+            Text(
+              '2. Pengguna atau pembeli lain tidak dapat melihat riwayat belanja maupun data pribadi Anda.',
+              style: TextStyle(fontSize: 12.5, height: 1.4),
+            ),
+            SizedBox(height: 6),
+            Text(
+              '3. Akses fitur manajemen stok, operasional kasir, dan laporan laba dilindungi kontrol RBAC ketat (PPL-02).',
+              style: TextStyle(fontSize: 12.5, height: 1.4),
+            ),
           ],
         ),
         actions: [

@@ -16,6 +16,12 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - **Keamanan Produksi Mutlak (Security & Zero-Backdoor)**: Kontrol dibungkus ketat dengan `kDebugMode` (pada release build menghasilkan `SizedBox.shrink()` tanpa backdoor URL/deep-link). Pergantian role hanya diizinkan jika runtime menggunakan `MockAuthRepository`. Jika dijalankan pada production repository, switching dinonaktifkan dengan peringatan informatif.
   - Alur pergantian role mengakhiri sesi lama secara higienis via `authController.logout()` lalu melakukan autentikasi ulang dengan akun fixture resmi dan navigasi `pushAndRemoveUntil((route) => false)`.
   - Penambahan suite pengujian widget komprehensif `test/widget/debug_role_switcher_test.dart` (9 skenario pengujian) dengan total 118/118 tests lulus 100%.
+- **fix(ui)**: Perbaikan bilah navigasi bawah pembeli dan pengetatan RBAC header (`TMG-15` / `PPL-02` / `PPL-03` / `TMG-44`).
+  - **Shell Navigasi Pembeli (`BuyerMainScreen`)**: Menyediakan bilah navigasi bawah resmi khusus Pembeli dengan tepat 2 tab: `Beranda` (katalog belanja dan toggle Grid/List) dan `Profil` (akun & preferensi), membungkus rute resmi `/buyer/home` dengan state `IndexedStack`.
+  - **Pembersihan Header Pembeli dari Tombol Admin (`HomePage`)**: Menghilangkan pintasan `Mode Pemilik (PPL-05)` dari header pembeli (menerapkan prinsip least privilege); memfungsikan ikon toko sebagai dialog informasi resmi Toko Muttoyah; menambahkan shortcut profil pengguna ke `ProfilePage`.
+  - **Penyempurnaan Profil Pembeli (`ProfilePage`)**: Memperbaiki subtitle header akun pembeli, menambahkan lencana peran `Pembeli`, menyajikan menu Bantuan & Layanan Pelanggan serta Ketentuan Layanan & Privasi (PPL-03 isolasi data), serta aksi keluar sesi dengan dialog konfirmasi aman.
+  - **Pengetatan RBAC**: Rute internal Owner (`/owner/*`) dan Kasir (`/pos`) ditolak ketat oleh `RouteGuard` bagi akun Pembeli dan dialihkan ke `AccessDeniedPage`.
+  - Penambahan suite pengujian widget komprehensif `buyer_navigation_test.dart` (6 skenario pengujian) serta pembaruan skenario pengujian `rbac_navigation_test.dart` (total 115/115 tests lulus 100%).
 
 ### Added
 - **feat(ui)**: Pilihan tampilan barang Grid (2 kolom) & List serta integrasi foto sembako asli (`TMG-23` / `TMG-44` / `TMG-117`).

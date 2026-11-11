@@ -140,6 +140,7 @@ Perubahan navigasi Owner dan Kasir V2 menyederhanakan tab navigasi bawah dan men
 | :--- | :--- | :--- | :--- | :--- |
 | **Owner / Pemilik** | **5 Tab** | `Ringkasan` (0), `Barang` (1), `Pesanan` (2), `Laporan` (3), `Profil` (4) | Via tombol shortcut **"Buka Kasir"** pada `OwnerSummaryPage` (dengan tombol kembali) | Ikon gear di sudut kanan atas header (`OwnerHeader`) |
 | **Kasir / Cashier** | **3 Tab** | `Beranda` (0), `Kasir (POS)` (1), `Profil` (2) | Tab utama ke-2 (`Kasir (POS)`) | Tidak memiliki akses pengaturan administratif/toko |
+| **Pembeli / Buyer** | **2 Tab** | `Beranda` (0), `Profil` (1) | Dilarang / Ditolak oleh `RouteGuard` | Menu Profil konsumen (Bantuan, Info Toko, Privasi PPL-03) |
 
 ### Aturan Baku Navigasi & Profil V2:
 1. **Tidak Ada Tab Kasir di Navbar Owner**: Tab Kasir dihapus dari bottom navigation Owner. Owner membuka POS melalui kartu Ringkasan ("Buka Kasir") dan kembali via tombol back header.
@@ -188,7 +189,30 @@ Penyempurnaan tampilan barang Owner dan Pembeli mengadopsi standar layout katalo
 
 ---
 
-## 10. Standar Kontrol Pengujian Mock Berbasis Peran (TMG-18 / Debug Test Mode)
+## 10. Standar Navigasi Shell Pembeli & Pengetatan RBAC (TMG-15 / PPL-02 / PPL-03)
+
+Mengatasi temuan pengujian Android pada akun Pembeli, di mana bilah navigasi bawah sebelumnya tidak tampil dan terdapat shortcut admin di header:
+
+1. **Shell Navigasi Pembeli (`BuyerMainScreen`)**:
+   - Menyediakan bilah navigasi bawah resmi khusus Pembeli (`buyer_bottom_navigation_bar`) dengan tepat 2 tab: `Beranda` (katalog belanja) dan `Profil` (akun & preferensi).
+   - Menggunakan `IndexedStack` untuk menjaga state pencarian dan filter katalog saat berpindah tab.
+   - Menghindari tab dummy (Keranjang / Pesanan) hingga endpoint transaksi resmi tersedia di backend.
+2. **Pembersihan Header Pembeli dari Shortcut Admin (`HomePage`)**:
+   - Tombol `Mode Pemilik (PPL-05)` disembunyikan sepenuhnya dari antarmuka Pembeli (prinsip least privilege).
+   - Ikon etalase toko difungsikan sebagai `Informasi Toko` yang membuka modal informasi resmi Toko Muttoyah (alamat, jam operasional, kemitraan TOMUGO).
+   - Tombol profil di header mengarahkan pengguna ke tab Profil.
+3. **Penyempurnaan Halaman Profil Pembeli (`ProfilePage`)**:
+   - Menampilkan lencana peran `Pembeli`, nama, email, dan nomor HP pengguna.
+   - Subtitle header mencerminkan aktivitas konsumen: *"Informasi akun dan aktivitas belanja"*.
+   - Section 2 khusus konsumen: Informasi Toko Muttoyah, Bantuan & Layanan Pelanggan, serta Ketentuan Layanan & Privasi (PPL-03).
+   - Tombol keluar akun aman dengan dialog konfirmasi (`AlertDialog`).
+4. **Penegakan RBAC Ketat**:
+   - Rute `/owner/*` dan `/pos` dilindungi oleh `RouteGuard.protect` dan `RouteGuard.checkAccessOrDeny`, menolak akses Pembeli dengan tampilan `AccessDeniedPage`.
+5. **Branch Bugfix**: `fix/TMG-15-buyer-navigation-rbac`.
+
+---
+
+## 11. Standar Kontrol Pengujian Mock Berbasis Peran (TMG-18 / Debug Test Mode)
 
 Untuk menjamin efisiensi pengujian antarmuka multi-peran (Owner, Kasir, Pembeli) tanpa mengorbankan higienitas halaman login maupun keamanan produksi:
 
@@ -208,4 +232,4 @@ Untuk menjamin efisiensi pengujian antarmuka multi-peran (Owner, Kasir, Pembeli)
      - Kasir: `kasir@tomugo.com` -> mengarahkan ke `OwnerMainScreen(initialIndex: 1)`.
      - Pembeli: `buyer@tomugo.com` -> mengarahkan ke `HomePage()`.
    - Navigasi menggunakan `pushAndRemoveUntil((route) => false)` untuk mencegah penumpukan riwayat rute antar peran.
-
+4. **Branch Bugfix**: `fix/TMG-18-relokasi-mode-uji-mock`.

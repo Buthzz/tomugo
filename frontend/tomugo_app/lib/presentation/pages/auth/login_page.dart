@@ -4,7 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../widgets/curved_wave_header.dart';
-import '../home/home_page.dart';
+import '../home/buyer_main_screen.dart';
 import '../owner/owner_main_screen.dart';
 import 'complete_profile_page.dart';
 import 'widgets/account_link_bottom_sheet.dart';
@@ -151,7 +151,7 @@ class _LoginPageState extends State<LoginPage> {
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => const HomePage(),
+          builder: (_) => const BuyerMainScreen(),
         ),
       );
     }
