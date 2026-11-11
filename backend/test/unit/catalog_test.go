@@ -376,8 +376,8 @@ func TestCatalog_Service_ListAndFilter(t *testing.T) {
 		if len(resPage1.Items.([]response.CatalogProductResponse)) != 2 {
 			t.Errorf("Expected 2 items di page 1, didapat: %d", len(resPage1.Items.([]response.CatalogProductResponse)))
 		}
-		if !resPage1.Pagination.HasNext {
-			t.Errorf("Expected HasNext = true di page 1 dengan total 3 items dan limit 2")
+		if resPage1.Pagination.TotalPages != 2 || resPage1.Pagination.Page != 1 {
+			t.Errorf("Expected Page=1 & TotalPages=2, didapat: Page=%d TotalPages=%d", resPage1.Pagination.Page, resPage1.Pagination.TotalPages)
 		}
 
 		resPage2, err := catalogService.ListCatalog(ctx, repository.ProductFilter{Page: 2, Limit: 2})
@@ -387,8 +387,8 @@ func TestCatalog_Service_ListAndFilter(t *testing.T) {
 		if len(resPage2.Items.([]response.CatalogProductResponse)) != 1 {
 			t.Errorf("Expected 1 item di page 2, didapat: %d", len(resPage2.Items.([]response.CatalogProductResponse)))
 		}
-		if resPage2.Pagination.HasNext {
-			t.Errorf("Expected HasNext = false di page terakhir")
+		if resPage2.Pagination.TotalPages != 2 || resPage2.Pagination.Page != 2 {
+			t.Errorf("Expected Page=2 & TotalPages=2, didapat: Page=%d TotalPages=%d", resPage2.Pagination.Page, resPage2.Pagination.TotalPages)
 		}
 	})
 }
