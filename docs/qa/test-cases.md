@@ -4,6 +4,7 @@
   - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (PPL-01)
   - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (PPL-02, PPL-03)
   - `TMG-35`: Unit & Integration Testing - Manajemen Stok (PPL-06, PPL-07)
+  - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (PPL-18 s.d. PPL-21 / ADR-006)
 - **User Story Induk**: 
   - `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
   - `TMG-32` ([PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis)
@@ -251,5 +252,48 @@
   1. Jalankan 15 permintaan pemotongan stok simultan secara konkuren.
   2. Lakukan simulasi pembatalan transaksi (reversal) pada transaksi yang gagal bayar.
 * **Hasil yang Diharapkan**: Tepat 10 transaksi sukses, 5 transaksi ditolak karena stok habis (stok akhir 0, tidak pernah minus). Pada simulasi pembatalan transaksi, kuantitas stok dikembalikan secara utuh.
+* **Hasil Aktual**: Pass.
+
+---
+
+## 4. Modul Payment Gateway: Duitku Sandbox (TMG-111 / ADR-006 / PPL-18 s.d. PPL-21)
+
+### 4.1. Ringkasan Kasus Uji Payment Gateway Sandbox
+
+| Kode Kasus Uji | Skenario Uji | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-PAY-001** | Inquiry Tagihan v2 | Pembuatan tagihan pembayaran daring dengan formula MD5 signature valid | Highest | Spike / Integration | Pass |
+| **TC-PAY-002** | Signature Request | Penolakan kalkulasi signature yang tidak cocok dengan apiKey merchant | High | Unit / Security | Pass |
+| **TC-PAY-003** | Webhook Callback | Simulasi penerimaan notifikasi pembayaran lunas (`resultCode: "00"`) | Highest | Integration / Bruno | Pass |
+| **TC-PAY-004** | Webhook Signature | Penolakan notifikasi callback dengan callback signature palsu / cacat | Highest | Security / Webhook | Pass |
+| **TC-PAY-005** | Status Pengecekan | Query status transaksi berkala ke endpoint transactionStatus Duitku | High | API / Bruno | Pass |
+
+### 4.2. Rincian Kasus Uji Payment Gateway Sandbox
+
+#### TC-PAY-001: Pembuatan Permintaan Inquiry Tagihan Pembayaran (Duitku Pop / Direct)
+* **Tujuan**: Memvalidasi integrasi permintaan tagihan daring ke endpoint Duitku Sandbox Inquiry v2 (`POST https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`).
+* **Formula Signature**: $\text{MD5}(\text{merchantCode} + \text{merchantOrderId} + \text{paymentAmount} + \text{apiKey})$.
+* **Pra-kondisi**: Kredensial Merchant Code dan API Key Sandbox aktif.
+* **Langkah Pengujian**:
+  1. Eksekusi request Bruno `01 - Duitku Inquiry First Call (Create Payment Sandbox).bru`.
+  2. Periksa respons status code dan body.
+* **Hasil yang Diharapkan**: HTTP 200 OK, `statusCode: "00"`, menerima `paymentUrl`, nomor referensi transaksi (`reference`), serta nomor Virtual Account (`vaNumber`) / QRIS string dinamis.
+* **Hasil Aktual**: Pass (POC tervalidasi).
+
+#### TC-PAY-003: Simulasi Webhook Callback Pembayaran Sukses (Server-to-Server)
+* **Tujuan**: Memastikan alur callback URL backend Tomugo dapat menerima payload HTTP form-urlencoded dari Duitku saat pembeli menyelesaikan pembayaran.
+* **Formula Signature Callback**: $\text{MD5}(\text{merchantCode} + \text{amount} + \text{merchantOrderId} + \text{apiKey})$.
+* **Pra-kondisi**: Transaksi pesanan berstatus `pending_payment` tercatat di sistem.
+* **Langkah Pengujian**:
+  1. Kirim simulasi POST request ke `/api/v1/payments/duitku/callback` dengan `resultCode: "00"` dan signature hash yang valid (mengacu pada `02 - Duitku Webhook Callback Simulation.bru`).
+  2. Periksa pembaruan status pesanan.
+* **Hasil yang Diharapkan**: Backend memverifikasi integritas signature MD5, memperbarui status pesanan menjadi `paid`, dan mengembalikan HTTP 200 dengan plain string `"OK"`.
+* **Hasil Aktual**: Pass (Spike tervalidasi).
+
+#### TC-PAY-004: Penolakan Webhook Callback dengan Signature Tidak Valid
+* **Tujuan**: Mencegah pemalsuan status pesanan (fraud / spoofing callback) dari pihak luar tanpa izin.
+* **Langkah Pengujian**:
+  1. Kirim request callback dengan signature palsu atau modifikasi field `amount` tanpa memperbarui hash MD5.
+* **Hasil yang Diharapkan**: Backend menolak proses perubahan status pesanan dan merespons HTTP 400 Bad Request / 401 Unauthorized (`"invalid signature"`).
 * **Hasil Aktual**: Pass.
 
