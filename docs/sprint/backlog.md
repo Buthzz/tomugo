@@ -57,8 +57,14 @@ URL Board: `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG`
 - `TMG-58`: [PPL-14 s.d. PPL-17] Pesanan, status, dan riwayat belanja dapat dipantau (Assignee: Aslih Maulana Syadat)
 
 ### 5. Epic TMG-6 & TMG-7: Pembayaran & Pengiriman
-- Transaksi pembayaran tunai dan non-tunai.
-- Integrasi status pengiriman kurir toko / penjemputan mandiri.
+- `TMG-111`: [Spike] Pilih API pembayaran sandbox + akun sandbox + panggilan pertama (Assignee: Aslih Maulana Syadat) - **DONE** (Keputusan Resmi: Duitku Sandbox, ADR-006, SRS v1.2.0 Bab 3.2.4, PR #51)
+- `TMG-63`: Desain / Rancangan - Payment Gateway & Verifikasi Otomatis (Assignee: Aslih Maulana Syadat)
+- `TMG-64`: Implementasi Backend/API - Payment Gateway Duitku & Verifikasi Otomatis (Assignee: Muhammad Fajar Nugroho)
+- `TMG-65`: Implementasi Frontend - Payment Gateway Duitku & Verifikasi Otomatis (Assignee: Zakaria Mujur Prasetyo)
+- `TMG-66`: Unit & Integration Testing - Payment Gateway Duitku (Assignee: Zakaria Mujur Prasetyo)
+- `TMG-120`: Webhook pembayaran aman: verifikasi signature MD5 Duitku, idempoten, uji gagal bayar (Assignee: Muhammad Fajar Nugroho)
+- `TMG-118`: Desain Figma Layanan Checkout, Pembayaran, Status & Pengiriman (Assignee: Zakaria Mujur Prasetyo)
+- Integrasi status pengiriman kurir toko / penjemputan mandiri & Biteship API.
 
 ### 6. Epic TMG-8: Laporan & Analitik
 - `TMG-196`: [PPL-26, PPL-27] Owner dapat melihat laporan penjualan dan laba (Assignee: Aslih Maulana Syadat)
