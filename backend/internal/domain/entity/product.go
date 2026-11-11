@@ -3,6 +3,7 @@ package entity
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,3 +66,42 @@ func (p *Product) IsLowStock() bool {
 	return p.Stock <= p.MinStock
 }
 
+// RestockAlertStatus mengevaluasi status peringatan restock berdasarkan aturan komputasional rule-based (PPL-08 / TMG-36, TMG-37).
+// JIKA stok <= 0 MAKA "Habis"
+// JIKA stok <= min_stock MAKA "Segera restock"
+// LAINNYA "Aman"
+func (p *Product) RestockAlertStatus() string {
+	if p.Stock <= 0 {
+		return "Habis"
+	}
+	if p.Stock <= p.MinStock {
+		return "Segera restock"
+	}
+	return "Aman"
+}
+
+// DeficitStock menghitung defisit stok yang harus dibeli agar mencapai batas minimum aman (max(0, min_stock - stock)).
+func (p *Product) DeficitStock() int {
+	deficit := p.MinStock - p.Stock
+	if deficit < 0 {
+		return 0
+	}
+	return deficit
+}
+
+// DefaultMinStockByCategory menentukan batas minimum stok default berdasarkan kategori barang (SRS Bab 2.7 & Bab 3.4 / Appendix C #4).
+func DefaultMinStockByCategory(category string) int {
+	clean := strings.ToLower(strings.TrimSpace(category))
+	switch {
+	case strings.Contains(clean, "beras") || strings.Contains(clean, "minyak"):
+		return 10 // Bahan Sembako Utama
+	case strings.Contains(clean, "mi instan") || strings.Contains(clean, "mie instan") || strings.Contains(clean, "snack") || strings.Contains(clean, "makanan"):
+		return 20 // Makanan Instan & Camilan
+	case strings.Contains(clean, "minuman") || strings.Contains(clean, "bumbu"):
+		return 10 // Minuman Kemasan & Bumbu Dapur
+	case strings.Contains(clean, "gula") || strings.Contains(clean, "tepung") || strings.Contains(clean, "telur"):
+		return 5 // Bahan Pokok Harian
+	default:
+		return 5 // Nilai ambang batas umum toko
+	}
+}

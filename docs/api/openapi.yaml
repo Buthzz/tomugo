@@ -209,6 +209,34 @@ paths:
         "401":
           $ref: "#/components/responses/401Unauthorized"
 
+  /api/v1/products/low-stock:
+    get:
+      tags:
+        - Products
+      summary: Daftar peringatan stok menipis (dashboard restock Owner)
+      description: |
+        Menampilkan ringkasan dan daftar barang yang kuantitas stoknya berada pada atau di bawah batas minimum (`stock <= min_stock`).
+        Mengimplementasikan logika komputasional berbasis aturan (*rule-based computation*) untuk peringatan dini restock (PPL-08 / TMG-36, TMG-37).
+        **Hanya dapat diakses oleh Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-08"
+      x-requirement: "REQ-STK-03"
+      x-allowed-roles: ["pemilik"]
+      responses:
+        "200":
+          description: Daftar peringatan stok menipis berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LowStockSummaryResponse"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
   /api/v1/products:
     get:
       tags:
@@ -573,6 +601,83 @@ components:
           example: true
         data:
           $ref: "#/components/schemas/ProductItem"
+
+    LowStockAlertItem:
+      type: object
+      description: Item barang yang memicu peringatan restock pada dashboard Owner (PPL-08 / TMG-36, TMG-37).
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "Beras Pandan Wangi 5kg"
+        description:
+          type: string
+          example: "Beras pulen kemasan 5kg"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/beras-pandan.jpg"
+        stock:
+          type: integer
+          example: 4
+        min_stock:
+          type: integer
+          example: 10
+        unit:
+          type: string
+          example: "karung"
+        sell_price:
+          type: number
+          example: 78000.00
+        buy_price:
+          type: number
+          example: 69000.00
+        is_low_stock:
+          type: boolean
+          example: true
+        restock_alert:
+          type: string
+          enum: ["Segera restock", "Habis"]
+          example: "Segera restock"
+        deficit_stock:
+          type: integer
+          description: Kuantitas kekurangan stok untuk mencapai ambang batas aman
+          example: 6
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-11T12:00:00Z"
+
+    LowStockSummaryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil daftar peringatan stok menipis"
+        data:
+          type: object
+          properties:
+            total_low_stock:
+              type: integer
+              description: Total produk dengan stok menipis (> 0 dan <= min_stock)
+              example: 2
+            total_out_of_stock:
+              type: integer
+              description: Total produk yang stoknya habis (<= 0)
+              example: 1
+            total_alerts:
+              type: integer
+              description: Total keseluruhan produk yang membutuhkan restock
+              example: 3
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/LowStockAlertItem"
 
     CreateProductRequest:
       type: object

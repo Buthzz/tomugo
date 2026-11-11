@@ -37,11 +37,18 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		isActive = &val
 	}
 
+	var lowStockOnly *bool
+	if lowStockStr := c.Query("low_stock_only"); lowStockStr != "" {
+		val := lowStockStr == "true" || lowStockStr == "1"
+		lowStockOnly = &val
+	}
+
 	filter := repository.ProductFilter{
-		Search:   search,
-		IsActive: isActive,
-		Page:     page,
-		Limit:    limit,
+		Search:       search,
+		LowStockOnly: lowStockOnly,
+		IsActive:     isActive,
+		Page:         page,
+		Limit:        limit,
 	}
 
 	result, err := h.productUsecase.ListProducts(c.Request.Context(), filter)
@@ -51,6 +58,18 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 	}
 
 	response.OK(c, "berhasil mengambil daftar produk", result)
+}
+
+// GetLowStockAlerts menangani GET /api/v1/products/low-stock (Khusus Owner - PPL-08 / TMG-36, TMG-37).
+// Mengembalikan ringkasan produk yang stoknya menipis (stock <= min_stock) untuk peringatan dashboard Owner.
+func (h *ProductHandler) GetLowStockAlerts(c *gin.Context) {
+	summary, err := h.productUsecase.GetLowStockAlerts(c.Request.Context())
+	if err != nil {
+		response.InternalServerError(c, "gagal mengambil daftar peringatan stok menipis")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil daftar peringatan stok menipis", summary)
 }
 
 // GetProduct menangani GET /api/v1/products/:id.
