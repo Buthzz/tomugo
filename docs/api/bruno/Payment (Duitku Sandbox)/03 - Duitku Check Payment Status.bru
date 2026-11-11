@@ -1,0 +1,23 @@
+meta {
+  name: 03 - Duitku Check Payment Status
+  type: http
+  seq: 3
+}
+
+post {
+  url: https://sandbox.duitku.com/webapi/api/merchant/transactionStatus
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "merchantCode": "D12345",
+    "merchantOrderId": "TMG-ORDER-SPIKE-001",
+    "signature": "6f2219a5e60217c9ba9b28e9d05ee198"
+  }
+}
