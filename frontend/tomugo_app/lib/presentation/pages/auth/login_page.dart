@@ -34,7 +34,6 @@ class _LoginPageState extends State<LoginPage> {
 
   final AuthController _authController = AuthController();
   late GoogleMockCase _selectedMockCase;
-  bool _showMockCaseSelector = false;
 
   @override
   void initState() {
@@ -519,130 +518,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ],
 
-                  const SizedBox(height: 28),
-
-                  // Skenario Mock Selector (Untuk Evaluasi Demo & Pengujian Praktikum)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.scaffoldBackground,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.science_outlined,
-                                      size: 16, color: AppColors.primary),
-                                  SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      'Skenario Pengujian Mock',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryDark,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _showMockCaseSelector =
-                                      !_showMockCaseSelector;
-                                });
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 8.0),
-                                child: Text(
-                                  _showMockCaseSelector
-                                      ? 'Tutup'
-                                      : 'Ubah Kasus',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_showMockCaseSelector) ...[
-                          const SizedBox(height: 10),
-                          const Divider(height: 1),
-                          const SizedBox(height: 8),
-                          ...GoogleMockCase.values.map((mockCase) {
-                            final isSelected = _selectedMockCase == mockCase;
-                            return InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _selectedMockCase = mockCase;
-                                  _showMockCaseSelector = false;
-                                });
-                              },
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 6.0),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      isSelected
-                                          ? Icons.radio_button_checked
-                                          : Icons.radio_button_off,
-                                      size: 16,
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        mockCase.label,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: isSelected
-                                              ? AppColors.textPrimary
-                                              : AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }),
-                        ] else ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            _selectedMockCase.label,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
