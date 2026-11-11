@@ -24,26 +24,32 @@ func NewProductRepository(pool *pgxpool.Pool) repository.ProductRepository {
 }
 
 func (r *productRepo) Create(ctx context.Context, p *entity.Product) error {
+	category := p.Category
+	if category == "" {
+		category = "Sembako"
+	}
+	p.Category = category
+
 	query := `
-		INSERT INTO products (name, description, image_url, sell_price, buy_price, stock, min_stock, unit, is_active, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		INSERT INTO products (name, description, image_url, category, sell_price, buy_price, stock, min_stock, unit, is_active, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING id, created_at, updated_at
 	`
 	return r.pool.QueryRow(ctx, query,
-		p.Name, p.Description, p.ImageURL, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.CreatedBy,
+		p.Name, p.Description, p.ImageURL, p.Category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.CreatedBy,
 	).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
 }
 
 func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Product, error) {
 	query := `
-		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
 		FROM products
 		WHERE id = $1
 	`
 	var p entity.Product
-	var desc, img string
+	var desc, img, cat string
 	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&p.ID, &p.Name, &desc, &img, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
+		&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -53,6 +59,7 @@ func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Produ
 	}
 	p.Description = desc
 	p.ImageURL = img
+	p.Category = cat
 	return &p, nil
 }
 
@@ -62,9 +69,19 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	argIndex := 1
 
 	if filter.Search != "" {
-		conditions = append(conditions, fmt.Sprintf("name ILIKE $%d", argIndex))
+		conditions = append(conditions, fmt.Sprintf("(name ILIKE $%d OR COALESCE(description, '') ILIKE $%d)", argIndex, argIndex))
 		args = append(args, "%"+filter.Search+"%")
 		argIndex++
+	}
+
+	if filter.Category != "" {
+		conditions = append(conditions, fmt.Sprintf("category ILIKE $%d", argIndex))
+		args = append(args, filter.Category)
+		argIndex++
+	}
+
+	if filter.InStockOnly != nil && *filter.InStockOnly {
+		conditions = append(conditions, "stock > 0")
 	}
 
 	if filter.IsActive != nil {
@@ -97,7 +114,7 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	offset := (page - 1) * limit
 
 	dataQuery := fmt.Sprintf(`
-		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
 		FROM products
 		%s
 		ORDER BY created_at DESC
@@ -115,14 +132,15 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	var products []entity.Product
 	for rows.Next() {
 		var p entity.Product
-		var desc, img string
+		var desc, img, cat string
 		if err := rows.Scan(
-			&p.ID, &p.Name, &desc, &img, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
+			&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
 			return nil, 0, fmt.Errorf("gagal scan baris produk: %w", err)
 		}
 		p.Description = desc
 		p.ImageURL = img
+		p.Category = cat
 		products = append(products, p)
 	}
 
@@ -130,23 +148,29 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 }
 
 func (r *productRepo) Update(ctx context.Context, p *entity.Product) error {
+	category := p.Category
+	if category == "" {
+		category = "Sembako"
+	}
+
 	query := `
 		UPDATE products
 		SET
 			name = $1,
 			description = $2,
 			image_url = $3,
-			sell_price = $4,
-			buy_price = $5,
-			stock = $6,
-			min_stock = $7,
-			unit = $8,
-			is_active = $9,
+			category = $4,
+			sell_price = $5,
+			buy_price = $6,
+			stock = $7,
+			min_stock = $8,
+			unit = $9,
+			is_active = $10,
 			updated_at = NOW()
-		WHERE id = $10
+		WHERE id = $11
 	`
 	_, err := r.pool.Exec(ctx, query,
-		p.Name, p.Description, p.ImageURL, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.ID,
+		p.Name, p.Description, p.ImageURL, category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.ID,
 	)
 	if err != nil {
 		return fmt.Errorf("gagal update produk: %w", err)
