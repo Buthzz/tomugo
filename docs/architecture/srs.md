@@ -1,10 +1,10 @@
 # Spesifikasi Kebutuhan Perangkat Lunak (SRS) - Tomugo
-## Standard IEEE 830: Bab 1, Bab 2, & Appendix C
+## Standard IEEE 830: Bab 1, Bab 2, Bab 3, & Appendix C
 
-- **Kode Tiket Jira Terkait**: `TMG-30`, `TMG-31` (SRS Bab 1 & Bab 2), `TMG-113` (Konfirmasi Asumsi Pemilik Toko & Appendix C)
+- **Kode Tiket Jira Terkait**: `TMG-30`, `TMG-31` (SRS Bab 1 & Bab 2), `TMG-111` (Spike Payment Gateway Duitku & Bab 3.2), `TMG-113` (Konfirmasi Asumsi & Appendix C)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Nama Sistem**: Tomugo (Toko Kelontong Modern)
-- **Versi Dokumen**: 1.1.0
+- **Versi Dokumen**: 1.2.0
 - **Tanggal Pembaruan**: 11 November 2026 (Sprint 2)
 
 ---
@@ -29,6 +29,9 @@ Tomugo adalah sistem terpadu berbasis aplikasi mobile dan backend terpusat yang 
 * **JWT**: *JSON Web Token* (Format standar token otorisasi antarsistem).
 * **ACID**: *Atomicity, Consistency, Isolation, Durability* (Prinsip transaksi basis data).
 * **ESC/POS**: *Epson Standard Code for Point of Sale* (Protokol standar pencetakan thermal printer struk kasir).
+* **QRIS**: *Quick Response Code Indonesian Standard* (Standar pembayaran kode QR nasional).
+* **VA**: *Virtual Account* (Nomor rekening virtual pembayaran bank).
+* **MDR**: *Merchant Discount Rate* (Biaya pemrosesan transaksi oleh penyedia payment gateway).
 * **TBD**: *To Be Determined* (Hal yang sebelumnya masih menunggu konfirmasi pemangku kepentingan).
 * **UMKM**: Usaha Mikro, Kecil, dan Menengah.
 
@@ -38,6 +41,7 @@ Tomugo adalah sistem terpadu berbasis aplikasi mobile dan backend terpusat yang 
 3. Spesifikasi Kontrak API OpenAPI 3.1: `docs/api/openapi.yaml`.
 4. Panduan Kontribusi dan Arsitektur: `CONTRIBUTING.md` & `docs/architecture/adr.md`.
 5. Rencana Pengujian Kualitas Perangkat Lunak: `docs/qa/test-plan.md` & `docs/qa/test-cases.md`.
+6. Dokumentasi Resmi Duitku API v2 (Sandbox Mode): `https://docs.duitku.com` & Laporan Spike Evaluasi Payment Gateway: `docs/architecture/payment-gateway-spike.md` (ADR-006).
 
 ---
 
@@ -64,6 +68,7 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 | **REQ-ORD-01** | `PPL-12` | Pembeli dapat menelusuri katalog barang, harga jual, dan ketersediaan stok tanpa wajib login | Publik / Pembeli | Terverifikasi (TMG-113 #1) |
 | **REQ-ORD-02** | `PPL-13` | Pembeli wajib login Google saat menambahkan ke keranjang dan checkout pesanan | Pembeli | Terverifikasi (TMG-113 #1) |
 | **REQ-ORD-03** | `PPL-14..17`| Pembeli dan Owner dapat memantau status pesanan dan pengantaran dalam jam operasional toko | Pembeli, Owner | Terverifikasi (TMG-113 #5) |
+| **REQ-PAY-01** | `PPL-18..21`| Pembeli dapat membayar secara non-tunai via QRIS & Virtual Account melalui payment gateway Duitku | Pembeli, Sistem | Terverifikasi (TMG-111) |
 | **REQ-REP-01** | `PPL-26..27`| Owner dapat melihat rangkuman laporan penjualan dan laba kotor | Owner | Terverifikasi |
 | **REQ-DOC-01** | `PPL-29..30`| Kolaborasi tim terdokumentasi rapi (Sprint board, GitHub Actions, SRS bertahap)| Tim Pengembang | Terverifikasi |
 
@@ -76,13 +81,13 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
    - Hak Akses: Menjalankan transaksi kasir POS, memeriksa ketersediaan stok fisik barang, dan mencetak struk belanja. Dibatasi dari perubahan harga modal, modifikasi stok opname manual, atau penghapusan master katalog.
 3. **Pembeli**:
    - Tingkat literasi teknologi: Pengguna aplikasi belanja daring umum.
-   - Hak Akses: Menelusuri katalog produk publik, melakukan pemesanan belanja daring (setelah login Google), dan memantau riwayat transaksi mandiri.
+   - Hak Akses: Menelusuri katalog produk publik, melakukan pemesanan belanja daring (setelah login Google), melakukan pembayaran non-tunai via QRIS/VA, dan memantau riwayat transaksi mandiri.
 
 ### 2.4. Batasan-Batasan Sistem (Constraints)
 1. **Autentikasi**: Menggunakan Google Sign-In via Google OAuth 2.0; tidak menyediakan pendaftaran akun menggunakan username dan password lokal.
 2. **Platform Klien**: Dioptimalkan untuk perangkat Android (min SDK 24, Android 7.0+) baik gawai smartphone maupun tablet kasir.
 3. **Konektivitas Jaringan**: Memerlukan sambungan internet aktif (WiFi toko atau seluler 4G) untuk sinkronisasi terpusat ke cloud backend.
-4. **Keamanan Data**: Pertukaran data API dienkripsi melalui protokol HTTPS dengan otorisasi JWT bertanda tangan HMAC-SHA256.
+4. **Keamanan Data & Transaksi**: Pertukaran data API dienkripsi melalui protokol HTTPS dengan otorisasi JWT bertanda tangan HMAC-SHA256.
 5. **Pencetakan Nota Kasir**: Mendukung format cetak struk thermal 58mm/80mm Bluetooth berbasis perintah ESC/POS serta opsi struk digital PDF/tangkapan layar.
 6. **Kebijakan Pengembalian (Return & Refund)**: Tidak mendukung *cash refund* otomatis via payment gateway pada rilis v1.0. Penggantian barang cacat dilakukan secara fisik langsung di toko dalam kurun 1x24 jam dengan membawa nota sah.
 7. **Jangkauan Pengantaran**: Layanan antar gratis dibatasi khusus untuk pemesanan dalam radius maksimal 3 km / 1 desa yang sama.
@@ -91,6 +96,7 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 1. Toko fisik memiliki gawai tablet/HP Android aktif di meja kasir serta koneksi internet stabil (WiFi/paket data) untuk memproses transaksi penjualan.
 2. Server PostgreSQL v18, runtime Go, dan penyimpanan Cloudflare R2 aktif pada infrastruktur cloud.
 3. Kredensial Google Cloud Platform (GCP) OAuth Console terkonfigurasi dengan SHA-1 fingerprint aplikasi Android.
+4. Akun sandbox Payment Gateway Duitku aktif dengan Merchant Code dan API Key yang valid.
 
 ### 2.6. Alur Hak Akses Pengguna & Belanja Publik (Konfirmasi SRS 2.7)
 * **Katalog Publik (Guest Mode)**: Pengguna dapat langsung membuka aplikasi dan melihat daftar produk, foto, harga jual, dan status ketersediaan barang tanpa melalui proses login.
@@ -103,6 +109,114 @@ Untuk memenuhi komponen komputasional *rule-based* pada `PPL-08` / `TMG-37`, sis
 3. **Makanan Instan & Makanan Ringan (Mi Instan, Biskuit)**: Default `min_stock = 20` unit.
 4. **Minuman Kemasan & Bumbu Dapur**: Default `min_stock = 10` unit.
 5. **Kustomisasi Per Produk**: Pemilik toko dapat mengubah nilai `min_stock` pada masing-masing produk melalui form edit barang jika memiliki perlakuan khusus.
+
+---
+
+## BAB 3: KEBUTUHAN ANTARMUKA EKSTERNAL (EXTERNAL INTERFACE REQUIREMENTS)
+
+### 3.1. Antarmuka Pengguna (User Interfaces)
+Aplikasi Tomugo menyediakan 3 antarmuka terpisah berbasis peran pengguna pada satu aplikasi Flutter:
+1. **Antarmuka Kasir (POS Screen)**:
+   - Tata letak ergonomis layar sentuh dengan pilihan mode grid dan list kartu produk.
+   - Keypad numerik cepat untuk nominal uang tunai dan kalkulasi kembalian otomatis.
+   - Dialog pratinjau nota belanja dengan aksi simpan PDF atau cetak langsung printer Bluetooth thermal.
+2. **Antarmuka Pemilik (Owner Dashboard)**:
+   - Panel ringkasan omzet harian, laba kotor, dan jumlah transaksi.
+   - Daftar barang menipis (*Low Stock Alert Banner*) yang menuntut *restock* segera.
+   - Formulir manajemen produk katalog, foto, harga modal, harga jual, dan stok minimum.
+3. **Antarmuka Pembeli (Buyer Home Screen)**:
+   - Banner toko aktif / status buka-tutup.
+   - Grid katalog sembako publik dengan pencarian instan dan filter kategori.
+   - Keranjang belanja, pilihan metode bayar (Tunai saat ambil vs QRIS/VA Duitku), dan pelacak status pesanan.
+
+---
+
+### 3.2. Antarmuka Perangkat Lunak (Software Interfaces)
+
+#### 3.2.1. Antarmuka Basis Data Terpusat: PostgreSQL v18
+* **Driver**: `github.com/jackc/pgx/v5/pgxpool`
+* **Protokol**: TCP Port 5432 / PostgreSQL Wire Protocol v3
+* **Karakteristik**: Mendukung connection pooling adaptif (`MaxConns = 25`, `MinConns = 5`), transaksi atomik ACID, dan enum PostgreSQL native.
+
+#### 3.2.2. Antarmuka Media Penyimpanan: Cloudflare R2 (S3 API)
+* **SDK**: AWS SDK for Go v2 (`github.com/aws/aws-sdk-go-v2/service/s3`)
+* **Protokol**: REST HTTPS S3-compatible API
+* **Fungsi**: Mengunggah foto produk resolusi terkompresi WebP dan menyajikan URL aset statis melalui Cloudflare CDN tanpa biaya egress (*zero egress fee*).
+
+#### 3.2.3. Antarmuka Layanan Autentikasi: Google OAuth 2.0
+* **Endpoint Verifikasi**: `GET https://oauth2.googleapis.com/tokeninfo?id_token=<google_id_token>`
+* **Fungsi**: Memvalidasi integritas tanda tangan Google ID Token yang dikirimkan oleh aplikasi Flutter sebelum backend menerbitkan token JWT internal aplikasi Tomugo.
+
+---
+
+#### 3.2.4. Antarmuka Payment Gateway: Duitku API v2 (Hasil Spike TMG-111 / ADR-006)
+Untuk memfasilitasi pembayaran daring non-tunai pembeli secara otomatis, Tomugo mengintegrasikan layanan **Duitku Payment Gateway (Mode Sandbox)**.
+
+##### A. Endpoint Pembuatan Tagihan (Inquiry v2)
+* **URL Sandbox**: `POST https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`
+* **Header**: `Content-Type: application/json`
+* **Parameter Request Utama**:
+  ```json
+  {
+    "merchantCode": "D12345",
+    "paymentAmount": 34000,
+    "paymentMethod": "SP",
+    "merchantOrderId": "TMG-ORDER-001",
+    "productDetails": "Pembayaran Belanja Tomugo",
+    "additionalParam": "",
+    "merchantUserInfo": "pembeli@tomugo.id",
+    "customerVaName": "Pembeli Tomugo",
+    "email": "pembeli@tomugo.id",
+    "phoneNumber": "081234567890",
+    "itemDetails": [
+      {
+        "name": "Minyak Goreng 2L",
+        "price": 34000,
+        "quantity": 1
+      }
+    ],
+    "callbackUrl": "http://localhost:8080/api/v1/payments/duitku/callback",
+    "returnUrl": "http://localhost:8080/payments/success",
+    "signature": "<MD5_HASH>",
+    "expiryPeriod": 60
+  }
+  ```
+* **Kalkulasi Signature Permintaan**:
+  $$\text{signature} = \text{MD5}(\text{merchantCode} + \text{merchantOrderId} + \text{paymentAmount} + \text{apiKey})$$
+* **Parameter Response Utama**:
+  - `statusCode`: `"00"` menandakan permintaan tagihan berhasil dibuat.
+  - `paymentUrl`: URL halaman pembayaran Duitku Pop.
+  - `vaNumber`: Nomor Virtual Account bank tujuan transfer.
+  - `qrString`: Konten payload string QRIS dinamis untuk dipindai melalui aplikasi e-wallet / mobile banking.
+  - `reference`: ID unik referensi transaksi dari Duitku (disimpan pada `orders.payment_ref`).
+
+##### B. Endpoint Notifikasi Pembayaran (Webhook Callback)
+* **Rute Backend**: `POST /api/v1/payments/duitku/callback`
+* **Header**: `Content-Type: application/x-www-form-urlencoded`
+* **Kalkulasi Verifikasi Signature Callback**:
+  $$\text{callback\_signature} = \text{MD5}(\text{merchantCode} + \text{amount} + \text{merchantOrderId} + \text{apiKey})$$
+* **Alur Penanganan Webhook**:
+  1. Backend memvalidasi `signature` yang dikirim Duitku sesuai dengan rumus di atas.
+  2. Jika `signature` valid dan `resultCode == "00"`, status pesanan pada tabel `orders` diperbarui dari `pending` menjadi `paid`.
+  3. Mengembalikan respons HTTP 200 dengan body string `"OK"`.
+
+---
+
+#### 3.2.5. Antarmuka Layanan Kurir & Ongkos Kirim: Biteship API (Testing Mode)
+* **Endpoint Tarif Ongkir**: `POST https://api.biteship.com/v1/rates/couriers`
+* **Endpoint Order Penjemputan**: `POST https://api.biteship.com/v1/orders`
+* **Header**: `Authorization: Bearer biteship_test.<api_key>`
+* **Fungsi**: Menghitung tarif pengiriman multi-ekspedisi real-time dan memesan kurir pengantaran sembako ke rumah pembeli.
+
+---
+
+### 3.3. Antarmuka Komunikasi (Communication Interfaces)
+1. **Protokol**: RESTful API melalui HTTPS dengan enkripsi TLS v1.3.
+2. **Format Data**: Seluruh pertukaran payload *request* dan *response* menggunakan format terstruktur JSON (*JavaScript Object Notation*), kecuali callback form-urlencoded dari Duitku.
+3. **Format Header Keamanan**:
+   - `Authorization: Bearer <jwt_access_token>`
+   - `Content-Type: application/json`
+   - `Accept: application/json`
 
 ---
 
@@ -121,7 +235,7 @@ Pada tahap awal perancangan Sprint 1, terdapat 6 pertanyaan dan asumsi terbuka y
 
 ---
 
-### Sign-Off & Status Verifikasi Tiket TMG-113
+### Sign-Off & Status Verifikasi Tiket TMG-113 & TMG-111
 * **Diverifikasi oleh**: Aslih Maulana Syadat (Product Owner / Analis Sistem)
 * **Tanggal Sign-Off**: 11 November 2026
-* **Status**: Seluruh butir pertanyaan terbuka pada Appendix C telah tervalidasi dan siap menjadi acuan teknis implementasi fitur Sprint 2 (Katalog Pembeli `TMG-44`, Peringatan Stok `TMG-36`, dan Transaksi POS `TMG-38`).
+* **Status**: Seluruh butir pertanyaan terbuka pada Appendix C telah tervalidasi dan siap menjadi acuan teknis implementasi fitur Sprint 2 (Katalog Pembeli `TMG-44`, Peringatan Stok `TMG-36`, dan Transaksi POS `TMG-38`) serta Spesifikasi Antarmuka Software Bab 3.2.4 (Duitku Sandbox) telah tervalidasi tuntas.

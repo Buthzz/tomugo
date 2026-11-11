@@ -1,0 +1,28 @@
+meta {
+  name: 02 - Duitku Webhook Callback Simulation
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/payments/duitku/callback
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Content-Type: application/x-www-form-urlencoded
+}
+
+body:form-urlencoded {
+  merchantCode: D12345
+  amount: 34000
+  merchantOrderId: TMG-ORDER-SPIKE-001
+  productDetails: Pembayaran Pesanan Sembako Tomugo
+  additionalParam: 
+  paymentCode: SP
+  resultCode: 00
+  merchantUserId: developer@tomugo.com
+  reference: DS1234567890123456
+  signature: 6f2219a5e60217c9ba9b28e9d05ee198
+}
