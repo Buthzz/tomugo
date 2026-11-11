@@ -28,6 +28,7 @@ Banyak agen AI mengalami halusinasi karena melihat sisa-sisa branch lama atau ko
 | **Pendaftaran Mandiri Google** | Bisa pilih peran Owner secara mandiri | **Akun Google baru OTOMATIS peran Pembeli (`UserRole.buyer`).** Owner (Muttoyah) dan Kasir tidak dapat didaftarkan mandiri. |
 | **CTA Slide Terakhir Onboarding** | Tombol "Daftar" | Tombol **"Masuk"** (mengarahkan ke `LoginPage`). |
 | **Logo Google** | Ikon generik atau teks saja | Logo resmi multicolor Google 4-warna (20–24 dp) pada latar putih berbingkai rapi. |
+| **Panel Pengujian Mock** | Accordion "Skenario Pengujian Mock" di bawah form login aktif | **DIHILANGKAN DARI UI LOGIN.** Direlokasi ke kontrol header "Mode Uji" (`DebugTestModeButton`) khusus debug (`kDebugMode`) dan `MockAuthRepository`. |
 
 ---
 
@@ -208,3 +209,27 @@ Mengatasi temuan pengujian Android pada akun Pembeli, di mana bilah navigasi baw
 4. **Penegakan RBAC Ketat**:
    - Rute `/owner/*` dan `/pos` dilindungi oleh `RouteGuard.protect` dan `RouteGuard.checkAccessOrDeny`, menolak akses Pembeli dengan tampilan `AccessDeniedPage`.
 5. **Branch Bugfix**: `fix/TMG-15-buyer-navigation-rbac`.
+
+---
+
+## 11. Standar Kontrol Pengujian Mock Berbasis Peran (TMG-18 / Debug Test Mode)
+
+Untuk menjamin efisiensi pengujian antarmuka multi-peran (Owner, Kasir, Pembeli) tanpa mengorbankan higienitas halaman login maupun keamanan produksi:
+
+1. **Relokasi dari UI Auth ke Header Aplikasi**:
+   - Panel accordion *"Skenario Pengujian Mock"* telah dihapus permanen dari antarmuka login aktif (`LoginPage`).
+   - Kontrol pengujian baru berupa tombol berikon flask (`Icons.science_outlined`) dengan tooltip `"Mode Uji"` (`DebugTestModeButton`) diletakkan di sudut kanan atas header shell aplikasi:
+     - `OwnerHeader` (untuk antarmuka Owner dan Kasir).
+     - `HomePage.appBar.actions` (untuk antarmuka Pembeli).
+2. **Keamanan Produksi Absolut (Zero-Backdoor & Release Safe)**:
+   - Komponen dibungkus ketat dengan pemeriksaan konstanta compiler `kDebugMode`. Pada build release (`flutter build apk --release`), widget mengembalikan `const SizedBox.shrink()` tanpa jejak visual, tanpa route terdaftar, dan tanpa backdoor deep link.
+   - Pergantian peran HANYA diizinkan jika runtime mendeteksi repositori aktif adalah `MockAuthRepository`.
+   - Jika aplikasi dijalankan di atas produksi / REST API (`AuthRepositoryImpl`), tombol membuka dialog peringatan keamanan bahwa mode simulasi dinonaktifkan.
+3. **Higienitas Sesi & Siklus Transisi Peran**:
+   - Pergantian peran mock membersihkan sesi aktif terlebih dahulu via `authController.logout()`.
+   - Menginisiasi autentikasi ulang menggunakan akun fixture resmi:
+     - Pemilik Toko: `owner@tomugo.com` -> mengarahkan ke `OwnerMainScreen(initialIndex: 0)`.
+     - Kasir: `kasir@tomugo.com` -> mengarahkan ke `OwnerMainScreen(initialIndex: 1)`.
+     - Pembeli: `buyer@tomugo.com` -> mengarahkan ke `HomePage()`.
+   - Navigasi menggunakan `pushAndRemoveUntil((route) => false)` untuk mencegah penumpukan riwayat rute antar peran.
+4. **Branch Bugfix**: `fix/TMG-18-relokasi-mode-uji-mock`.
