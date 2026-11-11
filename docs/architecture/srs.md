@@ -32,6 +32,7 @@ Tomugo adalah sistem terpadu berbasis aplikasi mobile dan backend terpusat yang 
 * **QRIS**: *Quick Response Code Indonesian Standard* (Standar pembayaran kode QR nasional).
 * **VA**: *Virtual Account* (Nomor rekening virtual pembayaran bank).
 * **MDR**: *Merchant Discount Rate* (Biaya pemrosesan transaksi oleh penyedia payment gateway).
+* **TBD**: *To Be Determined* (Hal yang sebelumnya masih menunggu konfirmasi pemangku kepentingan).
 * **UMKM**: Usaha Mikro, Kecil, dan Menengah.
 
 ### 1.4. Dokumen Referensi
@@ -51,25 +52,25 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 
 ### 2.2. Fungsi Produk & Matriks Kebutuhan (PPL-xx)
 
-| Kode Kebutuhan | Kode Kartu | Deskripsi Kebutuhan Fungsional | Peran Utama |
-| :--- | :--- | :--- | :--- |
-| **REQ-SYS-01** | `PPL-01` | Data toko tersimpan terpusat dalam satu basis data PostgreSQL | Owner, Kasir, Pembeli |
-| **REQ-AUTH-01**| `PPL-02` | Pengguna dapat masuk ke sistem menggunakan akun resmi Google | Owner, Kasir, Pembeli |
-| **REQ-AUTH-02**| `PPL-03` | Sistem mengenali peran pengguna (Owner, Kasir, Pembeli) dan membatasi hak akses | Sistem / RBAC |
-| **REQ-UX-01**  | `PPL-04` | Antarmuka kasir dan owner dirancang sederhana, ergonomis, dan mudah dipakai di HP/tablet Android | Owner, Kasir |
-| **REQ-PROD-01**| `PPL-05` | Owner dapat mengelola data barang (tambah, lihat, ubah, hapus) | Owner |
-| **REQ-STK-01** | `PPL-06` | Stok barang tercatat secara persisten dan berkurang otomatis saat terjual | Kasir, Pembeli |
-| **REQ-STK-02** | `PPL-07` | Riwayat mutasi inventaris barang tercatat rapi (audit stok masuk/keluar) | Owner |
-| **REQ-STK-03** | `PPL-08` | Owner mendapatkan peringatan visual otomatis saat stok $\le$ batas minimum kategori | Owner |
-| **REQ-POS-01** | `PPL-09` | Kasir dapat melayani transaksi belanja dan sistem menghitung total secara otomatis | Kasir |
-| **REQ-POS-02** | `PPL-10` | Kasir memasukkan uang diterima dan sistem menghitung nominal kembalian otomatis | Kasir |
-| **REQ-POS-03** | `PPL-11` | Sistem mencetak nota digital (PDF) dan mendukung pencetakan fisik printer thermal Bluetooth | Kasir, Pembeli |
-| **REQ-ORD-01** | `PPL-12` | Pembeli dapat menelusuri katalog barang, harga jual, dan ketersediaan stok tanpa wajib login | Publik / Pembeli |
-| **REQ-ORD-02** | `PPL-13` | Pembeli wajib login Google saat menambahkan ke keranjang dan checkout pesanan | Pembeli |
-| **REQ-ORD-03** | `PPL-14..17`| Pembeli dan Owner dapat memantau status pesanan dan pengantaran dalam jam operasional toko | Pembeli, Owner |
-| **REQ-PAY-01** | `PPL-18..21`| Pembeli dapat membayar secara non-tunai via QRIS & Virtual Account melalui payment gateway Duitku | Pembeli, Sistem |
-| **REQ-REP-01** | `PPL-26..27`| Owner dapat melihat rangkuman laporan penjualan dan laba kotor | Owner |
-| **REQ-DOC-01** | `PPL-29..30`| Kolaborasi tim terdokumentasi rapi (Sprint board, GitHub Actions, SRS bertahap)| Tim Pengembang |
+| Kode Kebutuhan | Kode Kartu | Deskripsi Kebutuhan Fungsional | Peran Utama | Status Konfirmasi |
+| :--- | :--- | :--- | :--- | :--- |
+| **REQ-SYS-01** | `PPL-01` | Data toko tersimpan terpusat dalam satu basis data PostgreSQL | Owner, Kasir, Pembeli | Terverifikasi |
+| **REQ-AUTH-01**| `PPL-02` | Pengguna dapat masuk ke sistem menggunakan akun resmi Google | Owner, Kasir, Pembeli | Terverifikasi |
+| **REQ-AUTH-02**| `PPL-03` | Sistem mengenali peran pengguna (Owner, Kasir, Pembeli) dan membatasi hak akses | Sistem / RBAC | Terverifikasi |
+| **REQ-UX-01**  | `PPL-04` | Antarmuka kasir dan owner dirancang sederhana, ergonomis, dan mudah dipakai di HP/tablet Android | Owner, Kasir | Terverifikasi (TMG-113 #2) |
+| **REQ-PROD-01**| `PPL-05` | Owner dapat mengelola data barang (tambah, lihat, ubah, hapus) | Owner | Terverifikasi |
+| **REQ-STK-01** | `PPL-06` | Stok barang tercatat secara persisten dan berkurang otomatis saat terjual | Kasir, Pembeli | Terverifikasi |
+| **REQ-STK-02** | `PPL-07` | Riwayat mutasi inventaris barang tercatat rapi (audit stok masuk/keluar) | Owner | Terverifikasi |
+| **REQ-STK-03** | `PPL-08` | Owner mendapatkan peringatan visual otomatis saat stok $\le$ batas minimum kategori | Owner | Terverifikasi (TMG-113 #4) |
+| **REQ-POS-01** | `PPL-09` | Kasir dapat melayani transaksi belanja dan sistem menghitung total secara otomatis | Kasir | Terverifikasi |
+| **REQ-POS-02** | `PPL-10` | Kasir memasukkan uang diterima dan sistem menghitung nominal kembalian otomatis | Kasir | Terverifikasi |
+| **REQ-POS-03** | `PPL-11` | Sistem mencetak nota digital (PDF) dan mendukung pencetakan fisik printer thermal Bluetooth | Kasir, Pembeli | Terverifikasi (TMG-113 #3) |
+| **REQ-ORD-01** | `PPL-12` | Pembeli dapat menelusuri katalog barang, harga jual, dan ketersediaan stok tanpa wajib login | Publik / Pembeli | Terverifikasi (TMG-113 #1) |
+| **REQ-ORD-02** | `PPL-13` | Pembeli wajib login Google saat menambahkan ke keranjang dan checkout pesanan | Pembeli | Terverifikasi (TMG-113 #1) |
+| **REQ-ORD-03** | `PPL-14..17`| Pembeli dan Owner dapat memantau status pesanan dan pengantaran dalam jam operasional toko | Pembeli, Owner | Terverifikasi (TMG-113 #5) |
+| **REQ-PAY-01** | `PPL-18..21`| Pembeli dapat membayar secara non-tunai via QRIS & Virtual Account melalui payment gateway Duitku | Pembeli, Sistem | Terverifikasi (TMG-111) |
+| **REQ-REP-01** | `PPL-26..27`| Owner dapat melihat rangkuman laporan penjualan dan laba kotor | Owner | Terverifikasi |
+| **REQ-DOC-01** | `PPL-29..30`| Kolaborasi tim terdokumentasi rapi (Sprint board, GitHub Actions, SRS bertahap)| Tim Pengembang | Terverifikasi |
 
 ### 2.3. Karakteristik Pengguna
 1. **Owner (Pemilik Toko)**:
@@ -85,8 +86,8 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 ### 2.4. Batasan-Batasan Sistem (Constraints)
 1. **Autentikasi**: Menggunakan Google Sign-In via Google OAuth 2.0; tidak menyediakan pendaftaran akun menggunakan username dan password lokal.
 2. **Platform Klien**: Dioptimalkan untuk perangkat Android (min SDK 24, Android 7.0+) baik gawai smartphone maupun tablet kasir.
-3. **Konektivitas Jaringan**: Memerlukan sambungan internet aktif untuk sinkronisasi terpusat ke cloud backend.
-4. **Keamanan Transaksi**: Seluruh pertukaran data API dienkripsi melalui protokol HTTPS dengan otorisasi JWT bertanda tangan HMAC-SHA256.
+3. **Konektivitas Jaringan**: Memerlukan sambungan internet aktif (WiFi toko atau seluler 4G) untuk sinkronisasi terpusat ke cloud backend.
+4. **Keamanan Data & Transaksi**: Pertukaran data API dienkripsi melalui protokol HTTPS dengan otorisasi JWT bertanda tangan HMAC-SHA256.
 5. **Pencetakan Nota Kasir**: Mendukung format cetak struk thermal 58mm/80mm Bluetooth berbasis perintah ESC/POS serta opsi struk digital PDF/tangkapan layar.
 6. **Kebijakan Pengembalian (Return & Refund)**: Tidak mendukung *cash refund* otomatis via payment gateway pada rilis v1.0. Penggantian barang cacat dilakukan secara fisik langsung di toko dalam kurun 1x24 jam dengan membawa nota sah.
 7. **Jangkauan Pengantaran**: Layanan antar gratis dibatasi khusus untuk pemesanan dalam radius maksimal 3 km / 1 desa yang sama.
@@ -96,6 +97,18 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 2. Server PostgreSQL v18, runtime Go, dan penyimpanan Cloudflare R2 aktif pada infrastruktur cloud.
 3. Kredensial Google Cloud Platform (GCP) OAuth Console terkonfigurasi dengan SHA-1 fingerprint aplikasi Android.
 4. Akun sandbox Payment Gateway Duitku aktif dengan Merchant Code dan API Key yang valid.
+
+### 2.6. Alur Hak Akses Pengguna & Belanja Publik (Konfirmasi SRS 2.7)
+* **Katalog Publik (Guest Mode)**: Pengguna dapat langsung membuka aplikasi dan melihat daftar produk, foto, harga jual, dan status ketersediaan barang tanpa melalui proses login.
+* **Keranjang & Checkout**: Saat pengguna menekan tombol *"Tambah ke Keranjang"* atau *"Beli Sekarang"*, sistem memunculkan prompt dialog Google Sign-In. Pengguna harus berhasil terautentikasi sebelum pesanan masuk ke database.
+
+### 2.7. Aturan Ambang Batas Stok Minimum Default (Rule-Based Restock)
+Untuk memenuhi komponen komputasional *rule-based* pada `PPL-08` / `TMG-37`, sistem menetapkan ambang batas minimum default per kategori:
+1. **Bahan Sembako Utama (Beras & Minyak Goreng)**: Default `min_stock = 10` unit.
+2. **Bahan Pokok Harian (Gula, Tepung, Telur)**: Default `min_stock = 5` unit.
+3. **Makanan Instan & Makanan Ringan (Mi Instan, Biskuit)**: Default `min_stock = 20` unit.
+4. **Minuman Kemasan & Bumbu Dapur**: Default `min_stock = 10` unit.
+5. **Kustomisasi Per Produk**: Pemilik toko dapat mengubah nilai `min_stock` pada masing-masing produk melalui form edit barang jika memiliki perlakuan khusus.
 
 ---
 
@@ -225,4 +238,4 @@ Pada tahap awal perancangan Sprint 1, terdapat 6 pertanyaan dan asumsi terbuka y
 ### Sign-Off & Status Verifikasi Tiket TMG-113 & TMG-111
 * **Diverifikasi oleh**: Aslih Maulana Syadat (Product Owner / Analis Sistem)
 * **Tanggal Sign-Off**: 11 November 2026
-* **Status**: Seluruh butir pertanyaan terbuka pada Appendix C dan Spesifikasi Antarmuka Software Bab 3.2.4 (Duitku Sandbox) telah tervalidasi tuntas.
+* **Status**: Seluruh butir pertanyaan terbuka pada Appendix C telah tervalidasi dan siap menjadi acuan teknis implementasi fitur Sprint 2 (Katalog Pembeli `TMG-44`, Peringatan Stok `TMG-36`, dan Transaksi POS `TMG-38`) serta Spesifikasi Antarmuka Software Bab 3.2.4 (Duitku Sandbox) telah tervalidasi tuntas.

@@ -64,6 +64,7 @@ URL Board: `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG`
 - `TMG-196`: [PPL-26, PPL-27] Owner dapat melihat laporan penjualan dan laba (Assignee: Aslih Maulana Syadat)
 
 ### 7. Epic TMG-9: Proyek & Dokumentasi
+- `TMG-113`: Konfirmasi asumsi dan pertanyaan terbuka ke pemilik toko (Appendix C) (Assignee: Aslih Maulana Syadat)
 - `TMG-95`: [PPL-31] Video iklan/branding selesai dan terunggah
   - `TMG-96`: Penyusunan Naskah & Konsep Video
   - `TMG-97`: Editing, Voice-over & Musik Bebas Hak Cipta (Rafli Khiyanuran B)
