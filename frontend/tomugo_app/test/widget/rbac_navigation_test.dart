@@ -45,7 +45,7 @@ void main() {
   });
 
   testWidgets(
-      'Pembeli mencoba membuka Mode Pemilik dari HomePage diarahkan ke AccessDeniedPage (PPL-03 / Scenario 12)',
+      'Pembeli di HomePage tidak melihat shortcut Mode Pemilik dan akses langsung rute owner ditolak oleh RouteGuard (PPL-02, PPL-03 / Scenario 12)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
@@ -71,10 +71,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Klik tombol Mode Pemilik di AppBar
-    final ownerBtn = find.byTooltip('Mode Pemilik (PPL-05)');
-    expect(ownerBtn, findsOneWidget);
-    await tester.tap(ownerBtn);
+    // Pembeli TIDAK boleh melihat shortcut 'Mode Pemilik (PPL-05)' di header (least privilege)
+    expect(find.byTooltip('Mode Pemilik (PPL-05)'), findsNothing);
+
+    // Header menampilkan 'Informasi Toko' yang aman untuk publik
+    final storeBtn = find.byTooltip('Informasi Toko');
+    expect(storeBtn, findsOneWidget);
+    await tester.tap(storeBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Informasi Toko'), findsWidgets);
+    expect(find.text('Toko Muttoyah'), findsWidgets);
+
+    // Tutup dialog
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    // Verifikasi bahwa jika rute /owner/dashboard dicoba diakses secara langsung oleh Pembeli, RouteGuard menolak
+    final context = tester.element(find.byType(HomePage));
+    RouteGuard.checkAccessOrDeny(
+      context,
+      routeKey: '/owner/dashboard',
+      destination: const OwnerMainScreen(initialIndex: 0),
+      featureName: 'Dashboard Pemilik Toko',
+      requiredRoleName: 'Pemilik Toko',
+    );
     await tester.pumpAndSettle();
 
     // Harus dialihkan ke halaman Akses Ditolak
