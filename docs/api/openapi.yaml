@@ -31,6 +31,8 @@ tags:
     description: Manajemen data profil pengguna
   - name: Products
     description: Manajemen katalog barang & inventaris toko kelontong (REQ-PROD / PPL-05)
+  - name: Catalog
+    description: Katalog produk online publik untuk pembeli tanpa autentikasi (PPL-12 / TMG-44 / TMG-45)
 
 paths:
   /health:
@@ -208,6 +210,91 @@ paths:
           $ref: "#/components/responses/400BadRequest"
         "401":
           $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/catalog:
+    get:
+      tags:
+        - Catalog
+      summary: Daftar katalog produk publik (tanpa harga beli)
+      description: |
+        Menampilkan daftar barang toko kelontong aktif untuk pembeli secara publik tanpa autentikasi (PPL-12 / TMG-45).
+        Mendukung filter pencarian nama/deskripsi, kategori barang, filter hanya barang berstok, dan paginasi.
+        **Keamanan Data**: Secara ketat tidak mengekspos harga beli/modal (`buy_price`) maupun batas minimum stok internal (`min_stock`).
+      x-story: "PPL-12"
+      x-requirement: "REQ-ORD-01, REQ-ORD-02"
+      x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
+      parameters:
+        - name: page
+          in: query
+          description: Nomor halaman (default 1)
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: Jumlah item per halaman (default 10, maksimal 100)
+          schema:
+            type: integer
+            default: 10
+        - name: search
+          in: query
+          description: Kata kunci pencarian nama atau deskripsi barang
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Filter kategori produk (contoh Sembako, Minuman, Snack)
+          schema:
+            type: string
+            example: "Sembako"
+        - name: in_stock_only
+          in: query
+          description: Hanya tampilkan produk dengan stok > 0 jika bernilai true
+          schema:
+            type: boolean
+            example: true
+      responses:
+        "200":
+          description: Daftar katalog produk berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogListResponse"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/catalog/{id}:
+    get:
+      tags:
+        - Catalog
+      summary: Detail informasi satu produk katalog publik
+      description: |
+        Mengambil informasi detail produk aktif untuk pembeli tanpa data rahasia harga beli (PPL-12 / TMG-45).
+        Dapat diakses publik tanpa header Authorization / token.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik produk barang
+          schema:
+            type: string
+            format: uuid
+      x-story: "PPL-12"
+      x-requirement: "REQ-ORD-02"
+      x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
+      responses:
+        "200":
+          description: Detail produk katalog ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogDetailResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
 
   /api/v1/products:
     get:
@@ -573,6 +660,86 @@ components:
           example: true
         data:
           $ref: "#/components/schemas/ProductItem"
+
+    CatalogProductItem:
+      type: object
+      description: Representasi item produk untuk katalog publik tanpa data rahasia harga beli (PPL-12 / TMG-45).
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "Beras Rojolele 5kg"
+        description:
+          type: string
+          example: "Beras pulen kualitas premium kemasan 5kg"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/beras-5kg.jpg"
+        category:
+          type: string
+          example: "Sembako"
+        sell_price:
+          type: number
+          format: double
+          example: 75000.00
+        stock:
+          type: integer
+          example: 25
+        unit:
+          type: string
+          example: "karung"
+        is_in_stock:
+          type: boolean
+          example: true
+        stock_status:
+          type: string
+          enum: ["Tersedia", "Habis"]
+          example: "Tersedia"
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T12:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T12:00:00Z"
+
+    CatalogListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil katalog produk"
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CatalogProductItem"
+            pagination:
+              $ref: "#/components/schemas/PaginationMeta"
+
+    CatalogDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil detail produk katalog"
+        data:
+          $ref: "#/components/schemas/CatalogProductItem"
 
     CreateProductRequest:
       type: object
