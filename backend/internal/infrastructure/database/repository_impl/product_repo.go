@@ -90,6 +90,10 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 		argIndex++
 	}
 
+	if filter.LowStockOnly != nil && *filter.LowStockOnly {
+		conditions = append(conditions, "stock <= min_stock")
+	}
+
 	whereClause := ""
 	if len(conditions) > 0 {
 		whereClause = "WHERE " + strings.Join(conditions, " AND ")

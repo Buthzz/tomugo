@@ -135,6 +135,46 @@ func (s *productService) DeleteProduct(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
+// GetLowStockAlerts mengambil daftar produk berstatus aktif dengan kuantitas stok di bawah atau sama dengan batas minimum (PPL-08 / TMG-36, TMG-37).
+func (s *productService) GetLowStockAlerts(ctx context.Context) (*response.LowStockSummaryResponse, error) {
+	active := true
+	lowStockOnly := true
+	filter := repository.ProductFilter{
+		IsActive:     &active,
+		LowStockOnly: &lowStockOnly,
+		Page:         1,
+		Limit:        1000,
+	}
+
+	products, _, err := s.productRepo.FindAll(ctx, filter)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar produk stok menipis", err)
+	}
+
+	items := make([]response.LowStockAlertResponse, 0, len(products))
+	totalLow := 0
+	totalOutOfStock := 0
+
+	for i := range products {
+		p := &products[i]
+		if p.IsLowStock() {
+			if p.Stock <= 0 {
+				totalOutOfStock++
+			} else {
+				totalLow++
+			}
+			items = append(items, response.FromProductEntityToLowStockAlert(p))
+		}
+	}
+
+	return &response.LowStockSummaryResponse{
+		TotalLowStock:   totalLow,
+		TotalOutOfStock: totalOutOfStock,
+		TotalAlerts:     totalLow + totalOutOfStock,
+		Items:           items,
+	}, nil
+}
+
 // GetCatalogProductByID mengambil detail produk untuk katalog publik tanpa data sensitif (PPL-12 / TMG-45).
 func (s *productService) GetCatalogProductByID(ctx context.Context, id uuid.UUID) (*response.CatalogProductResponse, error) {
 	product, err := s.productRepo.FindByID(ctx, id)

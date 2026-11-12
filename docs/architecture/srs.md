@@ -1,10 +1,10 @@
 # Spesifikasi Kebutuhan Perangkat Lunak (SRS) - Tomugo
 ## Standard IEEE 830: Bab 1, Bab 2, Bab 3, & Appendix C
 
-- **Kode Tiket Jira Terkait**: `TMG-30`, `TMG-31` (SRS Bab 1 & Bab 2), `TMG-111` (Spike Payment Gateway Duitku & Bab 3.2), `TMG-113` (Konfirmasi Asumsi & Appendix C)
+- **Kode Tiket Jira Terkait**: `TMG-30`, `TMG-31` (SRS Bab 1 & Bab 2), `TMG-111` (Spike Payment Gateway Duitku & Bab 3.2), `TMG-113` (Konfirmasi Asumsi & Appendix C), `TMG-36` & `TMG-37` (Logika Komputasional Rule-Based Peringatan Restock)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Nama Sistem**: Tomugo (Toko Kelontong Modern)
-- **Versi Dokumen**: 1.2.0
+- **Versi Dokumen**: 1.3.0
 - **Tanggal Pembaruan**: 11 November 2026 (Sprint 2)
 
 ---
@@ -217,6 +217,71 @@ Untuk memfasilitasi pembayaran daring non-tunai pembeli secara otomatis, Tomugo 
    - `Authorization: Bearer <jwt_access_token>`
    - `Content-Type: application/json`
    - `Accept: application/json`
+
+---
+
+### 3.4. Logika Komputasional Rule-Based: Peringatan Stok Menipis & Restock (REQ-STK-03 / PPL-08 / TMG-36, TMG-37)
+
+Sesuai ketentuan **Panduan Tugas Akhir/Proyek Perangkat Lunak Bab 3.4 (Komponen Komputasional)**, TOMUGO menerapkan komponen komputasional berbasis aturan (*rule-based computation system*) untuk mengotomasi deteksi dini dan memicu peringatan restock barang toko kelontong sebelum terjadi kehabisan stok (*stockout*).
+
+#### 3.4.1. Model Matematis & Rumus Evaluasi Aturan (Rule Model)
+
+Didefinisikan parameter sistem untuk setiap komoditas barang $i \in \{1, 2, \dots, N\}$:
+* $S_i \in \mathbb{Z}$: Kuantitas stok fisik barang yang tercatat pada sistem saat ini (*current inventory stock level*).
+* $M_i \in \mathbb{Z}^+$: Nilai ambang batas minimum stok (*minimum threshold*) yang ditetapkan per produk atau diturunkan dari kategori default toko kelontong.
+* $D_i \in \mathbb{N}$: Defisit kuantitas stok barang terhadap batas aman restock (*stock deficit* / rekomendasi restock minimal).
+* $R_i$: Status peringatan visual restock pada dashboard manajemen pemilik (*restock alert label*).
+
+Rumus perhitungan defisit stok $D_i$:
+$$D_i = \max(0, M_i - S_i)$$
+
+Fungsi inferensi keputusan berbasis aturan (*rule-based decision function*) $f(S_i, M_i) \to R_i$:
+
+$$\text{IF } S_i \le 0 \implies R_i = \text{"Habis" (Kritis)}$$
+$$\text{ELSE IF } S_i \le M_i \implies R_i = \text{"Segera restock" (Peringatan)}$$
+$$\text{ELSE } \implies R_i = \text{"Aman" (Stok Cukup)}$$
+
+#### 3.4.2. Matriks Ambang Batas Minimum Default per Kategori ($M_{\text{default}}$)
+
+Berdasarkan kesepakatan wawancara kebutuhan dan konfirmasi pemilik toko kelontong mitra (**Appendix C.4 / TMG-113**), sistem menetapkan nilai ambang batas minimum standar untuk setiap kelompok komoditas sebagai berikut:
+
+| No | Kategori Komoditas Barang | Karakteristik Perputaran (*Turnover*) | Nilai Default ($M_{\text{default}}$) | Satuan Acuan |
+| :-: | :--- | :--- | :-: | :--- |
+| 1 | **Bahan Sembako Utama** (Beras, Minyak Goreng) | Perputaran sangat tinggi, kebutuhan pokok esensial harian | **10** | Karung / Pouch 2L |
+| 2 | **Bahan Pokok Harian** (Gula Pasir, Tepung Terigu, Telur) | Perputaran tinggi dengan masa simpan relatif stabil | **5** | Kilogram / Pack |
+| 3 | **Makanan Instan & Camilan** (Mi Instan, Biskuit) | Volume penjualan unit tinggi dan frekuensi beli cepat | **20** | Bungkus / Pcs |
+| 4 | **Minuman Kemasan & Bumbu Dapur** (Kopi, Teh, Saus/Kecap) | Perputaran stabil dan ragam varian banyak | **10** | Sachet / Botol |
+| 5 | **Kategori Umum Lainnya** | Komoditas sekunder toko | **5** | Unit / Pcs |
+
+*Catatan fleksibilitas*: Nilai default di atas diterapkan otomatis saat komoditas baru ditambahkan, namun pemilik toko tetap diberikan kewenangan (*override*) mengubah nilai $M_i$ pada masing-masing barang melalui formulir manajemen produk.
+
+#### 3.4.3. Contoh Kasus Perhitungan Numerik (Panduan Dosen 3.4)
+
+Toko kelontong Tomugo memiliki 3 produk sampel dengan data inventaris sebagai berikut:
+
+1. **Produk A: Beras Pandan Wangi 5kg**
+   * Kategori: Sembako Utama $\implies M_A = 10$ unit.
+   * Transaksi kasir POS mengurangi stok fisik hingga $S_A = 4$ unit.
+   * Evaluasi aturan: Karena $S_A \le M_A$ ($4 \le 10$) dan $S_A > 0$, maka:
+     $$R_A = \text{"Segera restock"}$$
+     $$D_A = \max(0, 10 - 4) = 6 \text{ unit}$$
+   * *Aksi Sistem*: Produk A otomatis masuk ke banner peringatan dashboard Owner dengan label *"Segera restock"* dan rekomendasi pembelian restock minimal **6 unit**.
+
+2. **Produk B: Minyak Goreng Sania 2L**
+   * Kategori: Sembako Utama $\implies M_B = 10$ unit.
+   * Penjualan habis hingga stok fisik $S_B = 0$ pouch.
+   * Evaluasi aturan: Karena $S_B \le 0$ ($0 \le 0$), maka:
+     $$R_B = \text{"Habis"}$$
+     $$D_B = \max(0, 10 - 0) = 10 \text{ unit}$$
+   * *Aksi Sistem*: Produk B ditandai warna merah dengan status *"Habis"* pada dashboard Owner dan katalog pembeli online secara otomatis menandai status stok sebagai *"Habis"*.
+
+3. **Produk C: Gula Pasir Gulaku 1kg**
+   * Kategori: Bahan Pokok Harian $\implies M_C = 5$ unit.
+   * Stok fisik saat ini $S_C = 14$ unit.
+   * Evaluasi aturan: Karena $S_C > M_C$ ($14 > 5$), maka:
+     $$R_C = \text{"Aman"}$$
+     $$D_C = \max(0, 5 - 14) = 0 \text{ unit}$$
+   * *Aksi Sistem*: Produk C tidak memicu peringatan restock dan tidak ditampilkan pada daftar low stock alert dashboard.
 
 ---
 
