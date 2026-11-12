@@ -1,4 +1,4 @@
-// Layanan bisnis manajemen produk
+// Layanan bisnis manajemen produk dan katalog online
 package service
 
 import (
@@ -37,6 +37,7 @@ func (s *productService) CreateProduct(
 		Name:        req.Name,
 		Description: req.Description,
 		ImageURL:    req.ImageURL,
+		Category:    "Sembako",
 		SellPrice:   req.SellPrice,
 		BuyPrice:    req.BuyPrice,
 		Stock:       req.Stock,
@@ -132,4 +133,42 @@ func (s *productService) DeleteProduct(ctx context.Context, id uuid.UUID) error 
 		return appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menghapus produk", err)
 	}
 	return nil
+}
+
+// GetCatalogProductByID mengambil detail produk untuk katalog publik tanpa data sensitif (PPL-12 / TMG-45).
+func (s *productService) GetCatalogProductByID(ctx context.Context, id uuid.UUID) (*response.CatalogProductResponse, error) {
+	product, err := s.productRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil data produk katalog", err)
+	}
+	if product == nil || !product.IsActive {
+		return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, "produk tidak ditemukan")
+	}
+
+	res := response.FromProductEntityToCatalog(product)
+	return &res, nil
+}
+
+// ListCatalog mengambil daftar produk katalog publik dengan filter pencarian, kategori, dan ketersediaan stok (PPL-12 / TMG-45).
+func (s *productService) ListCatalog(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error) {
+	// Katalog publik hanya menampilkan produk yang berstatus aktif
+	active := true
+	filter.IsActive = &active
+
+	products, totalItems, err := s.productRepo.FindAll(ctx, filter)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil katalog produk", err)
+	}
+
+	items := make([]response.CatalogProductResponse, 0, len(products))
+	for i := range products {
+		items = append(items, response.FromProductEntityToCatalog(&products[i]))
+	}
+
+	pagination := pkgResponse.CalculatePagination(filter.Page, filter.Limit, totalItems)
+
+	return &pkgResponse.PaginatedData{
+		Items:      items,
+		Pagination: pagination,
+	}, nil
 }

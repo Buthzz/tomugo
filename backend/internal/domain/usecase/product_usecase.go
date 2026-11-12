@@ -1,4 +1,4 @@
-// Kontrak interface use case produk
+// Kontrak interface use case produk dan katalog publik
 package usecase
 
 import (
@@ -18,4 +18,8 @@ type ProductUsecase interface {
 	ListProducts(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error)
 	UpdateProduct(ctx context.Context, id uuid.UUID, req request.UpdateProductRequest) (*response.ProductResponse, error)
 	DeleteProduct(ctx context.Context, id uuid.UUID) error
+
+	// Metode katalog online publik tanpa data sensitif (PPL-12 / TMG-45)
+	GetCatalogProductByID(ctx context.Context, id uuid.UUID) (*response.CatalogProductResponse, error)
+	ListCatalog(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error)
 }
