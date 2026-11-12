@@ -1,0 +1,17 @@
+meta {
+  name: 04 - Filter Catalog by Category (Publik)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/catalog?category=Sembako&page=1&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  category: Sembako
+  page: 1
+  limit: 10
+}

@@ -53,6 +53,14 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
 		}
 
+		// Catalog Online Routes (PPL-12 / TMG-44 / TMG-45)
+		catalogGroup := v1.Group("/catalog")
+		{
+			// Katalog online publik tanpa autentikasi (nama, harga jual, foto, kategori, status stok)
+			catalogGroup.GET("", cfg.ProductHandler.ListCatalog)
+			catalogGroup.GET("/:id", cfg.ProductHandler.GetCatalogProduct)
+		}
+
 		// Product Management Routes (PPL-05, PPL-08)
 		productGroup := v1.Group("/products")
 		{

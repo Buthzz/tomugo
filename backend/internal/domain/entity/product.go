@@ -24,6 +24,7 @@ type Product struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description,omitempty"`
 	ImageURL    string    `json:"image_url,omitempty"`
+	Category    string    `json:"category"`
 	SellPrice   float64   `json:"sell_price"`
 	BuyPrice    float64   `json:"buy_price"`
 	Stock       int       `json:"stock"`
@@ -65,7 +66,6 @@ func (p *Product) HasSufficientStock(quantity int) bool {
 func (p *Product) IsLowStock() bool {
 	return p.Stock <= p.MinStock
 }
-
 // RestockAlertStatus mengevaluasi status peringatan restock berdasarkan aturan komputasional rule-based (PPL-08 / TMG-36, TMG-37).
 // JIKA stok <= 0 MAKA "Habis"
 // JIKA stok <= min_stock MAKA "Segera restock"
