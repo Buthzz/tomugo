@@ -61,9 +61,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			catalogGroup.GET("/:id", cfg.ProductHandler.GetCatalogProduct)
 		}
 
-		// Product Management Routes (PPL-05)
+		// Product Management Routes (PPL-05, PPL-08)
 		productGroup := v1.Group("/products")
 		{
+			// Peringatan stok menipis untuk dashboard Owner (PPL-08 / TMG-36, TMG-37)
+			productGroup.GET("/low-stock", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.ProductHandler.GetLowStockAlerts)
+
 			// Katalog dapat dilihat publik atau semua peran
 			productGroup.GET("", cfg.ProductHandler.ListProducts)
 			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
