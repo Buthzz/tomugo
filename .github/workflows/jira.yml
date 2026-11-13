@@ -19,13 +19,17 @@ jobs:
           echo "Tiket terdeteksi: $TICKETS"
 
       - name: Tambahkan komentar PR pada tiket Jira
-        if: steps.parse_ticket.outputs.ticket_keys != '' && github.event.action == 'opened' && env.JIRA_API_TOKEN != ''
+        if: steps.parse_ticket.outputs.ticket_keys != '' && github.event.action == 'opened'
         env:
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || 'https://raflikhiyanuran.atlassian.net' }}
           JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL || 'owner@tomugo.com' }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           TICKET_KEYS: ${{ steps.parse_ticket.outputs.ticket_keys }}
         run: |
+          if [ -z "$JIRA_API_TOKEN" ]; then
+            echo "JIRA_API_TOKEN tidak dikonfigurasi, melewati penambahan komentar."
+            exit 0
+          fi
           COMMENT="Pull Request baru dibuka oleh @${{ github.actor }}: [${{ github.event.pull_request.title }}](${{ github.event.pull_request.html_url }})"
           for TICKET in $TICKET_KEYS; do
             echo "Menambahkan komentar pada tiket: $TICKET"
@@ -37,13 +41,17 @@ jobs:
           done
 
       - name: Update status tiket Jira saat PR berhasil di-merge (In Progress -> Done)
-        if: steps.parse_ticket.outputs.ticket_keys != '' && github.event.action == 'closed' && github.event.pull_request.merged == true && env.JIRA_API_TOKEN != ''
+        if: steps.parse_ticket.outputs.ticket_keys != '' && github.event.action == 'closed' && github.event.pull_request.merged == true
         env:
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL || 'https://raflikhiyanuran.atlassian.net' }}
           JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL || 'owner@tomugo.com' }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
           TICKET_KEYS: ${{ steps.parse_ticket.outputs.ticket_keys }}
         run: |
+          if [ -z "$JIRA_API_TOKEN" ]; then
+            echo "JIRA_API_TOKEN tidak dikonfigurasi, melewati transisi tiket Jira."
+            exit 0
+          fi
           # Transisi ID 31 merupakan ID status Done pada proyek TMG
           for TICKET in $TICKET_KEYS; do
             echo "Memperbarui status tiket ke Done: $TICKET"

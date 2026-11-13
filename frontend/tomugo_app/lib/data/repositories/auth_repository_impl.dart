@@ -67,7 +67,7 @@ class AuthRepositoryImpl implements AuthRepository {
     String idToken = 'mock-google-owner';
     if (emailOrToken != null && emailOrToken.trim().isNotEmpty) {
       final trimmed = emailOrToken.trim();
-      if (trimmed.startsWith('mock-google-')) {
+      if (trimmed.startsWith('mock-google-') || trimmed.length > 50) {
         idToken = trimmed;
       } else {
         idToken = 'mock-google-$trimmed';
@@ -120,9 +120,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       // Fallback anggun jika backend sedang tidak dapat dijangkau
       final emailCheck = (emailOrToken ?? '').toLowerCase().trim();
-      UserRole fallbackRole = UserRole.owner;
-      String fallbackEmail = 'owner@tomugo.com';
-      String fallbackName = 'Muhammad Fajar Nugroho (Pemilik)';
+      UserRole fallbackRole = UserRole.buyer;
+      String fallbackEmail = 'pembeli.tomugo@gmail.com';
+      String fallbackName = 'Pelanggan Pembeli';
 
       if (mockCase == GoogleMockCase.caseCashierComplete ||
           emailCheck.contains('zakaria') ||
@@ -130,12 +130,17 @@ class AuthRepositoryImpl implements AuthRepository {
         fallbackRole = UserRole.cashier;
         fallbackEmail = 'kasir@tomugo.com';
         fallbackName = 'Zakaria Mujur Prasetyo (Kasir)';
-      } else if (mockCase == GoogleMockCase.caseABuyerComplete ||
-          emailCheck.contains('pembeli') ||
-          emailCheck.contains('buyer')) {
+      } else if (mockCase == GoogleMockCase.caseAExistingComplete ||
+          emailCheck.contains('fajar') ||
+          emailCheck.contains('owner') ||
+          emailCheck == 'owner@tomugo.com') {
+        fallbackRole = UserRole.owner;
+        fallbackEmail = 'owner@tomugo.com';
+        fallbackName = 'Muhammad Fajar Nugroho (Pemilik)';
+      } else if (emailCheck.contains('@')) {
         fallbackRole = UserRole.buyer;
-        fallbackEmail = 'pembeli.tomugo@gmail.com';
-        fallbackName = 'Pelanggan Pembeli';
+        fallbackEmail = emailOrToken!;
+        fallbackName = emailOrToken.split('@')[0];
       }
 
       final fallbackUser = AuthUser(
