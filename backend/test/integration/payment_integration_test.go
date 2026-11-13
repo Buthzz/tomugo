@@ -29,6 +29,21 @@ func TestPaymentIntegration_InquiryAndCallbackFlow(t *testing.T) {
 	merchantCode := "DS12345"
 	apiKey := "test-api-key-999"
 
+	// Mock server Duitku untuk pengujian integrasi offline yang andal
+	mockDuitkuServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"merchantCode":  merchantCode,
+			"reference":     "REF-DUITKU-INTEGRATION-001",
+			"paymentUrl":    "https://sandbox.duitku.com/pay/mock-payment-url",
+			"vaNumber":      "8888000123456789",
+			"amount":        "75000",
+			"statusCode":    "00",
+			"statusMessage": "SUCCESS",
+		})
+	}))
+	defer mockDuitkuServer.Close()
+
 	cfg := &config.Config{
 		JWT: config.JWTConfig{
 			Secret:              "super-secret-jwt-key-min-32-chars-long",
@@ -38,7 +53,7 @@ func TestPaymentIntegration_InquiryAndCallbackFlow(t *testing.T) {
 		Duitku: config.DuitkuConfig{
 			MerchantCode: merchantCode,
 			APIKey:       apiKey,
-			Env:          "sandbox",
+			Env:          mockDuitkuServer.URL,
 			CallbackURL:  "https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback",
 		},
 	}

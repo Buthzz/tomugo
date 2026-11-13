@@ -80,20 +80,22 @@ func TestOwnerEmailResolution(t *testing.T) {
 	}{
 		{"mfajarninforutm@gmail.com", true},
 		{"MFAJARNINFORUTM@GMAIL.COM", true},
-		{"zakariamujur6@gmail.com", true},
-		{"ZAKARIAMUJUR6@GMAIL.COM", true},
+		{"akufajarnugroho@gmail.com", true},
 		{"owner@store.com", true},
 		{"pemilik@warung.com", true},
+		{"zakariamujur6@gmail.com", false},
+		{"ZAKARIAMUJUR6@GMAIL.COM", false},
 		{"buyer@gmail.com", false},
 		{"random@domain.com", false},
 	}
 
 	for _, tc := range testEmails {
 		t.Run(tc.email, func(t *testing.T) {
-			isOwner := strings.HasPrefix(tc.email, "owner@") ||
-				strings.HasPrefix(tc.email, "pemilik@") ||
-				strings.EqualFold(tc.email, "mfajarninforutm@gmail.com") ||
-				strings.EqualFold(tc.email, "zakariamujur6@gmail.com")
+			clean := strings.ToLower(tc.email)
+			isOwner := strings.HasPrefix(clean, "owner@") ||
+				strings.HasPrefix(clean, "pemilik@") ||
+				clean == "mfajarninforutm@gmail.com" ||
+				clean == "akufajarnugroho@gmail.com"
 
 			if isOwner != tc.isOwner {
 				t.Errorf("Email '%s' owner check mismatch: expected %v, got %v", tc.email, tc.isOwner, isOwner)
