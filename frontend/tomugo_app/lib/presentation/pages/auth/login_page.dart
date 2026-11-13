@@ -9,17 +9,18 @@ import '../owner/owner_main_screen.dart';
 import 'complete_profile_page.dart';
 import 'widgets/account_link_bottom_sheet.dart';
 import 'widgets/auth_state_feedback.dart';
+import 'widgets/google_account_picker_sheet.dart';
 import 'widgets/google_sign_in_button.dart';
 
 /// Halaman Masuk Mobile TOMUGO
 class LoginPage extends StatefulWidget {
   final bool initialShowEmailForm;
-  final GoogleMockCase initialMockCase;
+  final GoogleMockCase? initialMockCase;
 
   const LoginPage({
     super.key,
     this.initialShowEmailForm = false,
-    this.initialMockCase = GoogleMockCase.caseAExistingComplete,
+    this.initialMockCase,
   });
 
   @override
@@ -94,16 +95,26 @@ class _LoginPageState extends State<LoginPage> {
   */
 
   Future<void> _handleGoogleSignIn() async {
-    // Default masuk ke Owner (Ibu Muttayah / Pemilik Toko)
+    String? selectedEmail;
+
+    // Jika bukan pengujian otomatis dengan mockCase spesifik, tampilkan Google Account Picker Popup
+    if (widget.initialMockCase == null) {
+      selectedEmail = await GoogleAccountPickerSheet.show(context);
+      if (selectedEmail == null) {
+        // Pengguna membatalkan dialog pemilihan akun Google
+        return;
+      }
+    }
+
     final result = await _authController.signInWithGoogle(
       mockCase: widget.initialMockCase,
+      emailOrToken: selectedEmail,
     );
 
     if (!mounted) return;
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        // Default langsung arahkan ke layar Pemilik Toko (OwnerMainScreen)
         _navigateBasedOnRole(result.user?.role ?? UserRole.owner);
         break;
 
