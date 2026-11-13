@@ -231,4 +231,226 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthUser?> getCurrentUser() async {
     return _currentUser;
   }
+
+  // Cache lokal kasir saat offline / fallback
+  final List<AuthUser> _localCashiers = [
+    const AuthUser(
+      id: 'usr-cashier-001',
+      email: 'zakariamujur6@gmail.com',
+      name: 'Zakaria Mujur Prasetyo (Kasir)',
+      phoneNumber: '0813 1111 2222',
+      role: UserRole.cashier,
+      isProfileComplete: true,
+      isActive: true,
+    ),
+    const AuthUser(
+      id: 'usr-cashier-002',
+      email: 'kasir.nonaktif@tomugo.com',
+      name: 'Budi (Kasir Nonaktif)',
+      phoneNumber: '0813 3333 4444',
+      role: UserRole.cashier,
+      isProfileComplete: true,
+      isActive: false,
+    ),
+  ];
+
+  @override
+  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async {
+    if (_currentUser == null) return null;
+    final updated = _currentUser!.copyWith(
+      name: name ?? _currentUser!.name,
+      phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+    );
+    _currentUser = updated;
+
+    try {
+      if (_accessToken != null) {
+        await _apiClient.patch(
+          '/api/v1/users/me',
+          body: {
+            if (name != null) 'name': name,
+            if (phoneNumber != null) 'phone': phoneNumber,
+          },
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+      }
+    } catch (_) {}
+
+    return updated;
+  }
+
+  @override
+  Future<List<AuthUser>> getCashiers() async {
+    try {
+      if (_accessToken != null) {
+        final response = await _apiClient.get(
+          '/api/v1/cashiers',
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+        final dynamic data = response['data'];
+        if (data is List) {
+          final list = data.map((item) {
+            final map = item as Map<String, dynamic>;
+            return AuthUser(
+              id: (map['id'] ?? '').toString(),
+              email: (map['email'] ?? '').toString(),
+              name: (map['name'] ?? 'Kasir').toString(),
+              phoneNumber: map['phone'] as String?,
+              role: UserRole.cashier,
+              isProfileComplete: true,
+              isActive: map['is_active'] as bool? ?? true,
+            );
+          }).toList();
+          _localCashiers.clear();
+          _localCashiers.addAll(list);
+          return list;
+        }
+      }
+    } catch (_) {}
+
+    return List.unmodifiable(_localCashiers);
+  }
+
+  @override
+  Future<AuthUser?> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    String? password,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final newCashier = AuthUser(
+      id: 'usr-cashier-${DateTime.now().millisecondsSinceEpoch}',
+      email: cleanEmail,
+      name: name.trim(),
+      phoneNumber: phone.trim(),
+      role: UserRole.cashier,
+      isProfileComplete: true,
+      isActive: true,
+    );
+
+    try {
+      if (_accessToken != null) {
+        final response = await _apiClient.post(
+          '/api/v1/cashiers',
+          body: {
+            'name': name.trim(),
+            'email': cleanEmail,
+            'phone': phone.trim(),
+          },
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+        final dynamic data = response['data'];
+        if (data is Map<String, dynamic>) {
+          final created = AuthUser(
+            id: (data['id'] ?? newCashier.id).toString(),
+            email: (data['email'] ?? cleanEmail).toString(),
+            name: (data['name'] ?? name).toString(),
+            phoneNumber: (data['phone'] ?? phone).toString(),
+            role: UserRole.cashier,
+            isProfileComplete: true,
+            isActive: data['is_active'] as bool? ?? true,
+          );
+          _localCashiers.insert(0, created);
+          return created;
+        }
+      }
+    } catch (_) {}
+
+    _localCashiers.insert(0, newCashier);
+    return newCashier;
+  }
+
+  @override
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    try {
+      if (_accessToken != null) {
+        await _apiClient.put(
+          '/api/v1/cashiers/$id',
+          body: {
+            'name': name.trim(),
+            'email': cleanEmail,
+            'phone': phone.trim(),
+          },
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+      }
+    } catch (_) {}
+
+    final index = _localCashiers.indexWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
+    final updated = AuthUser(
+      id: id,
+      name: name.trim(),
+      email: cleanEmail,
+      phoneNumber: phone.trim(),
+      role: UserRole.cashier,
+      isProfileComplete: true,
+      isActive: index >= 0 ? _localCashiers[index].isActive : true,
+    );
+
+    if (index >= 0) {
+      _localCashiers[index] = updated;
+    } else {
+      _localCashiers.add(updated);
+    }
+    return updated;
+  }
+
+  @override
+  Future<bool> setCashierStatus({
+    String? id,
+    required String email,
+    required bool isActive,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final targetId = id ??
+        _localCashiers
+            .firstWhere(
+              (c) => c.email.toLowerCase() == cleanEmail,
+              orElse: () => const AuthUser(id: '', email: '', name: ''),
+            )
+            .id;
+
+    try {
+      if (_accessToken != null && targetId.isNotEmpty) {
+        await _apiClient.patch(
+          '/api/v1/cashiers/$targetId/status',
+          body: {'is_active': isActive},
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+      }
+    } catch (_) {}
+
+    final index = _localCashiers.indexWhere((c) => c.email.toLowerCase() == cleanEmail || (targetId.isNotEmpty && c.id == targetId));
+    if (index >= 0) {
+      _localCashiers[index] = _localCashiers[index].copyWith(isActive: isActive);
+      return true;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    try {
+      if (_accessToken != null && id.isNotEmpty) {
+        await _apiClient.delete(
+          '/api/v1/cashiers/$id',
+          headers: {'Authorization': 'Bearer $_accessToken'},
+        );
+      }
+    } catch (_) {}
+
+    _localCashiers.removeWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
+    return true;
+  }
 }

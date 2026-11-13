@@ -60,6 +60,20 @@ class FakeApiClient implements ApiClient {
   }
 
   @override
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    lastEndpoint = endpoint;
+    if (exceptionToThrow != null) {
+      throw exceptionToThrow!;
+    }
+    return responseToReturn ?? {'success': true, 'data': {}};
+  }
+
+  @override
   Future<Map<String, dynamic>> delete(
     String endpoint, {
     Map<String, String>? headers,
