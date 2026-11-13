@@ -17,8 +17,9 @@ const (
 	RolePembeli UserRole = "pembeli"
 
 	// Alias kompatibilitas
-	RoleOwner UserRole = "pemilik"
-	RoleBuyer UserRole = "pembeli"
+	RoleOwner   UserRole = "pemilik"
+	RoleCashier UserRole = "kasir"
+	RoleBuyer   UserRole = "pembeli"
 )
 
 // NormalizeRole menormalkan representasi string atau alias peran ke peran resmi sistem.

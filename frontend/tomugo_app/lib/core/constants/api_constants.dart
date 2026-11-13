@@ -19,8 +19,24 @@ class ApiConstants {
   static const String refreshToken = '/api/v1/auth/refresh';
   static const String me = '/api/v1/auth/me';
 
-  // Endpoint Manajemen Produk & Stok
+  // Endpoint Manajemen Produk & Stok (PPL-05, PPL-06, PPL-07, PPL-08)
   static const String products = '/api/v1/products';
+  static const String lowStockAlerts = '/api/v1/products/low-stock';
+  static const String stockAdd = '/api/v1/stocks/add';
+  static const String stockDeduct = '/api/v1/stocks/deduct';
+  static const String stockAdjust = '/api/v1/stocks/adjust';
+  static String productStockMovements(String productId) =>
+      '/api/v1/stocks/movements/$productId';
+
+  // Endpoint Transaksi Kasir POS (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39, TMG-43)
+  static const String transactions = '/api/v1/transactions';
+  static String transactionReceipt(String id) => '/api/v1/transactions/$id';
+  static String transactionReceiptByCode(String code) =>
+      '/api/v1/transactions/code/$code';
+
+  // Endpoint Katalog Publik (PPL-12 / TMG-44, TMG-45)
+  static const String catalog = '/api/v1/catalog';
+  static String catalogDetail(String id) => '/api/v1/catalog/$id';
 
   // Endpoint Server Health & Dokumentasi Scalar
   static const String health = '/health';

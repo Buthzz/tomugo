@@ -54,3 +54,10 @@ const (
 	ErrCodeNegativeStockDisallowed = "NEGATIVE_STOCK_DISALLOWED"
 )
 
+// Kode error transaksi kasir (POS) (TMG-38, TMG-39 / PPL-09, PPL-10)
+const (
+	ErrCodeInsufficientPayment = "INSUFFICIENT_PAYMENT"
+	ErrCodeTransactionNotFound = "TRANSACTION_NOT_FOUND"
+	ErrCodeEmptyCart            = "EMPTY_CART"
+)
+
