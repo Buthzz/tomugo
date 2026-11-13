@@ -1,4 +1,4 @@
-// Implementasi repository mutasi stok menggunakan PostgreSQL v18 dan driver pgx/v5 (PPL-06, PPL-07)
+// Implementasi repository mutasi stok menggunakan PostgreSQL v18 dan driver pgx/v5 (TMG-33, TMG-33)
 package repositoryimpl
 
 import (

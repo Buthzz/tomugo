@@ -33,11 +33,16 @@ func (s *productService) CreateProduct(
 		minStock = 5
 	}
 
+	category := req.Category
+	if category == "" {
+		category = "Sembako"
+	}
+
 	product := &entity.Product{
 		Name:        req.Name,
 		Description: req.Description,
 		ImageURL:    req.ImageURL,
-		Category:    "Sembako",
+		Category:    category,
 		SellPrice:   req.SellPrice,
 		BuyPrice:    req.BuyPrice,
 		Stock:       req.Stock,
@@ -103,6 +108,9 @@ func (s *productService) UpdateProduct(
 	product.Name = req.Name
 	product.Description = req.Description
 	product.ImageURL = req.ImageURL
+	if req.Category != "" {
+		product.Category = req.Category
+	}
 	product.SellPrice = req.SellPrice
 	product.BuyPrice = req.BuyPrice
 	product.Stock = req.Stock
@@ -135,7 +143,7 @@ func (s *productService) DeleteProduct(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
-// GetLowStockAlerts mengambil daftar produk berstatus aktif dengan kuantitas stok di bawah atau sama dengan batas minimum (PPL-08 / TMG-36, TMG-37).
+// GetLowStockAlerts mengambil daftar produk berstatus aktif dengan kuantitas stok di bawah atau sama dengan batas minimum (TMG-37 / TMG-36, TMG-37).
 func (s *productService) GetLowStockAlerts(ctx context.Context) (*response.LowStockSummaryResponse, error) {
 	active := true
 	lowStockOnly := true
@@ -175,7 +183,7 @@ func (s *productService) GetLowStockAlerts(ctx context.Context) (*response.LowSt
 	}, nil
 }
 
-// GetCatalogProductByID mengambil detail produk untuk katalog publik tanpa data sensitif (PPL-12 / TMG-45).
+// GetCatalogProductByID mengambil detail produk untuk katalog publik tanpa data sensitif (TMG-45 / TMG-45).
 func (s *productService) GetCatalogProductByID(ctx context.Context, id uuid.UUID) (*response.CatalogProductResponse, error) {
 	product, err := s.productRepo.FindByID(ctx, id)
 	if err != nil {
@@ -189,7 +197,7 @@ func (s *productService) GetCatalogProductByID(ctx context.Context, id uuid.UUID
 	return &res, nil
 }
 
-// ListCatalog mengambil daftar produk katalog publik dengan filter pencarian, kategori, dan ketersediaan stok (PPL-12 / TMG-45).
+// ListCatalog mengambil daftar produk katalog publik dengan filter pencarian, kategori, dan ketersediaan stok (TMG-45 / TMG-45).
 func (s *productService) ListCatalog(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error) {
 	// Katalog publik hanya menampilkan produk yang berstatus aktif
 	active := true

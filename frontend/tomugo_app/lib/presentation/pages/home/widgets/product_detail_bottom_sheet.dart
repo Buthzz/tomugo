@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
 import 'product_thumbnail.dart';
 
-/// Lembar Detail Informasi Barang untuk Pembeli (PPL-12 / TMG-44)
+/// Lembar Detail Informasi Barang untuk Pembeli (TMG-45 / TMG-44)
 /// Memberikan kepastian harga jual resmi dan ketersediaan stok dari rumah.
 /// Menjaga privasi bisnis: Tidak menampilkan harga beli (HPP) maupun margin toko.
 class ProductDetailBottomSheet extends StatelessWidget {
@@ -202,7 +202,7 @@ class ProductDetailBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Kartu Status Ketersediaan Stok (PPL-12 Core Requirement)
+            // Kartu Status Ketersediaan Stok (TMG-45 Core Requirement)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),

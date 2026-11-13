@@ -44,13 +44,25 @@ func NewAuthService(
 func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (*entity.GoogleUserInfo, error) {
 	// Dukungan mock token untuk pengujian lokal / automated testing
 	if strings.HasPrefix(idToken, "mock-google-") {
-		email := strings.TrimPrefix(idToken, "mock-google-") + "@gmail.com"
+		subName := strings.TrimPrefix(idToken, "mock-google-")
+		email := subName + "@gmail.com"
+		name := "Mock User " + subName
+		if subName == "fajar" || subName == "owner" {
+			email = "owner@tomugo.com"
+			name = "Muhammad Fajar Nugroho (Pemilik)"
+		} else if subName == "zakaria" || subName == "kasir" {
+			email = "kasir@tomugo.com"
+			name = "Zakaria Mujur Prasetyo (Kasir)"
+		} else if subName == "pembeli" {
+			email = "pembeli.tomugo@gmail.com"
+			name = "Pelanggan Pembeli"
+		}
 		return &entity.GoogleUserInfo{
 			Sub:           "google-sub-" + idToken,
 			Email:         email,
 			EmailVerified: "true",
-			Name:          "Mock User " + idToken,
-			Picture:       "https://ui-avatars.com/api/?name=Mock+User",
+			Name:          name,
+			Picture:       "https://ui-avatars.com/api/?name=" + strings.ReplaceAll(name, " ", "+"),
 		}, nil
 	}
 
@@ -94,27 +106,39 @@ func (s *authService) GoogleLogin(
 		return nil, err
 	}
 
-	// Tentukan peran default: jika email pemilik khusus atau terdaftar maka pemilik, default pembeli
+	// Tentukan peran default sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
+	// - Fajar (owner@tomugo.com, owner@tomugo.com, owner@..., pemilik@...) -> Pemilik (Owner)
+	// - Zakaria (kasir@tomugo.com, kasir@...) -> Kasir
+	// - Sisanya -> Otomatis Pembeli (Buyer) tersimpan ke database
 	role := entity.RolePembeli
-	ownerEmails := os.Getenv("OWNER_EMAILS")
-	isOwner := strings.HasPrefix(googleUser.Email, "owner@") ||
-		strings.HasPrefix(googleUser.Email, "pemilik@") ||
-		strings.EqualFold(googleUser.Email, "owner@tomugo.com") ||
-		strings.EqualFold(googleUser.Email, "kasir@tomugo.com")
 
+	cleanEmail := strings.ToLower(strings.TrimSpace(googleUser.Email))
+	isOwner := cleanEmail == "owner@tomugo.com" ||
+		cleanEmail == "owner@tomugo.com" ||
+		strings.HasPrefix(cleanEmail, "owner@") ||
+		strings.HasPrefix(cleanEmail, "pemilik@")
+
+	ownerEmails := os.Getenv("OWNER_EMAILS")
 	if !isOwner && ownerEmails != "" {
 		for _, e := range strings.Split(ownerEmails, ",") {
-			if strings.EqualFold(strings.TrimSpace(e), googleUser.Email) {
+			cleaned := strings.ToLower(strings.TrimSpace(e))
+			if cleaned != "kasir@tomugo.com" && cleaned == cleanEmail {
 				isOwner = true
 				break
 			}
 		}
 	}
 
+	isCashier := cleanEmail == "kasir@tomugo.com" ||
+		strings.HasPrefix(cleanEmail, "kasir@") ||
+		strings.HasPrefix(cleanEmail, "cashier@")
+
 	if isOwner {
 		role = entity.RolePemilik
-	} else if strings.HasPrefix(googleUser.Email, "kasir@") {
+	} else if isCashier {
 		role = entity.RoleKasir
+	} else {
+		role = entity.RolePembeli
 	}
 
 	newUser := &entity.User{

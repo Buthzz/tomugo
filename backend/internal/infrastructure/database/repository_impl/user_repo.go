@@ -91,9 +91,8 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 		VALUES (
 			$1, $2, $3, $4, 
 			CASE 
-				WHEN $5 IN ('pemilik', 'owner') THEN 'pemilik'::user_role
-				WHEN $5 IN ('kasir', 'cashier') THEN 'kasir'::user_role
-				WHEN $5 IN ('pembeli', 'buyer') THEN 'pembeli'::user_role
+				WHEN $5::text IN ('pemilik', 'owner') THEN 'pemilik'::user_role
+				WHEN $5::text IN ('kasir', 'cashier') THEN 'kasir'::user_role
 				ELSE 'pembeli'::user_role
 			END, 
 			$6
@@ -103,12 +102,7 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 			google_id = EXCLUDED.google_id,
 			name = EXCLUDED.name,
 			avatar_url = EXCLUDED.avatar_url,
-			role = CASE 
-				WHEN EXCLUDED.role IN ('pemilik', 'owner') THEN 'pemilik'::user_role
-				WHEN EXCLUDED.role IN ('kasir', 'cashier') THEN 'kasir'::user_role
-				WHEN EXCLUDED.role IN ('pembeli', 'buyer') THEN 'pembeli'::user_role
-				ELSE users.role 
-			END,
+			role = EXCLUDED.role,
 			updated_at = NOW()
 		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
 	`

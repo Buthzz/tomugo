@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
 import 'product_thumbnail.dart';
 
-/// Kartu Produk Khusus Pembeli (PPL-12 / TMG-44)
+/// Kartu Produk Khusus Pembeli (TMG-45 / TMG-44)
 /// Menampilkan informasi harga jual, ketersediaan stok, dan foto/ikon barang.
 /// Tidak menampilkan harga beli/modal (HPP) untuk privasi bisnis UMKM.
 class BuyerProductCard extends StatelessWidget {

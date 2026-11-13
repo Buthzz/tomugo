@@ -6,7 +6,7 @@ import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
 
-/// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / PPL-02)
+/// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / TMG-15)
 class OwnerCashierSettingsPage extends StatefulWidget {
   final bool showBackButton;
 
@@ -105,7 +105,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                 ),
                 const SizedBox(height: 8),
 
-                // Penjelasan Hak Akses Kasir (PPL-02)
+                // Penjelasan Hak Akses Kasir (TMG-15)
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -724,7 +724,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Info Riwayat Transaksi Tetap Terbaca (PPL-02 Audit Rule)
+                  // Info Riwayat Transaksi Tetap Terbaca (TMG-15 Audit Rule)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [

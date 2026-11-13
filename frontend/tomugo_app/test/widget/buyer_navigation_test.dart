@@ -156,11 +156,11 @@ void main() {
         expect(find.text('Bantuan & Layanan Pelanggan'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (PPL-03)'),
+          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
           100,
         );
         expect(
-            find.text('Ketentuan Layanan & Privasi (PPL-03)'), findsOneWidget);
+            find.text('Ketentuan Layanan & Privasi (TMG-15)'), findsOneWidget);
 
         // Pembeli tidak boleh melihat menu Owner atau Kasir di Profil
         expect(find.text('Manajemen Akun Kasir'), findsNothing);
@@ -210,12 +210,12 @@ void main() {
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
 
-        // Buka dialog Kebijakan Privasi (PPL-03)
+        // Buka dialog Kebijakan Privasi (TMG-15)
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (PPL-03)'),
+          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
           100,
         );
-        await tester.tap(find.text('Ketentuan Layanan & Privasi (PPL-03)'));
+        await tester.tap(find.text('Ketentuan Layanan & Privasi (TMG-15)'));
         await tester.pumpAndSettle();
 
         expect(find.text('Privasi & Isolasi Data'), findsOneWidget);

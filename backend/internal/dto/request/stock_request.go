@@ -1,4 +1,4 @@
-// Struktur request manajemen stok dan inventaris (PPL-06, PPL-07)
+// Struktur request manajemen stok dan inventaris (TMG-33, TMG-33)
 package request
 
 import "github.com/google/uuid"
