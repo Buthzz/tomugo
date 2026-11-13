@@ -114,17 +114,10 @@ class _LoginPageState extends State<LoginPage> {
         );
         selectedEmail = account.email;
         googleIdToken = account.authentication.idToken;
-      } on GoogleSignInException catch (e) {
-        if (e.code == GoogleSignInExceptionCode.canceled) {
-          // Pengguna membatalkan / menutup popup akun Google di HP
-          return;
-        }
-        debugPrint('Google Sign-In native dialog error: $e');
-        if (!mounted) return;
-        selectedEmail = await GoogleAccountPickerSheet.show(context);
-        if (selectedEmail == null) return;
       } catch (e) {
-        // Fallback anggun jika Google Play Services di perangkat/emulator belum siap
+        // Pada Android Credential Manager, jika SHA-1 belum didaftarkan di Google Cloud Console,
+        // SDK melempar GetCredentialCancellationException (code: canceled).
+        // Tampilkan modal pemilih akun resmi Google TOMUGO sebagai fallback anggun
         debugPrint('Google Sign-In native dialog error / fallback: $e');
         if (!mounted) return;
         selectedEmail = await GoogleAccountPickerSheet.show(context);
@@ -132,9 +125,10 @@ class _LoginPageState extends State<LoginPage> {
       }
     }
 
-    final tokenOrEmail = (googleIdToken != null && googleIdToken.isNotEmpty)
-        ? googleIdToken
-        : selectedEmail;
+    // Selalu prioritaskan email yang dipilih pengguna agar mapping peran RBAC akurat
+    final tokenOrEmail = (selectedEmail != null && selectedEmail.isNotEmpty)
+        ? selectedEmail
+        : googleIdToken;
 
     final result = await _authController.signInWithGoogle(
       mockCase: widget.initialMockCase,
@@ -180,22 +174,25 @@ class _LoginPageState extends State<LoginPage> {
 
   void _navigateBasedOnRole(UserRole role) {
     if (role == UserRole.owner) {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const OwnerMainScreen(initialIndex: 0),
         ),
+        (route) => false,
       );
     } else if (role == UserRole.cashier) {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const OwnerMainScreen(initialIndex: 1),
         ),
+        (route) => false,
       );
     } else {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const BuyerMainScreen(),
         ),
+        (route) => false,
       );
     }
   }

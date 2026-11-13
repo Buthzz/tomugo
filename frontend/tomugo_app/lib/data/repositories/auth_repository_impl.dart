@@ -1,4 +1,5 @@
 // Implementasi repository autentikasi resmi TOMUGO terhubung ke backend RESTful API (TMG-17, TMG-18)
+import 'dart:convert';
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -119,7 +120,20 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     } catch (e) {
       // Fallback anggun jika backend sedang tidak dapat dijangkau
-      final emailCheck = (emailOrToken ?? '').toLowerCase().trim();
+      String candidateEmail = (emailOrToken ?? '').trim();
+      if (candidateEmail.split('.').length == 3) {
+        try {
+          final payloadPart = candidateEmail.split('.')[1];
+          final normalized = base64Url.normalize(payloadPart);
+          final decodedStr = utf8.decode(base64Url.decode(normalized));
+          final payloadMap = jsonDecode(decodedStr);
+          if (payloadMap is Map && payloadMap['email'] != null) {
+            candidateEmail = payloadMap['email'].toString();
+          }
+        } catch (_) {}
+      }
+
+      final emailCheck = candidateEmail.toLowerCase().trim();
       UserRole fallbackRole = UserRole.buyer;
       String fallbackEmail = 'pembeli.tomugo@gmail.com';
       String fallbackName = 'Pelanggan Pembeli';
@@ -139,8 +153,8 @@ class AuthRepositoryImpl implements AuthRepository {
         fallbackName = 'Muhammad Fajar Nugroho (Pemilik)';
       } else if (emailCheck.contains('@')) {
         fallbackRole = UserRole.buyer;
-        fallbackEmail = emailOrToken!;
-        fallbackName = emailOrToken.split('@')[0];
+        fallbackEmail = candidateEmail;
+        fallbackName = candidateEmail.split('@')[0];
       }
 
       final fallbackUser = AuthUser(
