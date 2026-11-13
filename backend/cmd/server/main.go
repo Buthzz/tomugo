@@ -16,6 +16,7 @@ import (
 	"tomugo/backend/internal/handler/http/middleware"
 	"tomugo/backend/internal/infrastructure/database"
 	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
+	"tomugo/backend/internal/infrastructure/payment"
 	"tomugo/backend/internal/pkg/logger"
 	"tomugo/backend/internal/service"
 )
@@ -59,6 +60,8 @@ func main() {
 	productService := service.NewProductService(productRepo)
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
+	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
+	paymentService := service.NewPaymentService(duitkuClient)
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
@@ -70,6 +73,7 @@ func main() {
 	productHandler := v1.NewProductHandler(productService)
 	stockHandler := v1.NewStockHandler(stockService)
 	transactionHandler := v1.NewTransactionHandler(transactionService)
+	paymentHandler := v1.NewPaymentHandler(paymentService)
 
 	// 8. Daftarkan router
 	router := v1.SetupRouter(v1.RouterConfig{
@@ -78,6 +82,7 @@ func main() {
 		ProductHandler:     productHandler,
 		StockHandler:       stockHandler,
 		TransactionHandler: transactionHandler,
+		PaymentHandler:     paymentHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,
 		AuthMiddleware:     authMiddleware,

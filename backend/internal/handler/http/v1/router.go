@@ -14,6 +14,7 @@ type RouterConfig struct {
 	ProductHandler     *ProductHandler
 	StockHandler       *StockHandler
 	TransactionHandler *TransactionHandler
+	PaymentHandler     *PaymentHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
 	AuthMiddleware     *middleware.AuthMiddleware
@@ -125,6 +126,29 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 				// Detail nota transaksi kasir berdasarkan ID (PPL-11 / TMG-43)
 				txGroup.GET("/:id", cfg.TransactionHandler.GetTransaction)
+			}
+		}
+
+		// Duitku Payment Gateway Routes (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
+		if cfg.PaymentHandler != nil {
+			paymentGroup := v1.Group("/payments/duitku")
+			{
+				// Webhook Callback Publik dari Server Duitku (Verifikasi MD5 Signature)
+				paymentGroup.POST("/callback", cfg.PaymentHandler.Callback)
+
+				// Saluran metode pembayaran yang tersedia
+				paymentGroup.GET("/methods", cfg.PaymentHandler.GetPaymentMethods)
+
+				// Operasi pembayaran terautentikasi (Pembeli / Kasir)
+				authPayment := paymentGroup.Group("")
+				authPayment.Use(cfg.AuthMiddleware.RequireAuth())
+				{
+					// Buat tagihan / invoice Duitku (Inquiry v2)
+					authPayment.POST("/inquiry", cfg.PaymentHandler.CreateInvoice)
+
+					// Cek status transaksi pembayaran aktual
+					authPayment.GET("/status/:orderId", cfg.PaymentHandler.CheckStatus)
+				}
 			}
 		}
 	}
