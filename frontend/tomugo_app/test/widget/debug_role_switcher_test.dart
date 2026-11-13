@@ -60,7 +60,8 @@ class _FakeProdAuthRepository implements AuthRepository {
   Future<AuthUser?> getCurrentUser() async => null;
 
   @override
-  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async =>
+  Future<AuthUser?> updateProfile(
+          {String? name, String? phoneNumber, String? avatarUrl}) async =>
       null;
 
   @override

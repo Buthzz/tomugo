@@ -61,7 +61,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 onBack: widget.onBack,
               ),
 
-              // Banner Simulasi
+              // Banner Kasir POS
               Container(
                 width: double.infinity,
                 padding:
@@ -69,12 +69,12 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 color: AppColors.primaryLight.withValues(alpha: 0.5),
                 child: Row(
                   children: const [
-                    Icon(Icons.info_outline_rounded,
+                    Icon(Icons.point_of_sale_rounded,
                         color: AppColors.primaryDark, size: 18),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Mode Simulasi POS: Transaksi memotong stok barang di memori.',
+                        'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.primaryDark,
@@ -356,6 +356,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
   final _amountController = TextEditingController();
   int _paidAmount = 0;
   bool _isProcessing = false;
+  String _selectedPaymentMethod = 'cash'; // 'cash' or 'qris'
 
   @override
   void initState() {
@@ -491,6 +492,70 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             const Divider(color: AppColors.border),
             const SizedBox(height: 8),
 
+            // Pilihan Metode Pembayaran
+            const Text(
+              'Metode Pembayaran',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _selectedPaymentMethod = 'cash';
+                      });
+                    },
+                    icon: const Icon(Icons.money_rounded, size: 18),
+                    label: const Text('Tunai'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _selectedPaymentMethod == 'cash'
+                          ? AppColors.primary
+                          : Colors.white,
+                      foregroundColor: _selectedPaymentMethod == 'cash'
+                          ? Colors.white
+                          : AppColors.textSecondary,
+                      side: BorderSide(
+                        color: _selectedPaymentMethod == 'cash'
+                            ? AppColors.primary
+                            : AppColors.border,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _selectedPaymentMethod = 'qris';
+                        _paidAmount = total;
+                      });
+                    },
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: const Text('QRIS (Duitku)'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _selectedPaymentMethod == 'qris'
+                          ? AppColors.primary
+                          : Colors.white,
+                      foregroundColor: _selectedPaymentMethod == 'qris'
+                          ? Colors.white
+                          : AppColors.textSecondary,
+                      side: BorderSide(
+                        color: _selectedPaymentMethod == 'qris'
+                            ? AppColors.primary
+                            : AppColors.border,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
             // Total Tagihan
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -513,105 +578,165 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Input Nominal Tunai Diterima
-            const Text(
-              'Uang Tunai Diterima',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+            if (_selectedPaymentMethod == 'cash') ...[
+              // Input Nominal Tunai Diterima
+              const Text(
+                'Uang Tunai Diterima',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                prefixText: 'Rp ',
-                hintText: '0',
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _amountController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  prefixText: 'Rp ',
+                  hintText: '0',
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                onChanged: (val) {
+                  final cleaned = val.replaceAll(RegExp(r'[^0-9]'), '');
+                  setState(() {
+                    _paidAmount = int.tryParse(cleaned) ?? 0;
+                  });
+                },
               ),
-              onChanged: (val) {
-                final cleaned = val.replaceAll(RegExp(r'[^0-9]'), '');
-                setState(() {
-                  _paidAmount = int.tryParse(cleaned) ?? 0;
-                });
-              },
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
 
-            // Tombol Cepat Pecahan Uang
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                ActionChip(
-                  label: const Text('Uang Pas'),
-                  onPressed: () => _setAmount(total),
-                ),
-                ActionChip(
-                  label: const Text('Rp20.000'),
-                  onPressed: () => _setAmount(20000),
-                ),
-                ActionChip(
-                  label: const Text('Rp50.000'),
-                  onPressed: () => _setAmount(50000),
-                ),
-                ActionChip(
-                  label: const Text('Rp100.000'),
-                  onPressed: () => _setAmount(100000),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Status Kembalian / Kekurangan
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isSufficient
-                    ? AppColors.successLight
-                    : AppColors.dangerLight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Tombol Cepat Pecahan Uang
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
-                  Text(
-                    isSufficient ? 'Kembalian' : 'Uang Kurang',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: isSufficient
-                          ? AppColors.successText
-                          : AppColors.danger,
-                    ),
+                  ActionChip(
+                    label: const Text('Uang Pas'),
+                    onPressed: () => _setAmount(total),
                   ),
-                  Text(
-                    ProductModel.formatRupiah(isSufficient ? change : -change),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: isSufficient
-                          ? AppColors.successText
-                          : AppColors.danger,
-                    ),
+                  ActionChip(
+                    label: const Text('Rp20.000'),
+                    onPressed: () => _setAmount(20000),
+                  ),
+                  ActionChip(
+                    label: const Text('Rp50.000'),
+                    onPressed: () => _setAmount(50000),
+                  ),
+                  ActionChip(
+                    label: const Text('Rp100.000'),
+                    onPressed: () => _setAmount(100000),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 14),
+
+              // Status Kembalian / Kekurangan
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isSufficient
+                      ? AppColors.successLight
+                      : AppColors.dangerLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isSufficient ? 'Kembalian' : 'Uang Kurang',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isSufficient
+                            ? AppColors.successText
+                            : AppColors.danger,
+                      ),
+                    ),
+                    Text(
+                      ProductModel.formatRupiah(isSufficient ? change : -change),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: isSufficient
+                            ? AppColors.successText
+                            : AppColors.danger,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              // Tampilan Pembayaran QRIS (Duitku)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.verified_outlined,
+                            size: 18, color: AppColors.success),
+                        SizedBox(width: 6),
+                        Text(
+                          'Duitku Payment Gateway (Sandbox)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.successText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 130,
+                      height: 130,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.qr_code_2_rounded,
+                            size: 100, color: AppColors.textPrimary),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Tunjukkan kode QRIS kepada pembeli untuk di-scan.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 20),
 
             // Tombol Selesaikan Transaksi
             ElevatedButton(
-              onPressed: (!isSufficient || _isProcessing)
+              onPressed: ((_selectedPaymentMethod == 'cash' && !isSufficient) ||
+                      _isProcessing)
                   ? null
                   : () async {
                       setState(() => _isProcessing = true);
-                      final tx =
-                          await _pos.checkoutOnline(paidAmount: _paidAmount);
+                      final tx = await _pos.checkoutOnline(
+                        paidAmount: _selectedPaymentMethod == 'qris'
+                            ? total
+                            : _paidAmount,
+                        paymentMethod: _selectedPaymentMethod == 'qris'
+                            ? 'qris'
+                            : 'cash',
+                      );
                       if (!context.mounted) return;
                       Navigator.of(context).pop();
 
@@ -621,7 +746,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                           SnackBar(
                             backgroundColor: AppColors.success,
                             content: Text(
-                                'Transaksi ${tx.id} berhasil! Stok barang telah diperbarui.'),
+                                'Transaksi ${tx.id} berhasil (${tx.paymentMethod.toUpperCase()})!'),
                           ),
                         );
                       }
@@ -642,10 +767,12 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       child: CircularProgressIndicator(
                           color: Colors.white, strokeWidth: 2),
                     )
-                  : const Text(
-                      'Selesaikan Transaksi',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  : Text(
+                      _selectedPaymentMethod == 'qris'
+                          ? 'Konfirmasi Pembayaran QRIS (Duitku)'
+                          : 'Selesaikan Transaksi',
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
                     ),
             ),
           ],

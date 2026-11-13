@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Kasir Toko (POS)'), findsOneWidget);
     expect(
         find.text(
-            'Mode Simulasi POS: Transaksi memotong stok barang di memori.'),
+            'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.'),
         findsOneWidget);
 
     // Verifikasi Produk Tampil (Minyak Goreng 1 liter)

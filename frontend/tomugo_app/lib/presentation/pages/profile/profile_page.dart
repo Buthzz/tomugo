@@ -4,6 +4,7 @@ import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../controllers/store_controller.dart';
 import '../auth/login_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/widgets/owner_header.dart';
@@ -82,18 +83,49 @@ class ProfilePage extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 34,
-                              backgroundColor: AppColors.primaryLight,
-                              child: Text(
-                                userName.isNotEmpty
-                                    ? userName[0].toUpperCase()
-                                    : 'T',
-                                style: const TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.primary,
-                                ),
+                            GestureDetector(
+                              onTap: () => _showEditAvatarDialog(
+                                  context, authController),
+                              child: Stack(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 34,
+                                    backgroundColor: AppColors.primaryLight,
+                                    backgroundImage: (user?.avatarUrl != null &&
+                                            user!.avatarUrl!.isNotEmpty)
+                                        ? NetworkImage(user.avatarUrl!)
+                                        : null,
+                                    child: (user?.avatarUrl == null ||
+                                            user!.avatarUrl!.isEmpty)
+                                        ? Text(
+                                            userName.isNotEmpty
+                                                ? userName[0].toUpperCase()
+                                                : 'T',
+                                            style: const TextStyle(
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.w900,
+                                              color: AppColors.primary,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt_rounded,
+                                        size: 13,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -101,13 +133,35 @@ class ProfilePage extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    userName,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          userName,
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                          color: AppColors.primary,
+                                        ),
+                                        tooltip: 'Ubah Nama',
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        onPressed: () => _showEditNameDialog(
+                                            context, authController),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 4),
                                   Container(
@@ -333,7 +387,17 @@ class ProfilePage extends StatelessWidget {
                                         color: AppColors.textSecondary)),
                                 trailing: const Icon(Icons.chevron_right,
                                     color: AppColors.textSecondary),
-                                onTap: () => _showStoreInfoDialog(context),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const OwnerCashierSettingsPage(
+                                        showBackButton: true,
+                                        initialTab: 1,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                               const Divider(
                                   height: 1, indent: 56, endIndent: 20),
@@ -558,6 +622,7 @@ class ProfilePage extends StatelessWidget {
   }
 
   void _showStoreInfoDialog(BuildContext context) {
+    final store = StoreController().store;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -575,29 +640,35 @@ class ProfilePage extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Nama Toko:',
+          children: [
+            const Text('Nama Toko:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Toko Muttoyah',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            Text('Pemilik:',
+            const SizedBox(height: 2),
+            Text(store.name,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            const Text('Alamat Operasional:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Ibu Muttayah',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            SizedBox(height: 10),
-            Text('Alamat Operasional:',
+            const SizedBox(height: 2),
+            Text(store.address,
+                style: const TextStyle(fontSize: 13, height: 1.3)),
+            const SizedBox(height: 10),
+            const Text('Nomor Telepon:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Jl. Raya Kamal No. 12, Bangkalan, Madura',
-                style: TextStyle(fontSize: 13, height: 1.3)),
-            SizedBox(height: 10),
-            Text('Kemitraan:',
+            const SizedBox(height: 2),
+            Text(store.phone,
+                style: const TextStyle(fontSize: 13)),
+            const SizedBox(height: 10),
+            const Text('Jam Operasional:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Mitra Resmi Kelontong TOMUGO',
+            const SizedBox(height: 2),
+            Text(store.operatingHours,
+                style: const TextStyle(fontSize: 13)),
+            const SizedBox(height: 10),
+            const Text('Kemitraan:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            const SizedBox(height: 2),
+            const Text('Mitra Resmi Kelontong TOMUGO',
                 style: TextStyle(fontSize: 13, color: AppColors.primary)),
           ],
         ),
@@ -1195,6 +1266,250 @@ class ProfilePage extends StatelessWidget {
                   ),
                   child: const Text(
                     'Simpan Nomor HP',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditNameDialog(
+      BuildContext context, AuthController authController) {
+    final currentName = authController.currentUser?.name ?? '';
+    final nameController = TextEditingController(text: currentName);
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Ubah Nama Lengkap',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Ubah nama tampilan resmi akun Anda.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              if (errorText != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    errorText!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextField(
+                controller: nameController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Nama Lengkap',
+                  hintText: 'Nama Anda',
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final cleanName = nameController.text.trim();
+                    if (cleanName.length < 2) {
+                      setSheetState(() {
+                        errorText = 'Nama lengkap minimal harus 2 karakter.';
+                      });
+                      return;
+                    }
+
+                    Navigator.of(ctx).pop();
+                    final success = await authController.updateName(cleanName);
+                    if (context.mounted && success) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                              'Nama berhasil diperbarui menjadi "$cleanName"'),
+                          backgroundColor: AppColors.success,
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Simpan Nama Lengkap',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditAvatarDialog(
+      BuildContext context, AuthController authController) {
+    final avatarController = TextEditingController(
+        text: authController.currentUser?.avatarUrl ?? '');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Foto Profil',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Masukkan URL foto profil atau pilih avatar default.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: avatarController,
+                decoration: InputDecoration(
+                  labelText: 'URL Foto Profil',
+                  hintText: 'https://...',
+                  prefixIcon: const Icon(Icons.link_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Atau pilih avatar default:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 12,
+                children: [
+                  'https://ui-avatars.com/api/?name=Owner+Tomugo&background=0284C7&color=fff',
+                  'https://ui-avatars.com/api/?name=Kasir+Tomugo&background=16A34A&color=fff',
+                  'https://ui-avatars.com/api/?name=Bintang+Pelanggan&background=EA580C&color=fff',
+                ].map((url) {
+                  return GestureDetector(
+                    onTap: () {
+                      avatarController.text = url;
+                      setSheetState(() {});
+                    },
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundImage: NetworkImage(url),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final cleanUrl = avatarController.text.trim();
+                    Navigator.of(ctx).pop();
+                    final success =
+                        await authController.updateAvatar(cleanUrl);
+                    if (context.mounted && success) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Foto profil berhasil diperbarui!'),
+                          backgroundColor: AppColors.success,
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Simpan Foto Profil',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                 ),
