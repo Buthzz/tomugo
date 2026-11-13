@@ -27,27 +27,26 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final AuthController _authController = AuthController();
+
+  /*
+  // Catatan: Form email & password dinonaktifkan sementara sesuai arahan
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   late bool _showEmailForm;
-
-  final AuthController _authController = AuthController();
   late GoogleMockCase _selectedMockCase;
+  */
 
   @override
   void initState() {
     super.initState();
-    _showEmailForm = widget.initialShowEmailForm;
-    _selectedMockCase = widget.initialMockCase;
     _authController.addListener(_onAuthStateChanged);
   }
 
   @override
   void dispose() {
     _authController.removeListener(_onAuthStateChanged);
-    _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -55,6 +54,7 @@ class _LoginPageState extends State<LoginPage> {
     if (mounted) setState(() {});
   }
 
+  /*
   Future<void> _handleEmailPasswordLogin() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
@@ -91,18 +91,20 @@ class _LoginPageState extends State<LoginPage> {
       _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
     }
   }
+  */
 
   Future<void> _handleGoogleSignIn() async {
+    // Default masuk ke Owner (Ibu Muttayah / Pemilik Toko)
     final result = await _authController.signInWithGoogle(
-      mockCase: _selectedMockCase,
+      mockCase: widget.initialMockCase,
     );
 
     if (!mounted) return;
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        // Case A: Akun Google ada dan profil lengkap
-        _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
+        // Default langsung arahkan ke layar Pemilik Toko (OwnerMainScreen)
+        _navigateBasedOnRole(result.user?.role ?? UserRole.owner);
         break;
 
       case AuthStatus.profileIncomplete:
@@ -157,6 +159,7 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /*
   void _showForgotPasswordDialog() {
     showDialog(
       context: context,
@@ -200,6 +203,7 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+  */
 
   @override
   Widget build(BuildContext context) {
@@ -234,17 +238,15 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    _showEmailForm
-                        ? 'Masukkan email dan kata sandi akun TOMUGO Anda.'
-                        : 'Pilih cara masuk ke akun TOMUGO',
-                    style: const TextStyle(
+                  const Text(
+                    'Silakan masuk ke akun TOMUGO Anda dengan Google.',
+                    style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
                   // Feedback Banner (Error / Success)
                   if (errorMessage != null)
@@ -262,6 +264,20 @@ class _LoginPageState extends State<LoginPage> {
                       isError: false,
                       onClose: () => _authController.clearMessages(),
                     ),
+
+                  // 1 Tombol Utama Tunggal: Masuk dengan Google
+                  GoogleSignInButton(
+                    key: const Key('login_with_google_button'),
+                    onPressed: _handleGoogleSignIn,
+                    isLoading: isLoading,
+                    label: 'Masuk dengan Google',
+                  ),
+
+                  /*
+                  // ===================================================================
+                  // CATATAN: Fitur Masuk dengan Email & Password dikomentari sementara
+                  // Sesuai arahan: hanya menggunakan 1 tombol Masuk dengan Google saja.
+                  // ===================================================================
 
                   if (!_showEmailForm) ...[
                     // Tampilan Pilihan Cara Masuk Utama
@@ -517,6 +533,7 @@ class _LoginPageState extends State<LoginPage> {
                       label: 'Masuk dengan Google',
                     ),
                   ],
+                  */
 
                   const SizedBox(height: 32),
                 ],
