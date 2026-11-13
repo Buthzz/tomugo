@@ -61,3 +61,10 @@ const (
 	ErrCodeEmptyCart            = "EMPTY_CART"
 )
 
+// Kode error pembayaran Duitku (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
+const (
+	ErrCodePaymentFailed     = "PAYMENT_FAILED"
+	ErrCodeInvalidSignature = "INVALID_SIGNATURE"
+	ErrCodePaymentNotFound   = "PAYMENT_NOT_FOUND"
+)
+

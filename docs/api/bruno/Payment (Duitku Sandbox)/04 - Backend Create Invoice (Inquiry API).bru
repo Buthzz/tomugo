@@ -1,0 +1,38 @@
+meta {
+  name: 04 - Backend Create Invoice (Inquiry API)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/payments/duitku/inquiry
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "paymentMethod": "SP",
+    "paymentAmount": 50000,
+    "merchantOrderId": "ORD-BRUNO-001",
+    "productDetails": "Pembayaran Pesanan Sembako Toko Tomugo",
+    "email": "pembeli@gmail.com",
+    "phoneNumber": "081234567890",
+    "customerVaName": "Pembeli Tomugo",
+    "itemDetails": [
+      {
+        "name": "Beras Premium 5kg",
+        "price": 50000,
+        "quantity": 1
+      }
+    ]
+  }
+}

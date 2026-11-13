@@ -38,6 +38,13 @@ class ApiConstants {
   static const String catalog = '/api/v1/catalog';
   static String catalogDetail(String id) => '/api/v1/catalog/$id';
 
+  // Endpoint Pembayaran Online Duitku (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
+  static const String duitkuInquiry = '/api/v1/payments/duitku/inquiry';
+  static const String duitkuCallback = '/api/v1/payments/duitku/callback';
+  static const String duitkuMethods = '/api/v1/payments/duitku/methods';
+  static String duitkuStatus(String orderId) =>
+      '/api/v1/payments/duitku/status/$orderId';
+
   // Endpoint Server Health & Dokumentasi Scalar
   static const String health = '/health';
   static const String docs = '/docs';

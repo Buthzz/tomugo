@@ -1,0 +1,15 @@
+meta {
+  name: 05 - Backend Check Payment Status
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/payments/duitku/status/ORD-BRUNO-001
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
