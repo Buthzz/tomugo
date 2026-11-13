@@ -1,0 +1,121 @@
+id,name,unit,sellingPrice,costPrice,stock,min_stock,category,imagePath
+PRD-006,Indomie Mi Goreng Original,85 gram,3200,2700,16,20,Sembako,assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp
+PRD-007,Indomie Ayam Bawang,69 gram,3100,2600,18,5,Sembako,assets/images/products/prd-007-indomie-ayam-bawang-86010015.webp
+PRD-008,Indomie Kari Ayam,72 gram,3200,2700,20,5,Sembako,assets/images/products/prd-008-indomie-kari-ayam-86010527.webp
+PRD-009,Indomie Mi Goreng Jumbo,129 gram,4200,3600,22,20,Sembako,assets/images/products/prd-009-indomie-mi-goreng-jumbo-86041705.webp
+PRD-010,Mi Sedaap Goreng Original,90 gram,3100,2600,25,20,Sembako,assets/images/products/prd-010-mi-sedaap-goreng-original-66200301.webp
+PRD-011,Saori Saus Tiram Sachet,23 ml,3000,2400,28,5,Sembako,assets/images/products/prd-011-saori-saus-tiram-sachet-70094117.webp
+PRD-012,Saori Saus Tiram Botol,133 ml,11500,9500,30,5,Sembako,assets/images/products/prd-012-saori-saus-tiram-botol-70096128.webp
+PRD-013,Uleg Sambal Pedas Serbaguna,18 gram,2500,1900,3,5,Sembako,assets/images/products/prd-013-uleg-sambal-pedas-serbaguna-18030070.webp
+PRD-014,Bumbu Kuah Bakso Sachet,50 gram,5000,4000,5,5,Sembako,assets/images/products/prd-014-bumbu-kuah-bakso-sachet-02703091.webp
+PRD-015,Del Monte Saus BBQ,250 gram,12500,10000,6,5,Sembako,assets/images/products/prd-015-del-monte-saus-bbq-88712295.webp
+PRD-016,Frisian Flag Kental Manis Putih,535 gram,16500,14200,8,10,Minuman & Susu,assets/images/products/prd-016-frisian-flag-kental-manis-putih-53004010.webp
+PRD-017,Frisian Flag SKM Pouch,280 gram,10500,8800,10,10,Minuman & Susu,assets/images/products/prd-017-frisian-flag-skm-pouch-53721597.webp
+PRD-018,Aqua Air Mineral Botol Sedang,600 ml,4000,3000,12,10,Minuman & Susu,assets/images/products/prd-018-aqua-air-mineral-botol-sedang-08101053.webp
+PRD-019,Le Minerale Air Mineral Besar,"1,5 liter",6500,5000,14,10,Minuman & Susu,assets/images/products/prd-019-le-minerale-air-mineral-besar-01600399.webp
+PRD-020,Teh Pucuk Harum Jasmine,350 ml,4000,3100,15,10,Minuman & Susu,assets/images/products/prd-020-teh-pucuk-harum-jasmine-01600146.webp
+PRD-021,Tehbotol Sosro Original,450 ml,5500,4300,16,10,Minuman & Susu,assets/images/products/prd-021-tehbotol-sosro-original-06858016.webp
+PRD-022,Top Coffee Gula Aren,22 gram,2000,1500,18,10,Minuman & Susu,assets/images/products/prd-022-top-coffee-gula-aren-66202626.webp
+PRD-023,Luwak White Koffie Original,220 ml,6000,4800,20,10,Minuman & Susu,assets/images/products/prd-023-luwak-white-koffie-original-71101289.webp
+PRD-024,Energen Sereal Coklat,34 gram,2500,1900,22,10,Minuman & Susu,assets/images/products/prd-024-energen-sereal-coklat-01440049.webp
+PRD-025,Milo Activ-Go Sachet,22 gram,2500,1900,25,10,Minuman & Susu,assets/images/products/prd-025-milo-activ-go-sachet-96521797.webp
+PRD-026,Sabun Wajah Papaya Mamaya,100 gram,16000,13000,28,5,Kebersihan,assets/images/products/prd-026-sabun-wajah-papaya-mamaya-14430179.webp
+PRD-027,Sampo Pantene Halus & Lembut,160 ml,22500,19000,30,5,Kebersihan,assets/images/products/prd-027-sampo-pantene-halus-lembut-30400879.webp
+PRD-028,Soffel Lotion Anti Nyamuk,80 gram,12000,9800,3,5,Kebersihan,assets/images/products/prd-028-soffel-lotion-anti-nyamuk-72011037.webp
+PRD-029,You C1000 Vitamin Lemon,140 ml,8500,7000,5,10,Minuman & Susu,assets/images/products/prd-029-you-c1000-vitamin-lemon-09510017.webp
+PRD-030,Oreo Original Vanilla,133 gram,9500,8000,6,20,Makanan & Camilan,assets/images/products/prd-030-oreo-original-vanilla-60221028.webp
+PRD-031,Energen Champion 3 in 1 Oats Vanilla,30 gram,3000,2300,8,10,Minuman & Susu,assets/images/products/prd-031-energen-champion-3-in-1-oats-vanilla-20180961.webp
+PRD-032,ABC Kopi Susu Sachet,31 gram,2000,1500,10,10,Minuman & Susu,assets/images/products/prd-032-abc-kopi-susu-sachet-40122117.webp
+PRD-033,Adem Sari Herbal Lemon Kaleng,320 ml,7500,6000,12,10,Minuman & Susu,assets/images/products/prd-033-adem-sari-herbal-lemon-kaleng-72586030.webp
+PRD-034,Roti Panggang Aoka Rasa Susu,65 gram,3000,2300,14,20,Makanan & Camilan,assets/images/products/prd-034-roti-panggang-aoka-rasa-susu-25840134.webp
+PRD-035,Aqua Air Mineral Botol Besar,"1,5 liter",6500,5000,15,10,Minuman & Susu,assets/images/products/prd-035-aqua-air-mineral-botol-besar-08101091.webp
+PRD-036,Aqua Air Mineral Botol Mini,330 ml,3000,2200,16,10,Minuman & Susu,assets/images/products/prd-036-aqua-air-mineral-botol-mini-08101336.webp
+PRD-037,Aquviva Air Mineral Botol,600 ml,3200,2400,18,10,Minuman & Susu,assets/images/products/prd-037-aquviva-air-mineral-botol-66632287.webp
+PRD-038,Arden Tender Bite Cookies Choco,30 gram,4000,3100,20,20,Makanan & Camilan,assets/images/products/prd-038-arden-tender-bite-cookies-choco-01305119.webp
+PRD-039,Bear Brand Susu Steril Kaleng,189 ml,10500,9000,22,10,Minuman & Susu,assets/images/products/prd-039-bear-brand-susu-steril-kaleng-96404441.webp
+PRD-040,Bedak Gatal Salicyl Cap Gajah,60 gram,8500,6800,25,5,Kebersihan,assets/images/products/prd-040-bedak-gatal-salicyl-cap-gajah-79100717.webp
+PRD-041,Bedak Compact Marina UV White,12 gram,13500,11000,28,5,Kebersihan,assets/images/products/prd-041-bedak-compact-marina-uv-white-08041104.webp
+PRD-042,Bedak Sariayu Kuning Langsat,20 gram,13500,11000,30,5,Kebersihan,assets/images/products/prd-042-bedak-sariayu-kuning-langsat-90102383.webp
+PRD-043,Wafer Beng-Beng Extra Coklat Karamel,25 gram,2500,1900,3,20,Makanan & Camilan,assets/images/products/prd-043-wafer-beng-beng-extra-coklat-karamel-01354124.webp
+PRD-044,Biokul Greek Yogurt Plain,80 gram,10500,8800,5,10,Minuman & Susu,assets/images/products/prd-044-biokul-greek-yogurt-plain-98971221.webp
+PRD-045,Biokul Set Yogurt Plain,80 gram,9500,8000,6,10,Minuman & Susu,assets/images/products/prd-045-biokul-set-yogurt-plain-98962694.webp
+PRD-046,Buavita Jus Jambu,245 ml,8500,7000,8,10,Minuman & Susu,assets/images/products/prd-046-buavita-jus-jambu-09020186.webp
+PRD-047,Buavita Jus Leci,245 ml,8500,7000,10,10,Minuman & Susu,assets/images/products/prd-047-buavita-jus-leci-09020216.webp
+PRD-048,Buavita Mini Jus Jambu,125 ml,4800,3800,12,10,Minuman & Susu,assets/images/products/prd-048-buavita-mini-jus-jambu-09020520.webp
+PRD-049,Biskuit Bola Coklat Chic Choc Mini,36 gram,4000,3100,14,20,Makanan & Camilan,assets/images/products/prd-049-biskuit-bola-coklat-chic-choc-mini-01503664.webp
+PRD-050,Gery Chocolatos Wafer Roll Box,24 pcs,12500,10500,15,20,Makanan & Camilan,assets/images/products/prd-050-gery-chocolatos-wafer-roll-box-75311615.webp
+PRD-051,Choki-Choki Coklat Cashew,4 pcs,4800,3800,16,20,Makanan & Camilan,assets/images/products/prd-051-choki-choki-coklat-cashew-01370032.webp
+PRD-052,Cleo Air Murni Botol,550 ml,4000,3000,18,10,Minuman & Susu,assets/images/products/prd-052-cleo-air-murni-botol-29809131.webp
+PRD-053,Club Air Mineral Botol,600 ml,3200,2400,20,10,Minuman & Susu,assets/images/products/prd-053-club-air-mineral-botol-67700326.webp
+PRD-054,Coca-Cola Original Botol,390 ml,6000,4800,22,10,Minuman & Susu,assets/images/products/prd-054-coca-cola-original-botol-61002015.webp
+PRD-055,Krim Wajah Quina Ginseng,15 gram,11500,9200,25,5,Kebersihan,assets/images/products/prd-055-krim-wajah-quina-ginseng-24300385.webp
+PRD-056,Oatside Creamy Classic Oat Milk,200 ml,8500,7000,28,10,Minuman & Susu,assets/images/products/prd-056-oatside-creamy-classic-oat-milk-40602854.webp
+PRD-057,Biskuit Goriorio Vanilla,14 gram,2000,1500,30,20,Makanan & Camilan,assets/images/products/prd-057-biskuit-goriorio-vanilla-34000218.webp
+PRD-058,Drink Beng-Beng Coklat Sachet,30 gram,2500,1900,3,10,Minuman & Susu,assets/images/products/prd-058-drink-beng-beng-coklat-sachet-01431030.webp
+PRD-059,Suplemen Fatigon Multivitamin Strip,6 kaplet,8000,6500,5,5,Kebersihan,assets/images/products/prd-059-suplemen-fatigon-multivitamin-strip-18627201.webp
+PRD-060,Frisian Flag Susu UHT Full Cream,1 liter,19500,16800,6,10,Minuman & Susu,assets/images/products/prd-060-frisian-flag-susu-uht-full-cream-53005499.webp
+PRD-061,Floridina Jeruk Bulir Asli,350 ml,3200,2500,8,10,Minuman & Susu,assets/images/products/prd-061-floridina-jeruk-bulir-asli-66500708.webp
+PRD-062,Glad2Glow Tremella Calming Moisturizer,30 gram,38000,32000,10,5,Kebersihan,assets/images/products/prd-062-glad2glow-tremella-calming-moisturiz-39456750.webp
+PRD-063,Garuda Kacang Atom Original,100 gram,8500,7000,12,20,Makanan & Camilan,assets/images/products/prd-063-garuda-kacang-atom-original-75204054.webp
+PRD-064,Garuda Pilus Rasa Abon Sapi,80 gram,6500,5200,14,20,Makanan & Camilan,assets/images/products/prd-064-garuda-pilus-rasa-abon-sapi-75211465.webp
+PRD-065,Gimbori Rumput Laut Kering Tabur,20 gram,8000,6500,15,20,Makanan & Camilan,assets/images/products/prd-065-gimbori-rumput-laut-kering-tabur-02708591.webp
+PRD-066,Glowsophy Soothing Gel Cica Panthenol,100 ml,25000,20500,16,5,Kebersihan,assets/images/products/prd-066-glowsophy-soothing-gel-cica-pantheno-49106921.webp
+PRD-067,Biskuit Kentang Go Potato,50 gram,5000,3900,18,20,Makanan & Camilan,assets/images/products/prd-067-biskuit-kentang-go-potato-34000331.webp
+PRD-068,Golda Coffee Cappuccino Botol,200 ml,4000,3100,20,10,Minuman & Susu,assets/images/products/prd-068-golda-coffee-cappuccino-botol-66202893.webp
+PRD-069,Kopi Good Day Coolin Sachet,20 gram,2000,1500,22,10,Minuman & Susu,assets/images/products/prd-069-kopi-good-day-coolin-sachet-02103436.webp
+PRD-070,Greenfields Susu UHT Full Cream,250 ml,7500,6200,25,10,Minuman & Susu,assets/images/products/prd-070-greenfields-susu-uht-full-cream-51121307.webp
+PRD-071,Green Sands Lime & Apple Kaleng,250 ml,7500,6000,28,10,Minuman & Susu,assets/images/products/prd-071-green-sands-lime-apple-kaleng-25200051.webp
+PRD-072,Hydro Coco Air Kelapa Original,250 ml,7500,6200,30,10,Minuman & Susu,assets/images/products/prd-072-hydro-coco-air-kelapa-original-58527308.webp
+PRD-073,Hydro Coco Air Kelapa Botol,500 ml,12500,10500,3,10,Minuman & Susu,assets/images/products/prd-073-hydro-coco-air-kelapa-botol-09781110.webp
+PRD-074,Indomilk Kids Susu UHT Coklat,115 ml,3200,2500,5,10,Minuman & Susu,assets/images/products/prd-074-indomilk-kids-susu-uht-coklat-07000239.webp
+PRD-075,Indomilk Susu UHT Full Cream Plain,190 ml,5000,4000,6,10,Minuman & Susu,assets/images/products/prd-075-indomilk-susu-uht-full-cream-plain-07000680.webp
+PRD-076,Quaker Instant Oatmeal Merah,200 gram,13500,11200,8,5,Sembako,assets/images/products/prd-076-quaker-instant-oatmeal-merah-74802236.webp
+PRD-077,Pocari Sweat Ion Supply Botol Besar,900 ml,13500,11200,10,10,Minuman & Susu,assets/images/products/prd-077-pocari-sweat-ion-supply-botol-besar-35600546.webp
+PRD-078,Isoplus Minuman Isotonik Original,350 ml,4000,3100,12,10,Minuman & Susu,assets/images/products/prd-078-isoplus-minuman-isotonik-original-66610377.webp
+PRD-079,Isoplus Coco Air Kelapa Isotonik,350 ml,4800,3800,14,10,Minuman & Susu,assets/images/products/prd-079-isoplus-coco-air-kelapa-isotonik-66203531.webp
+PRD-080,La Fonte Spaghetti Pasta,225 gram,9500,7800,15,5,Sembako,assets/images/products/prd-080-la-fonte-spaghetti-pasta-00415009.webp
+PRD-081,Le Minerale Air Mineral Mini,330 ml,3000,2200,16,10,Minuman & Susu,assets/images/products/prd-081-le-minerale-air-mineral-mini-01600375.webp
+PRD-082,Roma Malkist Crackers Original,105 gram,6500,5200,18,20,Makanan & Camilan,assets/images/products/prd-082-roma-malkist-crackers-original-01302620.webp
+PRD-083,Milku Susu UHT Coklat Botol,200 ml,3200,2500,20,10,Minuman & Susu,assets/images/products/prd-083-milku-susu-uht-coklat-botol-66203920.webp
+PRD-084,Milku Susu UHT Stroberi Botol,200 ml,3200,2500,22,10,Minuman & Susu,assets/images/products/prd-084-milku-susu-uht-stroberi-botol-66202732.webp
+PRD-085,Mizone Isotonik Cranberry,500 ml,5500,4400,25,10,Minuman & Susu,assets/images/products/prd-085-mizone-isotonik-cranberry-52112518.webp
+PRD-086,Mizone Activ Lychee Lemon,500 ml,5500,4400,28,10,Minuman & Susu,assets/images/products/prd-086-mizone-activ-lychee-lemon-52112013.webp
+PRD-087,Le Minerale Air Mineral Sedang,600 ml,4000,3000,30,10,Minuman & Susu,assets/images/products/prd-087-le-minerale-air-mineral-sedang-01600269.webp
+PRD-088,Keripik Kentang Mister Potato Original,85 gram,13500,11200,3,20,Makanan & Camilan,assets/images/products/prd-088-keripik-kentang-mister-potato-origin-04789083.webp
+PRD-089,Richeese Nabati Wafer Keju,115 gram,8000,6500,5,20,Makanan & Camilan,assets/images/products/prd-089-richeese-nabati-wafer-keju-75537285.webp
+PRD-090,Nescafe Cappuccino Kaleng,220 ml,7500,6200,6,10,Minuman & Susu,assets/images/products/prd-090-nescafe-cappuccino-kaleng-01288547.webp
+PRD-091,Nivea Body Lotion Hijab Fresh Sachet,9 ml,2500,1800,8,5,Kebersihan,assets/images/products/prd-091-nivea-body-lotion-hijab-fresh-sachet-77018191.webp
+PRD-092,Nivea Men Deo Lotion Cool Kick Sachet,9 ml,2500,1800,10,5,Kebersihan,assets/images/products/prd-092-nivea-men-deo-lotion-cool-kick-sache-77018351.webp
+PRD-093,Nestle Pure Life Air Mineral Sedang,600 ml,4000,3100,12,10,Minuman & Susu,assets/images/products/prd-093-nestle-pure-life-air-mineral-sedang-82206001.webp
+PRD-094,Oatside Barista Blend Oat Milk,200 ml,8500,7000,14,10,Minuman & Susu,assets/images/products/prd-094-oatside-barista-blend-oat-milk-40600010.webp
+PRD-095,You C1000 Orange Water Botol,500 ml,9500,7800,15,10,Minuman & Susu,assets/images/products/prd-095-you-c1000-orange-water-botol-09510123.webp
+PRD-096,Pocari Sweat Botol Mini,350 ml,6000,4800,16,10,Minuman & Susu,assets/images/products/prd-096-pocari-sweat-botol-mini-35563544.webp
+PRD-097,Pocari Sweat Botol Sedang,500 ml,8000,6500,18,10,Minuman & Susu,assets/images/products/prd-097-pocari-sweat-botol-sedang-35563414.webp
+PRD-098,Pristine 8.6+ Air Mineral pH Tinggi,400 ml,5000,3900,20,10,Minuman & Susu,assets/images/products/prd-098-pristine-8-6-air-mineral-ph-tinggi-10785540.webp
+PRD-099,Teh Pucuk Harum Kotak,250 ml,4000,3100,22,10,Minuman & Susu,assets/images/products/prd-099-teh-pucuk-harum-kotak-01601242.webp
+PRD-100,Quaker Instant Oatmeal Besar,800 gram,38000,32000,25,5,Sembako,assets/images/products/prd-100-quaker-instant-oatmeal-besar-74802212.webp
+PRD-101,Deodoran Roll-On Enchanteur Romantic,40 ml,16000,13200,28,5,Kebersihan,assets/images/products/prd-101-deodoran-roll-on-enchanteur-romantic-56896772.webp
+PRD-102,Sabun Wajah Wardah C-Defense Vit C,50 ml,21000,17500,30,5,Kebersihan,assets/images/products/prd-102-sabun-wajah-wardah-c-defense-vit-c-37693721.webp
+PRD-103,Biskuit Keju Salcheese Combo,100 gram,6500,5200,3,20,Makanan & Camilan,assets/images/products/prd-103-biskuit-keju-salcheese-combo-66606395.webp
+PRD-104,Gery Saluut Malkist Sweet Cheese,100 gram,7500,6000,5,20,Makanan & Camilan,assets/images/products/prd-104-gery-saluut-malkist-sweet-cheese-75305034.webp
+PRD-105,Minyak Rambut Happy Kemiriku Vit E,100 ml,11500,9200,6,10,Kebersihan,assets/images/products/prd-105-minyak-rambut-happy-kemiriku-vit-e-05990745.webp
+PRD-106,Cat Rambut Implora Permanent Coklat,30 ml,11500,9200,8,5,Kebersihan,assets/images/products/prd-106-cat-rambut-implora-permanent-coklat-40218008.webp
+PRD-107,Sampo Natur Ekstrak Ginseng,140 ml,25000,21000,10,5,Kebersihan,assets/images/products/prd-107-sampo-natur-ekstrak-ginseng-28121405.webp
+PRD-108,Roma Sari Gandum Biskuit Susu Coklat,115 gram,9500,7800,12,20,Makanan & Camilan,assets/images/products/prd-108-roma-sari-gandum-biskuit-susu-coklat-01308059.webp
+PRD-109,Teh Celup SariWangi Asli Box,25 kantong,7500,6000,14,10,Minuman & Susu,assets/images/products/prd-109-teh-celup-sariwangi-asli-box-99195649.webp
+PRD-110,Tehbotol Sosro Kotak Original,300 ml,4800,3800,15,10,Minuman & Susu,assets/images/products/prd-110-tehbotol-sosro-kotak-original-06000019.webp
+PRD-111,Khong Guan Superco Malkist Coklat,118 gram,7500,6000,16,20,Makanan & Camilan,assets/images/products/prd-111-khong-guan-superco-malkist-coklat-66603431.webp
+PRD-112,Buavita Mini Jus Jeruk,125 ml,4800,3800,18,10,Minuman & Susu,assets/images/products/prd-112-buavita-mini-jus-jeruk-09020506.webp
+PRD-113,Ultra Milk Susu UHT Coklat,250 ml,7000,5800,20,10,Minuman & Susu,assets/images/products/prd-113-ultra-milk-susu-uht-coklat-09010231.webp
+PRD-114,Tehbotol Sosro Less Sugar,300 ml,4800,3800,22,10,Minuman & Susu,assets/images/products/prd-114-tehbotol-sosro-less-sugar-06858030.webp
+PRD-115,Teh Celup Cap Poci Vanilla Box,25 kantong,7500,6000,25,10,Minuman & Susu,assets/images/products/prd-115-teh-celup-cap-poci-vanilla-box-07811113.webp
+PRD-116,Teh Pucuk Harum Botol Besar,"1,3 liter",11500,9500,28,10,Minuman & Susu,assets/images/products/prd-116-teh-pucuk-harum-botol-besar-47601382.webp
+PRD-117,Teh Pucuk Harum Kotak Less Sugar,250 ml,4000,3100,30,10,Minuman & Susu,assets/images/products/prd-117-teh-pucuk-harum-kotak-less-sugar-01601259.webp
+PRD-118,Ultra Milk Susu UHT Full Cream,200 ml,6000,4900,3,10,Minuman & Susu,assets/images/products/prd-118-ultra-milk-susu-uht-full-cream-09010552.webp
+PRD-119,Ultra Milk Susu UHT Full Cream,250 ml,7000,5800,5,10,Minuman & Susu,assets/images/products/prd-119-ultra-milk-susu-uht-full-cream-09010224.webp
+PRD-120,Ultra Milk Susu UHT Full Cream Besar,1 liter,21000,18200,6,10,Minuman & Susu,assets/images/products/prd-120-ultra-milk-susu-uht-full-cream-besar-09010613.webp
+PRD-121,Ultra Mimi Kids Susu UHT Coklat,125 ml,4000,3100,8,10,Minuman & Susu,assets/images/products/prd-121-ultra-mimi-kids-susu-uht-coklat-09010590.webp
+PRD-122,Ultra Milk Susu UHT Karamel,200 ml,6000,4900,10,10,Minuman & Susu,assets/images/products/prd-122-ultra-milk-susu-uht-karamel-09011740.webp
+PRD-123,Ultra Milk Susu UHT Stroberi,250 ml,7000,5800,12,10,Minuman & Susu,assets/images/products/prd-123-ultra-milk-susu-uht-stroberi-09010248.webp
+PRD-124,Suplemen IPI Vitamin B Complex + B12,45 tablet,7500,6000,14,5,Kebersihan,assets/images/products/prd-124-suplemen-ipi-vitamin-b-complex-b12-60119015.webp
+PRD-125,Meja Makan WOW Spaghetti Bolognese,80 gram,4000,3100,15,5,Sembako,assets/images/products/prd-125-meja-makan-wow-spaghetti-bolognese-01526231.webp

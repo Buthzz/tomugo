@@ -608,9 +608,11 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             ElevatedButton(
               onPressed: (!isSufficient || _isProcessing)
                   ? null
-                  : () {
+                  : () async {
                       setState(() => _isProcessing = true);
-                      final tx = _pos.checkout(paidAmount: _paidAmount);
+                      final tx =
+                          await _pos.checkoutOnline(paidAmount: _paidAmount);
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
 
                       if (tx != null) {
