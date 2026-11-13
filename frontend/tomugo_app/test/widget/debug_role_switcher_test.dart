@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
@@ -391,6 +392,73 @@ void main() {
       await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.text('Mode Pengujian'), findsNothing);
+    });
+
+    testWidgets(
+        '10. Mode Pengujian mendukung peralihan peran langsung pada AuthRepositoryImpl tanpa logout',
+        (WidgetTester tester) async {
+      configureViewport(tester);
+
+      // Pasang AuthRepositoryImpl dengan fallback aktif
+      final prodRepo = AuthRepositoryImpl();
+      authController.setRepository(prodRepo);
+
+      // Mulai sebagai Owner (Muhammad Fajar Nugroho)
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-google-owner-001',
+        email: 'mfajarninforutm@gmail.com',
+        name: 'Muhammad Fajar Nugroho (Pemilik Toko)',
+        role: UserRole.owner,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: AppRouter.generateRoute,
+          home: const Scaffold(
+            body: OwnerHeader(
+              title: 'Dashboard Toko',
+              subtitle: 'Ringkasan operasional',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Buka bottom sheet Mode Uji
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      // Verifikasi komponen aktif dan memuat nama personil resmi
+      expect(find.text('Mode Pengujian'), findsOneWidget);
+      expect(find.text('Uji sebagai Pemilik Toko'), findsOneWidget);
+      expect(find.text('Uji sebagai Kasir'), findsOneWidget);
+      expect(find.text('Uji sebagai Pembeli'), findsOneWidget);
+      expect(find.textContaining('Muhammad Fajar Nugroho'), findsOneWidget);
+      expect(find.textContaining('Zakaria Mujur Prasetyo'), findsOneWidget);
+
+      // Beralih ke Kasir
+      await tester.tap(find.text('Uji sebagai Kasir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(authController.userRole, UserRole.cashier);
+      expect(authController.currentUser?.email, 'zakariamujur6@gmail.com');
+      expect(find.byType(OwnerMainScreen), findsOneWidget);
+
+      // Beralih ke Pembeli dari tampilan kasir
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Uji sebagai Pembeli'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(authController.userRole, UserRole.buyer);
+      expect(authController.currentUser?.email, 'pembeli.tomugo@gmail.com');
+      expect(find.byType(HomePage), findsOneWidget);
     });
   });
 }
