@@ -31,6 +31,12 @@ tags:
     description: Manajemen data profil pengguna
   - name: Products
     description: Manajemen katalog barang & inventaris toko kelontong (REQ-PROD / PPL-05)
+  - name: Catalog
+    description: Katalog produk online publik untuk pembeli tanpa autentikasi (PPL-12 / TMG-44 / TMG-45)
+  - name: Stocks
+    description: Manajemen stok barang, restock, pemotongan otomatis, dan mutasi stok (PPL-06, PPL-07 / TMG-32, TMG-33, TMG-119)
+  - name: Transactions
+    description: Transaksi kasir POS dengan perhitungan total, kembalian otomatis, dan nota pembayaran (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39, TMG-41, TMG-43)
 
 paths:
   /health:
@@ -209,6 +215,119 @@ paths:
         "401":
           $ref: "#/components/responses/401Unauthorized"
 
+  /api/v1/products/low-stock:
+    get:
+      tags:
+        - Products
+      summary: Daftar peringatan stok menipis (dashboard restock Owner)
+      description: |
+        Menampilkan ringkasan dan daftar barang yang kuantitas stoknya berada pada atau di bawah batas minimum (`stock <= min_stock`).
+        Mengimplementasikan logika komputasional berbasis aturan (*rule-based computation*) untuk peringatan dini restock (PPL-08 / TMG-36, TMG-37).
+        **Hanya dapat diakses oleh Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-08"
+      x-requirement: "REQ-STK-03"
+      x-allowed-roles: ["pemilik"]
+      responses:
+        "200":
+          description: Daftar peringatan stok menipis berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LowStockSummaryResponse"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/catalog:
+    get:
+      tags:
+        - Catalog
+      summary: Daftar katalog produk publik (tanpa harga beli)
+      description: |
+        Menampilkan daftar barang toko kelontong aktif untuk pembeli secara publik tanpa autentikasi (PPL-12 / TMG-45).
+        Mendukung filter pencarian nama/deskripsi, kategori barang, filter hanya barang berstok, dan paginasi.
+        **Keamanan Data**: Secara ketat tidak mengekspos harga beli/modal (`buy_price`) maupun batas minimum stok internal (`min_stock`).
+      x-story: "PPL-12"
+      x-requirement: "REQ-ORD-01, REQ-ORD-02"
+      x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
+      parameters:
+        - name: page
+          in: query
+          description: Nomor halaman (default 1)
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: Jumlah item per halaman (default 10, maksimal 100)
+          schema:
+            type: integer
+            default: 10
+        - name: search
+          in: query
+          description: Kata kunci pencarian nama atau deskripsi barang
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Filter kategori produk (contoh Sembako, Minuman, Snack)
+          schema:
+            type: string
+            example: "Sembako"
+        - name: in_stock_only
+          in: query
+          description: Hanya tampilkan produk dengan stok > 0 jika bernilai true
+          schema:
+            type: boolean
+            example: true
+      responses:
+        "200":
+          description: Daftar katalog produk berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogListResponse"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/catalog/{id}:
+    get:
+      tags:
+        - Catalog
+      summary: Detail informasi satu produk katalog publik
+      description: |
+        Mengambil informasi detail produk aktif untuk pembeli tanpa data rahasia harga beli (PPL-12 / TMG-45).
+        Dapat diakses publik tanpa header Authorization / token.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik produk barang
+          schema:
+            type: string
+            format: uuid
+      x-story: "PPL-12"
+      x-requirement: "REQ-ORD-02"
+      x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
+      responses:
+        "200":
+          description: Detail produk katalog ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogDetailResponse"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
   /api/v1/products:
     get:
       tags:
@@ -378,6 +497,259 @@ paths:
           $ref: "#/components/responses/401Unauthorized"
         "403":
           $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/stocks/add:
+    post:
+      tags:
+        - Stocks
+      summary: Tambah stok barang masuk / restock (PPL-07 / TMG-33)
+      description: |
+        Mencatat barang masuk dari pemasok beserta kuantitas penambahan stok secara atomik.
+        **Hanya dapat dilakukan oleh Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-07"
+      x-requirement: "REQ-STK-01"
+      x-allowed-roles: ["pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddStockRequest"
+      responses:
+        "200":
+          description: Stok berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/stocks/deduct:
+    post:
+      tags:
+        - Stocks
+      summary: Pengurangan stok manual / POS kasir secara atomik (PPL-06 / TMG-33, TMG-119)
+      description: |
+        Mengurangi stok barang secara atomik dan mencatat riwayat mutasi keluar.
+        Mencegah stok negatif dan menangani akses bersamaan (konkurensi).
+        **Dapat diakses oleh Kasir dan Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-06"
+      x-requirement: "REQ-STK-02"
+      x-allowed-roles: ["kasir", "pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeductStockRequest"
+      responses:
+        "200":
+          description: Stok berhasil dikurangi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/stocks/adjust:
+    post:
+      tags:
+        - Stocks
+      summary: Penyesuaian stok opname / barang rusak (TMG-33)
+      description: |
+        Menyesuaikan kuantitas stok produk hasil stok opname fisik toko.
+        **Hanya dapat dilakukan oleh Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-07"
+      x-requirement: "REQ-STK-04"
+      x-allowed-roles: ["pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustStockRequest"
+      responses:
+        "200":
+          description: Stok berhasil disesuaikan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/stocks/movements/{id}:
+    get:
+      tags:
+        - Stocks
+      summary: Riwayat mutasi stok produk (PPL-06, PPL-07 / TMG-33)
+      description: Mengambil catatan mutasi masuk, keluar, dan penyesuaian untuk satu produk.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID produk
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Riwayat mutasi stok berhasil diambil
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/transactions:
+    post:
+      tags:
+        - Transactions
+      summary: Buat transaksi kasir (POS) baru (PPL-09, PPL-10 / TMG-38, TMG-39)
+      description: |
+        Memproses transaksi penjualan langsung kasir:
+        1. Menghitung total belanja otomatis dari kuantitas x harga produk.
+        2. Memvalidasi ketersediaan stok produk dan memotong stok secara atomik.
+        3. Menghitung kembalian uang tunai otomatis (kembalian = uang diterima - total).
+        4. Menolak jika uang diterima kurang dari total belanja.
+        5. Mengembalikan data struk nota transaksi unik (PPL-11 / TMG-43).
+        **Dapat diakses oleh Kasir dan Owner.**
+      security:
+        - BearerAuth: []
+      x-story: "PPL-09, PPL-10"
+      x-requirement: "REQ-POS-01, REQ-POS-02, REQ-POS-03"
+      x-allowed-roles: ["kasir", "pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionRequest"
+      responses:
+        "201":
+          description: Transaksi kasir berhasil diproses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
+    get:
+      tags:
+        - Transactions
+      summary: Riwayat transaksi kasir (POS)
+      description: Mengambil daftar riwayat transaksi kasir dengan filter dan paginasi.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: cashier_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Riwayat transaksi berhasil diambil
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/transactions/{id}:
+    get:
+      tags:
+        - Transactions
+      summary: Detail nota transaksi berdasarkan ID (PPL-11 / TMG-43)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detail nota transaksi kasir
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptResponseWrapper"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/transactions/code/{code}:
+    get:
+      tags:
+        - Transactions
+      summary: Detail nota transaksi berdasarkan kode struk (PPL-11 / TMG-43)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "TRX-20261113-A1B2C3"
+      responses:
+        "200":
+          description: Detail nota transaksi kasir
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptResponseWrapper"
         "404":
           $ref: "#/components/responses/404NotFound"
 
@@ -574,6 +946,163 @@ components:
         data:
           $ref: "#/components/schemas/ProductItem"
 
+    LowStockAlertItem:
+      type: object
+      description: Item barang yang memicu peringatan restock pada dashboard Owner (PPL-08 / TMG-36, TMG-37).
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "Beras Pandan Wangi 5kg"
+        description:
+          type: string
+          example: "Beras pulen kemasan 5kg"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/beras-pandan.jpg"
+        stock:
+          type: integer
+          example: 4
+        min_stock:
+          type: integer
+          example: 10
+        unit:
+          type: string
+          example: "karung"
+        sell_price:
+          type: number
+          example: 78000.00
+        buy_price:
+          type: number
+          example: 69000.00
+        is_low_stock:
+          type: boolean
+          example: true
+        restock_alert:
+          type: string
+          enum: ["Segera restock", "Habis"]
+          example: "Segera restock"
+        deficit_stock:
+          type: integer
+          description: Kuantitas kekurangan stok untuk mencapai ambang batas aman
+          example: 6
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-11T12:00:00Z"
+
+    LowStockSummaryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil daftar peringatan stok menipis"
+        data:
+          type: object
+          properties:
+            total_low_stock:
+              type: integer
+              description: Total produk dengan stok menipis (> 0 dan <= min_stock)
+              example: 2
+            total_out_of_stock:
+              type: integer
+              description: Total produk yang stoknya habis (<= 0)
+              example: 1
+            total_alerts:
+              type: integer
+              description: Total keseluruhan produk yang membutuhkan restock
+              example: 3
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/LowStockAlertItem"
+
+    CatalogProductItem:
+      type: object
+      description: Representasi item produk untuk katalog publik tanpa data rahasia harga beli (PPL-12 / TMG-45).
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        name:
+          type: string
+          example: "Beras Rojolele 5kg"
+        description:
+          type: string
+          example: "Beras pulen kualitas premium kemasan 5kg"
+        image_url:
+          type: string
+          example: "https://r2.tomugo.id/products/beras-5kg.jpg"
+        category:
+          type: string
+          example: "Sembako"
+        sell_price:
+          type: number
+          format: double
+          example: 75000.00
+        stock:
+          type: integer
+          example: 25
+        unit:
+          type: string
+          example: "karung"
+        is_in_stock:
+          type: boolean
+          example: true
+        stock_status:
+          type: string
+          enum: ["Tersedia", "Habis"]
+          example: "Tersedia"
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T12:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-11-04T12:00:00Z"
+
+    CatalogListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil katalog produk"
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/CatalogProductItem"
+            pagination:
+              $ref: "#/components/schemas/PaginationMeta"
+
+    CatalogDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "berhasil mengambil detail produk katalog"
+        data:
+          $ref: "#/components/schemas/CatalogProductItem"
+
     CreateProductRequest:
       type: object
       required:
@@ -666,6 +1195,236 @@ components:
               items:
                 type: string
               example: ["sell_price wajib bernilai positif"]
+
+    AddStockRequest:
+      type: object
+      required:
+        - product_id
+        - quantity
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          example: 20
+        notes:
+          type: string
+          example: "Restock distributor PT Pangan Jaya"
+
+    DeductStockRequest:
+      type: object
+      required:
+        - product_id
+        - quantity
+        - reference_type
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          example: 5
+        reference_type:
+          type: string
+          example: "pos_transaction"
+        reference_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+          example: "Penjualan kasir"
+
+    AdjustStockRequest:
+      type: object
+      required:
+        - product_id
+        - new_stock
+        - reason
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        new_stock:
+          type: integer
+          example: 25
+        reason:
+          type: string
+          example: "Hasil stok opname mingguan"
+
+    StockMovementResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: ["in", "out", "adjustment"]
+          example: "in"
+        quantity:
+          type: integer
+          example: 20
+        reference_type:
+          type: string
+          example: "restock"
+        reference_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+          example: "Restock beras"
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    StockMovementResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "stok berhasil diperbarui"
+        data:
+          $ref: "#/components/schemas/StockMovementResponse"
+
+    TransactionItemInput:
+      type: object
+      required:
+        - product_id
+        - quantity
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          example: "a0000000-0000-0000-0000-000000000001"
+        quantity:
+          type: integer
+          example: 2
+
+    CreateTransactionRequest:
+      type: object
+      required:
+        - items
+        - paid_amount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionItemInput"
+        paid_amount:
+          type: integer
+          description: Nominal uang tunai yang diserahkan pelanggan dalam Rupiah
+          example: 100000
+        payment_method:
+          type: string
+          enum: ["cash", "online", "qris", "transfer"]
+          default: "cash"
+          example: "cash"
+
+    TransactionItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+          example: "Minyak Goreng 1L"
+        product_unit:
+          type: string
+          example: "botol"
+        quantity:
+          type: integer
+          example: 2
+        unit_price:
+          type: integer
+          example: 18000
+        subtotal:
+          type: integer
+          example: 36000
+
+    TransactionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          example: "TRX-20261113-1A2B3C"
+        cashier_id:
+          type: string
+          format: uuid
+        cashier_name:
+          type: string
+          example: "Ibu Ratna"
+        total_amount:
+          type: integer
+          example: 72000
+        paid_amount:
+          type: integer
+          example: 100000
+        change_amount:
+          type: integer
+          example: 28000
+        payment_method:
+          type: string
+          example: "cash"
+        status:
+          type: string
+          example: "completed"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionItemResponse"
+        created_at:
+          type: string
+          format: date-time
+
+    ReceiptResponse:
+      type: object
+      properties:
+        store_name:
+          type: string
+          example: "TOMUGO"
+        store_address:
+          type: string
+          example: "Jl. Raya Telang, Kamal, Bangkalan, Madura"
+        transaction:
+          $ref: "#/components/schemas/TransactionResponse"
+        formatted_total:
+          type: string
+          example: "Rp 72.000"
+        formatted_paid:
+          type: string
+          example: "Rp 100.000"
+        formatted_change:
+          type: string
+          example: "Rp 28.000"
+
+    ReceiptResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "transaksi kasir berhasil diproses"
+        data:
+          $ref: "#/components/schemas/ReceiptResponse"
 
   responses:
     400BadRequest:

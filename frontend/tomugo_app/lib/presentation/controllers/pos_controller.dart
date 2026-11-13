@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import '../../data/models/cart_item_model.dart';
 import '../../data/models/product_model.dart';
 import '../../data/models/transaction_model.dart';
+import '../../data/repositories/transaction_repository_impl.dart';
+import '../../domain/repositories/transaction_repository.dart';
 import 'product_controller.dart';
 
 /// State Controller untuk Kasir (POS) TOMUGO
@@ -9,8 +11,15 @@ class PosController extends ChangeNotifier {
   static final PosController _instance = PosController._internal();
   factory PosController() => _instance;
 
+  TransactionRepository _txRepo = TransactionRepositoryImpl();
+
   PosController._internal() {
     _initDefaultTransactions();
+  }
+
+  /// Memungkinkan injeksi repository untuk pengujian unit atau integrasi API
+  void setTransactionRepository(TransactionRepository repo) {
+    _txRepo = repo;
   }
 
   final List<CartItemModel> _cart = [];
@@ -97,6 +106,35 @@ class PosController extends ChangeNotifier {
   void clearCart() {
     _cart.clear();
     notifyListeners();
+  }
+
+  /// Selesaikan transaksi pembayaran kasir terhubung ke Backend API (PPL-09, PPL-10)
+  Future<TransactionModel?> checkoutOnline({
+    required int paidAmount,
+    String? token,
+    String cashierName = 'Kasir Toko',
+  }) async {
+    if (_cart.isEmpty || paidAmount < totalCartPrice) return null;
+
+    try {
+      final tx = await _txRepo.createTransaction(
+        items: List.unmodifiable(_cart),
+        paidAmount: paidAmount,
+        token: token,
+      );
+
+      final productController = ProductController();
+      for (final item in _cart) {
+        productController.reduceStock(item.product.id, item.quantity);
+      }
+
+      _transactions.insert(0, tx);
+      _cart.clear();
+      notifyListeners();
+      return tx;
+    } catch (_) {
+      return checkout(paidAmount: paidAmount, cashierName: cashierName);
+    }
   }
 
   /// Selesaikan transaksi pembayaran kasir

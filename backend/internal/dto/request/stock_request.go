@@ -9,7 +9,7 @@ type DeductStockRequest struct {
 	Quantity      int        `json:"quantity" binding:"required,gt=0"`
 	ReferenceType string     `json:"reference_type" binding:"required"`
 	ReferenceID   *uuid.UUID `json:"reference_id,omitempty"`
-	OperatorID    uuid.UUID  `json:"operator_id" binding:"required"`
+	OperatorID    uuid.UUID  `json:"operator_id"`
 	Notes         string     `json:"notes,omitempty"`
 }
 
@@ -17,7 +17,7 @@ type DeductStockRequest struct {
 type AddStockRequest struct {
 	ProductID  uuid.UUID `json:"product_id" binding:"required"`
 	Quantity   int       `json:"quantity" binding:"required,gt=0"`
-	OperatorID uuid.UUID `json:"operator_id" binding:"required"`
+	OperatorID uuid.UUID `json:"operator_id"`
 	Notes      string    `json:"notes,omitempty"`
 }
 
@@ -25,6 +25,6 @@ type AddStockRequest struct {
 type AdjustStockRequest struct {
 	ProductID  uuid.UUID `json:"product_id" binding:"required"`
 	NewStock   int       `json:"new_stock" binding:"gte=0"`
-	OperatorID uuid.UUID `json:"operator_id" binding:"required"`
+	OperatorID uuid.UUID `json:"operator_id"`
 	Reason     string    `json:"reason" binding:"required"`
 }
