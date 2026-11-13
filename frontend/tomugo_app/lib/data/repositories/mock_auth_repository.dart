@@ -411,20 +411,45 @@ class MockAuthRepository implements AuthRepository {
     return _currentUser;
   }
 
+  @override
+  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    if (_currentUser == null) return null;
+    final updated = _currentUser!.copyWith(
+      name: name ?? _currentUser!.name,
+      phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+    );
+    _currentUser = updated;
+    final normalized = updated.email.trim().toLowerCase();
+    if (_registeredAccounts.containsKey(normalized)) {
+      _registeredAccounts[normalized] = _MockAccountData(
+        password: _registeredAccounts[normalized]!.password,
+        user: updated,
+      );
+    }
+    return updated;
+  }
+
   /// Mendapatkan seluruh akun kasir untuk kebutuhan Owner (Phase 5)
-  List<AuthUser> getCashiers() {
+  List<AuthUser> getCashiersSync() {
     return _registeredAccounts.values
         .map((a) => a.user)
         .where((u) => u.role == UserRole.cashier)
         .toList();
   }
 
+  @override
+  Future<List<AuthUser>> getCashiers() async {
+    return getCashiersSync();
+  }
+
   /// Membuat akun kasir baru oleh Owner (Scenario 9)
+  @override
   Future<AuthUser> createCashier({
     required String name,
     required String email,
     required String phone,
-    required String password,
+    String? password,
   }) async {
     await Future.delayed(const Duration(milliseconds: 250));
     final normalizedEmail = email.trim().toLowerCase();
@@ -440,15 +465,46 @@ class MockAuthRepository implements AuthRepository {
     );
 
     _registeredAccounts[normalizedEmail] = _MockAccountData(
-      password: password,
+      password: password ?? 'password123',
       user: newCashier,
     );
 
     return newCashier;
   }
 
+  /// Memperbarui informasi akun kasir
+  @override
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final normalizedEmail = email.trim().toLowerCase();
+    for (final key in _registeredAccounts.keys.toList()) {
+      final account = _registeredAccounts[key]!;
+      if (account.user.id == id || account.user.email.toLowerCase() == normalizedEmail) {
+        final updatedUser = account.user.copyWith(
+          name: name.trim(),
+          email: normalizedEmail,
+          phoneNumber: phone.trim(),
+        );
+        _registeredAccounts.remove(key);
+        _registeredAccounts[normalizedEmail] = _MockAccountData(
+          password: account.password,
+          user: updatedUser,
+        );
+        return updatedUser;
+      }
+    }
+    return null;
+  }
+
   /// Mengubah status aktif/nonaktif akun kasir oleh Owner (Scenario 10)
+  @override
   Future<bool> setCashierStatus({
+    String? id,
     required String email,
     required bool isActive,
   }) async {
@@ -467,6 +523,18 @@ class MockAuthRepository implements AuthRepository {
       _currentUser = null;
     }
 
+    return true;
+  }
+
+  /// Menghapus akun kasir dari sistem
+  @override
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final normalizedEmail = email.trim().toLowerCase();
+    _registeredAccounts.remove(normalizedEmail);
     return true;
   }
 

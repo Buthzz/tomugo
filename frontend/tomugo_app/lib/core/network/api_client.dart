@@ -28,6 +28,13 @@ abstract class ApiClient {
     Duration? timeout,
   });
 
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  });
+
   Future<Map<String, dynamic>> delete(
     String endpoint, {
     Map<String, String>? headers,
@@ -164,6 +171,45 @@ class HttpApiClient implements ApiClient {
 
       final response = await _client
           .put(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              ...?headers,
+            },
+            body: encodedBody,
+          )
+          .timeout(timeout ?? const Duration(seconds: 10));
+
+      return _processResponse(response);
+    } on SocketException catch (e) {
+      throw NetworkException(
+        message:
+            'Koneksi jaringan terputus. Pastikan perangkat terhubung ke internet. (${e.message})',
+      );
+    } on http.ClientException catch (e) {
+      throw NetworkException(
+        message: 'Gagal terhubung ke server API: ${e.message}',
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerException(message: 'Terjadi kesalahan sistem: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout = const Duration(seconds: 10),
+  }) async {
+    try {
+      final uri = Uri.parse('$_baseUrl$endpoint');
+      final String? encodedBody = body != null ? jsonEncode(body) : null;
+
+      final response = await _client
+          .patch(
             uri,
             headers: {
               'Content-Type': 'application/json',

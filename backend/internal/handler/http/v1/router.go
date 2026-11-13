@@ -54,6 +54,19 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		{
 			userGroup.GET("/me", cfg.UserHandler.GetProfile)
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
+			userGroup.PUT("/me", cfg.UserHandler.UpdateProfile)
+		}
+
+		// Cashier Management Routes (Owner Only)
+		cashierGroup := v1.Group("/cashiers")
+		cashierGroup.Use(cfg.AuthMiddleware.RequireAuth())
+		cashierGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+		{
+			cashierGroup.GET("", cfg.UserHandler.ListCashiers)
+			cashierGroup.POST("", cfg.UserHandler.CreateCashier)
+			cashierGroup.PUT("/:id", cfg.UserHandler.UpdateCashier)
+			cashierGroup.PATCH("/:id/status", cfg.UserHandler.SetCashierStatus)
+			cashierGroup.DELETE("/:id", cfg.UserHandler.DeleteCashier)
 		}
 
 		// Catalog Online Routes (TMG-45 / TMG-44 / TMG-45)

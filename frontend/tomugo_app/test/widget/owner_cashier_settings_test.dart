@@ -89,4 +89,68 @@ void main() {
             'Akun kasir hanya memiliki akses ke Point of Sale (POS) & katalog tanpa informasi harga beli/modal.'),
         findsOneWidget);
   });
+
+  testWidgets(
+      'OwnerCashierSettingsPage membuka dialog edit kasir saat tombol Edit ditekan',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: OwnerCashierSettingsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final editButtons = find.widgetWithText(OutlinedButton, 'Edit');
+    expect(editButtons, findsWidgets);
+
+    await tester.ensureVisible(editButtons.first);
+    await tester.tap(editButtons.first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah Data Kasir'), findsOneWidget);
+    expect(find.text('Simpan Perubahan'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah Data Kasir'), findsNothing);
+  });
+
+  testWidgets(
+      'OwnerCashierSettingsPage membuka dialog hapus akun kasir',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: OwnerCashierSettingsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final deleteButtons = find.byIcon(Icons.delete_outline_rounded);
+    expect(deleteButtons, findsWidgets);
+
+    await tester.ensureVisible(deleteButtons.first);
+    await tester.tap(deleteButtons.first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hapus Akun Kasir?'), findsOneWidget);
+    expect(find.text('Hapus Akun'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus Akun Kasir?'), findsNothing);
+  });
 }

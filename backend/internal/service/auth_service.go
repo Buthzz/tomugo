@@ -133,15 +133,32 @@ func (s *authService) GoogleLogin(
 		}
 	}
 
-	isCashier := cleanEmail == "zakariamujur6@gmail.com" ||
+	var isCashier bool
+	var cashierActive bool = true
+
+	// Periksa apakah email terdaftar sebagai akun kasir di database yang dibuat Pemilik
+	existingUser, _ := s.userRepo.FindByEmail(ctx, cleanEmail)
+	if existingUser != nil && existingUser.Role == entity.RoleKasir {
+		isCashier = true
+		cashierActive = existingUser.IsActive
+	} else if cleanEmail == "zakariamujur6@gmail.com" ||
 		strings.HasPrefix(cleanEmail, "kasir@") ||
-		strings.HasPrefix(cleanEmail, "cashier@")
+		strings.HasPrefix(cleanEmail, "cashier@") {
+		isCashier = true
+		if existingUser != nil {
+			cashierActive = existingUser.IsActive
+		}
+	}
 
 	if isOwner {
 		role = entity.RolePemilik
 	} else if isCashier {
+		if !cashierActive {
+			return nil, appErrors.Forbidden(appErrors.ErrCodeForbidden, "akun kasir Anda dinonaktifkan oleh pemilik toko")
+		}
 		role = entity.RoleKasir
 	} else {
+		// Default otomatis menjadi pembeli jika tidak terdaftar kasir dan bukan pemilik
 		role = entity.RolePembeli
 	}
 
