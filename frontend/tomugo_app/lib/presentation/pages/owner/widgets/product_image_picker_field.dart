@@ -301,7 +301,7 @@ class _ProductImagePickerFieldState extends State<ProductImagePickerField> {
               ],
               const SizedBox(height: 10),
               const Text(
-                'Format didukung: .webp, .png, .jpg, .jpeg (maks. 2 MB). Perubahan foto disimpan pada memori sesi aplikasi saat ini; unggah permanen ke server menunggu dukungan media storage backend.',
+                'Format didukung: .webp, .png, .jpg, .jpeg (maks. 2 MB). Foto produk otomatis disimpan ke katalog toko TOMUGO.',
                 style: TextStyle(
                   fontSize: 11,
                   color: AppColors.textSecondary,

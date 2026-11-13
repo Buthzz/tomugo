@@ -113,6 +113,7 @@ class PosController extends ChangeNotifier {
     required int paidAmount,
     String? token,
     String cashierName = 'Kasir Toko',
+    String paymentMethod = 'cash',
   }) async {
     if (_cart.isEmpty || paidAmount < totalCartPrice) return null;
 
@@ -120,6 +121,7 @@ class PosController extends ChangeNotifier {
       final tx = await _txRepo.createTransaction(
         items: List.unmodifiable(_cart),
         paidAmount: paidAmount,
+        paymentMethod: paymentMethod,
         token: token,
       );
 
@@ -133,7 +135,11 @@ class PosController extends ChangeNotifier {
       notifyListeners();
       return tx;
     } catch (_) {
-      return checkout(paidAmount: paidAmount, cashierName: cashierName);
+      return checkout(
+        paidAmount: paidAmount,
+        cashierName: cashierName,
+        paymentMethod: paymentMethod,
+      );
     }
   }
 
@@ -141,6 +147,7 @@ class PosController extends ChangeNotifier {
   TransactionModel? checkout({
     required int paidAmount,
     String cashierName = 'Kasir Toko',
+    String paymentMethod = 'cash',
   }) {
     if (_cart.isEmpty) return null;
     if (paidAmount < totalCartPrice) return null;
@@ -171,12 +178,26 @@ class PosController extends ChangeNotifier {
       paidAmount: paidAmount,
       changeAmount: change,
       cashierName: cashierName,
+      paymentMethod: paymentMethod,
     );
 
     _transactions.insert(0, tx);
     _cart.clear();
     notifyListeners();
     return tx;
+  }
+
+  /// Memuat riwayat transaksi dari backend API
+  Future<List<TransactionModel>> loadTransactions({String? token}) async {
+    try {
+      final list = await _txRepo.getTransactions(token: token);
+      if (list.isNotEmpty) {
+        _transactions.clear();
+        _transactions.addAll(list);
+        notifyListeners();
+      }
+    } catch (_) {}
+    return List.unmodifiable(_transactions);
   }
 
   /// Reset data transaksi demo

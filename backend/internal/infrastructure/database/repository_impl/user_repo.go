@@ -126,10 +126,11 @@ func (r *userRepo) Update(ctx context.Context, user *entity.User) error {
 		SET
 			name = $1,
 			phone = $2,
+			avatar_url = COALESCE(NULLIF($3, ''), avatar_url),
 			updated_at = NOW()
-		WHERE id = $3
+		WHERE id = $4
 	`
-	_, err := r.pool.Exec(ctx, query, user.Name, user.Phone, user.ID)
+	_, err := r.pool.Exec(ctx, query, user.Name, user.Phone, user.AvatarURL, user.ID)
 	if err != nil {
 		return fmt.Errorf("gagal update user: %w", err)
 	}
