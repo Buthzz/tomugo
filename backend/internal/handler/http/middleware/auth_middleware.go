@@ -96,10 +96,16 @@ func GetUserIDFromContext(c *gin.Context) (uuid.UUID, error) {
 		return uuid.Nil, appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "user id tidak ditemukan di konteks")
 	}
 
-	userID, ok := val.(uuid.UUID)
-	if !ok {
-		return uuid.Nil, appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "format user id tidak valid")
+	if userID, ok := val.(uuid.UUID); ok {
+		return userID, nil
 	}
 
-	return userID, nil
+	if idStr, ok := val.(string); ok {
+		parsed, err := uuid.Parse(idStr)
+		if err == nil {
+			return parsed, nil
+		}
+	}
+
+	return uuid.Nil, appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "format user id tidak valid")
 }

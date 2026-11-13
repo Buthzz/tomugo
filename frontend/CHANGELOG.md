@@ -8,7 +8,46 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ## [Unreleased]
 
+### Fixed
+- **fix(ui)**: Pindahkan kontrol pengujian role mock dari halaman Auth ke header debug kanan atas (`TMG-18` / `PPL-02` / `PPL-03`).
+  - Menghilangkan panel accordion "Skenario Pengujian Mock" dari antarmuka login aktif (`LoginPage`), memulihkan tampilan login dua langkah resmi yang bersih dan fokus pengguna tanpa mengorbankan parameter testing `initialMockCase`.
+  - Memperkenalkan komponen `DebugTestModeButton` berikon flask (`Icons.science_outlined`) dengan tooltip "Mode Uji" pada sudut kanan atas header shell aplikasi (`OwnerHeader` dan `HomePage.appBar`).
+  - Menyediakan modal bottom sheet `Mode Pengujian` untuk beralih cepat antar skenario peran mock: Pemilik Toko (`owner@tomugo.com`), Kasir (`kasir@tomugo.com`), dan Pembeli (`buyer@tomugo.com`).
+  - **Keamanan Produksi Mutlak (Security & Zero-Backdoor)**: Kontrol dibungkus ketat dengan `kDebugMode` (pada release build menghasilkan `SizedBox.shrink()` tanpa backdoor URL/deep-link). Pergantian role hanya diizinkan jika runtime menggunakan `MockAuthRepository`. Jika dijalankan pada production repository, switching dinonaktifkan dengan peringatan informatif.
+  - Alur pergantian role mengakhiri sesi lama secara higienis via `authController.logout()` lalu melakukan autentikasi ulang dengan akun fixture resmi dan navigasi `pushAndRemoveUntil((route) => false)`.
+  - Penambahan suite pengujian widget komprehensif `test/widget/debug_role_switcher_test.dart` (9 skenario pengujian) dengan total 118/118 tests lulus 100%.
+- **fix(ui)**: Perbaikan bilah navigasi bawah pembeli dan pengetatan RBAC header (`TMG-15` / `PPL-02` / `PPL-03` / `TMG-44`).
+  - **Shell Navigasi Pembeli (`BuyerMainScreen`)**: Menyediakan bilah navigasi bawah resmi khusus Pembeli dengan tepat 2 tab: `Beranda` (katalog belanja dan toggle Grid/List) dan `Profil` (akun & preferensi), membungkus rute resmi `/buyer/home` dengan state `IndexedStack`.
+  - **Pembersihan Header Pembeli dari Tombol Admin (`HomePage`)**: Menghilangkan pintasan `Mode Pemilik (PPL-05)` dari header pembeli (menerapkan prinsip least privilege); memfungsikan ikon toko sebagai dialog informasi resmi Toko Muttoyah; menambahkan shortcut profil pengguna ke `ProfilePage`.
+  - **Penyempurnaan Profil Pembeli (`ProfilePage`)**: Memperbaiki subtitle header akun pembeli, menambahkan lencana peran `Pembeli`, menyajikan menu Bantuan & Layanan Pelanggan serta Ketentuan Layanan & Privasi (PPL-03 isolasi data), serta aksi keluar sesi dengan dialog konfirmasi aman.
+  - **Pengetatan RBAC**: Rute internal Owner (`/owner/*`) dan Kasir (`/pos`) ditolak ketat oleh `RouteGuard` bagi akun Pembeli dan dialihkan ke `AccessDeniedPage`.
+  - Penambahan suite pengujian widget komprehensif `buyer_navigation_test.dart` (6 skenario pengujian) serta pembaruan skenario pengujian `rbac_navigation_test.dart` (total 115/115 tests lulus 100%).
+
 ### Added
+- **feat(pos)**: Tambah pilihan tampilan produk Grid (2 kolom) & List dan integrasi foto katalog pada POS Kasir (`TMG-38` / `TMG-20` / `TMG-23`).
+  - **Product View Organizer POS**: Kasir dapat mengubah mode tampilan produk antara Grid (default 2 kolom) dan List view via kontrol toggle `[Grid]` dan `[List]` di subheader produk kasir.
+  - **Kartu Produk Grid Kasir (`PosProductGridCard`)**: Menampilkan thumbnail foto produk resmi (`ProductThumbnail`, `BoxFit.contain`), lencana status stok (Habis, Sisa N, Stok: N), nama produk maksimal 2 baris, harga jual resmi, serta tombol Tambah atau counter kuantitas interaktif.
+  - **Kartu Produk List Kasir (`PosProductListCard`)**: Menampilkan foto produk di sisi kiri, nama barang, harga jual, status stok, serta tombol aksi cepat di sisi kanan.
+  - **Preservasi Transaksi & Keranjang Aktif**: Mengganti mode tampilan antara Grid dan List mempertahankan seluruh state transaksi aktif (keranjang belanja, kuantitas item, pencarian teks, subtotal, dan total pembayaran) tanpa reset state.
+  - **Integrasi Foto Katalog Tunggal (Single Source of Truth)**: Menghubungkan aset foto resmi yang sama dengan katalog Owner dan Pembeli berdasarkan `product.id` dan `product.imagePath` (`PRD-001`, `PRD-002`, `PRD-003`, `PRD-005`), serta fallback placeholder resmi untuk produk tanpa foto (`PRD-004`).
+  - **Proteksi Logika Bisnis & RBAC**: Kasir tidak pernah melihat harga beli/modal (`costPrice`), margin laba, atau tombol manajemen barang. Barang dengan stok 0 dinonaktifkan secara otomatis. Identitas toko pada nota transaksi tetap terverifikasi sebagai **Toko Muttoyah**.
+  - Penambahan suite pengujian widget komprehensif `pos_grid_list_test.dart` (14 skenario pengujian) dengan total 123/123 tests lulus 100%.
+- **feat(ui)**: Pilihan tampilan barang Grid (2 kolom) & List serta integrasi foto sembako asli (`TMG-23` / `TMG-44` / `TMG-117`).
+  - **Tampilan Grid & List (Product View Organizer)**: Mendukung pengalihan tampilan Grid (default 2 kolom, susunan awal 2×3 kartu) dan List pada antarmuka Owner (`ProductListPage`) dan antarmuka Pembeli (`HomePage`).
+  - **Kartu Produk Grid Owner (`OwnerProductGridCard`)**: Menampilkan thumbnail berfokus visual (`BoxFit.contain`), badge stok, nama produk 2 baris, harga jual, harga beli (khusus pemilik), serta tombol aksi Ubah dan Hapus.
+  - **Kartu Produk List Pembeli (`BuyerProductListCard`)**: Menampilkan thumbnail, nama barang, kategori, satuan, badge stok, dan harga jual tanpa membocorkan harga modal/beli pemilik.
+  - **Preservasi State**: Pencarian teks (`TextField`) dan filter kategori stok tetap bertahan saat beralih antara tampilan Grid dan List tanpa reset state.
+  - **Integrasi Foto Sembako Asli**: Menghubungkan aset foto sembako WebP teroptimasi (`.webp`) ke data default `ProductController` (`PRD-001`, `PRD-002`, `PRD-003`, `PRD-005`), dengan mempertahankan fallback placeholder pada `PRD-004`.
+  - Penambahan pengujian widget komprehensif `product_view_organizer_test.dart` (4 skenario pengujian) dengan total 108/108 tests lulus 100%.
+- **feat(ui)**: Refinement navigasi berbasis peran Owner/Kasir dan halaman Profil V2 (`TMG-20-15` / `TMG-20` / `TMG-15` / `TMG-117`).
+  - **Navbar Pemilik (Owner)** disederhanakan menjadi tepat 5 tab utama: `Ringkasan`, `Barang`, `Pesanan`, `Laporan`, dan `Profil`.
+  - Tombol **Pengaturan** dipindahkan dari bottom navigation ke ikon roda gigi di sudut kanan atas header (`OwnerHeader`), lengkap dengan menu pintas pengaturan akun kasir dan toko.
+  - Akses POS (Kasir) oleh Pemilik dilakukan melalui shortcut interaktif *"Buka Kasir"* di `OwnerSummaryPage` dengan tombol navigasi kembali (`showBackButton: true`) yang mulus.
+  - **Navbar Kasir (Cashier)** disederhanakan menjadi tepat 3 tab operasional terfokus: `Beranda` (katalog produk tanpa harga beli/aksi manajemen), `Kasir (POS)` (halaman transaksi penjualan), dan `Profil`.
+  - Halaman **Profil (`ProfilePage`)** terpadu berbasis peran (mengadopsi hierarki visual Alfagift berpadu identitas desain TOMUGO): kartu identitas toko/pengguna dengan lencana peran (`Pemilik Toko` / `Kasir`), ringkasan akun, menu pengaturan operasional sesuai peran, serta aksi keluar akun aman dengan dialog konfirmasi.
+  - Penegakan **RBAC & Privasi Bisnis UMKM**: kasir dan pembeli dibatasi dari akses Laporan Usaha, harga beli/modal (`costPrice`), keuntungan kotor (`grossProfit`), dan tombol ubah/hapus barang (`ProductCard`, `OwnerProductDetailSheet`).
+  - Penambahan rute baru `/pos` dan `/profile` pada `AppRouter` dan proteksi `RouteGuard`.
+  - Penambahan pengujian widget komprehensif `navbar_v2_navigation_test.dart` (5 skenario navigasi peran) dan pembaruan `rbac_navigation_test.dart` dengan total 104/104 tests lulus 100%.
 - **feat(ui)**: Integrasi katalog online pembeli ke REST API backend (`TMG-46` / `TMG-45` / `TMG-113`).
   - Koneksi live ke endpoint backend `GET /api/v1/products` dan `GET /api/v1/products/:id` via `HttpApiClient` dan `ProductRepositoryImpl`.
   - Pemetaan model `ProductModel.fromJson` aman dan adaptif terhadap field API v1 (`sell_price`, `buy_price`, `image_url`) dengan tetap menjaga kompatibilitas penuh model internal (`selling_price`, `cost_price`, `image_path`).

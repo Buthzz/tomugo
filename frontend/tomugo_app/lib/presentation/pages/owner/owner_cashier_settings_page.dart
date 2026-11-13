@@ -8,7 +8,12 @@ import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / PPL-02)
 class OwnerCashierSettingsPage extends StatefulWidget {
-  const OwnerCashierSettingsPage({super.key});
+  final bool showBackButton;
+
+  const OwnerCashierSettingsPage({
+    super.key,
+    this.showBackButton = true,
+  });
 
   @override
   State<OwnerCashierSettingsPage> createState() =>
@@ -467,9 +472,11 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
       body: Column(
         children: [
           // Header Pengaturan
-          const OwnerHeader(
+          OwnerHeader(
             title: 'Pengaturan',
             subtitle: 'Kelola akun kasir toko Anda',
+            showBackButton: widget.showBackButton,
+            showSettingsButton: false,
           ),
 
           // Konten Pengaturan

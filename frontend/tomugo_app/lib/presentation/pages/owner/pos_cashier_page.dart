@@ -4,11 +4,20 @@ import '../../../../data/models/product_model.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
+import 'widgets/pos_product_grid_card.dart';
+import 'widgets/pos_product_list_card.dart';
 import 'widgets/receipt_dialog.dart';
 
 /// Halaman Kasir Interaktif (Point of Sale) TOMUGO (TMG-20, TMG-38)
 class PosCashierPage extends StatefulWidget {
-  const PosCashierPage({super.key});
+  final bool showBackButton;
+  final VoidCallback? onBack;
+
+  const PosCashierPage({
+    super.key,
+    this.showBackButton = false,
+    this.onBack,
+  });
 
   @override
   State<PosCashierPage> createState() => _PosCashierPageState();
@@ -19,6 +28,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
   String _searchQuery = '';
   final _posController = PosController();
   final _productController = ProductController();
+  bool _isGridView = true;
 
   @override
   void dispose() {
@@ -44,9 +54,11 @@ class _PosCashierPageState extends State<PosCashierPage> {
           body: Column(
             children: [
               // Header Kasir
-              const OwnerHeader(
+              OwnerHeader(
                 title: 'Kasir Toko (POS)',
                 subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
+                showBackButton: widget.showBackButton,
+                onBack: widget.onBack,
               ),
 
               // Banner Simulasi
@@ -102,7 +114,72 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 ),
               ),
 
-              // Daftar Produk Kasir
+              // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List (TMG-38)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Menampilkan ${filteredProducts.length} dari ${allProducts.length} barang',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Toggle Grid / List View Organizer (TMG-38 / TMG-20)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: const ValueKey('pos_view_mode_grid'),
+                            icon: const Icon(Icons.grid_view_rounded, size: 18),
+                            color: _isGridView
+                                ? AppColors.primary
+                                : AppColors.textMuted,
+                            tooltip: 'Tampilan Grid (2 kolom)',
+                            padding: const EdgeInsets.all(6),
+                            constraints: const BoxConstraints(),
+                            onPressed: () {
+                              if (!_isGridView) {
+                                setState(() => _isGridView = true);
+                              }
+                            },
+                          ),
+                          Container(
+                              width: 1, height: 18, color: AppColors.border),
+                          IconButton(
+                            key: const ValueKey('pos_view_mode_list'),
+                            icon: const Icon(Icons.view_list_rounded, size: 20),
+                            color: !_isGridView
+                                ? AppColors.primary
+                                : AppColors.textMuted,
+                            tooltip: 'Tampilan Daftar (List)',
+                            padding: const EdgeInsets.all(6),
+                            constraints: const BoxConstraints(),
+                            onPressed: () {
+                              if (_isGridView) {
+                                setState(() => _isGridView = false);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
               Expanded(
                 child: filteredProducts.isEmpty
                     ? const Center(
@@ -111,14 +188,56 @@ class _PosCashierPageState extends State<PosCashierPage> {
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
                       )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                        itemCount: filteredProducts.length,
-                        itemBuilder: (context, index) {
-                          final product = filteredProducts[index];
-                          return _buildProductPosCard(product);
-                        },
-                      ),
+                    : _isGridView
+                        ? GridView.builder(
+                            key: const ValueKey('pos_product_grid_view'),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              mainAxisExtent: 236,
+                            ),
+                            itemCount: filteredProducts.length,
+                            itemBuilder: (context, index) {
+                              final product = filteredProducts[index];
+                              final cartItem = _posController.cartItems
+                                  .where(
+                                      (item) => item.product.id == product.id)
+                                  .firstOrNull;
+                              final qtyInCart = cartItem?.quantity ?? 0;
+                              return PosProductGridCard(
+                                product: product,
+                                quantityInCart: qtyInCart,
+                                onAddToCart: () =>
+                                    _posController.addToCart(product),
+                                onUpdateQuantity: (delta) => _posController
+                                    .updateQuantity(product.id, delta),
+                              );
+                            },
+                          )
+                        : ListView.builder(
+                            key: const ValueKey('pos_product_list_view'),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                            itemCount: filteredProducts.length,
+                            itemBuilder: (context, index) {
+                              final product = filteredProducts[index];
+                              final cartItem = _posController.cartItems
+                                  .where(
+                                      (item) => item.product.id == product.id)
+                                  .firstOrNull;
+                              final qtyInCart = cartItem?.quantity ?? 0;
+                              return PosProductListCard(
+                                product: product,
+                                quantityInCart: qtyInCart,
+                                onAddToCart: () =>
+                                    _posController.addToCart(product),
+                                onUpdateQuantity: (delta) => _posController
+                                    .updateQuantity(product.id, delta),
+                              );
+                            },
+                          ),
               ),
             ],
           ),
@@ -127,154 +246,6 @@ class _PosCashierPageState extends State<PosCashierPage> {
           bottomSheet: _buildBottomCartBar(context),
         );
       },
-    );
-  }
-
-  /// Kartu Produk untuk Kasir
-  Widget _buildProductPosCard(ProductModel product) {
-    final cartItem = _posController.cartItems
-        .where((item) => item.product.id == product.id)
-        .firstOrNull;
-    final qtyInCart = cartItem?.quantity ?? 0;
-    final isOutOfStock = product.isOutOfStock;
-    final canAddMore = !isOutOfStock && qtyInCart < product.stock;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          // Icon Produk
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.inventory_2_outlined,
-              color: isOutOfStock ? AppColors.textMuted : AppColors.primary,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Info Produk
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${product.name} ${product.unit}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isOutOfStock
-                        ? AppColors.textMuted
-                        : AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  product.formattedSellingPrice,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isOutOfStock
-                      ? 'Stok: Habis'
-                      : 'Stok tersedia: ${product.stock}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color:
-                        isOutOfStock ? AppColors.danger : AppColors.textMuted,
-                    fontWeight:
-                        isOutOfStock ? FontWeight.bold : FontWeight.normal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Tombol Tambah ke Keranjang
-          if (isOutOfStock)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.dangerLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'Habis',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.danger,
-                ),
-              ),
-            )
-          else if (qtyInCart == 0)
-            ElevatedButton.icon(
-              onPressed:
-                  canAddMore ? () => _posController.addToCart(product) : null,
-              icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
-              label: const Text('Tambah'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-            )
-          else
-            Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.primary),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.remove, size: 16),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () =>
-                        _posController.updateQuantity(product.id, -1),
-                  ),
-                  Text(
-                    '$qtyInCart',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add, size: 16),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: canAddMore
-                        ? () => _posController.updateQuantity(product.id, 1)
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 
@@ -313,11 +284,15 @@ class _PosCashierPageState extends State<PosCashierPage> {
                       const Icon(Icons.shopping_bag_outlined,
                           size: 16, color: AppColors.textSecondary),
                       const SizedBox(width: 4),
-                      Text(
-                        '$itemCount barang di keranjang',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                      Expanded(
+                        child: Text(
+                          '$itemCount barang di keranjang',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -442,12 +417,16 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Pembayaran Kasir',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                const Expanded(
+                  child: Text(
+                    'Pembayaran Kasir',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -516,9 +495,11 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Total Tagihan',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                const Expanded(
+                  child: Text(
+                    'Total Tagihan',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
                 ),
                 Text(
                   _pos.formattedTotalCartPrice,
@@ -627,9 +608,11 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             ElevatedButton(
               onPressed: (!isSufficient || _isProcessing)
                   ? null
-                  : () {
+                  : () async {
                       setState(() => _isProcessing = true);
-                      final tx = _pos.checkout(paidAmount: _paidAmount);
+                      final tx =
+                          await _pos.checkoutOnline(paidAmount: _paidAmount);
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
 
                       if (tx != null) {

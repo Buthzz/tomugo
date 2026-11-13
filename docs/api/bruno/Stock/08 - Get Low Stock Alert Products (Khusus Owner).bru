@@ -1,0 +1,21 @@
+meta {
+  name: 08 - Get Low Stock Alert Products (Khusus Owner)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products/low-stock
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.total_alerts: gte 0
+}

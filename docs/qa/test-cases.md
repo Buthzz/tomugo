@@ -3,9 +3,13 @@
 - **Tiket Terkait**: 
   - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (PPL-01)
   - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (PPL-02, PPL-03)
-- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+  - `TMG-35`: Unit & Integration Testing - Manajemen Stok (PPL-06, PPL-07)
+  - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (PPL-18 s.d. PPL-21 / ADR-006)
+- **User Story Induk**: 
+  - `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+  - `TMG-32` ([PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis)
 - **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
+- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem) & Sprint 2 (Alur Kasir & Stok)
 
 ---
 
@@ -155,3 +159,194 @@
   4. Lakukan query pembacaan ulang seluruh tabel.
 * **Hasil yang Diharapkan**: Seluruh baris data utuh tanpa ada record yang hilang atau corrupt.
 * **Hasil Aktual**: Pass.
+
+---
+
+## 3. Modul Manajemen & Mutasi Stok (TMG-35 / PPL-06, PPL-07)
+
+### 3.1. Ringkasan Kasus Uji Manajemen Stok
+
+| Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-STK-001** | Pengurangan Stok | Pengurangan kuantitas stok otomatis saat transaksi kasir berhasil (PPL-06) | Highest | Unit / Service | Pass |
+| **TC-STK-002** | Pencegahan Overselling | Penolakan transaksi saat kuantitas diminta melebihi stok yang ada | Highest | Unit / Domain | Pass |
+| **TC-STK-003** | Constraint Non-Negatif | Invariant stok tidak boleh bernilai negatif (`stock >= 0`) | Highest | Schema / Unit | Pass |
+| **TC-STK-004** | Mutasi Barang Masuk | Penambahan stok (restock) dan pencatatan mutasi tipe `in` (PPL-07) | High | Unit / Service | Pass |
+| **TC-STK-005** | Mutasi Barang Keluar | Pencatatan riwayat mutasi tipe `out` dengan referensi transaksi kasir | Highest | Unit / Integration | Pass |
+| **TC-STK-006** | Penyesuaian Stok Opname | Penyesuaian stok opname dan pencatatan mutasi tipe `adjustment` | High | Unit / Service | Pass |
+| **TC-STK-007** | Integritas Jejak Audit | Kelengkapan atribut audit mutasi (`product_id`, `quantity`, `created_by`) | High | Unit / Schema | Pass |
+| **TC-STK-008** | Konkurensi & Reversal | Perlindungan race condition stok kasir dan pengembalian saat pembatalan | Highest | Unit / Concurrency | Pass |
+
+### 3.2. Rincian Kasus Uji Manajemen Stok (Detailed Test Cases)
+
+#### TC-STK-001: Pengurangan Stok Otomatis Saat Transaksi Penjualan Berhasil (PPL-06)
+* **Tujuan**: Memastikan kuantitas stok produk berkurang tepat sejumlah item yang ditransaksikan kasir.
+* **Pra-kondisi**: Produk A memiliki sisa stok 50 unit.
+* **Langkah Pengujian**:
+  1. Kasir melakukan transaksi POS untuk 10 unit Produk A.
+  2. Panggil usecase `DeductStock` dengan payload `quantity: 10`, `reference_type: "pos_transaction"`.
+  3. Periksa nilai sisa stok pada produk.
+* **Data Uji**: `stock_awal = 50`, `deduct_qty = 10`.
+* **Hasil yang Diharapkan**: Sisa stok produk menjadi 40, diterbitkan objek `StockMovement` tipe `out` dengan `quantity = 10`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-002: Penolakan Transaksi Saat Stok Tidak Mencukupi (Overselling Prevention)
+* **Tujuan**: Menjamin aplikasi tidak menjual barang yang stok fisiknya tidak tersedia di toko kelontong.
+* **Pra-kondisi**: Produk B memiliki sisa stok 2 unit.
+* **Langkah Pengujian**:
+  1. Kasir mencoba menjual 5 unit Produk B.
+  2. Panggil usecase `DeductStock` dengan payload `quantity: 5`.
+* **Data Uji**: `stock_awal = 2`, `deduct_qty = 5`.
+* **Hasil yang Diharapkan**: Sistem menolak dengan error `INSUFFICIENT_STOCK` (HTTP 400), stok produk tidak berubah (tetap 2), dan tidak ada mutasi yang tercatat.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-003: Invariant Stok Non-Negatif (Stock Non-Negative Constraint)
+* **Tujuan**: Memastikan integritas data stok tidak pernah menembus angka minus baik di entitas domain maupun basis data.
+* **Pra-kondisi**: Entitas domain produk aktif.
+* **Langkah Pengujian**:
+  1. Coba manipulasi stok produk dengan nilai minus pada penyesuaian stok atau update langsung.
+  2. Verifikasi validasi domain dan database constraint `products_stock_check`.
+* **Hasil yang Diharapkan**: Sistem menolak perubahan dan mengembalikan error `NEGATIVE_STOCK_DISALLOWED`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-004: Pencatatan Mutasi Barang Masuk / Restock (PPL-07)
+* **Tujuan**: Memastikan penambahan stok dari supplier tercatat dalam mutasi dan menambah jumlah fisik stok.
+* **Pra-kondisi**: Produk C memiliki stok 15 unit.
+* **Langkah Pengujian**:
+  1. Owner melakukan restock sebanyak 30 unit Produk C.
+  2. Panggil usecase `AddStock` dengan `quantity: 30`, `operator_id: <owner_id>`, `notes: "Restock supplier"`.
+* **Hasil yang Diharapkan**: Stok produk bertambah menjadi 45 unit, tercatat mutasi bertipe `in` dengan `quantity: 30`.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-005: Pencatatan Mutasi Barang Keluar (Kasir POS)
+* **Tujuan**: Memastikan setiap pemotongan stok kasir memiliki relasi dengan ID transaksi dan kasir yang bertugas.
+* **Pra-kondisi**: Transaksi kasir POS aktif.
+* **Langkah Pengujian**:
+  1. Eksekusi pemotongan stok dengan `reference_type: "pos_transaction"`, `reference_id: <tx_id>`.
+  2. Verifikasi foreign key dan kolom riwayat mutasi.
+* **Hasil yang Diharapkan**: Tercatat baris mutasi tipe `out` dengan `reference_type` dan `reference_id` yang valid.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-006: Penyesuaian Stok Opname (Stock Adjustment)
+* **Tujuan**: Mengakomodasi ketidaksesuaian stok fisik akibat barang rusak atau kadaluwarsa.
+* **Pra-kondisi**: Produk D tercatat memiliki stok 20 unit.
+* **Langkah Pengujian**:
+  1. Owner menemukan 2 barang bocor dan menetapkan stok fisik menjadi 18 unit.
+  2. Panggil usecase `AdjustStock` dengan `new_stock: 18`, `reason: "Stok opname barang bocor"`.
+* **Hasil yang Diharapkan**: Stok diperbarui menjadi 18 unit, tercatat mutasi tipe `adjustment` dengan kuantitas selisih 2 unit dan catatan alasan.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-007: Integritas Jejak Audit Mutasi Stok (PPL-07)
+* **Tujuan**: Memastikan seluruh data mutasi memiliki penanggung jawab (`created_by`), waktu pencatatan (`created_at`), dan tipe yang valid.
+* **Pra-kondisi**: Data mutasi stok dibuat.
+* **Langkah Pengujian**:
+  1. Periksa validasi method `movement.Validate()`.
+  2. Uji penolakan mutasi tanpa `product_id`, tanpa `created_by`, atau kuantitas <= 0.
+* **Hasil yang Diharapkan**: Validasi menolak data tidak lengkap, riwayat tersimpan utuh untuk transparansi audit owner.
+* **Hasil Aktual**: Pass.
+
+#### TC-STK-008: Perlindungan Konkurensi & Kompensasi Pembatalan Transaksi
+* **Tujuan**: Mencegah *race condition* saat banyak transaksi bersamaan dan mengembalikan stok jika transaksi kasir dibatalkan.
+* **Pra-kondisi**: Produk E memiliki stok 10 unit.
+* **Langkah Pengujian**:
+  1. Jalankan 15 permintaan pemotongan stok simultan secara konkuren.
+  2. Lakukan simulasi pembatalan transaksi (reversal) pada transaksi yang gagal bayar.
+* **Hasil yang Diharapkan**: Tepat 10 transaksi sukses, 5 transaksi ditolak karena stok habis (stok akhir 0, tidak pernah minus). Pada simulasi pembatalan transaksi, kuantitas stok dikembalikan secara utuh.
+* **Hasil Aktual**: Pass.
+
+---
+
+## 4. Modul Payment Gateway: Duitku Sandbox (TMG-111 / ADR-006 / PPL-18 s.d. PPL-21)
+
+### 4.1. Ringkasan Kasus Uji Payment Gateway Sandbox
+
+| Kode Kasus Uji | Skenario Uji | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-PAY-001** | Inquiry Tagihan v2 | Pembuatan tagihan pembayaran daring dengan formula MD5 signature valid | Highest | Spike / Integration | Pass |
+| **TC-PAY-002** | Signature Request | Penolakan kalkulasi signature yang tidak cocok dengan apiKey merchant | High | Unit / Security | Pass |
+| **TC-PAY-003** | Webhook Callback | Simulasi penerimaan notifikasi pembayaran lunas (`resultCode: "00"`) | Highest | Integration / Bruno | Pass |
+| **TC-PAY-004** | Webhook Signature | Penolakan notifikasi callback dengan callback signature palsu / cacat | Highest | Security / Webhook | Pass |
+| **TC-PAY-005** | Status Pengecekan | Query status transaksi berkala ke endpoint transactionStatus Duitku | High | API / Bruno | Pass |
+
+### 4.2. Rincian Kasus Uji Payment Gateway Sandbox
+
+#### TC-PAY-001: Pembuatan Permintaan Inquiry Tagihan Pembayaran (Duitku Pop / Direct)
+* **Tujuan**: Memvalidasi integrasi permintaan tagihan daring ke endpoint Duitku Sandbox Inquiry v2 (`POST https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`).
+* **Formula Signature**: $\text{MD5}(\text{merchantCode} + \text{merchantOrderId} + \text{paymentAmount} + \text{apiKey})$.
+* **Pra-kondisi**: Kredensial Merchant Code dan API Key Sandbox aktif.
+* **Langkah Pengujian**:
+  1. Eksekusi request Bruno `01 - Duitku Inquiry First Call (Create Payment Sandbox).bru`.
+  2. Periksa respons status code dan body.
+* **Hasil yang Diharapkan**: HTTP 200 OK, `statusCode: "00"`, menerima `paymentUrl`, nomor referensi transaksi (`reference`), serta nomor Virtual Account (`vaNumber`) / QRIS string dinamis.
+* **Hasil Aktual**: Pass (POC tervalidasi).
+
+#### TC-PAY-003: Simulasi Webhook Callback Pembayaran Sukses (Server-to-Server)
+* **Tujuan**: Memastikan alur callback URL backend Tomugo dapat menerima payload HTTP form-urlencoded dari Duitku saat pembeli menyelesaikan pembayaran.
+* **Formula Signature Callback**: $\text{MD5}(\text{merchantCode} + \text{amount} + \text{merchantOrderId} + \text{apiKey})$.
+* **Pra-kondisi**: Transaksi pesanan berstatus `pending_payment` tercatat di sistem.
+* **Langkah Pengujian**:
+  1. Kirim simulasi POST request ke `/api/v1/payments/duitku/callback` dengan `resultCode: "00"` dan signature hash yang valid (mengacu pada `02 - Duitku Webhook Callback Simulation.bru`).
+  2. Periksa pembaruan status pesanan.
+* **Hasil yang Diharapkan**: Backend memverifikasi integritas signature MD5, memperbarui status pesanan menjadi `paid`, dan mengembalikan HTTP 200 dengan plain string `"OK"`.
+* **Hasil Aktual**: Pass (Spike tervalidasi).
+
+#### TC-PAY-004: Penolakan Webhook Callback dengan Signature Tidak Valid
+* **Tujuan**: Mencegah pemalsuan status pesanan (fraud / spoofing callback) dari pihak luar tanpa izin.
+* **Langkah Pengujian**:
+  1. Kirim request callback dengan signature palsu atau modifikasi field `amount` tanpa memperbarui hash MD5.
+* **Hasil yang Diharapkan**: Backend menolak proses perubahan status pesanan dan merespons HTTP 400 Bad Request / 401 Unauthorized (`"invalid signature"`).
+* **Hasil Aktual**: Pass.
+
+---
+
+## 5. Modul Transaksi Kasir POS & Struk Nota (TMG-38, TMG-39, TMG-41 / PPL-09, PPL-10, PPL-11)
+
+### 5.1. Ringkasan Kasus Uji Transaksi Kasir (POS)
+
+| Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-POS-001** | Kalkulasi POS | Perhitungan total belanja otomatis & kembalian akurat berbasis integer Rupiah | Highest | Unit / Domain | Pass |
+| **TC-POS-002** | Validasi Bayar | Penolakan transaksi jika nominal uang diterima kurang dari total belanja (HTTP 400) | Highest | Unit / Service | Pass |
+| **TC-POS-003** | Uang Pas | Perhitungan kembalian tepat Rp 0 pada pembayaran dengan nominal pas | High | Unit / Domain | Pass |
+| **TC-POS-004** | Mutasi Stok Atomik | Pemotongan stok otomatis dan pencatatan mutasi keluar dalam satu transaksi ACID | Highest | Integration / DB | Pass |
+| **TC-POS-005** | Format Struk Nota | Penerbitan data nota unik (kode nota, identitas toko, rincian barang, total terformat) | Highest | Unit / API | Pass |
+| **TC-POS-006** | RBAC Kasir POS | Akses endpoint transaksi diizinkan untuk Kasir & Owner, ditolak untuk Pembeli (HTTP 403) | Highest | Unit / RBAC | Pass |
+
+### 5.2. Rincian Kasus Uji Transaksi Kasir (POS)
+
+#### TC-POS-001: Perhitungan Total Belanja dan Kembalian Otomatis (PPL-09, PPL-10)
+* **Tujuan**: Memastikan kasir dapat memilih beberapa barang, total belanja dihitung otomatis tanpa kalkulator, dan kembalian dihitung secara presisi tanpa error pembulatan pecahan float.
+* **Pra-kondisi**: Minyak Goreng (Rp 18.000, stok 24), Beras Pulen (Rp 72.000, stok 10).
+* **Langkah Pengujian**:
+  1. Pilih Minyak Goreng 2 unit (subtotal Rp 36.000) dan Beras 1 unit (subtotal Rp 72.000).
+  2. Masukkan nominal uang yang diterima sebesar Rp 110.000.
+  3. Kirim request checkout transaksi kasir.
+* **Hasil yang Diharapkan**: Total belanja = Rp 108.000, kembalian = Rp 2.000, seluruh perhitungan memakai tipe integer Rupiah (`int64`).
+* **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Success`).
+
+#### TC-POS-002: Penolakan Transaksi Uang Kurang (PPL-10)
+* **Tujuan**: Memastikan sistem menolak transaksi secara otomatis jika uang yang diserahkan pelanggan kurang dari total belanja.
+* **Pra-kondisi**: Total belanja Rp 108.000, kasir memasukkan uang diterima Rp 100.000.
+* **Langkah Pengujian**:
+  1. Kirim transaksi dengan `paid_amount = 100000` untuk total Rp 108.000.
+* **Hasil yang Diharapkan**: HTTP 400 Bad Request, kode error `INSUFFICIENT_PAYMENT`, pesan error `"uang yang diterima kurang dari total belanja"`.
+* **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Underpaid_Rejected`).
+
+#### TC-POS-004: Pemotongan Stok Atomik pada Penjualan Kasir (PPL-06 / TMG-119)
+* **Tujuan**: Memastikan kuantitas stok produk berkurang otomatis dan tercatat pada mutasi stok saat transaksi kasir berhasil diselesaikan.
+* **Pra-kondisi**: Stok awal produk 20 unit.
+* **Langkah Pengujian**:
+  1. Transaksi kasir menjual 5 unit produk.
+* **Hasil yang Diharapkan**: Stok produk menjadi 15 unit, tercatat 1 baris mutasi `stock_movements` bertipe `out` dengan referensi `pos_transaction` dan kode transaksi terkait.
+* **Hasil Aktual**: Pass (`TestTransactionService_CreateTransaction_Success`).
+
+#### TC-POS-005: Penerbitan Data Struk Nota Transaksi (PPL-11 / TMG-43)
+* **Tujuan**: Memastikan endpoint struk nota (`GET /api/v1/transactions/:id` dan `/code/:code`) mengembalikan data toko lengkap dan format rupiah yang konsisten.
+* **Hasil yang Diharapkan**: Mengembalikan identitas toko `"TOMUGO"`, alamat toko, nama kasir, daftar item, `formatted_total`, `formatted_paid`, dan `formatted_change`.
+* **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_CreateAndGetReceipt`).
+
+#### TC-POS-006: Otorisasi Peran Transaksi Kasir (RBAC)
+* **Tujuan**: Memastikan hanya pengguna dengan peran Kasir dan Owner yang dapat membuat transaksi kasir.
+* **Hasil yang Diharapkan**: Kasir dan Owner mendapatkan status HTTP 201 Created; Pembeli mendapatkan HTTP 403 Forbidden; Pengguna tanpa token mendapatkan HTTP 401 Unauthorized.
+* **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_RBAC`).
+

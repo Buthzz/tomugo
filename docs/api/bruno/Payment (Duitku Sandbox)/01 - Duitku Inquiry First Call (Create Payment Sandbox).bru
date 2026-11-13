@@ -1,0 +1,41 @@
+meta {
+  name: 01 - Duitku Inquiry First Call (Create Payment Sandbox)
+  type: http
+  seq: 1
+}
+
+post {
+  url: https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "merchantCode": "D12345",
+    "paymentAmount": 34000,
+    "paymentMethod": "SP",
+    "merchantOrderId": "TMG-ORDER-SPIKE-001",
+    "productDetails": "Pembayaran Pesanan Sembako Tomugo",
+    "additionalParam": "",
+    "merchantUserInfo": "aslihmaulanasyadat@gmail.com",
+    "customerVaName": "Aslih Maulana Syadat",
+    "email": "aslihmaulanasyadat@gmail.com",
+    "phoneNumber": "081234567890",
+    "itemDetails": [
+      {
+        "name": "Minyak Goreng Sawit 2L",
+        "price": 34000,
+        "quantity": 1
+      }
+    ],
+    "callbackUrl": "http://localhost:8080/api/v1/payments/duitku/callback",
+    "returnUrl": "http://localhost:8080/payments/success",
+    "signature": "6f2219a5e60217c9ba9b28e9d05ee198",
+    "expiryPeriod": 60
+  }
+}

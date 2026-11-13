@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/router/app_router.dart';
+import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
@@ -43,7 +45,7 @@ void main() {
   });
 
   testWidgets(
-      'Pembeli mencoba membuka Mode Pemilik dari HomePage diarahkan ke AccessDeniedPage (PPL-03 / Scenario 12)',
+      'Pembeli di HomePage tidak melihat shortcut Mode Pemilik dan akses langsung rute owner ditolak oleh RouteGuard (PPL-02, PPL-03 / Scenario 12)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
@@ -69,10 +71,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Klik tombol Mode Pemilik di AppBar
-    final ownerBtn = find.byTooltip('Mode Pemilik (PPL-05)');
-    expect(ownerBtn, findsOneWidget);
-    await tester.tap(ownerBtn);
+    // Pembeli TIDAK boleh melihat shortcut 'Mode Pemilik (PPL-05)' di header (least privilege)
+    expect(find.byTooltip('Mode Pemilik (PPL-05)'), findsNothing);
+
+    // Header menampilkan 'Informasi Toko' yang aman untuk publik
+    final storeBtn = find.byTooltip('Informasi Toko');
+    expect(storeBtn, findsOneWidget);
+    await tester.tap(storeBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Informasi Toko'), findsWidgets);
+    expect(find.text('Toko Muttoyah'), findsWidgets);
+
+    // Tutup dialog
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    // Verifikasi bahwa jika rute /owner/dashboard dicoba diakses secara langsung oleh Pembeli, RouteGuard menolak
+    final context = tester.element(find.byType(HomePage));
+    RouteGuard.checkAccessOrDeny(
+      context,
+      routeKey: '/owner/dashboard',
+      destination: const OwnerMainScreen(initialIndex: 0),
+      featureName: 'Dashboard Pemilik Toko',
+      requiredRoleName: 'Pemilik Toko',
+    );
     await tester.pumpAndSettle();
 
     // Harus dialihkan ke halaman Akses Ditolak
@@ -81,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-      'Kasir membuka OwnerMainScreen dan mencoba akses Tab Laporan diarahkan ke AccessDeniedPage (PPL-02 / Scenario 11)',
+      'Kasir membuka OwnerMainScreen hanya melihat 3 tab dan tidak dapat mengakses Laporan (PPL-02 / Scenario 11)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
@@ -101,24 +123,40 @@ void main() {
     expect(authController.userRole, UserRole.cashier);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: OwnerMainScreen(initialIndex: 1),
+      MaterialApp(
+        onGenerateRoute: AppRouter.generateRoute,
+        home: const OwnerMainScreen(initialIndex: 1),
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Kasir berada di Tab Kasir
+    // Kasir berada di Tab 1: Kasir (POS)
     expect(find.text('Kasir Toko (POS)'), findsOneWidget);
 
-    // Kasir mencoba klik icon/tab Laporan (Index 4) di BottomNavigationBar
-    final reportTabIcon = find.byIcon(Icons.insert_chart_outlined);
-    expect(reportTabIcon, findsOneWidget);
-    await tester.tap(reportTabIcon);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    // Kasir hanya memiliki tepat 3 tab di navbar: Beranda, Kasir (POS), Profil
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Kasir (POS)'), findsOneWidget);
+    expect(find.text('Profil'), findsOneWidget);
 
-    // Tab Laporan diblokir oleh RouteGuard dan menampilkan AccessDeniedPage
+    // Menu khusus Owner tidak ada di navbar Kasir
+    expect(find.text('Ringkasan'), findsNothing);
+    expect(find.text('Laporan'), findsNothing);
+    expect(find.text('Pengaturan'), findsNothing);
+
+    // Verifikasi bahwa jika rute Laporan dicoba diakses langsung, RouteGuard menolak
+    final context = tester.element(find.byType(OwnerMainScreen));
+    RouteGuard.checkAccessOrDeny(
+      context,
+      routeKey: '/owner/report',
+      destination: const SizedBox(),
+      featureName: 'Laporan Penjualan & Laba Usaha',
+      requiredRoleName: 'Pemilik Toko',
+    );
+    await tester.pumpAndSettle();
+
+    // Harus dialihkan ke halaman Akses Ditolak
+    expect(find.text('Akses Ditolak'), findsOneWidget);
     expect(
         find.textContaining('Laporan Penjualan & Laba Usaha'), findsOneWidget);
   });

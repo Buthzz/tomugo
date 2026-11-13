@@ -26,16 +26,82 @@ Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan a
 
 ## 👥 Pembagian Peran Tim
 
-### 1. Peran Utama
-* **Rafli Khiyanuran B**: Scrum Master + Catatan Sprint
-* **Aslih Maulana Syadat**: Product Owner + System Analyst
-* **Zakaria Mujur Prasetyo**: UI/UX Designer + Frontend Engineer + QA Frontend
-* **Muhammad Fajar Nugroho**: Backend Engineer + QA Backend
-* **Semua Anggota Tim**: Dokumentasi & Video Iklan Proyek
+| Nama Lengkap | Akun Jira | GitHub | Peran Utama | Peran Pendukung (Second Role) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Rafli Khiyanuran B** | Rafli Khiyanuran B | `@RafliKhiyanuranB` | Scrum Master + Catatan Sprint | Frontend Secondary |
+| **Aslih Maulana Syadat** | 24-166 Aslih Maulana Syadat | `@syadtt` | Product Owner + System Analyst | Backend Secondary |
+| **Zakaria Mujur Prasetyo** | Zakaria Mujur Prasetyo (Jek) | `@ZekkCode` | UI/UX Designer + Frontend + QA | - |
+| **Muhammad Fajar Nugroho** | 24-103 MUHAMMAD FAJAR NUGROHO | `@Buthzz` (`@hexfjr`) | Backend Engineer + QA Backend | - |
+| **Seluruh Anggota** | - | - | Dokumentasi & Video Iklan Proyek | - |
 
-### 2. Peran Pendukung (Second Role)
-* **Frontend Secondary**: Rafli Khiyanuran B (membantu frontend Flutter)
-* **Backend Secondary**: Aslih Maulana Syadat (membantu backend Golang)
+---
+
+## 🚀 Cara Menjalankan Secara Lokal (Local Development)
+
+### 1. Prasyarat Sistem
+* **Go**: Versi 1.23+
+* **Flutter SDK**: Versi 3.24+ (Channel Stable)
+* **Dart SDK**: Versi 3.5+
+* **PostgreSQL / Podman / Docker**: PostgreSQL v18 (port `5432`)
+* **Android Studio / VS Code**: Ekstensi Flutter & Go
+
+---
+
+### 2. Menjalankan Backend (Golang & PostgreSQL)
+1. Salin template variabel lingkungan dan sesuaikan jika diperlukan:
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+2. Jalankan database PostgreSQL lokal atau via container (Docker/Podman):
+   ```bash
+   podman run --name tomugo-postgres -e POSTGRES_USER=tomugo -e POSTGRES_PASSWORD=password -e POSTGRES_DB=tomugo_db -p 5432:5432 -d docker.io/library/postgres:18-alpine
+   ```
+3. Jalankan migrasi basis data dan seeding data awal (pengguna & 120+ produk riil):
+   ```bash
+   cd backend
+   # Jalankan migrasi tabel
+   ./scripts/db/migrate.sh up
+   # Jalankan seeding data awal
+   ./scripts/db/seed.sh
+   ```
+4. Jalankan server backend HTTP RESTful API:
+   ```bash
+   go run cmd/server/main.go
+   # Server berjalan di http://localhost:8888
+   # Dokumentasi interaktif Scalar tersedia di: http://localhost:8888/docs
+   ```
+
+---
+
+### 3. Menjalankan Frontend (Flutter Android App)
+1. Masuk ke direktori aplikasi mobile:
+   ```bash
+   cd frontend/tomugo_app
+   ```
+2. Unduh paket dependensi:
+   ```bash
+   flutter pub get
+   ```
+3. Jalankan aplikasi pada emulator Android atau perangkat fisik:
+   ```bash
+   flutter run
+   ```
+
+---
+
+### 4. Menjalankan Seluruh Quality Gates & Pengujian
+* **Backend Test Suite (Unit, Integration, E2E)**:
+  ```bash
+  cd backend
+  go test -v -count=1 ./...
+  ```
+* **Frontend Test Suite (142+ Widget & Unit Tests)**:
+  ```bash
+  cd frontend/tomugo_app
+  dart format --output=none --set-exit-if-changed lib test
+  flutter analyze
+  flutter test
+  ```
 
 ---
 

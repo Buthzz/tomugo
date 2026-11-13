@@ -1,19 +1,30 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/auth_user_model.dart';
+import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
-import '../../../data/models/product_model.dart';
+import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/tomugo_logo.dart';
-import '../auth/login_page.dart';
 import '../owner/owner_main_screen.dart';
+import '../profile/profile_page.dart';
 import 'widgets/buyer_product_card.dart';
+import 'widgets/buyer_product_list_card.dart';
 import 'widgets/product_detail_bottom_sheet.dart';
 
 /// Halaman Beranda & Katalog Produk Pembeli (PPL-12 / TMG-44, PPL-03)
 /// Memungkinkan pembeli melihat daftar harga jual dan ketersediaan stok barang dari rumah.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final VoidCallback? onNavigateToProfile;
+  final bool showBottomNavInside;
+
+  const HomePage({
+    super.key,
+    this.onNavigateToProfile,
+    this.showBottomNavInside = false,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -22,6 +33,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final ProductController _productController = ProductController();
   final TextEditingController _searchController = TextEditingController();
+  bool _isGridView = true;
 
   @override
   void initState() {
@@ -60,31 +72,45 @@ class _HomePageState extends State<HomePage> {
         elevation: 0,
         title: const TomugoLogo(height: 30),
         actions: [
+          if (kDebugMode)
+            const DebugTestModeButton(iconColor: AppColors.primary),
+          if (authController.userRole == UserRole.owner ||
+              authController.userRole == UserRole.admin)
+            IconButton(
+              icon:
+                  const Icon(Icons.dashboard_rounded, color: AppColors.primary),
+              tooltip: 'Mode Pemilik (PPL-05)',
+              onPressed: () {
+                RouteGuard.checkAccessOrDeny(
+                  context,
+                  routeKey: '/owner/dashboard',
+                  destination: const OwnerMainScreen(initialIndex: 0),
+                  featureName: 'Dashboard Pemilik Toko',
+                  requiredRoleName: 'Pemilik Toko',
+                );
+              },
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.storefront_rounded,
+                  color: AppColors.primary),
+              tooltip: 'Informasi Toko',
+              onPressed: () => _showStoreInfoDialog(context),
+            ),
           IconButton(
-            icon:
-                const Icon(Icons.storefront_rounded, color: AppColors.primary),
-            tooltip: 'Mode Pemilik (PPL-05)',
-            onPressed: () {
-              // Validasi izin akses RBAC (PPL-02/PPL-03 / Scenario 12)
-              RouteGuard.checkAccessOrDeny(
-                context,
-                routeKey: '/owner/dashboard',
-                destination: const OwnerMainScreen(initialIndex: 2),
-                featureName: 'Dashboard Pemilik Toko',
-                requiredRoleName: 'Pemilik Toko',
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded,
+            icon: const Icon(Icons.person_outline_rounded,
                 color: AppColors.textSecondary),
-            tooltip: 'Keluar',
-            onPressed: () async {
-              await authController.logout();
-              if (!context.mounted) return;
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginPage()),
-              );
+            tooltip: 'Profil Saya',
+            onPressed: () {
+              if (widget.onNavigateToProfile != null) {
+                widget.onNavigateToProfile!();
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ProfilePage(showBackButton: true),
+                  ),
+                );
+              }
             },
           ),
         ],
@@ -296,7 +322,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
 
-                // 4. Header Daftar Produk & Jumlah Hasil
+                // 4. Header Daftar Produk, Jumlah Hasil & Toggle Grid/List
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -315,14 +341,68 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          '${products.length} barang',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                        Row(
+                          children: [
+                            Text(
+                              '${products.length} barang',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // Toggle Grid / List View Organizer (TMG-44 / TMG-117)
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    key: const ValueKey('buyer_view_mode_grid'),
+                                    icon: const Icon(Icons.grid_view_rounded,
+                                        size: 16),
+                                    color: _isGridView
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
+                                    tooltip: 'Tampilan Grid (2 kolom)',
+                                    padding: const EdgeInsets.all(5),
+                                    constraints: const BoxConstraints(),
+                                    onPressed: () {
+                                      if (!_isGridView) {
+                                        setState(() => _isGridView = true);
+                                      }
+                                    },
+                                  ),
+                                  Container(
+                                      width: 1,
+                                      height: 16,
+                                      color: AppColors.border),
+                                  IconButton(
+                                    key: const ValueKey('buyer_view_mode_list'),
+                                    icon: const Icon(Icons.view_list_rounded,
+                                        size: 18),
+                                    color: !_isGridView
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
+                                    tooltip: 'Tampilan Daftar (List)',
+                                    padding: const EdgeInsets.all(5),
+                                    constraints: const BoxConstraints(),
+                                    onPressed: () {
+                                      if (_isGridView) {
+                                        setState(() => _isGridView = false);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -419,25 +499,40 @@ class _HomePageState extends State<HomePage> {
                     ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 0.68,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final product = products[index];
-                          return BuyerProductCard(
-                            product: product,
-                            onTap: () => _openProductDetail(product),
-                          );
-                        },
-                        childCount: products.length,
-                      ),
-                    ),
+                    sliver: _isGridView
+                        ? SliverGrid(
+                            key: const ValueKey('buyer_product_grid_view'),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 0.68,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final product = products[index];
+                                return BuyerProductCard(
+                                  product: product,
+                                  onTap: () => _openProductDetail(product),
+                                );
+                              },
+                              childCount: products.length,
+                            ),
+                          )
+                        : SliverList(
+                            key: const ValueKey('buyer_product_list_view'),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                final product = products[index];
+                                return BuyerProductListCard(
+                                  product: product,
+                                  onTap: () => _openProductDetail(product),
+                                );
+                              },
+                              childCount: products.length,
+                            ),
+                          ),
                   ),
                 ],
 
@@ -603,5 +698,72 @@ class _HomePageState extends State<HomePage> {
 
   void _openProductDetail(ProductModel product) {
     ProductDetailBottomSheet.show(context, product);
+  }
+
+  void _showStoreInfoDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.storefront_rounded, color: AppColors.primary, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Informasi Toko',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Nama Toko:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('Toko Muttoyah',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            SizedBox(height: 10),
+            Text('Pemilik:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('Ibu Muttayah',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            SizedBox(height: 10),
+            Text('Alamat Operasional:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('Jl. Raya Kamal No. 12, Bangkalan, Madura',
+                style: TextStyle(fontSize: 13, height: 1.3)),
+            SizedBox(height: 10),
+            Text('Jam Operasional:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('06:00 - 21:00 WIB',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            SizedBox(height: 10),
+            Text('Kemitraan:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            SizedBox(height: 2),
+            Text('Mitra Resmi Kelontong TOMUGO',
+                style: TextStyle(fontSize: 13, color: AppColors.primary)),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
   }
 }

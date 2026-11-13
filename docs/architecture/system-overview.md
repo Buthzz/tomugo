@@ -29,7 +29,8 @@ flowchart TD
     end
 
     subgraph External ["External Services"]
-        J["Payment Gateway Sandbox\n(Webhook Notifikasi)"]
+        J["Payment Gateway: Duitku Sandbox\n(Webhook Notifikasi & QRIS/VA)"]
+        K["Shipping Aggregator: Biteship Sandbox\n(Cek Ongkir & Pelacakan Kurir)"]
     end
 
     A -->|HTTPS / REST API| B
@@ -45,7 +46,9 @@ flowchart TD
     F --> H
     G -->|Upload / Presigned URL / Fetch Assets| I
 
-    J -->|Webhook POST /api/v1/payments/webhook| B
+    J -->|Webhook POST /api/v1/payments/duitku/callback| B
+    F -->|Cek Ongkir & Pesan Kurir /v1/rates| K
+    K -->|Webhook Status Pengiriman /api/v1/shipping/biteship/webhook| B
 ```
 
 ---
@@ -58,8 +61,11 @@ flowchart TD
 | **Backend** | **Golang** (Gin Gonic) | RESTful API terpusat dengan arsitektur modular, routing cepat, dan performa tinggi. |
 | **Database** | **PostgreSQL v18** | Basis data relasional ACID untuk integritas data toko, transaksi, dan stok. Driver: `pgx/v5`. |
 | **Autentikasi** | **Only Google OAuth** | Masuk sistem tunggal menggunakan Google Sign-In (verifikasi Google ID Token & terbitan JWT internal). Tidak ada username/password konvensional. |
+| **Payment Gateway** | **Duitku** (Sandbox / Prod) | Gerbang pembayaran resmi untuk memproses QRIS dinamis, Virtual Account bank, E-Wallet, dan verifikasi signature webhook MD5. |
+| **Ongkir & Pengiriman** | **Biteship (Sandbox/Mode Testing)** | Agregator kurir logistik untuk kalkulasi ongkos kirim real-time (instant, same-day, reguler), pemesanan kurir, dan sinkronisasi tracking resi. |
 | **S3 Storage Bucket** | **Cloudflare R2** | Object storage kompatibel S3 API untuk menyimpan aset gambar produk, bukti transaksi, dan file statis tanpa biaya egress bandwidth. |
 | **Desain UI/UX** | **Figma** | Desain antarmuka, design system komponen (warna, tipografi), dan prototipe interaktif. |
+| **API Client & QA** | **Bruno** | REST API Client git-native resmi (`docs/api/bruno/`) untuk pengujian interaktif endpoint tanpa cloud lock-in (menggantikan Postman). |
 | **QA (Quality Assurance)**| **Balik ke devnya** | Kebijakan pengujian mandiri: developer backend menguji logika/API backend (unit & integration test Go), dan developer frontend menguji antarmuka/widget Flutter. |
 
 ---

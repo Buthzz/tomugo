@@ -1,0 +1,17 @@
+meta {
+  name: 05 - Filter Catalog In-Stock Only (Publik)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/catalog?in_stock_only=true&page=1&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  in_stock_only: true
+  page: 1
+  limit: 10
+}

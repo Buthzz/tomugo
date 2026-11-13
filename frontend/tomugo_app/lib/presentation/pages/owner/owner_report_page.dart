@@ -42,8 +42,10 @@ class OwnerReportPage extends StatelessWidget {
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('1 Juni 2026 – 1 Juni 2026',
-                            style: TextStyle(fontSize: 14)),
+                        Flexible(
+                          child: Text('1 Juni 2026 – 1 Juni 2026',
+                              style: TextStyle(fontSize: 14)),
+                        ),
                         Icon(Icons.arrow_drop_down,
                             color: AppColors.textSecondary),
                       ],

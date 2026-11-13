@@ -1,0 +1,28 @@
+meta {
+  name: 07 - Concurrent Deduct Simulation
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/deduct
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "quantity": 10,
+    "reference_type": "pos_transaction",
+    "notes": "Klaim simultan Transaksi POS Kasir serentak (TMG-119)"
+  }
+}
+
+assert {
+  res.status: in [200, 400]
+}

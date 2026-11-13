@@ -1,0 +1,21 @@
+meta {
+  name: 03 - Get Transaction By Code (Receipt)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/transactions/code/{{testTransactionCode}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.store_name: eq TOMUGO
+}

@@ -28,6 +28,7 @@ Banyak agen AI mengalami halusinasi karena melihat sisa-sisa branch lama atau ko
 | **Pendaftaran Mandiri Google** | Bisa pilih peran Owner secara mandiri | **Akun Google baru OTOMATIS peran Pembeli (`UserRole.buyer`).** Owner (Muttoyah) dan Kasir tidak dapat didaftarkan mandiri. |
 | **CTA Slide Terakhir Onboarding** | Tombol "Daftar" | Tombol **"Masuk"** (mengarahkan ke `LoginPage`). |
 | **Logo Google** | Ikon generik atau teks saja | Logo resmi multicolor Google 4-warna (20–24 dp) pada latar putih berbingkai rapi. |
+| **Panel Pengujian Mock** | Accordion "Skenario Pengujian Mock" di bawah form login aktif | **DIHILANGKAN DARI UI LOGIN.** Direlokasi ke kontrol header "Mode Uji" (`DebugTestModeButton`) khusus debug (`kDebugMode`) dan `MockAuthRepository`. |
 
 ---
 
@@ -123,8 +124,133 @@ dart format --output=none --set-exit-if-changed lib test
 # 2. Pastikan compiler bersih dari segala error, warning, dan deprecation hint
 flutter analyze
 
-# 3. Pastikan 100% tes otomatis lulus (99/99 passed)
+# 3. Pastikan 100% tes otomatis lulus (104/104 passed)
 flutter test
 ```
 
 Jika salah satu dari ketiga perintah di atas gagal, **perbaiki kodenya terlebih dahulu**. Jangan pernah mengabaikan kegagalan tes atau menghapus tes yang sudah ada tanpa izin dari Primary Codeowner (`@ZekkCode`).
+
+---
+
+## 8. Standar Navigasi Berbasis Peran & Profil V2 (TMG-20-15 / TMG-117)
+
+Perubahan navigasi Owner dan Kasir V2 menyederhanakan tab navigasi bawah dan menegakkan pemisahan wewenang operasional:
+
+| Peran | Jumlah Tab Bawah | Daftar Tab Resmi | Akses POS | Akses Pengaturan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Owner / Pemilik** | **5 Tab** | `Ringkasan` (0), `Barang` (1), `Pesanan` (2), `Laporan` (3), `Profil` (4) | Via tombol shortcut **"Buka Kasir"** pada `OwnerSummaryPage` (dengan tombol kembali) | Ikon gear di sudut kanan atas header (`OwnerHeader`) |
+| **Kasir / Cashier** | **3 Tab** | `Beranda` (0), `Kasir (POS)` (1), `Profil` (2) | Tab utama ke-2 (`Kasir (POS)`) | Tidak memiliki akses pengaturan administratif/toko |
+| **Pembeli / Buyer** | **2 Tab** | `Beranda` (0), `Profil` (1) | Dilarang / Ditolak oleh `RouteGuard` | Menu Profil konsumen (Bantuan, Info Toko, Privasi PPL-03) |
+
+### Aturan Baku Navigasi & Profil V2:
+1. **Tidak Ada Tab Kasir di Navbar Owner**: Tab Kasir dihapus dari bottom navigation Owner. Owner membuka POS melalui kartu Ringkasan ("Buka Kasir") dan kembali via tombol back header.
+2. **Pengaturan Berpindah ke Header**: Pengaturan toko & kasir diakses dari icon gear kanan atas pada `OwnerHeader` (hanya tampil untuk peran Pemilik/Owner).
+3. **Katalog Kasir Bersih**: Tab Beranda Kasir menampilkan katalog barang (`Katalog Toko`) tanpa tombol "+ Tambah", tanpa tombol "Ubah/Hapus", dan tanpa harga modal/beli (`costPrice`).
+4. **Halaman Profil Terpadu (`ProfilePage`)**:
+   - Memadukan hierarki visual Alfagift yang bersih dengan identitas warna `#019FDE` TOMUGO.
+   - Header kartu identitas toko/pengguna dengan role badge (`Pemilik Toko` / `Kasir`).
+   - Kartu informasi akun pribadi (Nama, Email, Peran, Status).
+   - Menu aksi & pengaturan operasional sesuai peran.
+   - Tombol keluar aman dengan dialog konfirmasi (`AlertDialog`).
+5. **Branch Fitur Aktif**: `feature/TMG-20-15-navigasi-owner-kasir`.
+
+---
+
+## 9. Standar Tampilan Produk Grid/List & Foto Sembako (TMG-23 / TMG-44 / TMG-117)
+
+Penyempurnaan tampilan barang Owner dan Pembeli mengadopsi standar layout katalog Alfagift berpadu identitas desain TOMUGO (#019FDE):
+
+1. **Product View Organizer (Grid & List)**:
+   - **Default View**: Grid 2 kolom dengan rasio seimbang (susunan awal 6 kartu pertama membentuk formasi 2 kolom × 3 baris).
+   - **Toggle Tampilan**: Pengguna dapat beralih antara Grid dan List secara instan via tombol ikon di subheader (`view_mode_grid` / `view_mode_list` pada Owner, `buyer_view_mode_grid` / `buyer_view_mode_list` pada Pembeli).
+   - **Preservasi State**: Pencarian teks dan filter kategori stok tidak pernah ter-reset saat beralih tampilan.
+2. **Kartu Produk Owner (`OwnerProductGridCard` & `ProductCard`)**:
+   - Thumbnail foto produk berukuran proporsional dengan `BoxFit.contain`.
+   - Lencana status stok di sudut foto produk (Habis, Sisa N, Stok: N).
+   - Nama barang maksimal 2 baris dengan pemotongan ellipsis bersih.
+   - Harga jual tercantum jelas dan harga beli/modal hanya dapat dilihat oleh Pemilik (`isOwner`).
+   - Tombol aksi Ubah dan Hapus tetap dapat diakses di kedua mode tampilan.
+3. **Kartu Produk Pembeli (`BuyerProductCard` & `BuyerProductListCard`)**:
+   - Menampilkan informasi esensial konsumen (Nama, Kategori, Satuan, Harga Jual, Status Ketersediaan).
+   - **Penegakan Privasi RBAC**: Harga modal/beli (`costPrice`) dan keuntungan kotor (`grossProfit`) TIDAK PERNAH dibocorkan ke konsumen.
+4. **Integrasi Foto Sembako Asli (WebP Teroptimasi)**:
+   - Seluruh foto produk menggunakan format standar WebP pada direktori resmi `assets/images/products/`:
+     - `PRD-001` (Minyak Goreng 1L) -> `assets/images/products/prd-001-minyak-goreng.webp`
+     - `PRD-002` (Gula Pasir 1kg) -> `assets/images/products/prd-002-gula-pasir.webp`
+     - `PRD-003` (Beras Pulen 5kg) -> `assets/images/products/prd-003-beras-pulen.webp`
+     - `PRD-004` (Sabun Mandi 80g) -> tanpa foto (fallback placeholder)
+     - `PRD-005` (Telur Ayam 1kg) -> `assets/images/products/prd-005-telur-ayam.webp`
+     - Referensi `mi-instan.webp` -> `assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp`
+5. **Identitas Toko pada Nota Transaksi**:
+   - Nama toko pada nota transaksi POS (`receipt_dialog.dart`) adalah **TOKO MUTTOYAH** dengan identitas resmi *"Mitra Resmi TOMUGO"*. Dilarang keras menggunakan *"Toko Sumber Rezeki"*.
+6. **Branch Fitur & Bugfix**:
+   - PR A: `feature/TMG-23-grid-list-foto-produk`
+   - PR B: `fix/TMG-42-nama-toko-nota` (Merged to develop via PR #42)
+   - PR POS: `feature/TMG-38-pos-grid-list-foto-produk`
+
+---
+
+## 10. Standar Navigasi Shell Pembeli & Pengetatan RBAC (TMG-15 / PPL-02 / PPL-03)
+
+Mengatasi temuan pengujian Android pada akun Pembeli, di mana bilah navigasi bawah sebelumnya tidak tampil dan terdapat shortcut admin di header:
+
+1. **Shell Navigasi Pembeli (`BuyerMainScreen`)**:
+   - Menyediakan bilah navigasi bawah resmi khusus Pembeli (`buyer_bottom_navigation_bar`) dengan tepat 2 tab: `Beranda` (katalog belanja) dan `Profil` (akun & preferensi).
+   - Menggunakan `IndexedStack` untuk menjaga state pencarian dan filter katalog saat berpindah tab.
+   - Menghindari tab dummy (Keranjang / Pesanan) hingga endpoint transaksi resmi tersedia di backend.
+2. **Pembersihan Header Pembeli dari Shortcut Admin (`HomePage`)**:
+   - Tombol `Mode Pemilik (PPL-05)` disembunyikan sepenuhnya dari antarmuka Pembeli (prinsip least privilege).
+   - Ikon etalase toko difungsikan sebagai `Informasi Toko` yang membuka modal informasi resmi Toko Muttoyah (alamat, jam operasional, kemitraan TOMUGO).
+   - Tombol profil di header mengarahkan pengguna ke tab Profil.
+3. **Penyempurnaan Halaman Profil Pembeli (`ProfilePage`)**:
+   - Menampilkan lencana peran `Pembeli`, nama, email, dan nomor HP pengguna.
+   - Subtitle header mencerminkan aktivitas konsumen: *"Informasi akun dan aktivitas belanja"*.
+   - Section 2 khusus konsumen: Informasi Toko Muttoyah, Bantuan & Layanan Pelanggan, serta Ketentuan Layanan & Privasi (PPL-03).
+   - Tombol keluar akun aman dengan dialog konfirmasi (`AlertDialog`).
+4. **Penegakan RBAC Ketat**:
+   - Rute `/owner/*` dan `/pos` dilindungi oleh `RouteGuard.protect` dan `RouteGuard.checkAccessOrDeny`, menolak akses Pembeli dengan tampilan `AccessDeniedPage`.
+5. **Branch Bugfix**: `fix/TMG-15-buyer-navigation-rbac`.
+
+---
+
+## 11. Standar Kontrol Pengujian Mock Berbasis Peran (TMG-18 / Debug Test Mode)
+
+Untuk menjamin efisiensi pengujian antarmuka multi-peran (Owner, Kasir, Pembeli) tanpa mengorbankan higienitas halaman login maupun keamanan produksi:
+
+1. **Relokasi dari UI Auth ke Header Aplikasi**:
+   - Panel accordion *"Skenario Pengujian Mock"* telah dihapus permanen dari antarmuka login aktif (`LoginPage`).
+   - Kontrol pengujian baru berupa tombol berikon flask (`Icons.science_outlined`) dengan tooltip `"Mode Uji"` (`DebugTestModeButton`) diletakkan di sudut kanan atas header shell aplikasi:
+     - `OwnerHeader` (untuk antarmuka Owner dan Kasir).
+     - `HomePage.appBar.actions` (untuk antarmuka Pembeli).
+2. **Keamanan Produksi Absolut (Zero-Backdoor & Release Safe)**:
+   - Komponen dibungkus ketat dengan pemeriksaan konstanta compiler `kDebugMode`. Pada build release (`flutter build apk --release`), widget mengembalikan `const SizedBox.shrink()` tanpa jejak visual, tanpa route terdaftar, dan tanpa backdoor deep link.
+   - Pergantian peran HANYA diizinkan jika runtime mendeteksi repositori aktif adalah `MockAuthRepository`.
+   - Jika aplikasi dijalankan di atas produksi / REST API (`AuthRepositoryImpl`), tombol membuka dialog peringatan keamanan bahwa mode simulasi dinonaktifkan.
+3. **Higienitas Sesi & Siklus Transisi Peran**:
+   - Pergantian peran mock membersihkan sesi aktif terlebih dahulu via `authController.logout()`.
+   - Menginisiasi autentikasi ulang menggunakan akun fixture resmi:
+     - Pemilik Toko: `owner@tomugo.com` -> mengarahkan ke `OwnerMainScreen(initialIndex: 0)`.
+     - Kasir: `kasir@tomugo.com` -> mengarahkan ke `OwnerMainScreen(initialIndex: 1)`.
+     - Pembeli: `buyer@tomugo.com` -> mengarahkan ke `HomePage()`.
+   - Navigasi menggunakan `pushAndRemoveUntil((route) => false)` untuk mencegah penumpukan riwayat rute antar peran.
+4. **Branch Bugfix**: `fix/TMG-18-relokasi-mode-uji-mock`.
+
+---
+
+## 12. Standar Tampilan Produk POS Kasir (TMG-38 / POS Grid/List & Photo Integration)
+
+Penyempurnaan area pemilihan produk pada modul POS Kasir (`PosCashierPage`):
+
+1. **Product View Organizer POS (Grid & List)**:
+   - **Default View**: Grid 2 kolom (`crossAxisCount: 2`, `mainAxisExtent: 236`), memperlihatkan 6 produk pertama dalam susunan 2 kolom × 3 baris secara proporsional.
+   - **Toggle Tampilan**: Kasir dapat beralih antara Grid (`pos_view_mode_grid`) dan List (`pos_view_mode_list`) secara instan melalui kontrol toggle pada subheader produk.
+   - **Preservasi Transaksi & Keranjang Aktif**: Mengganti mode tampilan antara Grid dan List mempertahankan seluruh state transaksi aktif (keranjang belanja, kuantitas item, pencarian teks, subtotal, dan total pembayaran) tanpa reset state.
+2. **Kartu Produk POS (`PosProductGridCard` & `PosProductListCard`)**:
+   - **Thumbnail Foto Produk Asli**: Menggunakan `ProductThumbnail` dengan `BoxFit.contain` dan format WebP resmi berdasarkan `product.id` dan `product.imagePath`.
+   - **Lencana Status Stok**: Menampilkan badge stok di sudut thumbnail (Habis, Sisa N, Stok: N).
+   - **Tombol Tambah & Counter Kuantitas**: Mendukung penambahan langsung ke keranjang dengan tombol `Tambah`, atau penambahan/pengurangan kuantitas via tombol counter `[-]` dan `[+]`.
+   - **Proteksi Stok 0**: Produk dengan stok 0 otomatis menampilkan lencana `Habis` dan tombol dinonaktifkan sehingga tidak dapat ditambahkan ke transaksi kasir.
+3. **Penegakan Privasi RBAC Kasir**:
+   - Harga beli/modal (`costPrice`), margin laba, dan HPP **TIDAK PERNAH** ditampilkan pada antarmuka Kasir.
+4. **Identitas Toko**:
+   - Nota transaksi POS (`ReceiptDialog`) menampilkan nama resmi **TOKO MUTTOYAH**.

@@ -1,7 +1,7 @@
 import 'cart_item_model.dart';
 import 'product_model.dart';
 
-/// Model transaksi kasir untuk simulasi POS TOMUGO
+/// Model transaksi kasir untuk modul POS TOMUGO (PPL-09, PPL-10, PPL-11)
 class TransactionModel {
   final String id;
   final DateTime timestamp;
@@ -26,4 +26,61 @@ class TransactionModel {
   String get formattedTotal => ProductModel.formatRupiah(totalAmount);
   String get formattedPaid => ProductModel.formatRupiah(paidAmount);
   String get formattedChange => ProductModel.formatRupiah(changeAmount);
+
+  factory TransactionModel.fromJson(Map<String, dynamic> json) {
+    List<CartItemModel> parsedItems = [];
+    if (json['items'] is List) {
+      parsedItems =
+          (json['items'] as List).whereType<Map<String, dynamic>>().map((it) {
+        final prodId = (it['product_id'] ?? '').toString();
+        final prodName = (it['product_name'] ?? '').toString();
+        final prodUnit = (it['product_unit'] ?? '').toString();
+        final unitPrice = (it['unit_price'] as num?)?.toInt() ?? 0;
+        final qty = (it['quantity'] as num?)?.toInt() ?? 1;
+        return CartItemModel(
+          product: ProductModel(
+            id: prodId,
+            name: prodName,
+            unit: prodUnit,
+            sellingPrice: unitPrice,
+            costPrice: 0,
+            stock: 0,
+          ),
+          quantity: qty,
+        );
+      }).toList();
+    }
+
+    return TransactionModel(
+      id: (json['code'] ?? json['id'] ?? '').toString(),
+      timestamp: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      items: parsedItems,
+      totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+      paidAmount: (json['paid_amount'] as num?)?.toInt() ?? 0,
+      changeAmount: (json['change_amount'] as num?)?.toInt() ?? 0,
+      cashierName: (json['cashier_name'] ?? 'Kasir Toko').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'created_at': timestamp.toIso8601String(),
+      'total_amount': totalAmount,
+      'paid_amount': paidAmount,
+      'change_amount': changeAmount,
+      'cashier_name': cashierName,
+      'items': items
+          .map((item) => {
+                'product_id': item.product.id,
+                'product_name': item.product.name,
+                'quantity': item.quantity,
+                'unit_price': item.product.sellingPrice,
+                'subtotal': item.subtotal,
+              })
+          .toList(),
+    };
+  }
 }
