@@ -10,10 +10,10 @@ import (
 
 func TestCalculatePagination(t *testing.T) {
 	testCases := []struct {
-		name       string
-		page       int
-		limit      int
-		totalItems int64
+		name          string
+		page          int
+		limit         int
+		totalItems    int64
 		expectedPages int
 	}{
 		{"Normal 25 items limit 10", 1, 10, 25, 3},
