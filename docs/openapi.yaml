@@ -37,6 +37,8 @@ tags:
     description: Manajemen stok barang, restock, pemotongan otomatis, dan mutasi stok (PPL-06, PPL-07 / TMG-32, TMG-33, TMG-119)
   - name: Transactions
     description: Transaksi kasir POS dengan perhitungan total, kembalian otomatis, dan nota pembayaran (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39, TMG-41, TMG-43)
+  - name: Payments
+    description: Integrasi gateway pembayaran online Duitku (Inquiry, Callback, Status, Payment Methods - PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
 
 paths:
   /health:
@@ -753,6 +755,114 @@ paths:
         "404":
           $ref: "#/components/responses/404NotFound"
 
+  /api/v1/payments/duitku/inquiry:
+    post:
+      tags:
+        - Payments
+      summary: Buat tagihan / invoice Duitku (Inquiry v2)
+      description: Membuat transaksi tagihan pembayaran baru via gateway Duitku, menghasilkan nomor referensi, URL pembayaran, nomor VA, atau QRIS.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceRequest"
+      responses:
+        "201":
+          description: Invoice pembayaran berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateInvoiceResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/payments/duitku/callback:
+    post:
+      tags:
+        - Payments
+      summary: Webhook notifikasi pembayaran server-to-server Duitku
+      description: Menerima notifikasi perubahan status pembayaran dari server Duitku secara asinkron. Memvalidasi MD5 signature dan memperbarui status pesanan menjadi lunas secara idempoten.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/DuitkuCallbackPayload"
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DuitkuCallbackPayload"
+      responses:
+        "200":
+          description: Notifikasi webhook valid dan berhasil diproses
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "OK"
+        "400":
+          description: Signature tidak valid atau payload salah
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "BAD_SIGNATURE"
+
+  /api/v1/payments/duitku/status/{orderId}:
+    get:
+      tags:
+        - Payments
+      summary: Cek status transaksi pembayaran ke Duitku
+      description: Memeriksa status pembayaran aktual pesanan secara real-time ke gateway Duitku.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: ID pesanan / merchantOrderId yang diperiksa
+          schema:
+            type: string
+            example: "ORD-20261113-001"
+      responses:
+        "200":
+          description: Status transaksi berhasil diperoleh
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckStatusResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/payments/duitku/methods:
+    get:
+      tags:
+        - Payments
+      summary: Ambil daftar metode pembayaran Duitku aktif
+      description: Mengambil daftar saluran pembayaran aktif (QRIS, VA Bank, e-Wallet) beserta rincian biaya transaksi.
+      parameters:
+        - name: amount
+          in: query
+          required: false
+          description: Nominal pembayaran untuk kalkulasi biaya transaksi
+          schema:
+            type: integer
+            default: 10000
+            example: 50000
+      responses:
+        "200":
+          description: Daftar metode pembayaran berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethodsResponseWrapper"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1425,6 +1535,217 @@ components:
           example: "transaksi kasir berhasil diproses"
         data:
           $ref: "#/components/schemas/ReceiptResponse"
+
+    ItemDetailRequest:
+      type: object
+      required:
+        - name
+        - price
+        - quantity
+      properties:
+        name:
+          type: string
+          example: "Beras Pandan Wangi 5kg"
+        price:
+          type: integer
+          example: 75000
+        quantity:
+          type: integer
+          example: 1
+
+    CreateInvoiceRequest:
+      type: object
+      required:
+        - paymentMethod
+        - paymentAmount
+        - merchantOrderId
+        - productDetails
+      properties:
+        paymentMethod:
+          type: string
+          description: Kode metode pembayaran Duitku (SP untuk QRIS, BK untuk BCA VA, M2 untuk Mandiri VA, dll)
+          example: "SP"
+        paymentAmount:
+          type: integer
+          description: Total tagihan pembayaran dalam Rupiah (minimal 1000)
+          example: 75000
+        merchantOrderId:
+          type: string
+          description: ID unik pesanan dari sistem Tomugo
+          example: "ORD-20261113-001"
+        productDetails:
+          type: string
+          example: "Pembayaran Pesanan Sembako Toko Tomugo"
+        email:
+          type: string
+          format: email
+          example: "pembeli@gmail.com"
+        phoneNumber:
+          type: string
+          example: "081234567890"
+        customerVaName:
+          type: string
+          example: "Fajar Nugroho"
+        additionalParam:
+          type: string
+          example: ""
+        callbackUrl:
+          type: string
+          example: "https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback"
+        returnUrl:
+          type: string
+          example: "https://tomugo.zenx.my.id/orders"
+        expiryPeriod:
+          type: integer
+          description: Masa berlaku invoice dalam menit
+          example: 60
+        itemDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemDetailRequest"
+
+    CreateInvoiceResponse:
+      type: object
+      properties:
+        merchantCode:
+          type: string
+          example: "DS12345"
+        reference:
+          type: string
+          example: "DS123456789012"
+        paymentUrl:
+          type: string
+          example: "https://sandbox.duitku.com/webapi/payment/paymentUrl.aspx?reference=DS123456789012"
+        vaNumber:
+          type: string
+          example: "888801234567890"
+        qrString:
+          type: string
+          example: "00020101021226670016ID.CO.DUITKU.WWW01189360001400000123450215..."
+        amount:
+          type: integer
+          example: 75000
+        statusCode:
+          type: string
+          example: "00"
+        statusMessage:
+          type: string
+          example: "SUCCESS"
+
+    CreateInvoiceResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "invoice Duitku berhasil dibuat"
+        data:
+          $ref: "#/components/schemas/CreateInvoiceResponse"
+
+    DuitkuCallbackPayload:
+      type: object
+      properties:
+        merchantCode:
+          type: string
+          example: "DS12345"
+        amount:
+          type: string
+          example: "75000"
+        merchantOrderId:
+          type: string
+          example: "ORD-20261113-001"
+        productDetail:
+          type: string
+          example: "Pembayaran Pesanan Sembako"
+        additionalParam:
+          type: string
+          example: ""
+        paymentCode:
+          type: string
+          example: "SP"
+        resultCode:
+          type: string
+          description: "00 = Berhasil (Settlement), 01 = Pending, 02 = Batal/Expired"
+          example: "00"
+        merchantUserId:
+          type: string
+          example: "user-123"
+        reference:
+          type: string
+          example: "DS123456789012"
+        signature:
+          type: string
+          description: "MD5(merchantCode + amount + merchantOrderId + apiKey)"
+          example: "6f2219a5e60217c9ba9b28e9d05ee198"
+        publisher:
+          type: string
+          example: "ShopeePay"
+
+    CheckStatusResponse:
+      type: object
+      properties:
+        merchantOrderId:
+          type: string
+          example: "ORD-20261113-001"
+        reference:
+          type: string
+          example: "DS123456789012"
+        amount:
+          type: string
+          example: "75000"
+        statusCode:
+          type: string
+          example: "00"
+        statusMessage:
+          type: string
+          example: "SUCCESS"
+        isPaid:
+          type: boolean
+          example: true
+
+    CheckStatusResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "status pembayaran berhasil diverifikasi"
+        data:
+          $ref: "#/components/schemas/CheckStatusResponse"
+
+    PaymentMethodItem:
+      type: object
+      properties:
+        paymentMethod:
+          type: string
+          example: "SP"
+        paymentName:
+          type: string
+          example: "QRIS Dinamis"
+        paymentImage:
+          type: string
+          example: "https://images.duitku.com/icon/sp.png"
+        totalFee:
+          type: string
+          example: "0.7%"
+
+    PaymentMethodsResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "daftar metode pembayaran berhasil diambil"
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentMethodItem"
 
   responses:
     400BadRequest:

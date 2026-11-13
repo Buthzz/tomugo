@@ -109,3 +109,34 @@ Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data 
 - [x] Rincian kasus uji tercatat lengkap di `docs/qa/test-cases.md` (TC-STK-001 s/d TC-STK-008).
 - [x] Unit test dan integration test terkompilasi dan lulus tanpa regresi.
 - [x] Penolakan stok negatif terbukti efektif pada level entitas domain, service, dan skema database.
+
+---
+
+## 7. Rencana Pengujian Gateway Pembayaran Online Duitku (`TMG-64`, `TMG-120` / `PPL-18, PPL-19, PPL-20`)
+
+### 7.1. Deskripsi & Tujuan
+Pengujian modul pembayaran daring bertujuan untuk memastikan transaksi non-tunai (QRIS dinamis & Virtual Account bank nasional) terhubung dengan andal ke Duitku Sandbox, tagihan dapat dibuat dengan data akurat (PPL-18), dan status pembayaran pesanan otomatis terverifikasi via notifikasi webhook aman (PPL-20 / TMG-120) tanpa kerentanan spoofing.
+
+### 7.2. Komponen Pengujian & Artefak
+1. **Automated Unit Testing (`backend/test/unit/payment_duitku_test.go`)**:
+   - Memvalidasi formula kalkulasi MD5 Signature untuk pembuatan invoice Inquiry v2: `MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)`.
+   - Memvalidasi verifikasi MD5 Signature notifikasi webhook callback: `MD5(merchantCode + amount + merchantOrderId + apiKey)`.
+   - Memvalidasi formula status transaksi: `MD5(merchantCode + merchantOrderId + apiKey)`.
+   - Pengujian keamanan anti-tampering (menolak webhook dengan signature palsu atau merchant code tidak sah).
+   - Pengujian idempotensi pemrosesan callback berulang.
+2. **Koleksi Pengujian API Bruno (`docs/api/bruno/Payment (Duitku Sandbox)/`)**:
+   - `01 - Duitku Inquiry First Call (Create Payment Sandbox).bru`
+   - `02 - Duitku Webhook Callback Simulation.bru`
+   - `03 - Duitku Check Payment Status.bru`
+   - `04 - Backend Create Invoice (Inquiry API).bru`
+   - `05 - Backend Check Payment Status.bru`
+   - `06 - Backend Get Payment Methods.bru`
+3. **Matriks Kasus Uji QA (`docs/qa/test-cases.md`)**:
+   - `TC-PAY-001` s/d `TC-PAY-005` seluruhnya berstatus **Pass**.
+
+### 7.3. Kriteria Selesai (Definition of Done) Tiket TMG-64 & TMG-120
+- [x] Klien API Duitku v2 dan handler endpoint callback terintegrasi di backend Gin.
+- [x] Signature MD5 terbukti deterministik dan divalidasi ketat pada setiap notifikasi webhook.
+- [x] Endpoint callback merespons `HTTP 200 "OK"` sesuai kontrak resmi Duitku.
+- [x] Kunci rahasia API Key hanya dikelola via environment variable dan tidak pernah di-commit ke repositori.
+- [x] Seluruh unit test pembayaran lulus 100% pada Go test suite.
