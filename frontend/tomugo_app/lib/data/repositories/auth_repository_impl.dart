@@ -31,6 +31,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
+    String? emailOrToken,
   }) async {
     // Tangani skenario pengujian unit khusus
     if (mockCase == GoogleMockCase.caseCancelled) {
@@ -62,9 +63,16 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    // Tentukan ID token yang dikirim ke backend
+    // Tentukan ID token yang dikirim ke backend API
     String idToken = 'mock-google-owner';
-    if (mockCase == GoogleMockCase.caseCashierComplete) {
+    if (emailOrToken != null && emailOrToken.trim().isNotEmpty) {
+      final trimmed = emailOrToken.trim();
+      if (trimmed.startsWith('mock-google-')) {
+        idToken = trimmed;
+      } else {
+        idToken = 'mock-google-$trimmed';
+      }
+    } else if (mockCase == GoogleMockCase.caseCashierComplete) {
       idToken = 'mock-google-kasir';
     } else if (mockCase == GoogleMockCase.caseABuyerComplete) {
       idToken = 'mock-google-pembeli';

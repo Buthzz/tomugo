@@ -24,7 +24,10 @@ class _FakeProdAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthResult> signInWithGoogle({GoogleMockCase? mockCase}) async {
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+    String? emailOrToken,
+  }) async {
     return const AuthResult(status: AuthStatus.authFailed);
   }
 
