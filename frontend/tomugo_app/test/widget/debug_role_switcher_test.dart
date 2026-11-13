@@ -58,6 +58,46 @@ class _FakeProdAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> getCurrentUser() async => null;
+
+  @override
+  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async =>
+      null;
+
+  @override
+  Future<List<AuthUser>> getCashiers() async => [];
+
+  @override
+  Future<AuthUser?> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    String? password,
+  }) async =>
+      null;
+
+  @override
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async =>
+      null;
+
+  @override
+  Future<bool> setCashierStatus({
+    String? id,
+    required String email,
+    required bool isActive,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async =>
+      true;
 }
 
 void main() {

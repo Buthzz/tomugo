@@ -36,4 +36,39 @@ abstract class AuthRepository {
 
   /// Mendapatkan data pengguna yang sedang login saat ini
   Future<AuthUser?> getCurrentUser();
+
+  /// Memperbarui profil pengguna (misalnya nomor HP dan nama)
+  Future<AuthUser?> updateProfile({String? name, String? phoneNumber});
+
+  /// Mendapatkan daftar akun kasir (Owner only)
+  Future<List<AuthUser>> getCashiers();
+
+  /// Membuat akun kasir baru
+  Future<AuthUser?> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    String? password,
+  });
+
+  /// Memperbarui data akun kasir (nama, email, nomor HP)
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  });
+
+  /// Mengaktifkan atau menonaktifkan akun kasir
+  Future<bool> setCashierStatus({
+    String? id,
+    required String email,
+    required bool isActive,
+  });
+
+  /// Menghapus akun kasir dari sistem
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  });
 }

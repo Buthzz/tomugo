@@ -134,6 +134,47 @@ func (m *mockUserRepoForTx) Update(ctx context.Context, user *entity.User) error
 	return nil
 }
 
+func (m *mockUserRepoForTx) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		if u.Role == entity.RoleKasir {
+			list = append(list, u)
+		}
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForTx) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	if m.users == nil {
+		m.users = make(map[uuid.UUID]*entity.User)
+	}
+	cashier.Role = entity.RoleKasir
+	cashier.IsActive = true
+	m.users[cashier.ID] = cashier
+	return cashier, nil
+}
+
+func (m *mockUserRepoForTx) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	if u, exists := m.users[cashier.ID]; exists {
+		u.Name = cashier.Name
+		u.Email = cashier.Email
+		u.Phone = cashier.Phone
+	}
+	return nil
+}
+
+func (m *mockUserRepoForTx) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	if u, exists := m.users[id]; exists {
+		u.IsActive = isActive
+	}
+	return nil
+}
+
+func (m *mockUserRepoForTx) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	delete(m.users, id)
+	return nil
+}
+
 // --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (PPL-09, PPL-10) ---
 
 func TestTransactionDomain_CalculateTotals_Success(t *testing.T) {

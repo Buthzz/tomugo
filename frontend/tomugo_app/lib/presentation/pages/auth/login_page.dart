@@ -1,6 +1,7 @@
 // Halaman Masuk TOMUGO Revisi (Email & Password serta Google Sign-In)
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -31,8 +32,7 @@ class _LoginPageState extends State<LoginPage> {
   final AuthController _authController = AuthController();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId:
-        '592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com',
+    serverClientId: AppConfig.googleServerClientId,
   );
 
   /*

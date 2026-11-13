@@ -231,6 +231,56 @@ func (m *memoryUserRepo) Update(ctx context.Context, u *entity.User) error {
 	return nil
 }
 
+func (m *memoryUserRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var list []*entity.User
+	for _, u := range m.users {
+		if u.Role == entity.RoleKasir {
+			clone := *u
+			list = append(list, &clone)
+		}
+	}
+	return list, nil
+}
+
+func (m *memoryUserRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	clone := *cashier
+	clone.Role = entity.RoleKasir
+	clone.IsActive = true
+	m.users[clone.ID] = &clone
+	return &clone, nil
+}
+
+func (m *memoryUserRepo) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, exists := m.users[cashier.ID]; exists {
+		u.Name = cashier.Name
+		u.Email = cashier.Email
+		u.Phone = cashier.Phone
+	}
+	return nil
+}
+
+func (m *memoryUserRepo) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, exists := m.users[id]; exists {
+		u.IsActive = isActive
+	}
+	return nil
+}
+
+func (m *memoryUserRepo) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.users, id)
+	return nil
+}
+
 func (m *memoryUserRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

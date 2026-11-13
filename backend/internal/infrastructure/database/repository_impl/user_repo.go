@@ -135,3 +135,111 @@ func (r *userRepo) Update(ctx context.Context, user *entity.User) error {
 	}
 	return nil
 }
+
+func (r *userRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	query := `
+		SELECT id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
+		FROM users
+		WHERE role = 'kasir'
+		ORDER BY created_at DESC
+	`
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("gagal query FindCashiers: %w", err)
+	}
+	defer rows.Close()
+
+	var cashiers []*entity.User
+	for rows.Next() {
+		var u entity.User
+		var phone string
+		if err := rows.Scan(
+			&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("gagal scan data kasir: %w", err)
+		}
+		u.Phone = phone
+		cashiers = append(cashiers, &u)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error pada iterasi rows kasir: %w", err)
+	}
+	return cashiers, nil
+}
+
+func (r *userRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	query := `
+		INSERT INTO users (id, google_id, email, name, phone, role, is_active)
+		VALUES (gen_random_uuid(), 'cashier-pending-' || $2, $2, $1, $3, 'kasir', true)
+		ON CONFLICT (email) DO UPDATE
+		SET
+			name = EXCLUDED.name,
+			phone = EXCLUDED.phone,
+			role = 'kasir',
+			is_active = true,
+			updated_at = NOW()
+		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
+	`
+	var u entity.User
+	var phone string
+	err := r.pool.QueryRow(ctx, query, cashier.Name, cashier.Email, cashier.Phone).Scan(
+		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("gagal CreateCashier: %w", err)
+	}
+	u.Phone = phone
+	return &u, nil
+}
+
+func (r *userRepo) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	query := `
+		UPDATE users
+		SET
+			name = $1,
+			email = $2,
+			phone = $3,
+			updated_at = NOW()
+		WHERE id = $4 AND role = 'kasir'
+	`
+	_, err := r.pool.Exec(ctx, query, cashier.Name, cashier.Email, cashier.Phone, cashier.ID)
+	if err != nil {
+		return fmt.Errorf("gagal UpdateCashier: %w", err)
+	}
+	return nil
+}
+
+func (r *userRepo) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	query := `
+		UPDATE users
+		SET
+			is_active = $1,
+			updated_at = NOW()
+		WHERE id = $2 AND role = 'kasir'
+	`
+	_, err := r.pool.Exec(ctx, query, isActive, id)
+	if err != nil {
+		return fmt.Errorf("gagal SetCashierStatus: %w", err)
+	}
+	return nil
+}
+
+func (r *userRepo) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	// Cek apakah kasir sudah memiliki riwayat transaksi di POS
+	var txCount int
+	_ = r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM transactions WHERE cashier_id = $1", id).Scan(&txCount)
+	if txCount > 0 {
+		// Jika ada riwayat transaksi, turunkan peran menjadi pembeli dan nonaktifkan agar integritas FK data transaksi tetap utuh
+		_, err := r.pool.Exec(ctx, "UPDATE users SET role = 'pembeli', is_active = false, updated_at = NOW() WHERE id = $1", id)
+		if err != nil {
+			return fmt.Errorf("gagal deaktifkan kasir dengan riwayat transaksi: %w", err)
+		}
+		return nil
+	}
+
+	_, err := r.pool.Exec(ctx, "DELETE FROM users WHERE id = $1 AND role = 'kasir'", id)
+	if err != nil {
+		return fmt.Errorf("gagal DeleteCashier: %w", err)
+	}
+	return nil
+}

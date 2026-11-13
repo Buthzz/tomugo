@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/usecase"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/handler/http/middleware"
@@ -70,4 +71,122 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	response.OK(c, "profil berhasil diperbarui", userResp)
+}
+
+// ListCashiers menangani GET /api/v1/cashiers.
+func (h *UserHandler) ListCashiers(c *gin.Context) {
+	cashiers, err := h.userUsecase.ListCashiers(c.Request.Context())
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal mengambil daftar kasir")
+		return
+	}
+
+	response.OK(c, "daftar kasir berhasil diambil", cashiers)
+}
+
+// CreateCashier menangani POST /api/v1/cashiers.
+func (h *UserHandler) CreateCashier(c *gin.Context) {
+	var req request.CreateCashierRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload pembuatan kasir tidak valid", err.Error())
+		return
+	}
+
+	cashierResp, err := h.userUsecase.CreateCashier(c.Request.Context(), req)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal membuat akun kasir")
+		return
+	}
+
+	response.Created(c, "akun kasir berhasil dibuat", cashierResp)
+}
+
+// UpdateCashier menangani PUT /api/v1/cashiers/:id.
+func (h *UserHandler) UpdateCashier(c *gin.Context) {
+	idStr := c.Param("id")
+	cashierID, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id kasir tidak valid", err.Error())
+		return
+	}
+
+	var req request.UpdateCashierRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload pembaruan kasir tidak valid", err.Error())
+		return
+	}
+
+	cashierResp, err := h.userUsecase.UpdateCashier(c.Request.Context(), cashierID, req)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal memperbarui data kasir")
+		return
+	}
+
+	response.OK(c, "data kasir berhasil diperbarui", cashierResp)
+}
+
+// SetCashierStatus menangani PATCH /api/v1/cashiers/:id/status.
+func (h *UserHandler) SetCashierStatus(c *gin.Context) {
+	idStr := c.Param("id")
+	cashierID, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id kasir tidak valid", err.Error())
+		return
+	}
+
+	var req request.SetCashierStatusRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload status kasir tidak valid", err.Error())
+		return
+	}
+
+	cashierResp, err := h.userUsecase.SetCashierStatus(c.Request.Context(), cashierID, req)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal mengubah status kasir")
+		return
+	}
+
+	response.OK(c, "status akun kasir berhasil diperbarui", cashierResp)
+}
+
+// DeleteCashier menangani DELETE /api/v1/cashiers/:id.
+func (h *UserHandler) DeleteCashier(c *gin.Context) {
+	idStr := c.Param("id")
+	cashierID, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id kasir tidak valid", err.Error())
+		return
+	}
+
+	if err := h.userUsecase.DeleteCashier(c.Request.Context(), cashierID); err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal menghapus akun kasir")
+		return
+	}
+
+	response.OK(c, "akun kasir berhasil dihapus", nil)
 }

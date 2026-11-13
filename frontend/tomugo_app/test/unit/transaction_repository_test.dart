@@ -56,6 +56,20 @@ class MockApiClient implements ApiClient {
   }
 
   @override
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    lastEndpoint = endpoint;
+    lastBody = body;
+    lastHeaders = headers;
+    if (errorToThrow != null) throw errorToThrow!;
+    return nextResponse ?? {'success': true, 'data': {}};
+  }
+
+  @override
   Future<Map<String, dynamic>> delete(
     String endpoint, {
     Map<String, String>? headers,
