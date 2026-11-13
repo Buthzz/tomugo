@@ -88,8 +88,8 @@ void main() {
       expect(find.text('Ubah Kasus'), findsNothing);
       expect(find.byType(Radio), findsNothing);
 
-      // Tombol resmi tetap ada
-      expect(find.text('Masuk dengan Email'), findsOneWidget);
+      // Tombol resmi tunggal Masuk dengan Google (Email dinonaktifkan per arahan)
+      expect(find.text('Masuk dengan Email'), findsNothing);
       expect(find.text('Masuk dengan Google'), findsOneWidget);
     });
 
