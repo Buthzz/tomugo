@@ -41,7 +41,6 @@ func (r *stockRepo) RecordMovement(ctx context.Context, m *entity.StockMovement)
 	).Scan(&m.CreatedAt)
 }
 
-
 // GetMovementsByProductID mengambil riwayat mutasi stok suatu produk dengan paginasi.
 func (r *stockRepo) GetMovementsByProductID(ctx context.Context, productID uuid.UUID, limit, offset int) ([]entity.StockMovement, int64, error) {
 	countQuery := `SELECT COUNT(*) FROM stock_movements WHERE product_id = $1`
