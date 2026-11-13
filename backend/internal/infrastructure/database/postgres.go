@@ -3,6 +3,7 @@ package database
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"time"
 
@@ -10,6 +11,9 @@ import (
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/pkg/logger"
 )
+
+//go:embed seeds/seed_products.sql
+var seedProductsSQL string
 
 // PostgresDB membungkus pgxpool.Pool untuk koneksi terpusat.
 type PostgresDB struct {
@@ -76,6 +80,25 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email IN ('mfajarninforutm@gmail.com', 'zakariamujur6@gmail.com')")
+
+	// Pastikan kolom category ada di tabel products (PPL-12 / TMG-45)
+	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")
+	_, _ = pool.Exec(ctx, "CREATE INDEX IF NOT EXISTS idx_products_category ON products (category)")
+
+	// Pastikan enum payment_method dan transaction_status ada (PPL-09, PPL-10)
+	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE payment_method AS ENUM ('cash', 'online', 'qris', 'transfer'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
+	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE transaction_status AS ENUM ('pending', 'completed', 'cancelled'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
+
+	// Otomatis seed 120 produk riil toko jika tabel produk masih kosong / kurang dari 5 item
+	var prodCount int64
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM products").Scan(&prodCount); err == nil && prodCount < 5 {
+		if seedProductsSQL != "" {
+			_, errSeed := pool.Exec(ctx, seedProductsSQL)
+			if errSeed == nil {
+				logger.Info("berhasil melakukan auto-seeding produk toko", "count", 120)
+			}
+		}
+	}
 
 	return &PostgresDB{Pool: pool}, nil
 }
