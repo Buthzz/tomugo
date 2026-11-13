@@ -53,10 +53,10 @@ func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (
 		}
 		if subName == "fajar" || subName == "owner" || email == "owner@tomugo.com" {
 			email = "owner@tomugo.com"
-			name = "Muhammad Fajar Nugroho (Pemilik)"
+			name = "Muhammad Fajar Nugroho"
 		} else if subName == "zakaria" || subName == "kasir" || email == "kasir@tomugo.com" {
 			email = "kasir@tomugo.com"
-			name = "Zakaria Mujur Prasetyo (Kasir)"
+			name = "Zakaria Mujur Prasetyo"
 		} else if subName == "pembeli" {
 			email = "pembeli.tomugo@gmail.com"
 			name = "Pelanggan Pembeli"

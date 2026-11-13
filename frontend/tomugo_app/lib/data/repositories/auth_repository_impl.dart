@@ -143,14 +143,14 @@ class AuthRepositoryImpl implements AuthRepository {
           emailCheck.contains('kasir')) {
         fallbackRole = UserRole.cashier;
         fallbackEmail = 'kasir@tomugo.com';
-        fallbackName = 'Zakaria Mujur Prasetyo (Kasir)';
+        fallbackName = 'Zakaria Mujur Prasetyo';
       } else if (mockCase == GoogleMockCase.caseAExistingComplete ||
           emailCheck.contains('fajar') ||
           emailCheck.contains('owner') ||
           emailCheck == 'owner@tomugo.com') {
         fallbackRole = UserRole.owner;
         fallbackEmail = 'owner@tomugo.com';
-        fallbackName = 'Muhammad Fajar Nugroho (Pemilik)';
+        fallbackName = 'Muhammad Fajar Nugroho';
       } else if (emailCheck.contains('@')) {
         fallbackRole = UserRole.buyer;
         fallbackEmail = candidateEmail;
@@ -237,29 +237,25 @@ class AuthRepositoryImpl implements AuthRepository {
     const AuthUser(
       id: 'usr-cashier-001',
       email: 'kasir@tomugo.com',
-      name: 'Zakaria Mujur Prasetyo (Kasir)',
+      name: 'Zakaria Mujur Prasetyo',
       phoneNumber: '0813 1111 2222',
       role: UserRole.cashier,
       isProfileComplete: true,
       isActive: true,
     ),
-    const AuthUser(
-      id: 'usr-cashier-002',
-      email: 'kasir.nonaktif@tomugo.com',
-      name: 'Budi (Kasir Nonaktif)',
-      phoneNumber: '0813 3333 4444',
-      role: UserRole.cashier,
-      isProfileComplete: true,
-      isActive: false,
-    ),
   ];
 
   @override
-  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async {
+  Future<AuthUser?> updateProfile({
+    String? name,
+    String? phoneNumber,
+    String? avatarUrl,
+  }) async {
     if (_currentUser == null) return null;
     final updated = _currentUser!.copyWith(
       name: name ?? _currentUser!.name,
       phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+      avatarUrl: avatarUrl ?? _currentUser!.avatarUrl,
     );
     _currentUser = updated;
 
@@ -270,6 +266,7 @@ class AuthRepositoryImpl implements AuthRepository {
           body: {
             if (name != null) 'name': name,
             if (phoneNumber != null) 'phone': phoneNumber,
+            if (avatarUrl != null) 'avatar_url': avatarUrl,
           },
           headers: {'Authorization': 'Bearer $_accessToken'},
         );

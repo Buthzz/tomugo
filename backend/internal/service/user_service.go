@@ -46,10 +46,13 @@ func (s *userService) UpdateProfile(ctx context.Context, userID uuid.UUID, req r
 	}
 
 	if req.Name != "" {
-		user.Name = req.Name
+		user.Name = strings.TrimSpace(req.Name)
 	}
 	if req.Phone != "" {
-		user.Phone = req.Phone
+		user.Phone = strings.TrimSpace(req.Phone)
+	}
+	if req.AvatarURL != "" {
+		user.AvatarURL = strings.TrimSpace(req.AvatarURL)
 	}
 
 	if err := s.userRepo.Update(ctx, user); err != nil {

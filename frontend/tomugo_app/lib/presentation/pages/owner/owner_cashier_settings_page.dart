@@ -4,15 +4,18 @@ import '../../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../controllers/store_controller.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / TMG-15)
 class OwnerCashierSettingsPage extends StatefulWidget {
   final bool showBackButton;
+  final int initialTab;
 
   const OwnerCashierSettingsPage({
     super.key,
     this.showBackButton = true,
+    this.initialTab = 0,
   });
 
   @override
@@ -22,12 +25,15 @@ class OwnerCashierSettingsPage extends StatefulWidget {
 
 class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   final AuthController _authController = AuthController();
+  final StoreController _storeController = StoreController();
 
   List<AuthUser> _cashiers = [];
+  late int _selectedTab;
 
   @override
   void initState() {
     super.initState();
+    _selectedTab = widget.initialTab;
     _loadCashiers();
   }
 
@@ -686,6 +692,355 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
+  /// Menampilkan lembar dialog ubah informasi toko
+  void _showEditStoreDialog() {
+    final currentStore = _storeController.store;
+    final nameController = TextEditingController(text: currentStore.name);
+    final addressController = TextEditingController(text: currentStore.address);
+    final phoneController = TextEditingController(text: currentStore.phone);
+    final hoursController =
+        TextEditingController(text: currentStore.operatingHours);
+    final descController =
+        TextEditingController(text: currentStore.description);
+    String? validationError;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Ubah Informasi Toko',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                if (validationError != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerLight,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      validationError!,
+                      style: const TextStyle(
+                          color: AppColors.danger, fontSize: 12),
+                    ),
+                  ),
+                ],
+                const Text('Nama Toko',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: Toko Muttoyah',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Alamat Toko',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: addressController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Alamat lengkap toko',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Nomor Telepon / WhatsApp',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    hintText: '081234567890',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Jam Operasional',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: hoursController,
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: 07:00 - 21:00 WIB',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Deskripsi Toko',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: descController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Deskripsi singkat profil toko',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final name = nameController.text.trim();
+                      final address = addressController.text.trim();
+                      final phone = phoneController.text.trim();
+                      final hours = hoursController.text.trim();
+                      final desc = descController.text.trim();
+
+                      if (name.length < 3) {
+                        setSheetState(() {
+                          validationError = 'Nama toko minimal 3 karakter.';
+                        });
+                        return;
+                      }
+                      if (address.length < 5) {
+                        setSheetState(() {
+                          validationError = 'Alamat toko minimal 5 karakter.';
+                        });
+                        return;
+                      }
+
+                      await _storeController.updateStoreInfo(
+                        name: name,
+                        address: address,
+                        phone: phone,
+                        operatingHours: hours,
+                        description: desc,
+                      );
+
+                      if (!mounted) return;
+                      Navigator.of(ctx).pop();
+                      setState(() {});
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Informasi "$name" berhasil disimpan.'),
+                          backgroundColor: AppColors.success,
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Simpan Informasi Toko',
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStoreInfoSection() {
+    return ListenableBuilder(
+      listenable: _storeController,
+      builder: (context, _) {
+        final store = _storeController.store;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.storefront_rounded,
+                          color: AppColors.primary,
+                          size: 32,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              store.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.successLight,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'Mitra Resmi TOMUGO',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.successText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(color: AppColors.border),
+                  const SizedBox(height: 12),
+                  _buildStoreDetailRow(
+                    icon: Icons.location_on_outlined,
+                    title: 'Alamat Toko',
+                    value: store.address,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildStoreDetailRow(
+                    icon: Icons.phone_outlined,
+                    title: 'Nomor Telepon / WhatsApp',
+                    value: store.phone,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildStoreDetailRow(
+                    icon: Icons.access_time_rounded,
+                    title: 'Jam Operasional',
+                    value: store.operatingHours,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildStoreDetailRow(
+                    icon: Icons.info_outline_rounded,
+                    title: 'Deskripsi Toko',
+                    value: store.description,
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _showEditStoreDialog,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Ubah Informasi Toko'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildStoreDetailRow({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   void _resetDemoState() {
     showDialog(
       context: context,
@@ -749,10 +1104,21 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                     runSpacing: 8,
                     children: [
                       ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          setState(() => _selectedTab = 0);
+                        },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: _selectedTab == 0
+                              ? AppColors.primary
+                              : Colors.white,
+                          foregroundColor: _selectedTab == 0
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                          side: BorderSide(
+                            color: _selectedTab == 0
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
                           padding: const EdgeInsets.symmetric(
                               horizontal: 18, vertical: 10),
                           shape: RoundedRectangleBorder(
@@ -761,11 +1127,22 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         child: const Text('Akun kasir',
                             style: TextStyle(fontSize: 13)),
                       ),
-                      OutlinedButton(
-                        onPressed: () {},
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
-                          side: const BorderSide(color: AppColors.border),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() => _selectedTab = 1);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _selectedTab == 1
+                              ? AppColors.primary
+                              : Colors.white,
+                          foregroundColor: _selectedTab == 1
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                          side: BorderSide(
+                            color: _selectedTab == 1
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
                           padding: const EdgeInsets.symmetric(
                               horizontal: 18, vertical: 10),
                           shape: RoundedRectangleBorder(
@@ -778,26 +1155,29 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Tombol + Buat Akun
-                  const Text(
-                    'Hanya pemilik yang dapat membuat akun',
-                    style:
-                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _showAddCashierDialog,
-                      icon: const Icon(Icons.add, size: 20),
-                      label: const Text('+ Buat akun'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                  if (_selectedTab == 1) ...[
+                    _buildStoreInfoSection(),
+                  ] else ...[
+                    // Tombol + Buat Akun
+                    const Text(
+                      'Hanya pemilik yang dapat membuat akun',
+                      style:
+                          TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _showAddCashierDialog,
+                        icon: const Icon(Icons.add, size: 20),
+                        label: const Text('+ Buat akun'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
                   // Container Daftar Akun Kasir
@@ -1040,6 +1420,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                       ),
                     ],
                   ),
+                  ],
                   const SizedBox(height: 24),
 
                   // Kartu Reset Data Pengujian (Demo Tool)

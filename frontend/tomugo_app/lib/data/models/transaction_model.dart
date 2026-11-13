@@ -10,6 +10,7 @@ class TransactionModel {
   final int paidAmount;
   final int changeAmount;
   final String cashierName;
+  final String paymentMethod;
 
   const TransactionModel({
     required this.id,
@@ -19,6 +20,7 @@ class TransactionModel {
     required this.paidAmount,
     required this.changeAmount,
     this.cashierName = 'Kasir Toko',
+    this.paymentMethod = 'cash',
   });
 
   int get totalItemCount => items.fold(0, (sum, item) => sum + item.quantity);
@@ -61,6 +63,7 @@ class TransactionModel {
       paidAmount: (json['paid_amount'] as num?)?.toInt() ?? 0,
       changeAmount: (json['change_amount'] as num?)?.toInt() ?? 0,
       cashierName: (json['cashier_name'] ?? 'Kasir Toko').toString(),
+      paymentMethod: (json['payment_method'] ?? 'cash').toString(),
     );
   }
 
@@ -72,6 +75,7 @@ class TransactionModel {
       'paid_amount': paidAmount,
       'change_amount': changeAmount,
       'cashier_name': cashierName,
+      'payment_method': paymentMethod,
       'items': items
           .map((item) => {
                 'product_id': item.product.id,

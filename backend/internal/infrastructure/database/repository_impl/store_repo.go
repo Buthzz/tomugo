@@ -1,0 +1,94 @@
+// Implementasi StoreRepository menggunakan PostgreSQL
+package repositoryimpl
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/domain/repository"
+)
+
+type storeRepo struct {
+	pool *pgxpool.Pool
+}
+
+// NewStoreRepository membuat instance repositori StoreSettings baru.
+func NewStoreRepository(pool *pgxpool.Pool) repository.StoreRepository {
+	return &storeRepo{pool: pool}
+}
+
+func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error) {
+	defaultStore := &entity.StoreSettings{
+		ID:             "default",
+		Name:           "Toko Muttoyah",
+		Address:        "Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura",
+		Phone:          "081234567890",
+		OperatingHours: "07:00 - 21:00 WIB",
+		Description:    "Toko Kelontong Mitra Resmi TOMUGO",
+		LogoURL:        "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/store/logo.png",
+		UpdatedAt:      time.Now(),
+	}
+
+	if r.pool == nil {
+		return defaultStore, nil
+	}
+
+	query := `
+		SELECT id, name, address, phone, operating_hours, description, COALESCE(logo_url, ''), updated_at
+		FROM store_settings
+		WHERE id = 'default'
+		LIMIT 1
+	`
+	var s entity.StoreSettings
+	var logoURL string
+	err := r.pool.QueryRow(ctx, query).Scan(
+		&s.ID, &s.Name, &s.Address, &s.Phone, &s.OperatingHours, &s.Description, &logoURL, &s.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return defaultStore, nil
+		}
+		return nil, fmt.Errorf("gagal query GetStore: %w", err)
+	}
+	s.LogoURL = logoURL
+	return &s, nil
+}
+
+func (r *storeRepo) UpdateStore(ctx context.Context, settings *entity.StoreSettings) (*entity.StoreSettings, error) {
+	if r.pool == nil {
+		settings.UpdatedAt = time.Now()
+		return settings, nil
+	}
+
+	query := `
+		INSERT INTO store_settings (id, name, address, phone, operating_hours, description, logo_url, updated_at)
+		VALUES ('default', $1, $2, $3, $4, $5, $6, NOW())
+		ON CONFLICT (id) DO UPDATE
+		SET
+			name = EXCLUDED.name,
+			address = EXCLUDED.address,
+			phone = EXCLUDED.phone,
+			operating_hours = EXCLUDED.operating_hours,
+			description = EXCLUDED.description,
+			logo_url = COALESCE(NULLIF(EXCLUDED.logo_url, ''), store_settings.logo_url),
+			updated_at = NOW()
+		RETURNING id, name, address, phone, operating_hours, description, COALESCE(logo_url, ''), updated_at
+	`
+	var s entity.StoreSettings
+	var logoURL string
+	err := r.pool.QueryRow(ctx, query,
+		settings.Name, settings.Address, settings.Phone, settings.OperatingHours, settings.Description, settings.LogoURL,
+	).Scan(
+		&s.ID, &s.Name, &s.Address, &s.Phone, &s.OperatingHours, &s.Description, &logoURL, &s.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("gagal upsert StoreSettings: %w", err)
+	}
+	s.LogoURL = logoURL
+	return &s, nil
+}

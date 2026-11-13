@@ -37,8 +37,8 @@ abstract class AuthRepository {
   /// Mendapatkan data pengguna yang sedang login saat ini
   Future<AuthUser?> getCurrentUser();
 
-  /// Memperbarui profil pengguna (misalnya nomor HP dan nama)
-  Future<AuthUser?> updateProfile({String? name, String? phoneNumber});
+  /// Memperbarui profil pengguna (misalnya nomor HP, nama, dan foto avatar)
+  Future<AuthUser?> updateProfile({String? name, String? phoneNumber, String? avatarUrl});
 
   /// Mendapatkan daftar akun kasir (Owner only)
   Future<List<AuthUser>> getCashiers();

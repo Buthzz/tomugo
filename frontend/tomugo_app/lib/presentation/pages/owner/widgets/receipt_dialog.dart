@@ -79,11 +79,11 @@ class ReceiptDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
-                  'Simulasi Nota Transaksi Kasir',
+                  'Nota Transaksi Kasir (POS)',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
-                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -97,6 +97,13 @@ class ReceiptDialog extends StatelessWidget {
             _buildMetaRow('No. Transaksi', transaction.id),
             _buildMetaRow('Waktu', _formatDate(transaction.timestamp)),
             _buildMetaRow('Kasir', transaction.cashierName),
+            _buildMetaRow(
+              'Metode Pembayaran',
+              transaction.paymentMethod.toLowerCase().contains('qris') ||
+                      transaction.paymentMethod.toLowerCase().contains('online')
+                  ? 'QRIS (Duitku)'
+                  : 'Tunai',
+            ),
 
             const SizedBox(height: 12),
             const Divider(color: AppColors.border, thickness: 1),

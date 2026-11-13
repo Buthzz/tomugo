@@ -292,6 +292,46 @@ class AuthController extends ChangeNotifier {
     return false;
   }
 
+  /// Memperbarui nama profil pengguna aktif (CRUD Profil)
+  Future<bool> updateName(String newName) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.updateProfile(name: newName);
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Nama berhasil diperbarui.';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui nama: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
+  /// Memperbarui foto avatar profil pengguna aktif (CRUD Profil)
+  Future<bool> updateAvatar(String avatarUrl) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.updateProfile(avatarUrl: avatarUrl);
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Foto profil berhasil diperbarui.';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui foto profil: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
   List<AuthUser> _cachedCashiers = [];
   List<AuthUser> get cachedCashiers => _cachedCashiers;
 

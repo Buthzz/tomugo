@@ -11,6 +11,7 @@ import (
 type RouterConfig struct {
 	AuthHandler        *AuthHandler
 	UserHandler        *UserHandler
+	StoreHandler       *StoreHandler
 	ProductHandler     *ProductHandler
 	StockHandler       *StockHandler
 	TransactionHandler *TransactionHandler
@@ -55,6 +56,24 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			userGroup.GET("/me", cfg.UserHandler.GetProfile)
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
 			userGroup.PUT("/me", cfg.UserHandler.UpdateProfile)
+			userGroup.POST("/me/avatar", cfg.UserHandler.UploadAvatar)
+		}
+
+		// Store Information Routes (Informasi Toko CRUD)
+		if cfg.StoreHandler != nil {
+			storeGroup := v1.Group("/store")
+			{
+				storeGroup.GET("", cfg.StoreHandler.GetStore)
+
+				// Khusus Pemilik Toko
+				ownerStore := storeGroup.Group("")
+				ownerStore.Use(cfg.AuthMiddleware.RequireAuth())
+				ownerStore.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+				{
+					ownerStore.PUT("", cfg.StoreHandler.UpdateStore)
+					ownerStore.POST("/logo", cfg.StoreHandler.UploadLogo)
+				}
+			}
 		}
 
 		// Cashier Management Routes (Owner Only)

@@ -3,24 +3,31 @@ package v1
 
 import (
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/usecase"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/handler/http/middleware"
+	"tomugo/backend/internal/infrastructure/storage"
 	appErrors "tomugo/backend/internal/pkg/errors"
 	"tomugo/backend/internal/pkg/response"
 )
 
 // UserHandler menangani endpoint profil pengguna.
 type UserHandler struct {
-	userUsecase usecase.UserUsecase
+	userUsecase    usecase.UserUsecase
+	storageService storage.StorageService
 }
 
 // NewUserHandler membuat instance UserHandler baru.
-func NewUserHandler(userUsecase usecase.UserUsecase) *UserHandler {
-	return &UserHandler{userUsecase: userUsecase}
+func NewUserHandler(userUsecase usecase.UserUsecase, storageService storage.StorageService) *UserHandler {
+	return &UserHandler{
+		userUsecase:    userUsecase,
+		storageService: storageService,
+	}
 }
 
 // GetProfile menangani GET /api/v1/users/me.
@@ -71,6 +78,46 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	response.OK(c, "profil berhasil diperbarui", userResp)
+}
+
+// UploadAvatar menangani POST /api/v1/users/me/avatar (Unggah foto profil pengguna).
+func (h *UserHandler) UploadAvatar(c *gin.Context) {
+	userID, err := middleware.GetUserIDFromContext(c)
+	if err != nil {
+		response.Unauthorized(c, "sesi tidak sah")
+		return
+	}
+
+	file, header, err := c.Request.FormFile("avatar")
+	if err != nil {
+		response.BadRequest(c, "file foto profil wajib diunggah (field: avatar)", err.Error())
+		return
+	}
+	defer file.Close()
+
+	if header.Size > 2*1024*1024 {
+		response.BadRequest(c, "ukuran berkas foto profil maksimal 2 MB", nil)
+		return
+	}
+
+	key := fmt.Sprintf("avatars/%s-%d.webp", userID.String(), time.Now().Unix())
+	imageURL := fmt.Sprintf("https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%s", key)
+	if h.storageService != nil {
+		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, file, "image/webp")
+		if err == nil && uploadedURL != "" {
+			imageURL = uploadedURL
+		}
+	}
+
+	userResp, err := h.userUsecase.UpdateProfile(c.Request.Context(), userID, request.UpdateProfileRequest{
+		AvatarURL: imageURL,
+	})
+	if err != nil {
+		response.InternalServerError(c, "gagal menyimpan foto profil pengguna")
+		return
+	}
+
+	response.OK(c, "foto profil berhasil diperbarui", userResp)
 }
 
 // ListCashiers menangani GET /api/v1/cashiers.

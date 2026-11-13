@@ -412,12 +412,17 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthUser?> updateProfile({String? name, String? phoneNumber}) async {
+  Future<AuthUser?> updateProfile({
+    String? name,
+    String? phoneNumber,
+    String? avatarUrl,
+  }) async {
     await Future.delayed(const Duration(milliseconds: 100));
     if (_currentUser == null) return null;
     final updated = _currentUser!.copyWith(
       name: name ?? _currentUser!.name,
       phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+      avatarUrl: avatarUrl ?? _currentUser!.avatarUrl,
     );
     _currentUser = updated;
     final normalized = updated.email.trim().toLowerCase();

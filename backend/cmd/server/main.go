@@ -53,11 +53,13 @@ func main() {
 	var productRepo = repositoryimpl.NewProductRepository(db.Pool)
 	var stockRepo = repositoryimpl.NewStockRepository(db.Pool)
 	var transactionRepo = repositoryimpl.NewTransactionRepository(db.Pool)
+	var storeRepo = repositoryimpl.NewStoreRepository(db.Pool)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
 	userService := service.NewUserService(userRepo)
+	storeService := service.NewStoreService(storeRepo)
 	productService := service.NewProductService(productRepo)
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
@@ -71,7 +73,8 @@ func main() {
 	healthHandler := v1.NewHealthHandler(db)
 	docsHandler := v1.NewDocsHandler()
 	authHandler := v1.NewAuthHandler(authService)
-	userHandler := v1.NewUserHandler(userService)
+	userHandler := v1.NewUserHandler(userService, storageService)
+	storeHandler := v1.NewStoreHandler(storeService, storageService)
 	productHandler := v1.NewProductHandler(productService, storageService)
 	stockHandler := v1.NewStockHandler(stockService)
 	transactionHandler := v1.NewTransactionHandler(transactionService)
@@ -81,6 +84,7 @@ func main() {
 	router := v1.SetupRouter(v1.RouterConfig{
 		AuthHandler:        authHandler,
 		UserHandler:        userHandler,
+		StoreHandler:       storeHandler,
 		ProductHandler:     productHandler,
 		StockHandler:       stockHandler,
 		TransactionHandler: transactionHandler,
