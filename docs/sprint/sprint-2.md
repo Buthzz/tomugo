@@ -75,3 +75,36 @@ Sprint 2 berfokus pada penyelesaian alur transaksi kasir (POS) dengan perhitunga
 4. **Security & Secrets Audit**:
    - Total secrets / credentials / tokens committed: **0 issues found**.
    - Aturan `.gitignore` tervalidasi ketat terhadap seluruh file environment dan kunci privat.
+
+---
+
+## 🎯 Notula Sprint Planning (Pekan 12 - 9 Nov 2026)
+- **Fokus Utama**: Mengintegrasikan modul kasir POS (perhitungan total belanja & kembalian), manajemen stok atomik, peringatan dini restock, katalog online publik, dan spike payment gateway Duitku Sandbox.
+- **Kapasitas Tim**: 4 pengembang (Rafli, Syadat, Zakaria, Fajar) masing-masing 20 jam kerja per sprint.
+- **Kesepakatan Teknis**: Seluruh kalkulasi finansial di kasir dan basis data menggunakan integer Rupiah (`int64`), tidak menggunakan tipe float desimal. Pengurangan stok dibungkus transaksi database ACID.
+
+---
+
+## 🔍 Notula Sprint Review & Demo (Pekan 12 - 14 Nov 2026)
+- **Peserta**: Seluruh anggota tim pengembang dan perwakilan mitra toko.
+- **Fitur yang Didemokan**:
+  1. *Transaksi Kasir POS*: Pemilihan barang, kalkulasi total dan kembalian instan, penolakan otomatis uang kurang, dan pencetakan nota digital/fisik (`ReceiptDialog` resmi TOKO MUTTOYAH).
+  2. *Manajemen & Mutasi Stok*: Restock barang masuk, pemotongan stok otomatis saat penjualan kasir, dan penolakan overselling/stok negatif.
+  3. *Peringatan Stok Menipis*: Tampilan banner peringatan dan ringkasan defisit barang di dashboard Owner.
+  4. *Katalog Publik*: Etalase produk pembeli daring tanpa login tanpa membocorkan harga modal.
+- **Umpan Balik Pemilik Toko**: Sangat puas dengan kecepatan perhitungan kasir dan kemudahan membaca struk nota. Alur kasir dinyatakan siap operasional.
+- **Status Penerimaan**: 100% User Stories Sprint 2 diterima (*Accepted*).
+
+---
+
+## 🔄 Notula Sprint Retrospective (Pekan 12 - 14 Nov 2026)
+- **What Went Well (Yang Berjalan Baik)**:
+  - Kebijakan Shift-Left QA berjalan optimal: seluruh unit test dan integrasi lolos hijau sebelum PR diajukan.
+  - Implementasi integer Rupiah terbukti mengeliminasi potensi bug desimal pada kembalian kasir.
+  - CI/CD GitHub Actions berjalan stabil dan cepat (~1-2 menit per commit).
+- **What Could Be Improved (Yang Perlu Ditingkatkan)**:
+  - Koordinasi sinkronisasi model data antara frontend dan backend contract-first perlu dimulai lebih awal di hari Senin.
+- **Action Items untuk Sprint 3**:
+  1. Melanjutkan pemesanan online pembeli (`orders`), keranjang belanja (`cart`), dan integrasi webhook Duitku.
+  2. Menjaga standar 100% pass pada seluruh test suite backend dan frontend.
+

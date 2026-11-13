@@ -148,3 +148,20 @@ BITESHIP_ORIGIN_POSTAL_CODE="69112" # Kode pos fisik toko kelontong
    - Kurir Reguler: J&T, SiCepat, Anteraja, JNE.
 3. **Pemesanan Kurir & Pelacakan Resi Otomatis (`POST /v1/orders`)**:
    Menerbitkan nomor resi kurir dan menerima update pergerakan paket secara real-time via webhook Biteship `POST /api/v1/shipping/biteship/webhook`.
+
+---
+
+## 9. Akses Dosen Pengampu & Checklist Kolaborasi (TMG-141)
+
+Sesuai instruksi Panduan Pelaksanaan Proyek Perangkat Lunak, dosen pengampu diberikan hak akses transparansi penuh terhadap seluruh artefak kolaborasi tim:
+
+| Platform | Bentuk Akses Dosen | Status Keterbukaan |
+| :--- | :--- | :--- |
+| **GitHub** (`hexfjr/tomugo`) | Repositori publik dengan jejak commit, PR, review, dan CI/CD actions transparan | **Publik / Akses Penuh** |
+| **Jira Cloud** (`raflikhiyanuran.atlassian.net`) | Project `TMG` dengan akses kolaborator/observer untuk pemantauan sprint | **Terkonfigurasi** |
+| **Slack Workspace** | Undangan ke saluran utama koordinasi tim `#dev-alerts`, `#dev-prs`, `#chat-project` | **Terkonfigurasi** |
+
+### Konfirmasi Parameter Proyek dengan Dosen:
+1. **Ukuran Tim 4 Orang**: Disetujui (Rafli Khiyanuran B, Aslih Maulana Syadat, Zakaria Mujur Prasetyo, Muhammad Fajar Nugroho).
+2. **Batas Pengumpulan Luaran**: Rilis kandidat Pekan 14 (28 November 2026), rilis final dan laporan lengkap Pekan 15 (5 Desember 2026).
+
