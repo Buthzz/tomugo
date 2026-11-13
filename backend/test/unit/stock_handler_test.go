@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/dto/response"
-	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/handler/http/middleware"
+	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/service"
 )
 
@@ -118,7 +118,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
@@ -168,7 +168,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
@@ -196,7 +196,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)

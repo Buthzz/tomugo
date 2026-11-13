@@ -118,6 +118,14 @@ BITESHIP_ENV=sandbox
 BITESHIP_ORIGIN_POSTAL_CODE=69112
 ```
 
+> [!IMPORTANT]
+> **Konfigurasi Dashboard Merchant Portal Duitku**:
+> Pada menu **Proyek Saya -> Edit Proyek** di portal Duitku (Sandbox maupun Production):
+> - **Nama Proyek**: `TOMUGO`
+> - **Website Proyek**: `https://tomugo.zenx.my.id`
+> - **Url Callback Proyek**: `https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback`
+> *(Pastikan path endpoint `/api/v1/payments/duitku/callback` disertakan lengkap agar pengiriman webhook callback dari server Duitku tidak mengembalikan galat HTTP 404).*
+
 ---
 
 ## 6. Opsi Alternatif: Deploy via Host Server (Direct / Terminal)
