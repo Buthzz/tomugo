@@ -11,6 +11,7 @@ abstract class AuthRepository {
   /// Masuk atau daftar menggunakan Google Sign-In
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
+    String? emailOrToken,
   });
 
   /// Lengkapi profil untuk akun Google baru atau profil belum lengkap

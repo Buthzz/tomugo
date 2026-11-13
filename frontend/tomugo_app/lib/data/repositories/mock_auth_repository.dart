@@ -119,9 +119,48 @@ class MockAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
+    String? emailOrToken,
   }) async {
     // Simulasi interaksi Google Account Picker
     await Future.delayed(const Duration(milliseconds: 350));
+
+    if (emailOrToken != null && emailOrToken.isNotEmpty) {
+      final clean = emailOrToken.toLowerCase();
+      if (clean.contains('fajar') || clean.contains('owner') || clean == 'owner@tomugo.com') {
+        const user = AuthUser(
+          id: 'usr-google-fajar-001',
+          email: 'owner@tomugo.com',
+          name: 'Muhammad Fajar Nugroho (Pemilik)',
+          role: UserRole.owner,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return const AuthResult(status: AuthStatus.authenticated, user: user);
+      } else if (clean.contains('zakaria') || clean.contains('kasir') || clean == 'kasir@tomugo.com') {
+        const user = AuthUser(
+          id: 'usr-google-zakaria-001',
+          email: 'kasir@tomugo.com',
+          name: 'Zakaria Mujur Prasetyo (Kasir)',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return const AuthResult(status: AuthStatus.authenticated, user: user);
+      } else {
+        final user = AuthUser(
+          id: 'usr-google-buyer-001',
+          email: emailOrToken,
+          name: emailOrToken.split('@')[0],
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return AuthResult(status: AuthStatus.authenticated, user: user);
+      }
+    }
 
     final selectedCase = mockCase ?? _activeMockCase;
 
