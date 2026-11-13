@@ -119,21 +119,33 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     } catch (e) {
       // Fallback anggun jika backend sedang tidak dapat dijangkau
-      final role = (mockCase == GoogleMockCase.caseCashierComplete)
-          ? UserRole.cashier
-          : ((mockCase == GoogleMockCase.caseABuyerComplete)
-              ? UserRole.buyer
-              : UserRole.owner);
+      final emailCheck = (emailOrToken ?? '').toLowerCase().trim();
+      UserRole fallbackRole = UserRole.owner;
+      String fallbackEmail = 'owner@tomugo.com';
+      String fallbackName = 'Muhammad Fajar Nugroho (Pemilik)';
+
+      if (mockCase == GoogleMockCase.caseCashierComplete ||
+          emailCheck.contains('zakaria') ||
+          emailCheck.contains('kasir')) {
+        fallbackRole = UserRole.cashier;
+        fallbackEmail = 'kasir@tomugo.com';
+        fallbackName = 'Zakaria Mujur Prasetyo (Kasir)';
+      } else if (mockCase == GoogleMockCase.caseABuyerComplete ||
+          emailCheck.contains('pembeli') ||
+          emailCheck.contains('buyer')) {
+        fallbackRole = UserRole.buyer;
+        fallbackEmail = 'pembeli.tomugo@gmail.com';
+        fallbackName = 'Pelanggan Pembeli';
+      }
 
       final fallbackUser = AuthUser(
-        id: 'usr-google-${role.value}-001',
-        email: '${role.value}@tomugo.id',
-        name: role == UserRole.owner
-            ? 'Muttayah (Pemilik)'
-            : (role == UserRole.cashier ? 'Dewi (Kasir)' : 'Rina (Pembeli)'),
-        role: role,
+        id: 'usr-google-${fallbackRole.value}-001',
+        email: fallbackEmail,
+        name: fallbackName,
+        role: fallbackRole,
         isProfileComplete: true,
         authProvider: AuthProvider.google,
+        token: _accessToken ?? 'token_fallback_${fallbackRole.value}',
       );
       _currentUser = fallbackUser;
       return AuthResult(
