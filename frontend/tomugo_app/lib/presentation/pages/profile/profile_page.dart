@@ -7,6 +7,7 @@ import '../../controllers/product_controller.dart';
 import '../auth/login_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/widgets/owner_header.dart';
+import '../../widgets/debug_role_switcher_sheet.dart';
 
 /// Halaman Profil Pengguna TOMUGO Berdasarkan Peran (Phase 6 / Refinement V2)
 /// Mengikuti hierarki visual sederhana (seperti referensi Alfagift dengan identitas TOMUGO).
@@ -438,6 +439,55 @@ class ProfilePage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 24),
+
+                      // Section: Ganti Peran / Role Akun Cepat Tanpa Logout (Mode Uji)
+                      Material(
+                        color: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: AppColors.primary.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: ListTile(
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.swap_horiz_rounded,
+                              color: AppColors.primary,
+                              size: 22,
+                            ),
+                          ),
+                          title: const Text(
+                            'Ganti Peran Akun (Mode Uji)',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Beralih seketika antara Pemilik Toko, Kasir, atau Pembeli tanpa logout',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                            color: AppColors.primary,
+                          ),
+                          onTap: () => showDebugRoleSwitcherSheet(
+                            context,
+                            overrideDebugMode: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
                       // Section 3: Tombol Keluar dari Akun
                       Material(
