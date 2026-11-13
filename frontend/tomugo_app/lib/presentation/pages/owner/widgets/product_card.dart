@@ -205,7 +205,7 @@ class ProductCard extends StatelessWidget {
             ),
           ),
 
-          // Tombol Aksi: Ubah dan Hapus (Khusus Pemilik Toko / PPL-02)
+          // Tombol Aksi: Ubah dan Hapus (Khusus Pemilik Toko / TMG-15)
           if (AuthController().userRole == null ||
               RouteGuard.canManageCashiers(AuthController().userRole)) ...[
             const SizedBox(height: 14),

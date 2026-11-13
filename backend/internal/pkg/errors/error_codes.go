@@ -47,21 +47,21 @@ const (
 	ErrCodeProductInvalidInput  = "PRODUCT_INVALID_INPUT"
 )
 
-// Kode error manajemen stok & inventaris (TMG-35 / PPL-06, PPL-07)
+// Kode error manajemen stok & inventaris (TMG-35 / TMG-33, TMG-33)
 const (
 	ErrCodeInsufficientStock       = "INSUFFICIENT_STOCK"
 	ErrCodeInvalidStockMovement    = "INVALID_STOCK_MOVEMENT"
 	ErrCodeNegativeStockDisallowed = "NEGATIVE_STOCK_DISALLOWED"
 )
 
-// Kode error transaksi kasir (POS) (TMG-38, TMG-39 / PPL-09, PPL-10)
+// Kode error transaksi kasir (POS) (TMG-38, TMG-39 / TMG-38, TMG-39)
 const (
 	ErrCodeInsufficientPayment = "INSUFFICIENT_PAYMENT"
 	ErrCodeTransactionNotFound = "TRANSACTION_NOT_FOUND"
 	ErrCodeEmptyCart           = "EMPTY_CART"
 )
 
-// Kode error pembayaran Duitku (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
+// Kode error pembayaran Duitku (TMG-64, TMG-64, TMG-120 / TMG-64, TMG-120)
 const (
 	ErrCodePaymentFailed    = "PAYMENT_FAILED"
 	ErrCodeInvalidSignature = "INVALID_SIGNATURE"

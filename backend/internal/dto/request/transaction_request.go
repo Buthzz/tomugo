@@ -1,4 +1,4 @@
-// Request DTO untuk transaksi kasir (POS) (PPL-09, PPL-10)
+// Request DTO untuk transaksi kasir (POS) (TMG-38, TMG-39)
 package request
 
 import (

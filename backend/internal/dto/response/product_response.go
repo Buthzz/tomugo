@@ -30,7 +30,7 @@ type ProductResponse struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
-// LowStockAlertResponse adalah DTO untuk daftar peringatan stok menipis khusus dashboard Owner (PPL-08 / TMG-36, TMG-37).
+// LowStockAlertResponse adalah DTO untuk daftar peringatan stok menipis khusus dashboard Owner (TMG-37 / TMG-36, TMG-37).
 type LowStockAlertResponse struct {
 	ID           uuid.UUID `json:"id"`
 	Name         string    `json:"name"`
@@ -47,7 +47,7 @@ type LowStockAlertResponse struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
-// LowStockSummaryResponse adalah payload ringkasan peringatan stok untuk dashboard Owner (PPL-08 / TMG-36).
+// LowStockSummaryResponse adalah payload ringkasan peringatan stok untuk dashboard Owner (TMG-37 / TMG-36).
 type LowStockSummaryResponse struct {
 	TotalLowStock   int                     `json:"total_low_stock"`
 	TotalOutOfStock int                     `json:"total_out_of_stock"`
@@ -55,7 +55,7 @@ type LowStockSummaryResponse struct {
 	Items           []LowStockAlertResponse `json:"items"`
 }
 
-// CatalogProductResponse adalah payload respons katalog produk publik untuk pembeli (PPL-12 / TMG-45).
+// CatalogProductResponse adalah payload respons katalog produk publik untuk pembeli (TMG-45 / TMG-45).
 // Keamanan Data: Secara ketat TIDAK memuat buy_price (harga modal/beli), min_stock, maupun created_by.
 type CatalogProductResponse struct {
 	ID          uuid.UUID `json:"id"`

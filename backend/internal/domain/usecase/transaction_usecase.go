@@ -1,4 +1,4 @@
-// Kontrak interface use case transaksi kasir (POS) (PPL-09, PPL-10)
+// Kontrak interface use case transaksi kasir (POS) (TMG-38, TMG-39)
 package usecase
 
 import (

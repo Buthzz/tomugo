@@ -1,4 +1,4 @@
-// Kontrak interface use case manajemen dan mutasi stok (PPL-06, PPL-07)
+// Kontrak interface use case manajemen dan mutasi stok (TMG-33, TMG-33)
 package usecase
 
 import (

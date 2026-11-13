@@ -12,6 +12,9 @@ import (
 	"tomugo/backend/internal/pkg/logger"
 )
 
+//go:embed seeds/seed_users.sql
+var seedUsersSQL string
+
 //go:embed seeds/seed_products.sql
 var seedProductsSQL string
 
@@ -81,24 +84,44 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email IN ('owner@tomugo.com', 'kasir@tomugo.com')")
 
-	// Pastikan kolom category ada di tabel products (PPL-12 / TMG-45)
+	// Pastikan kolom category ada di tabel products (TMG-45 / TMG-45)
 	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")
 	_, _ = pool.Exec(ctx, "CREATE INDEX IF NOT EXISTS idx_products_category ON products (category)")
 
-	// Pastikan enum payment_method dan transaction_status ada (PPL-09, PPL-10)
+	// Pastikan enum payment_method dan transaction_status ada (TMG-38, TMG-39)
 	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE payment_method AS ENUM ('cash', 'online', 'qris', 'transfer'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
 	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE transaction_status AS ENUM ('pending', 'completed', 'cancelled'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
 
-	// Otomatis seed 120 produk riil toko jika tabel produk masih kosong / kurang dari 5 item
+	// 1. Pastikan tabel users terisi pengguna default jika belum ada
+	if seedUsersSQL != "" {
+		_, errSeedUsers := pool.Exec(ctx, seedUsersSQL)
+		if errSeedUsers != nil {
+			logger.Warn("eksekusi seed_users.sql", "err", errSeedUsers)
+		}
+	}
+
+	// 2. Otomatis seed 120 produk riil toko jika tabel produk masih kosong / kurang dari 5 item
 	var prodCount int64
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM products").Scan(&prodCount); err == nil && prodCount < 5 {
 		if seedProductsSQL != "" {
 			_, errSeed := pool.Exec(ctx, seedProductsSQL)
 			if errSeed == nil {
 				logger.Info("berhasil melakukan auto-seeding produk toko", "count", 120)
+			} else {
+				logger.Warn("gagal auto-seeding produk toko", "err", errSeed)
 			}
 		}
 	}
+
+	// 3. Pastikan gambar produk mengarah ke Cloudflare R2
+	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'assets/images/products/', 'https://r2-tomugo.zenx.my.id/products/') WHERE image_url LIKE 'assets/images/products/%'")
+	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/', 'https://r2-tomugo.zenx.my.id/') WHERE image_url LIKE 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%'")
+
+	// 4. Sinkronkan kategori produk dari deskripsi
+	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Minuman & Susu' WHERE description ILIKE '%Minuman & Susu%'")
+	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Kebersihan' WHERE description ILIKE '%Kebersihan%'")
+	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Makanan & Camilan' WHERE description ILIKE '%Makanan & Camilan%'")
+	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Sembako' WHERE description ILIKE '%Sembako%'")
 
 	return &PostgresDB{Pool: pool}, nil
 }

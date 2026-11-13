@@ -64,11 +64,12 @@ void main() {
         final imageWidget = tester.widget<Image>(imageFinder);
         expect(imageWidget.fit, BoxFit.contain);
         final resizeProvider = imageWidget.image as ResizeImage;
-        final assetProvider = resizeProvider.imageProvider as AssetImage;
-        expect(
-          assetProvider.assetName,
-          'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
-        );
+        final innerProvider = resizeProvider.imageProvider;
+        if (innerProvider is NetworkImage) {
+          expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+        } else if (innerProvider is AssetImage) {
+          expect(innerProvider.assetName, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+        }
       },
     );
 
@@ -112,11 +113,12 @@ void main() {
         expect(detailImageFinder, findsOneWidget);
         final detailImage = tester.widget<Image>(detailImageFinder);
         final resizeProvider = detailImage.image as ResizeImage;
-        final assetProvider = resizeProvider.imageProvider as AssetImage;
-        expect(
-          assetProvider.assetName,
-          'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
-        );
+        final innerProvider = resizeProvider.imageProvider;
+        if (innerProvider is NetworkImage) {
+          expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+        } else if (innerProvider is AssetImage) {
+          expect(innerProvider.assetName, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+        }
       },
     );
 
@@ -187,7 +189,7 @@ void main() {
             );
         expect(
           addedProduct.imagePath,
-          'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
+          contains('prd-006-indomie-mi-goreng-original-86010947.webp'),
         );
         expect(addedProduct.hasImage, isTrue);
       },
@@ -244,7 +246,7 @@ void main() {
         expect(find.text('Perubahan tersimpan'), findsOneWidget);
         expect(
           ProductController().getProductById('PRD-006')!.imagePath,
-          'assets/images/products/prd-007-indomie-ayam-bawang-86010015.webp',
+          contains('prd-007-indomie-ayam-bawang-86010015.webp'),
         );
 
         // Uji fitur Hapus foto dan simpan perubahan

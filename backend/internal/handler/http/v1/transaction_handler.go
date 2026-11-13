@@ -1,4 +1,4 @@
-// Handler endpoint transaksi kasir (POS) dan nota belanja (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39)
+// Handler endpoint transaksi kasir (POS) dan nota belanja (TMG-38, TMG-39, TMG-43 / TMG-38, TMG-39)
 package v1
 
 import (
@@ -25,7 +25,7 @@ func NewTransactionHandler(txUsecase usecase.TransactionUsecase) *TransactionHan
 	return &TransactionHandler{txUsecase: txUsecase}
 }
 
-// CreateTransaction menangani POST /api/v1/transactions (Checkout Kasir POS - PPL-09, PPL-10 / TMG-39).
+// CreateTransaction menangani POST /api/v1/transactions (Checkout Kasir POS - TMG-38, TMG-39 / TMG-39).
 func (h *TransactionHandler) CreateTransaction(c *gin.Context) {
 	cashierID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {
@@ -53,7 +53,7 @@ func (h *TransactionHandler) CreateTransaction(c *gin.Context) {
 	pkgResponse.Created(c, "transaksi kasir berhasil diproses", response.ToReceiptResponse(tx))
 }
 
-// GetTransaction menangani GET /api/v1/transactions/:id (Data nota transaksi - PPL-11 / TMG-43).
+// GetTransaction menangani GET /api/v1/transactions/:id (Data nota transaksi - TMG-43 / TMG-43).
 func (h *TransactionHandler) GetTransaction(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)

@@ -108,7 +108,7 @@ class PosController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Selesaikan transaksi pembayaran kasir terhubung ke Backend API (PPL-09, PPL-10)
+  /// Selesaikan transaksi pembayaran kasir terhubung ke Backend API (TMG-38, TMG-39)
   Future<TransactionModel?> checkoutOnline({
     required int paidAmount,
     String? token,

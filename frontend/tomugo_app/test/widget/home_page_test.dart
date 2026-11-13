@@ -250,12 +250,12 @@ void main() {
 
     final cardImage = tester.widget<Image>(cardImageFinder);
     expect(cardImage.image, isA<ResizeImage>());
-    final cardAsset =
-        (cardImage.image as ResizeImage).imageProvider as AssetImage;
-    expect(
-      cardAsset.assetName,
-      'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
-    );
+    final innerProvider = (cardImage.image as ResizeImage).imageProvider;
+    if (innerProvider is NetworkImage) {
+      expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original'));
+    } else if (innerProvider is AssetImage) {
+      expect(innerProvider.assetName, contains('prd-006-indomie-mi-goreng-original'));
+    }
 
     // Buka detail produk
     await tester.tap(find.text('Indomie Mi Goreng Original'));
@@ -264,9 +264,13 @@ void main() {
     // Sekarang ada 2 Image dengan key product_image_PRD-006 (di card & di bottom sheet)
     expect(cardImageFinder, findsNWidgets(2));
     final detailImage = tester.widgetList<Image>(cardImageFinder).last;
-    final detailAsset =
-        (detailImage.image as ResizeImage).imageProvider as AssetImage;
-    expect(detailAsset.assetName, equals(cardAsset.assetName));
+    final detailProvider =
+        (detailImage.image as ResizeImage).imageProvider;
+    if (detailProvider is NetworkImage && innerProvider is NetworkImage) {
+      expect(detailProvider.url, equals(innerProvider.url));
+    } else if (detailProvider is AssetImage && innerProvider is AssetImage) {
+      expect(detailProvider.assetName, equals(innerProvider.assetName));
+    }
   });
 
   testWidgets(

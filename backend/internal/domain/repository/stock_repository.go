@@ -1,4 +1,4 @@
-// Kontrak interface repository mutasi dan manajemen stok (PPL-06, PPL-07)
+// Kontrak interface repository mutasi dan manajemen stok (TMG-33, TMG-33)
 package repository
 
 import (
