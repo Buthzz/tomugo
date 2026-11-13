@@ -83,12 +83,18 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Masuk atau Daftar melalui Google Sign-In resmi
-  Future<AuthResult> signInWithGoogle({GoogleMockCase? mockCase}) async {
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+    String? emailOrToken,
+  }) async {
     _setLoading(true);
     _clearMessages();
 
     try {
-      final result = await _repository.signInWithGoogle(mockCase: mockCase);
+      final result = await _repository.signInWithGoogle(
+        mockCase: mockCase,
+        emailOrToken: emailOrToken,
+      );
       _lastResult = result;
 
       switch (result.status) {

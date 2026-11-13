@@ -46,11 +46,15 @@ func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (
 	if strings.HasPrefix(idToken, "mock-google-") {
 		subName := strings.TrimPrefix(idToken, "mock-google-")
 		email := subName + "@gmail.com"
-		name := "Mock User " + subName
-		if subName == "fajar" || subName == "owner" {
+		name := "Pengguna Google " + subName
+		if strings.Contains(subName, "@") {
+			email = subName
+			name = strings.Split(subName, "@")[0]
+		}
+		if subName == "fajar" || subName == "owner" || email == "owner@tomugo.com" {
 			email = "owner@tomugo.com"
 			name = "Muhammad Fajar Nugroho (Pemilik)"
-		} else if subName == "zakaria" || subName == "kasir" {
+		} else if subName == "zakaria" || subName == "kasir" || email == "kasir@tomugo.com" {
 			email = "kasir@tomugo.com"
 			name = "Zakaria Mujur Prasetyo (Kasir)"
 		} else if subName == "pembeli" {
