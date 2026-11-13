@@ -48,12 +48,24 @@ docs/api/bruno/
 ├── Users/
 │   ├── Get Profile (Me).bru                    # GET /api/v1/users/me
 │   └── Update Profile.bru                      # PATCH /api/v1/users/me
-└── Products/
-    ├── List Products (Semua Peran).bru         # GET /api/v1/products
-    ├── Get Product by ID (Semua Peran).bru     # GET /api/v1/products/:id
-    ├── Create Product (Khusus Owner).bru       # POST /api/v1/products
-    ├── Update Product (Khusus Owner).bru       # PUT /api/v1/products/:id
-    └── Delete Product (Khusus Owner).bru       # DELETE /api/v1/products/:id
+├── Products/
+│   ├── List Products (Semua Peran).bru         # GET /api/v1/products
+│   ├── Get Product by ID (Semua Peran).bru     # GET /api/v1/products/:id
+│   ├── Create Product (Khusus Owner).bru       # POST /api/v1/products
+│   ├── Update Product (Khusus Owner).bru       # PUT /api/v1/products/:id
+│   └── Delete Product (Khusus Owner).bru       # DELETE /api/v1/products/:id
+├── Stock/
+│   ├── 01 - Add Stock (Restock Owner).bru      # POST /api/v1/stocks/add
+│   ├── 02 - Deduct Stock (Kasir POS).bru       # POST /api/v1/stocks/deduct
+│   ├── 03 - Deduct Stock Overselling.bru       # POST /api/v1/stocks/deduct (Test 400)
+│   ├── 04 - Adjust Stock Opname.bru            # POST /api/v1/stocks/adjust (Owner)
+│   ├── 05 - Adjust Stock Kasir Forbidden.bru   # POST /api/v1/stocks/adjust (Test 403)
+│   ├── 06 - Get Product Stock Movements.bru    # GET /api/v1/products/:id/movements
+│   └── 07 - Concurrent Deduct Simulation.bru   # POST /api/v1/stocks/deduct (Race Condition)
+└── Payment (Duitku Sandbox)/                   # Spike TMG-111 / ADR-006 (Testing Sandbox)
+    ├── 01 - Duitku Inquiry First Call.bru      # POST https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry
+    ├── 02 - Duitku Webhook Callback Simulation.bru # POST /api/v1/payments/duitku/callback
+    └── 03 - Duitku Check Payment Status.bru    # POST https://sandbox.duitku.com/webapi/api/merchant/transactionStatus
 ```
 
 ---

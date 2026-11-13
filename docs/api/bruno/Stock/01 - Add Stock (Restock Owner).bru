@@ -1,0 +1,29 @@
+meta {
+  name: 01 - Add Stock (Restock Owner)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/stocks/add
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{testProductId}}",
+    "quantity": 20,
+    "notes": "Restock rutin distributor resmi PT Pangan Jaya"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.type: eq in
+}

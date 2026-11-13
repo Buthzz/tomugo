@@ -9,12 +9,14 @@ import (
 
 // RouterConfig membungkus semua handler dan middleware yang diperlukan untuk routing.
 type RouterConfig struct {
-	AuthHandler    *AuthHandler
-	UserHandler    *UserHandler
-	ProductHandler *ProductHandler
-	HealthHandler  *HealthHandler
-	DocsHandler    *DocsHandler
-	AuthMiddleware *middleware.AuthMiddleware
+	AuthHandler        *AuthHandler
+	UserHandler        *UserHandler
+	ProductHandler     *ProductHandler
+	StockHandler       *StockHandler
+	TransactionHandler *TransactionHandler
+	HealthHandler      *HealthHandler
+	DocsHandler        *DocsHandler
+	AuthMiddleware     *middleware.AuthMiddleware
 }
 
 // SetupRouter mendaftarkan seluruh rute endpoint API ke Gin Engine.
@@ -53,9 +55,20 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
 		}
 
-		// Product Management Routes (PPL-05)
+		// Catalog Online Routes (PPL-12 / TMG-44 / TMG-45)
+		catalogGroup := v1.Group("/catalog")
+		{
+			// Katalog online publik tanpa autentikasi (nama, harga jual, foto, kategori, status stok)
+			catalogGroup.GET("", cfg.ProductHandler.ListCatalog)
+			catalogGroup.GET("/:id", cfg.ProductHandler.GetCatalogProduct)
+		}
+
+		// Product Management Routes (PPL-05, PPL-08)
 		productGroup := v1.Group("/products")
 		{
+			// Peringatan stok menipis untuk dashboard Owner (PPL-08 / TMG-36, TMG-37)
+			productGroup.GET("/low-stock", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.ProductHandler.GetLowStockAlerts)
+
 			// Katalog dapat dilihat publik atau semua peran
 			productGroup.GET("", cfg.ProductHandler.ListProducts)
 			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
@@ -68,6 +81,50 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 				ownerOnly.POST("", cfg.ProductHandler.CreateProduct)
 				ownerOnly.PUT("/:id", cfg.ProductHandler.UpdateProduct)
 				ownerOnly.DELETE("/:id", cfg.ProductHandler.DeleteProduct)
+			}
+
+			// Riwayat mutasi stok produk (PPL-06, PPL-07 / TMG-33)
+			if cfg.StockHandler != nil {
+				productGroup.GET("/:id/movements", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner), cfg.StockHandler.GetMovements)
+			}
+		}
+
+		// Stock Management Routes (PPL-06, PPL-07 / TMG-33)
+		if cfg.StockHandler != nil {
+			stockGroup := v1.Group("/stocks")
+			stockGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			{
+				// Tambah stok / restock barang masuk (PPL-07) - Khusus Owner
+				stockGroup.POST("/add", cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.StockHandler.AddStock)
+
+				// Pengurangan stok manual / POS (PPL-06) - Kasir & Owner
+				stockGroup.POST("/deduct", cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner), cfg.StockHandler.DeductStock)
+
+				// Penyesuaian stok opname / barang rusak - Khusus Owner
+				stockGroup.POST("/adjust", cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.StockHandler.AdjustStock)
+
+				// Riwayat mutasi stok berdasarkan ID produk - Kasir & Owner
+				stockGroup.GET("/movements/:id", cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner), cfg.StockHandler.GetMovements)
+			}
+		}
+
+		// Cashier POS Transaction Routes (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39)
+		if cfg.TransactionHandler != nil {
+			txGroup := v1.Group("/transactions")
+			txGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			txGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
+			{
+				// Buat transaksi kasir dengan perhitungan total & kembalian otomatis (PPL-09, PPL-10)
+				txGroup.POST("", cfg.TransactionHandler.CreateTransaction)
+
+				// Riwayat transaksi kasir
+				txGroup.GET("", cfg.TransactionHandler.ListTransactions)
+
+				// Cari transaksi berdasarkan kode unik nota (PPL-11 / TMG-43)
+				txGroup.GET("/code/:code", cfg.TransactionHandler.GetTransactionByCode)
+
+				// Detail nota transaksi kasir berdasarkan ID (PPL-11 / TMG-43)
+				txGroup.GET("/:id", cfg.TransactionHandler.GetTransaction)
 			}
 		}
 	}

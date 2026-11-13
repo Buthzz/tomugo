@@ -100,3 +100,68 @@ Dokumentasi API disajikan secara interaktif melalui antarmuka **Scalar**:
 - **Scalar Docs URL**: `http://localhost:8080/docs` (atau `https://<host-server-uji>/docs`).
 - **Prioritas Spesifikasi**: Menggunakan standar **OpenAPI 3.1** yang secara dinamis memprioritaskan berkas spesifikasi termutakhir (*latest openapi*) dari repositori.
 - **Rute Ekspor Spesifikasi**: `GET /api/v1/openapi.yaml`, `GET /docs/openapi.yaml`, dan `GET /openapi.yaml`.
+
+---
+
+## 7. Integrasi Payment Gateway: Duitku (Mode Sandbox)
+
+Untuk pemrosesan pembayaran online non-tunai (QRIS Dinamis, Virtual Account Bank, E-Wallet) pada pemesanan online pembeli (`orders`), TOMUGO menggunakan **Duitku Payment Gateway**.
+
+### Konfigurasi Lingkungan (Backend `.env`)
+```bash
+# Payment Gateway (Duitku Sandbox)
+DUITKU_MERCHANT_CODE="D12345"
+DUITKU_API_KEY="your-duitku-sandbox-api-key"
+DUITKU_ENV="sandbox" # Nilai: sandbox | production
+DUITKU_CALLBACK_URL="http://localhost:8080/api/v1/payments/duitku/callback"
+```
+
+### Karakteristik & Alur Integrasi:
+1. **Duitku Sandbox Endpoint**: `https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`
+2. **Kalkulasi Signature MD5**:
+   Setiap permintaan transaksi dan verifikasi callback webhook menghitung hash:
+   ```text
+   signature = MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)
+   ```
+3. **Notifikasi Webhook Server-to-Server**:
+   Saat pembeli menyelesaikan pembayaran melalui QRIS atau Virtual Account, Duitku mengirim HTTP POST ke callback URL TOMUGO. Backend memverifikasi signature dan memperbarui status pesanan menjadi `paid`.
+
+---
+
+## 8. Integrasi Layanan Ongkir & Pengiriman: Biteship (Sandbox / Mode Testing)
+
+Untuk perhitungan ongkos kirim real-time dan pemesanan kurir pengantaran barang ke rumah pembeli, TOMUGO menggunakan **Biteship (Sandbox / Mode Testing)**.
+
+### Konfigurasi Lingkungan (Backend `.env`)
+```bash
+# Shipping & Courier Aggregator (Biteship Testing Mode)
+BITESHIP_API_KEY="biteship_test.your-biteship-test-api-key"
+BITESHIP_ENV="sandbox" # Nilai: sandbox | production
+BITESHIP_ORIGIN_POSTAL_CODE="69112" # Kode pos fisik toko kelontong
+```
+
+### Fitur Utama yang Disediakan Biteship:
+1. **Cek Ongkos Kirim Real-Time (`POST /v1/rates/couriers`)**:
+   Menghitung tarif ongkir multi-ekspedisi berdasarkan berat barang, koordinat/kode pos toko asal, dan alamat pembeli.
+2. **Pilihan Kurir Lengkap**:
+   - Kurir Instan & Same-day: GrabExpress, GoSend (cocok untuk barang sembako cepat rusak).
+   - Kurir Reguler: J&T, SiCepat, Anteraja, JNE.
+3. **Pemesanan Kurir & Pelacakan Resi Otomatis (`POST /v1/orders`)**:
+   Menerbitkan nomor resi kurir dan menerima update pergerakan paket secara real-time via webhook Biteship `POST /api/v1/shipping/biteship/webhook`.
+
+---
+
+## 9. Akses Dosen Pengampu & Checklist Kolaborasi (TMG-141)
+
+Sesuai instruksi Panduan Pelaksanaan Proyek Perangkat Lunak, dosen pengampu diberikan hak akses transparansi penuh terhadap seluruh artefak kolaborasi tim:
+
+| Platform | Bentuk Akses Dosen | Status Keterbukaan |
+| :--- | :--- | :--- |
+| **GitHub** (`hexfjr/tomugo`) | Repositori publik dengan jejak commit, PR, review, dan CI/CD actions transparan | **Publik / Akses Penuh** |
+| **Jira Cloud** (`raflikhiyanuran.atlassian.net`) | Project `TMG` dengan akses kolaborator/observer untuk pemantauan sprint | **Terkonfigurasi** |
+| **Slack Workspace** | Undangan ke saluran utama koordinasi tim `#dev-alerts`, `#dev-prs`, `#chat-project` | **Terkonfigurasi** |
+
+### Konfirmasi Parameter Proyek dengan Dosen:
+1. **Ukuran Tim 4 Orang**: Disetujui (Rafli Khiyanuran B, Aslih Maulana Syadat, Zakaria Mujur Prasetyo, Muhammad Fajar Nugroho).
+2. **Batas Pengumpulan Luaran**: Rilis kandidat Pekan 14 (28 November 2026), rilis final dan laporan lengkap Pekan 15 (5 Desember 2026).
+

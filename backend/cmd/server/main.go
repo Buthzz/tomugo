@@ -49,12 +49,16 @@ func main() {
 	var userRepo = repositoryimpl.NewUserRepository(db.Pool)
 	var authRepo = repositoryimpl.NewAuthRepository(db.Pool)
 	var productRepo = repositoryimpl.NewProductRepository(db.Pool)
+	var stockRepo = repositoryimpl.NewStockRepository(db.Pool)
+	var transactionRepo = repositoryimpl.NewTransactionRepository(db.Pool)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
 	userService := service.NewUserService(userRepo)
 	productService := service.NewProductService(productRepo)
+	stockService := service.NewStockService(productRepo, stockRepo)
+	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
@@ -64,15 +68,19 @@ func main() {
 	authHandler := v1.NewAuthHandler(authService)
 	userHandler := v1.NewUserHandler(userService)
 	productHandler := v1.NewProductHandler(productService)
+	stockHandler := v1.NewStockHandler(stockService)
+	transactionHandler := v1.NewTransactionHandler(transactionService)
 
 	// 8. Daftarkan router
 	router := v1.SetupRouter(v1.RouterConfig{
-		AuthHandler:    authHandler,
-		UserHandler:    userHandler,
-		ProductHandler: productHandler,
-		HealthHandler:  healthHandler,
-		DocsHandler:    docsHandler,
-		AuthMiddleware: authMiddleware,
+		AuthHandler:        authHandler,
+		UserHandler:        userHandler,
+		ProductHandler:     productHandler,
+		StockHandler:       stockHandler,
+		TransactionHandler: transactionHandler,
+		HealthHandler:      healthHandler,
+		DocsHandler:        docsHandler,
+		AuthMiddleware:     authMiddleware,
 	})
 
 	// 9. Jalankan server dengan graceful shutdown

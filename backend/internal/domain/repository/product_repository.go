@@ -8,12 +8,15 @@ import (
 	"tomugo/backend/internal/domain/entity"
 )
 
-// ProductFilter mewakili kriteria pencarian dan paginasi produk.
+// ProductFilter mewakili kriteria pencarian, filter kategori/stok, peringatan stok, dan paginasi produk (PPL-05, PPL-08, PPL-12).
 type ProductFilter struct {
-	Search   string
-	IsActive *bool
-	Page     int
-	Limit    int
+	Search       string
+	Category     string
+	InStockOnly  *bool
+	LowStockOnly *bool
+	IsActive     *bool
+	Page         int
+	Limit        int
 }
 
 // ProductRepository mendefinisikan operasi akses data untuk entitas Produk.

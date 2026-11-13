@@ -1,4 +1,4 @@
-// Handler endpoint manajemen produk
+// Handler endpoint manajemen produk dan katalog online
 package v1
 
 import (
@@ -15,7 +15,7 @@ import (
 	"tomugo/backend/internal/pkg/response"
 )
 
-// ProductHandler menangani request HTTP terkait produk.
+// ProductHandler menangani request HTTP terkait produk dan katalog.
 type ProductHandler struct {
 	productUsecase usecase.ProductUsecase
 }
@@ -25,11 +25,67 @@ func NewProductHandler(productUsecase usecase.ProductUsecase) *ProductHandler {
 	return &ProductHandler{productUsecase: productUsecase}
 }
 
-// ListProducts menangani GET /api/v1/products.
+// ListCatalog menangani GET /api/v1/catalog (Akses Publik / Tanpa Autentikasi - PPL-12 / TMG-45).
+// Menampilkan katalog barang toko kelontong tanpa data rahasia harga beli (buy_price).
+func (h *ProductHandler) ListCatalog(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	search := c.Query("search")
+	category := c.Query("category")
+
+	var inStockOnly *bool
+	if inStockStr := c.Query("in_stock_only"); inStockStr != "" {
+		val := inStockStr == "true" || inStockStr == "1"
+		inStockOnly = &val
+	}
+
+	filter := repository.ProductFilter{
+		Search:      search,
+		Category:    category,
+		InStockOnly: inStockOnly,
+		Page:        page,
+		Limit:       limit,
+	}
+
+	result, err := h.productUsecase.ListCatalog(c.Request.Context(), filter)
+	if err != nil {
+		response.InternalServerError(c, "gagal mengambil katalog produk")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil katalog produk", result)
+}
+
+// GetCatalogProduct menangani GET /api/v1/catalog/:id (Akses Publik / Tanpa Autentikasi - PPL-12 / TMG-45).
+// Menampilkan detail produk katalog tanpa data rahasia harga beli (buy_price).
+func (h *ProductHandler) GetCatalogProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		response.BadRequest(c, "format id produk tidak valid", nil)
+		return
+	}
+
+	prod, err := h.productUsecase.GetCatalogProductByID(c.Request.Context(), id)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		response.InternalServerError(c, "gagal mengambil detail produk katalog")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil detail produk katalog", prod)
+}
+
+// ListProducts menangani GET /api/v1/products (Manajemen internal produk).
 func (h *ProductHandler) ListProducts(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	search := c.Query("search")
+	category := c.Query("category")
 
 	var isActive *bool
 	if activeStr := c.Query("is_active"); activeStr != "" {
@@ -37,11 +93,26 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		isActive = &val
 	}
 
+	var inStockOnly *bool
+	if inStockStr := c.Query("in_stock_only"); inStockStr != "" {
+		val := inStockStr == "true" || inStockStr == "1"
+		inStockOnly = &val
+	}
+
+	var lowStockOnly *bool
+	if lowStockStr := c.Query("low_stock_only"); lowStockStr != "" {
+		val := lowStockStr == "true" || lowStockStr == "1"
+		lowStockOnly = &val
+	}
+
 	filter := repository.ProductFilter{
-		Search:   search,
-		IsActive: isActive,
-		Page:     page,
-		Limit:    limit,
+		Search:       search,
+		Category:     category,
+		InStockOnly:  inStockOnly,
+		LowStockOnly: lowStockOnly,
+		IsActive:     isActive,
+		Page:         page,
+		Limit:        limit,
 	}
 
 	result, err := h.productUsecase.ListProducts(c.Request.Context(), filter)
@@ -53,7 +124,19 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 	response.OK(c, "berhasil mengambil daftar produk", result)
 }
 
-// GetProduct menangani GET /api/v1/products/:id.
+// GetLowStockAlerts menangani GET /api/v1/products/low-stock (Khusus Owner - PPL-08 / TMG-36, TMG-37).
+// Mengembalikan ringkasan produk yang stoknya menipis (stock <= min_stock) untuk peringatan dashboard Owner.
+func (h *ProductHandler) GetLowStockAlerts(c *gin.Context) {
+	summary, err := h.productUsecase.GetLowStockAlerts(c.Request.Context())
+	if err != nil {
+		response.InternalServerError(c, "gagal mengambil daftar peringatan stok menipis")
+		return
+	}
+
+	response.OK(c, "berhasil mengambil daftar peringatan stok menipis", summary)
+}
+
+// GetProduct menangani GET /api/v1/products/:id (Manajemen internal produk).
 func (h *ProductHandler) GetProduct(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)

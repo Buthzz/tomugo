@@ -302,9 +302,9 @@ void main() {
       findsOneWidget,
     );
 
-    // Produk tanpa foto (PRD-001 Minyak Goreng) menampilkan fallback icon
+    // Produk tanpa foto (PRD-004 Sabun Mandi) menampilkan fallback icon
     expect(
-      find.byKey(const ValueKey('product_fallback_PRD-001')),
+      find.byKey(const ValueKey('product_fallback_PRD-004')),
       findsOneWidget,
     );
   });

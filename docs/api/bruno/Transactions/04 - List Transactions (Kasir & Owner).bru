@@ -1,0 +1,25 @@
+meta {
+  name: 04 - List Transactions (Kasir & Owner)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/transactions?page=1&limit=10
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+params:query {
+  page: 1
+  limit: 10
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

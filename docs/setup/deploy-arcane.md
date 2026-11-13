@@ -96,6 +96,7 @@ JWT_REFRESH_EXPIRES_DAYS=30
 
 # Google OAuth (Only Google Sign-In)
 GOOGLE_CLIENT_ID=592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com
+OWNER_EMAILS=owner@tomugo.com,kasir@tomugo.com
 
 # Cloudflare R2 Storage (S3-Compatible Object Storage)
 R2_ACCOUNT_ID=<cloudflare-account-id>
@@ -104,6 +105,17 @@ R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
 R2_BUCKET_NAME=tomugo-storage
 R2_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com
 R2_PUBLIC_URL=https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev
+
+# Payment Gateway (Duitku Sandbox / Prod - ADR-006)
+DUITKU_MERCHANT_CODE=D12345
+DUITKU_API_KEY=your-duitku-sandbox-api-key
+DUITKU_ENV=sandbox
+DUITKU_CALLBACK_URL=https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback
+
+# Kurir & Logistik (Biteship Testing Mode)
+BITESHIP_API_KEY=biteship_test.your-biteship-test-api-key
+BITESHIP_ENV=sandbox
+BITESHIP_ORIGIN_POSTAL_CODE=69112
 ```
 
 ---

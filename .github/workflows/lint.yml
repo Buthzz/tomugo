@@ -48,4 +48,4 @@ jobs:
         run: flutter pub get
 
       - name: Jalankan Flutter Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos

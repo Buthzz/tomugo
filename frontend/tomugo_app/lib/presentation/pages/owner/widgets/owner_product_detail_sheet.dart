@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../../controllers/auth_controller.dart';
 import '../../home/widgets/product_thumbnail.dart';
 
 /// Lembar Detail Barang Khusus Pemilik Toko (TMG-23).
@@ -55,6 +57,10 @@ class OwnerProductDetailSheet extends StatelessWidget {
       statusTitle = 'Stok Tersedia (${product.stock} ${product.unit})';
       statusIcon = Icons.check_circle_rounded;
     }
+
+    final role = AuthController().userRole;
+    final canViewBuyPrice = role == null || RouteGuard.canViewBuyPrice(role);
+    final canManage = role == null || RouteGuard.canManageCashiers(role);
 
     return Container(
       key: ValueKey('owner_product_detail_sheet_${product.id}'),
@@ -207,25 +213,27 @@ class OwnerProductDetailSheet extends StatelessWidget {
                     value: product.formattedSellingPrice,
                     valueColor: AppColors.primary,
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Divider(height: 1, color: AppColors.border),
-                  ),
-                  _buildMetricRow(
-                    label: 'Harga beli (khusus pemilik)',
-                    value: product.formattedCostPrice,
-                    valueColor: AppColors.textPrimary,
-                    badge: 'Hanya pemilik',
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Divider(height: 1, color: AppColors.border),
-                  ),
-                  _buildMetricRow(
-                    label: 'Estimasi laba per satuan',
-                    value: product.formattedGrossProfit,
-                    valueColor: AppColors.successText,
-                  ),
+                  if (canViewBuyPrice) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(height: 1, color: AppColors.border),
+                    ),
+                    _buildMetricRow(
+                      label: 'Harga beli (khusus pemilik)',
+                      value: product.formattedCostPrice,
+                      valueColor: AppColors.textPrimary,
+                      badge: 'Hanya pemilik',
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(height: 1, color: AppColors.border),
+                    ),
+                    _buildMetricRow(
+                      label: 'Estimasi laba per satuan',
+                      value: product.formattedGrossProfit,
+                      valueColor: AppColors.successText,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -282,30 +290,32 @@ class OwnerProductDetailSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onEdit();
-                    },
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text(
-                      'Ubah barang',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                if (canManage) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onEdit();
+                      },
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text(
+                        'Ubah barang',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                       ),
-                      elevation: 0,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ],
