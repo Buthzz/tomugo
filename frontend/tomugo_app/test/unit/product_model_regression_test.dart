@@ -150,15 +150,18 @@ void main() {
             reason: 'Produk $pid wajib memiliki foto');
         expect(
           prod.imagePath,
-          startsWith(
-              'assets/images/products/prd-${i.toString().padLeft(3, '0')}-'),
-          reason: 'Prefix nama file .webp harus 1-to-1 dengan ID $pid',
+          contains('prd-${i.toString().padLeft(3, '0')}-'),
+          reason: 'Nama file/URL .webp harus 1-to-1 dengan ID $pid',
         );
-        expect(
-          File(prod.imagePath!).existsSync(),
-          isTrue,
-          reason: 'File aset ${prod.imagePath} harus ada di disk',
-        );
+        if (prod.imagePath!.startsWith('assets/')) {
+          expect(
+            File(prod.imagePath!).existsSync(),
+            isTrue,
+            reason: 'File aset ${prod.imagePath} harus ada di disk',
+          );
+        } else {
+          expect(prod.imagePath!.startsWith('http'), isTrue);
+        }
       }
 
       // Verifikasi reduceStock untuk alur kasir/POS

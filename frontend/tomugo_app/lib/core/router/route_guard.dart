@@ -37,17 +37,17 @@ class RouteGuard {
     return allowedRoles.contains(role);
   }
 
-  /// Memeriksa apakah peran saat ini boleh melihat harga beli / HPP (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh melihat harga beli / HPP (TMG-15)
   static bool canViewBuyPrice(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }
 
-  /// Memeriksa apakah peran saat ini boleh mengelola akun kasir (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh mengelola akun kasir (TMG-15)
   static bool canManageCashiers(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }
 
-  /// Memeriksa apakah peran saat ini boleh melihat laporan laba (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh melihat laporan laba (TMG-15)
   static bool canViewFinancialReports(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }

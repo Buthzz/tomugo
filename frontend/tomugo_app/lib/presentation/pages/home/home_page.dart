@@ -14,7 +14,7 @@ import 'widgets/buyer_product_card.dart';
 import 'widgets/buyer_product_list_card.dart';
 import 'widgets/product_detail_bottom_sheet.dart';
 
-/// Halaman Beranda & Katalog Produk Pembeli (PPL-12 / TMG-44, PPL-03)
+/// Halaman Beranda & Katalog Produk Pembeli (TMG-45 / TMG-44, TMG-15)
 /// Memungkinkan pembeli melihat daftar harga jual dan ketersediaan stok barang dari rumah.
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
@@ -79,7 +79,7 @@ class _HomePageState extends State<HomePage> {
             IconButton(
               icon:
                   const Icon(Icons.dashboard_rounded, color: AppColors.primary),
-              tooltip: 'Mode Pemilik (PPL-05)',
+              tooltip: 'Mode Pemilik (TMG-23)',
               onPressed: () {
                 RouteGuard.checkAccessOrDeny(
                   context,

@@ -3,7 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../profile/profile_page.dart';
 import 'home_page.dart';
 
-/// Shell Navigasi Bawah Khusus Pembeli TOMUGO (TMG-15 / PPL-03)
+/// Shell Navigasi Bawah Khusus Pembeli TOMUGO (TMG-15 / TMG-15)
 /// Memberikan bilah navigasi bawah resmi untuk peran Pembeli:
 /// - Tab 0: Beranda (Katalog produk, pencarian, filter kategori, toggle Grid/List)
 /// - Tab 1: Profil (Identitas pembeli, informasi toko, bantuan, dan logout aman)

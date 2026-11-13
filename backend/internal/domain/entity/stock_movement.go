@@ -1,4 +1,4 @@
-// Entitas mutasi stok barang toko (PPL-06, PPL-07)
+// Entitas mutasi stok barang toko (TMG-33, TMG-33)
 package entity
 
 import (
