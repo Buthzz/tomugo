@@ -1,6 +1,7 @@
 // Controller autentikasi in-memory untuk TOMUGO
 import 'package:flutter/foundation.dart';
 import '../../data/models/auth_user_model.dart';
+import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -12,7 +13,7 @@ class AuthController extends ChangeNotifier {
     }
     return _instance;
   }
-  AuthController._internal() : _repository = MockAuthRepository();
+  AuthController._internal() : _repository = AuthRepositoryImpl();
 
   AuthRepository _repository;
 
@@ -33,6 +34,7 @@ class AuthController extends ChangeNotifier {
   String? get successMessage => _successMessage;
   AuthResult? get lastResult => _lastResult;
   AuthRepository get repository => _repository;
+  String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>
       _currentUser != null && _currentUser!.isProfileComplete;

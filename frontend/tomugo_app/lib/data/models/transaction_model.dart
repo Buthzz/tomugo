@@ -1,7 +1,7 @@
 import 'cart_item_model.dart';
 import 'product_model.dart';
 
-/// Model transaksi kasir untuk modul POS TOMUGO (PPL-09, PPL-10, PPL-11)
+/// Model transaksi kasir untuk modul POS TOMUGO (TMG-38, TMG-39, TMG-43)
 class TransactionModel {
   final String id;
   final DateTime timestamp;

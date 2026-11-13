@@ -19,10 +19,10 @@ type ProductUsecase interface {
 	UpdateProduct(ctx context.Context, id uuid.UUID, req request.UpdateProductRequest) (*response.ProductResponse, error)
 	DeleteProduct(ctx context.Context, id uuid.UUID) error
 
-	// Peringatan stok menipis untuk dashboard Owner (PPL-08 / TMG-36, TMG-37)
+	// Peringatan stok menipis untuk dashboard Owner (TMG-37 / TMG-36, TMG-37)
 	GetLowStockAlerts(ctx context.Context) (*response.LowStockSummaryResponse, error)
 
-	// Metode katalog online publik tanpa data sensitif (PPL-12 / TMG-45)
+	// Metode katalog online publik tanpa data sensitif (TMG-45 / TMG-45)
 	GetCatalogProductByID(ctx context.Context, id uuid.UUID) (*response.CatalogProductResponse, error)
 	ListCatalog(ctx context.Context, filter repository.ProductFilter) (*pkgResponse.PaginatedData, error)
 }

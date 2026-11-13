@@ -19,7 +19,7 @@ class ApiConstants {
   static const String refreshToken = '/api/v1/auth/refresh';
   static const String me = '/api/v1/auth/me';
 
-  // Endpoint Manajemen Produk & Stok (PPL-05, PPL-06, PPL-07, PPL-08)
+  // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-33, TMG-37)
   static const String products = '/api/v1/products';
   static const String lowStockAlerts = '/api/v1/products/low-stock';
   static const String stockAdd = '/api/v1/stocks/add';
@@ -28,17 +28,17 @@ class ApiConstants {
   static String productStockMovements(String productId) =>
       '/api/v1/stocks/movements/$productId';
 
-  // Endpoint Transaksi Kasir POS (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39, TMG-43)
+  // Endpoint Transaksi Kasir POS (TMG-38, TMG-39, TMG-43 / TMG-38, TMG-39, TMG-43)
   static const String transactions = '/api/v1/transactions';
   static String transactionReceipt(String id) => '/api/v1/transactions/$id';
   static String transactionReceiptByCode(String code) =>
       '/api/v1/transactions/code/$code';
 
-  // Endpoint Katalog Publik (PPL-12 / TMG-44, TMG-45)
+  // Endpoint Katalog Publik (TMG-45 / TMG-44, TMG-45)
   static const String catalog = '/api/v1/catalog';
   static String catalogDetail(String id) => '/api/v1/catalog/$id';
 
-  // Endpoint Pembayaran Online Duitku (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
+  // Endpoint Pembayaran Online Duitku (TMG-64, TMG-64, TMG-120 / TMG-64, TMG-120)
   static const String duitkuInquiry = '/api/v1/payments/duitku/inquiry';
   static const String duitkuCallback = '/api/v1/payments/duitku/callback';
   static const String duitkuMethods = '/api/v1/payments/duitku/methods';

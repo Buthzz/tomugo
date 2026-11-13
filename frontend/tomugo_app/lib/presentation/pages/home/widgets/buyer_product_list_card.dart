@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
 import 'product_thumbnail.dart';
 
-/// Kartu Produk Pembeli untuk Tampilan Daftar / List View (TMG-44 / PPL-12)
+/// Kartu Produk Pembeli untuk Tampilan Daftar / List View (TMG-44 / TMG-45)
 /// Menampilkan informasi esensial tanpa membeberkan harga modal/beli pemilik.
 class BuyerProductListCard extends StatelessWidget {
   final ProductModel product;

@@ -1,4 +1,4 @@
-// Layanan bisnis manajemen stok dan mutasi barang (PPL-06, PPL-07)
+// Layanan bisnis manajemen stok dan mutasi barang (TMG-33, TMG-33)
 package service
 
 import (
@@ -31,7 +31,7 @@ func NewStockService(
 	}
 }
 
-// DeductStock mengurangi stok barang secara atomik dan mencatat riwayat mutasi keluar (PPL-06).
+// DeductStock mengurangi stok barang secara atomik dan mencatat riwayat mutasi keluar (TMG-33).
 func (s *stockService) DeductStock(ctx context.Context, req request.DeductStockRequest) (*entity.StockMovement, error) {
 	if req.Quantity <= 0 {
 		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "kuantitas pengurangan stok harus lebih besar dari 0")
