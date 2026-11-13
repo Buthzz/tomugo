@@ -15,6 +15,8 @@ type Config struct {
 	GoogleOAuth GoogleOAuthConfig
 	R2          R2Config
 	Redis       RedisConfig
+	Duitku      DuitkuConfig
+	Biteship    BiteshipConfig
 }
 
 // AppConfig menyimpan informasi dasar aplikasi.
@@ -48,6 +50,21 @@ type R2Config struct {
 // RedisConfig menyimpan parameter koneksi Redis.
 type RedisConfig struct {
 	URL string
+}
+
+// DuitkuConfig menyimpan kredensial payment gateway Duitku Sandbox.
+type DuitkuConfig struct {
+	MerchantCode string
+	APIKey       string
+	Env          string
+	CallbackURL  string
+}
+
+// BiteshipConfig menyimpan kredensial kurir logistik Biteship Sandbox.
+type BiteshipConfig struct {
+	APIKey           string
+	Env              string
+	OriginPostalCode string
 }
 
 // Load membaca seluruh environment variable dan menyusun struct Config.
@@ -107,6 +124,17 @@ func Load() *Config {
 		},
 		Redis: RedisConfig{
 			URL: redisURL,
+		},
+		Duitku: DuitkuConfig{
+			MerchantCode: os.Getenv("DUITKU_MERCHANT_CODE"),
+			APIKey:       os.Getenv("DUITKU_API_KEY"),
+			Env:          os.Getenv("DUITKU_ENV"),
+			CallbackURL:  os.Getenv("DUITKU_CALLBACK_URL"),
+		},
+		Biteship: BiteshipConfig{
+			APIKey:           os.Getenv("BITESHIP_API_KEY"),
+			Env:              os.Getenv("BITESHIP_ENV"),
+			OriginPostalCode: os.Getenv("BITESHIP_ORIGIN_POSTAL_CODE"),
 		},
 	}
 }

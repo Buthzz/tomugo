@@ -4,7 +4,8 @@ services:
     container_name: tomugo_postgres
     restart: always
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tomugo}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TomugoSecurePass2026!}
@@ -28,7 +29,8 @@ services:
     container_name: tomugo_backend
     restart: always
     env_file:
-      - .env
+      - path: .env
+        required: false
     ports:
       - "8080:8080"
     environment:
@@ -44,6 +46,15 @@ services:
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      # Payment Gateway (Duitku Sandbox - ADR-006)
+      DUITKU_MERCHANT_CODE: ${DUITKU_MERCHANT_CODE:-}
+      DUITKU_API_KEY: ${DUITKU_API_KEY:-}
+      DUITKU_ENV: ${DUITKU_ENV:-sandbox}
+      DUITKU_CALLBACK_URL: ${DUITKU_CALLBACK_URL:-https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback}
+      # Kurir & Logistik (Biteship Testing Mode / Sandbox - ADR-007)
+      BITESHIP_API_KEY: ${BITESHIP_API_KEY:-}
+      BITESHIP_ENV: ${BITESHIP_ENV:-sandbox}
+      BITESHIP_ORIGIN_POSTAL_CODE: ${BITESHIP_ORIGIN_POSTAL_CODE:-69112}
     depends_on:
       postgres:
         condition: service_healthy
