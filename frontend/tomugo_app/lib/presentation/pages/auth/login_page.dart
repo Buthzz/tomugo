@@ -10,7 +10,6 @@ import '../owner/owner_main_screen.dart';
 import 'complete_profile_page.dart';
 import 'widgets/account_link_bottom_sheet.dart';
 import 'widgets/auth_state_feedback.dart';
-import 'widgets/google_account_picker_sheet.dart';
 import 'widgets/google_sign_in_button.dart';
 
 /// Halaman Masuk Mobile TOMUGO
@@ -30,6 +29,9 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final AuthController _authController = AuthController();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+  );
 
   /*
   // Catatan: Form email & password dinonaktifkan sementara sesuai arahan
@@ -97,38 +99,31 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleGoogleSignIn() async {
     String? selectedEmail;
-    String? googleIdToken;
 
     // Jika bukan pengujian otomatis dengan mockCase spesifik, luncurkan dialog akun Google sistem HP
     if (widget.initialMockCase == null) {
       try {
-        await GoogleSignIn.instance.initialize(
-          serverClientId:
-              '592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com',
-        );
-        // Selalu panggil signOut terlebih dahulu agar popup pemilih akun Google di HP
-        // selalu muncul dan tidak melakukan auto-login akun sebelumnya secara diam-diam
-        await GoogleSignIn.instance.signOut().catchError((_) => null);
-        final account = await GoogleSignIn.instance.authenticate(
-          scopeHint: ['email', 'profile'],
-        );
+        await _googleSignIn.signOut().catchError((_) => null);
+        final account = await _googleSignIn.signIn();
+        if (account == null) {
+          // Pengguna membatalkan / menutup popup akun Google di HP
+          return;
+        }
         selectedEmail = account.email;
-        googleIdToken = account.authentication.idToken;
       } catch (e) {
-        // Pada Android Credential Manager, jika SHA-1 belum didaftarkan di Google Cloud Console,
-        // SDK melempar GetCredentialCancellationException (code: canceled).
-        // Tampilkan modal pemilih akun resmi Google TOMUGO sebagai fallback anggun
-        debugPrint('Google Sign-In native dialog error / fallback: $e');
+        debugPrint('Google Sign-In error: $e');
         if (!mounted) return;
-        selectedEmail = await GoogleAccountPickerSheet.show(context);
-        if (selectedEmail == null) return;
+        _authController.setErrorMessage(
+          'Tidak dapat memuat akun Google dari perangkat. Periksa koneksi atau Google Play Services.',
+        );
+        return;
       }
     }
 
     // Selalu prioritaskan email yang dipilih pengguna agar mapping peran RBAC akurat
     final tokenOrEmail = (selectedEmail != null && selectedEmail.isNotEmpty)
         ? selectedEmail
-        : googleIdToken;
+        : null;
 
     final result = await _authController.signInWithGoogle(
       mockCase: widget.initialMockCase,
