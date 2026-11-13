@@ -1,5 +1,6 @@
 // Halaman Masuk TOMUGO Revisi (Email & Password serta Google Sign-In)
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -96,26 +97,55 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleGoogleSignIn() async {
     String? selectedEmail;
+    String? googleIdToken;
 
-    // Jika bukan pengujian otomatis dengan mockCase spesifik, tampilkan Google Account Picker Popup
+    // Jika bukan pengujian otomatis dengan mockCase spesifik, luncurkan dialog akun Google sistem HP
     if (widget.initialMockCase == null) {
-      selectedEmail = await GoogleAccountPickerSheet.show(context);
-      if (selectedEmail == null) {
-        // Pengguna membatalkan dialog pemilihan akun Google
-        return;
+      try {
+        await GoogleSignIn.instance.initialize(
+          serverClientId:
+              '592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com',
+        );
+        // Selalu panggil signOut terlebih dahulu agar popup pemilih akun Google di HP
+        // selalu muncul dan tidak melakukan auto-login akun sebelumnya secara diam-diam
+        await GoogleSignIn.instance.signOut().catchError((_) => null);
+        final account = await GoogleSignIn.instance.authenticate(
+          scopeHint: ['email', 'profile'],
+        );
+        selectedEmail = account.email;
+        googleIdToken = account.authentication.idToken;
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          // Pengguna membatalkan / menutup popup akun Google di HP
+          return;
+        }
+        debugPrint('Google Sign-In native dialog error: $e');
+        if (!mounted) return;
+        selectedEmail = await GoogleAccountPickerSheet.show(context);
+        if (selectedEmail == null) return;
+      } catch (e) {
+        // Fallback anggun jika Google Play Services di perangkat/emulator belum siap
+        debugPrint('Google Sign-In native dialog error / fallback: $e');
+        if (!mounted) return;
+        selectedEmail = await GoogleAccountPickerSheet.show(context);
+        if (selectedEmail == null) return;
       }
     }
 
+    final tokenOrEmail = (googleIdToken != null && googleIdToken.isNotEmpty)
+        ? googleIdToken
+        : selectedEmail;
+
     final result = await _authController.signInWithGoogle(
       mockCase: widget.initialMockCase,
-      emailOrToken: selectedEmail,
+      emailOrToken: tokenOrEmail,
     );
 
     if (!mounted) return;
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        _navigateBasedOnRole(result.user?.role ?? UserRole.owner);
+        _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
         break;
 
       case AuthStatus.profileIncomplete:

@@ -82,7 +82,8 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "ALTER TABLE users ALTER COLUMN role SET DEFAULT 'pembeli'::user_role")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
-	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email IN ('mfajarninforutm@gmail.com', 'zakariamujur6@gmail.com')")
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email = 'mfajarninforutm@gmail.com'")
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE email = 'zakariamujur6@gmail.com'")
 
 	// Pastikan kolom category ada di tabel products (TMG-45 / TMG-45)
 	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")
@@ -113,9 +114,9 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 		}
 	}
 
-	// 3. Pastikan gambar produk mengarah ke Cloudflare R2
-	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'assets/images/products/', 'https://r2-tomugo.zenx.my.id/products/') WHERE image_url LIKE 'assets/images/products/%'")
-	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/', 'https://r2-tomugo.zenx.my.id/') WHERE image_url LIKE 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%'")
+	// 3. Pastikan gambar produk mengarah ke Cloudflare R2 publik resmi
+	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'https://r2-tomugo.zenx.my.id/', 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/') WHERE image_url LIKE 'https://r2-tomugo.zenx.my.id/%'")
+	_, _ = pool.Exec(ctx, "UPDATE products SET image_url = REPLACE(image_url, 'assets/images/products/', 'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/products/') WHERE image_url LIKE 'assets/images/products/%'")
 
 	// 4. Sinkronkan kategori produk dari deskripsi
 	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Minuman & Susu' WHERE description ILIKE '%Minuman & Susu%'")

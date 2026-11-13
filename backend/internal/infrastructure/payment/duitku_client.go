@@ -47,6 +47,8 @@ func NewDuitkuClient(cfg *config.DuitkuConfig) DuitkuClient {
 	baseURL := "https://sandbox.duitku.com"
 	if strings.ToLower(cfg.Env) == "production" {
 		baseURL = "https://passport.duitku.com"
+	} else if strings.HasPrefix(cfg.Env, "http://") || strings.HasPrefix(cfg.Env, "https://") {
+		baseURL = cfg.Env
 	}
 
 	return &duitkuClientImpl{
