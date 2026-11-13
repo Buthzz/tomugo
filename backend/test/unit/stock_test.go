@@ -123,6 +123,9 @@ func (m *mockStockRepository) DeductStockAtomic(ctx context.Context, productID u
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	m.productRepo.mu.Lock()
+	defer m.productRepo.mu.Unlock()
+
 	p, exists := m.productRepo.products[productID]
 	if !exists {
 		return errors.New("produk tidak ditemukan")
@@ -146,6 +149,9 @@ func (m *mockStockRepository) DeductStockAtomic(ctx context.Context, productID u
 func (m *mockStockRepository) AddStockAtomic(ctx context.Context, productID uuid.UUID, quantity int, movement *entity.StockMovement) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	m.productRepo.mu.Lock()
+	defer m.productRepo.mu.Unlock()
 
 	p, exists := m.productRepo.products[productID]
 	if !exists {

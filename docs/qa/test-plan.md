@@ -140,3 +140,30 @@ Pengujian modul pembayaran daring bertujuan untuk memastikan transaksi non-tunai
 - [x] Endpoint callback merespons `HTTP 200 "OK"` sesuai kontrak resmi Duitku.
 - [x] Kunci rahasia API Key hanya dikelola via environment variable dan tidak pernah di-commit ke repositori.
 - [x] Seluruh unit test pembayaran lulus 100% pada Go test suite.
+
+---
+
+## 8. Multi-Layer Quality Assurance (QA) Suite & CI/CD Pipeline
+
+Untuk menjamin kualitas perangkat lunak kelas industri (*industry best practices*) tanpa *overengineering*, seluruh lapisan pengujian backend dijalankan secara otomatis:
+
+```mermaid
+flowchart LR
+    A["Unit Tests\n(27 Suites)"] --> B["Integration Tests\n(End-to-End)"]
+    B --> C["Race Detector\n(-race Concurrency)"]
+    C --> D["Vulnerability Scan\n(govulncheck: 0 Vuln)"]
+    D --> E["CI Automation\n(GitHub Actions)"]
+```
+
+### 8.1. Lapisan Pengujian Terotomasi
+1. **Unit Testing (`backend/test/unit/...`)**:
+   - 27 unit test suite mencakup Autentikasi Google OAuth, JWT Claims, RBAC Middleware, Peringatan Stok Menipis Rule-Based, POS Transaksi Kasir, Mutasi Kartu Stok, dan Duitku MD5 Signature.
+2. **Integration Testing (`backend/test/integration/...`)**:
+   - `payment_integration_test.go`: Menguji alur lengkap penerbitan invoice Duitku, penolakan akses unauthenticated, verifikasi webhook signature MD5, penanganan idempotensi callback ganda, penolakan transaksi dengan nominal dipalsukan (*tampered amount*), verifikasi status transaksi, dan enumerasi metode pembayaran.
+   - `transaction_integration_test.go`: Menguji alur transaksi kasir POS, isolasi RBAC (penolakan role pembeli), pengurangan stok otomatis atomik, pencetakan struk nota berdasarkan kode unik transaksi (`TRX-YYYYMMDD-XXXXXX`), penolakan pembayaran kurang, dan penolakan overselling (stok tidak mencukupi).
+3. **Concurrency & Data Race Detection (`go test -race`)**:
+   - Dijalankan di seluruh suite unit & integrasi untuk mendeteksi race condition pada memori dan mutasi stok konkuren. Seluruh pengujian lulus dengan 0 data race.
+4. **Vulnerability Audit (`govulncheck`)**:
+   - Pemindaian kerentanan pustaka pihak ketiga (`pgx/v5`, `x/net`, `x/text`). Semua modul diperbarui ke versi aman terkini dengan hasil `0 vulnerabilities found`.
+5. **CI/CD Continuous Verification (`.github/workflows/ci.yml`)**:
+   - Otomasi GitHub Actions menjalankan `go test -v -race ./...` dan `go vet ./...` pada setiap push dan Pull Request menuju branch `develop`.

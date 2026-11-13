@@ -381,8 +381,8 @@ func TestLowStockAlert_HTTPHandler_RBAC(t *testing.T) {
 		}
 
 		var resp struct {
-			Success bool                          `json:"success"`
-			Message string                        `json:"message"`
+			Success bool                             `json:"success"`
+			Message string                           `json:"message"`
 			Data    response.LowStockSummaryResponse `json:"data"`
 		}
 		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {

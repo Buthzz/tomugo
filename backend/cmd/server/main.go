@@ -12,8 +12,8 @@ import (
 
 	"github.com/joho/godotenv"
 	"tomugo/backend/internal/config"
-	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/handler/http/middleware"
+	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/infrastructure/database"
 	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
 	"tomugo/backend/internal/infrastructure/payment"

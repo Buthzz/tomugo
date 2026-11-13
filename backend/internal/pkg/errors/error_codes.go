@@ -28,9 +28,9 @@ const (
 
 // Kode error database
 const (
-	ErrCodeDatabaseError     = "DATABASE_ERROR"
-	ErrCodeRecordNotFound    = "RECORD_NOT_FOUND"
-	ErrCodeDuplicateEntry    = "DUPLICATE_ENTRY"
+	ErrCodeDatabaseError  = "DATABASE_ERROR"
+	ErrCodeRecordNotFound = "RECORD_NOT_FOUND"
+	ErrCodeDuplicateEntry = "DUPLICATE_ENTRY"
 )
 
 // Kode error server
@@ -42,15 +42,15 @@ const (
 
 // Kode error produk
 const (
-	ErrCodeProductNotFound     = "PRODUCT_NOT_FOUND"
+	ErrCodeProductNotFound      = "PRODUCT_NOT_FOUND"
 	ErrCodeProductAlreadyExists = "PRODUCT_ALREADY_EXISTS"
-	ErrCodeProductInvalidInput = "PRODUCT_INVALID_INPUT"
+	ErrCodeProductInvalidInput  = "PRODUCT_INVALID_INPUT"
 )
 
 // Kode error manajemen stok & inventaris (TMG-35 / PPL-06, PPL-07)
 const (
-	ErrCodeInsufficientStock      = "INSUFFICIENT_STOCK"
-	ErrCodeInvalidStockMovement   = "INVALID_STOCK_MOVEMENT"
+	ErrCodeInsufficientStock       = "INSUFFICIENT_STOCK"
+	ErrCodeInvalidStockMovement    = "INVALID_STOCK_MOVEMENT"
 	ErrCodeNegativeStockDisallowed = "NEGATIVE_STOCK_DISALLOWED"
 )
 
@@ -58,13 +58,12 @@ const (
 const (
 	ErrCodeInsufficientPayment = "INSUFFICIENT_PAYMENT"
 	ErrCodeTransactionNotFound = "TRANSACTION_NOT_FOUND"
-	ErrCodeEmptyCart            = "EMPTY_CART"
+	ErrCodeEmptyCart           = "EMPTY_CART"
 )
 
 // Kode error pembayaran Duitku (PPL-18, PPL-19, PPL-20 / TMG-64, TMG-120)
 const (
-	ErrCodePaymentFailed     = "PAYMENT_FAILED"
+	ErrCodePaymentFailed    = "PAYMENT_FAILED"
 	ErrCodeInvalidSignature = "INVALID_SIGNATURE"
-	ErrCodePaymentNotFound   = "PAYMENT_NOT_FOUND"
+	ErrCodePaymentNotFound  = "PAYMENT_NOT_FOUND"
 )
-

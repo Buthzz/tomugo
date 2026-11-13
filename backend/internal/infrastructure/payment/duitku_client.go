@@ -122,21 +122,21 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 	signature := c.CalculateInquirySignature(req.MerchantOrderId, req.PaymentAmount)
 
 	payload := map[string]interface{}{
-		"merchantCode":    c.merchantCode,
-		"paymentAmount":   req.PaymentAmount,
-		"paymentMethod":   req.PaymentMethod,
-		"merchantOrderId": req.MerchantOrderId,
-		"productDetails":  req.ProductDetails,
-		"additionalParam": req.AdditionalParam,
+		"merchantCode":     c.merchantCode,
+		"paymentAmount":    req.PaymentAmount,
+		"paymentMethod":    req.PaymentMethod,
+		"merchantOrderId":  req.MerchantOrderId,
+		"productDetails":   req.ProductDetails,
+		"additionalParam":  req.AdditionalParam,
 		"merchantUserInfo": req.Email,
-		"customerVaName":  req.CustomerVaName,
-		"email":           req.Email,
-		"phoneNumber":     req.PhoneNumber,
-		"itemDetails":     req.ItemDetails,
-		"callbackUrl":     cbURL,
-		"returnUrl":       req.ReturnURL,
-		"signature":       signature,
-		"expiryPeriod":    expiry,
+		"customerVaName":   req.CustomerVaName,
+		"email":            req.Email,
+		"phoneNumber":      req.PhoneNumber,
+		"itemDetails":      req.ItemDetails,
+		"callbackUrl":      cbURL,
+		"returnUrl":        req.ReturnURL,
+		"signature":        signature,
+		"expiryPeriod":     expiry,
 	}
 
 	bodyBytes, err := json.Marshal(payload)
