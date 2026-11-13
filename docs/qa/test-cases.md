@@ -297,3 +297,56 @@
 * **Hasil yang Diharapkan**: Backend menolak proses perubahan status pesanan dan merespons HTTP 400 Bad Request / 401 Unauthorized (`"invalid signature"`).
 * **Hasil Aktual**: Pass.
 
+---
+
+## 5. Modul Transaksi Kasir POS & Struk Nota (TMG-38, TMG-39, TMG-41 / PPL-09, PPL-10, PPL-11)
+
+### 5.1. Ringkasan Kasus Uji Transaksi Kasir (POS)
+
+| Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-POS-001** | Kalkulasi POS | Perhitungan total belanja otomatis & kembalian akurat berbasis integer Rupiah | Highest | Unit / Domain | Pass |
+| **TC-POS-002** | Validasi Bayar | Penolakan transaksi jika nominal uang diterima kurang dari total belanja (HTTP 400) | Highest | Unit / Service | Pass |
+| **TC-POS-003** | Uang Pas | Perhitungan kembalian tepat Rp 0 pada pembayaran dengan nominal pas | High | Unit / Domain | Pass |
+| **TC-POS-004** | Mutasi Stok Atomik | Pemotongan stok otomatis dan pencatatan mutasi keluar dalam satu transaksi ACID | Highest | Integration / DB | Pass |
+| **TC-POS-005** | Format Struk Nota | Penerbitan data nota unik (kode nota, identitas toko, rincian barang, total terformat) | Highest | Unit / API | Pass |
+| **TC-POS-006** | RBAC Kasir POS | Akses endpoint transaksi diizinkan untuk Kasir & Owner, ditolak untuk Pembeli (HTTP 403) | Highest | Unit / RBAC | Pass |
+
+### 5.2. Rincian Kasus Uji Transaksi Kasir (POS)
+
+#### TC-POS-001: Perhitungan Total Belanja dan Kembalian Otomatis (PPL-09, PPL-10)
+* **Tujuan**: Memastikan kasir dapat memilih beberapa barang, total belanja dihitung otomatis tanpa kalkulator, dan kembalian dihitung secara presisi tanpa error pembulatan pecahan float.
+* **Pra-kondisi**: Minyak Goreng (Rp 18.000, stok 24), Beras Pulen (Rp 72.000, stok 10).
+* **Langkah Pengujian**:
+  1. Pilih Minyak Goreng 2 unit (subtotal Rp 36.000) dan Beras 1 unit (subtotal Rp 72.000).
+  2. Masukkan nominal uang yang diterima sebesar Rp 110.000.
+  3. Kirim request checkout transaksi kasir.
+* **Hasil yang Diharapkan**: Total belanja = Rp 108.000, kembalian = Rp 2.000, seluruh perhitungan memakai tipe integer Rupiah (`int64`).
+* **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Success`).
+
+#### TC-POS-002: Penolakan Transaksi Uang Kurang (PPL-10)
+* **Tujuan**: Memastikan sistem menolak transaksi secara otomatis jika uang yang diserahkan pelanggan kurang dari total belanja.
+* **Pra-kondisi**: Total belanja Rp 108.000, kasir memasukkan uang diterima Rp 100.000.
+* **Langkah Pengujian**:
+  1. Kirim transaksi dengan `paid_amount = 100000` untuk total Rp 108.000.
+* **Hasil yang Diharapkan**: HTTP 400 Bad Request, kode error `INSUFFICIENT_PAYMENT`, pesan error `"uang yang diterima kurang dari total belanja"`.
+* **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Underpaid_Rejected`).
+
+#### TC-POS-004: Pemotongan Stok Atomik pada Penjualan Kasir (PPL-06 / TMG-119)
+* **Tujuan**: Memastikan kuantitas stok produk berkurang otomatis dan tercatat pada mutasi stok saat transaksi kasir berhasil diselesaikan.
+* **Pra-kondisi**: Stok awal produk 20 unit.
+* **Langkah Pengujian**:
+  1. Transaksi kasir menjual 5 unit produk.
+* **Hasil yang Diharapkan**: Stok produk menjadi 15 unit, tercatat 1 baris mutasi `stock_movements` bertipe `out` dengan referensi `pos_transaction` dan kode transaksi terkait.
+* **Hasil Aktual**: Pass (`TestTransactionService_CreateTransaction_Success`).
+
+#### TC-POS-005: Penerbitan Data Struk Nota Transaksi (PPL-11 / TMG-43)
+* **Tujuan**: Memastikan endpoint struk nota (`GET /api/v1/transactions/:id` dan `/code/:code`) mengembalikan data toko lengkap dan format rupiah yang konsisten.
+* **Hasil yang Diharapkan**: Mengembalikan identitas toko `"TOMUGO"`, alamat toko, nama kasir, daftar item, `formatted_total`, `formatted_paid`, dan `formatted_change`.
+* **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_CreateAndGetReceipt`).
+
+#### TC-POS-006: Otorisasi Peran Transaksi Kasir (RBAC)
+* **Tujuan**: Memastikan hanya pengguna dengan peran Kasir dan Owner yang dapat membuat transaksi kasir.
+* **Hasil yang Diharapkan**: Kasir dan Owner mendapatkan status HTTP 201 Created; Pembeli mendapatkan HTTP 403 Forbidden; Pengguna tanpa token mendapatkan HTTP 401 Unauthorized.
+* **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_RBAC`).
+
