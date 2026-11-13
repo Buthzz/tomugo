@@ -31,6 +31,8 @@ class _LoginPageState extends State<LoginPage> {
   final AuthController _authController = AuthController();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
+    serverClientId:
+        '592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com',
   );
 
   /*
@@ -99,6 +101,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleGoogleSignIn() async {
     String? selectedEmail;
+    String? googleIdToken;
 
     // Jika bukan pengujian otomatis dengan mockCase spesifik, luncurkan dialog akun Google sistem HP
     if (widget.initialMockCase == null) {
@@ -110,6 +113,10 @@ class _LoginPageState extends State<LoginPage> {
           return;
         }
         selectedEmail = account.email;
+        try {
+          final auth = await account.authentication;
+          googleIdToken = auth.idToken;
+        } catch (_) {}
       } catch (e) {
         debugPrint('Google Sign-In error: $e');
         if (!mounted) return;
@@ -120,10 +127,12 @@ class _LoginPageState extends State<LoginPage> {
       }
     }
 
-    // Selalu prioritaskan email yang dipilih pengguna agar mapping peran RBAC akurat
-    final tokenOrEmail = (selectedEmail != null && selectedEmail.isNotEmpty)
-        ? selectedEmail
-        : null;
+    // Selalu prioritaskan token resmi atau email terpilih agar mapping peran RBAC akurat
+    final tokenOrEmail = (googleIdToken != null && googleIdToken.isNotEmpty)
+        ? googleIdToken
+        : ((selectedEmail != null && selectedEmail.isNotEmpty)
+            ? selectedEmail
+            : null);
 
     final result = await _authController.signInWithGoogle(
       mockCase: widget.initialMockCase,
@@ -134,7 +143,17 @@ class _LoginPageState extends State<LoginPage> {
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
+        // Prioritaskan evaluasi RBAC TOMUGO berdasarkan email akun Google yang aktif dipilih
+        final resolvedRole = (selectedEmail != null &&
+                (selectedEmail.toLowerCase().contains('fajar') ||
+                    selectedEmail.toLowerCase() == 'owner@tomugo.com'))
+            ? UserRole.owner
+            : (selectedEmail != null &&
+                    (selectedEmail.toLowerCase().contains('zakaria') ||
+                        selectedEmail.toLowerCase() == 'kasir@tomugo.com'))
+                ? UserRole.cashier
+                : (result.user?.role ?? UserRole.buyer);
+        _navigateBasedOnRole(resolvedRole);
         break;
 
       case AuthStatus.profileIncomplete:
