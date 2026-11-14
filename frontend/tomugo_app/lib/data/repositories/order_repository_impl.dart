@@ -188,4 +188,39 @@ class OrderRepositoryImpl implements OrderRepository {
       return await _fallbackRepo.getOrderById(orderId);
     }
   }
+
+  @override
+  Future<OrderModel?> updateOrderStatus({
+    required String orderId,
+    required OrderStatus status,
+    String? token,
+  }) async {
+    if (_useFakeOnly) {
+      return _fallbackRepo.updateOrderStatus(orderId: orderId, status: status);
+    }
+
+    try {
+      final response = await _apiClient.put(
+        '${ApiConstants.orders}/$orderId/status',
+        body: {'status': status.toDbValue()},
+        headers: _buildHeaders(token, null),
+      );
+
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        final orderData = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        return OrderModel.fromJson(orderData, const []);
+      }
+      return await _fallbackRepo.updateOrderStatus(
+          orderId: orderId, status: status);
+    } catch (e) {
+      debugPrint(
+        'OrderRepositoryImpl: Gagal memperbarui status ke API ($e). Beralih ke fallback.',
+      );
+      return await _fallbackRepo.updateOrderStatus(
+          orderId: orderId, status: status);
+    }
+  }
 }

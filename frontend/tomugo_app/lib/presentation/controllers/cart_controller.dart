@@ -381,4 +381,27 @@ class CartController extends ChangeNotifier {
       rethrow;
     }
   }
+
+  /// Memperbarui status pesanan aktif (misal simulasi pembayaran lunas)
+  Future<OrderModel?> updateOrderStatus(
+    String orderId,
+    OrderStatus newStatus,
+  ) async {
+    final updated = await _orderRepository.updateOrderStatus(
+      orderId: orderId,
+      status: newStatus,
+    );
+    if (updated != null && _lastCreatedOrder?.id == orderId) {
+      _lastCreatedOrder = updated;
+    }
+    notifyListeners();
+    return updated;
+  }
+
+  /// Mengambil daftar riwayat pesanan pembeli aktif
+  Future<List<OrderModel>> getBuyerOrders() async {
+    final uid = activeUserId;
+    if (uid.isEmpty) return const [];
+    return _orderRepository.getOrders(buyerId: uid);
+  }
 }

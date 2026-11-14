@@ -24,4 +24,10 @@ abstract class OrderRepository {
 
   /// Mengambil detail pesanan berdasarkan ID pesanan
   Future<OrderModel?> getOrderById(String orderId);
+
+  /// Memperbarui status pesanan (misal saat pembayaran lunas atau simulasi webhook TMG-55)
+  Future<OrderModel?> updateOrderStatus({
+    required String orderId,
+    required OrderStatus status,
+  });
 }

@@ -91,4 +91,41 @@ class FakeOrderRepository implements OrderRepository {
       return null;
     }
   }
+
+  @override
+  Future<OrderModel?> updateOrderStatus({
+    required String orderId,
+    required OrderStatus status,
+  }) async {
+    if (simulateNetworkError) {
+      throw Exception('Gagal memperbarui status pesanan: masalah jaringan.');
+    }
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index == -1) return null;
+
+    final existing = _orders[index];
+    final updated = OrderModel(
+      id: existing.id,
+      orderNumber: existing.orderNumber,
+      buyerId: existing.buyerId,
+      buyerName: existing.buyerName,
+      buyerPhone: existing.buyerPhone,
+      deliveryType: existing.deliveryType,
+      shippingAddress: existing.shippingAddress,
+      items: existing.items,
+      subtotal: existing.subtotal,
+      shippingCost: existing.shippingCost,
+      totalAmount: existing.totalAmount,
+      status: status,
+      paymentMethod: existing.paymentMethod,
+      paymentRef: existing.paymentRef,
+      notes: existing.notes,
+      createdAt: existing.createdAt,
+      updatedAt: DateTime.now(),
+      isSimulated: existing.isSimulated,
+    );
+
+    _orders[index] = updated;
+    return updated;
+  }
 }
