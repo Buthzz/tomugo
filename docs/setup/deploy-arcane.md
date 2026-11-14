@@ -95,11 +95,11 @@ JWT_ACCESS_EXPIRES_MINUTES=60
 JWT_REFRESH_EXPIRES_DAYS=30
 
 # Google OAuth (Only Google Sign-In)
-GOOGLE_CLIENT_ID=592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com
 GOOGLE_ANDROID_CLIENT_ID=592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com
 OWNER_EMAILS=mfajarninforutm@gmail.com
 
-# Cloudflare R2 Storage (S3-Compatible Object Storage)
+# Cloudflare R2 Storage (S3-Compatible Object Storage with Auto-WebP Conversion)
 R2_ACCOUNT_ID=e2f5dd1d88ee4e696a9ecf75e007051d
 R2_ACCESS_KEY_ID=your-r2-access-key-id
 R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
@@ -107,9 +107,9 @@ R2_BUCKET_NAME=tomugo-storage
 R2_ENDPOINT=https://e2f5dd1d88ee4e696a9ecf75e007051d.r2.cloudflarestorage.com
 R2_PUBLIC_URL=https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev
 
-# Payment Gateway (Duitku Sandbox / Prod - ADR-006)
-DUITKU_MERCHANT_CODE=D12345
-DUITKU_API_KEY=your-duitku-sandbox-api-key
+# Payment Gateway (Duitku Sandbox - ADR-006)
+DUITKU_MERCHANT_CODE=DS37759
+DUITKU_API_KEY=c22e9c516bfd10f80a4cdf5178174f7c
 DUITKU_ENV=sandbox
 DUITKU_CALLBACK_URL=https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback
 

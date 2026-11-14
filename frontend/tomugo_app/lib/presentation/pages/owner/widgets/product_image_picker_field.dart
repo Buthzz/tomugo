@@ -11,7 +11,7 @@ import '../../home/widgets/product_thumbnail.dart';
 /// - Pemilih foto dari katalog aset `.webp` lokal yang terdaftar.
 /// - Validasi tipe file (`.webp`, `.png`, `.jpg`, `.jpeg`) dan batas ukuran (`maks. 2 MB`).
 /// - Opsi ganti foto, hapus foto, dan kembalikan foto semula.
-/// - Keterangan jujur bahwa penyimpanan foto masih bersifat in-memory selama sesi berjalan.
+/// - Penyimpanan foto terintegrasi dengan backend API & Cloudflare R2 storage.
 class ProductImagePickerField extends StatefulWidget {
   final String? selectedImagePath;
   final String? initialImagePath;

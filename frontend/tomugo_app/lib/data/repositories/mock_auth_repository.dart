@@ -435,6 +435,17 @@ class MockAuthRepository implements AuthRepository {
     return updated;
   }
 
+  @override
+  Future<AuthUser?> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    final mockUrl =
+        'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/avatars/${_currentUser?.id ?? "mock"}-${DateTime.now().millisecondsSinceEpoch}.webp';
+    return updateProfile(avatarUrl: mockUrl);
+  }
+
   /// Mendapatkan seluruh akun kasir untuk kebutuhan Owner (Phase 5)
   List<AuthUser> getCashiersSync() {
     return _registeredAccounts.values

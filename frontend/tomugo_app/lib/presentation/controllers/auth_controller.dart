@@ -332,6 +332,32 @@ class AuthController extends ChangeNotifier {
     return false;
   }
 
+  /// Mengunggah berkas foto avatar pengguna ke Cloudflare R2
+  Future<bool> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.uploadAvatar(
+        fileBytes: fileBytes,
+        filename: filename,
+      );
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Foto profil berhasil diunggah ke cloud!';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal mengunggah foto profil: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
   List<AuthUser> _cachedCashiers = [];
   List<AuthUser> get cachedCashiers => _cachedCashiers;
 
