@@ -1,0 +1,19 @@
+meta {
+  name: 04 - Remove Item from Cart
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/cart/items/{{productIdInStock}}
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

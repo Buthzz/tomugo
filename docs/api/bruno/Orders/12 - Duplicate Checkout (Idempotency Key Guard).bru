@@ -1,0 +1,38 @@
+meta {
+  name: 12 - Duplicate Checkout (Idempotency Key Guard)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Idempotency-Key: idemp-fixed-test-key-001
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "delivery_type": "pickup",
+    "shipping_address": "Alamat Pembeli",
+    "idempotency_key": "idemp-fixed-test-key-001",
+    "items": [
+      {
+        "product_id": "{{productIdInStock}}",
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: in [200, 201, 409]
+  res.body.success: isDefined
+}

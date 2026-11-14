@@ -4,12 +4,14 @@
   - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (PPL-01)
   - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (PPL-02, PPL-03)
   - `TMG-35`: Unit & Integration Testing - Manajemen Stok (PPL-06, PPL-07)
+  - `TMG-57`: QA API / Automated Integration & Unit Tests Keranjang & Checkout (PPL-13 / TMG-54)
   - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (PPL-18 s.d. PPL-21 / ADR-006)
 - **User Story Induk**: 
   - `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
   - `TMG-32` ([PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis)
-- **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem) & Sprint 2 (Alur Kasir & Stok)
+  - `TMG-54` ([PPL-13] Pembeli dapat memesan melalui keranjang dan checkout)
+- **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`) & Zakaria Mujur Prasetyo (`@ZekkCode`)
+- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem), Sprint 2 (Alur Kasir & Stok), & Sprint 3 (Pemesanan Online & Checkout)
 
 ---
 
@@ -349,4 +351,143 @@
 * **Tujuan**: Memastikan hanya pengguna dengan peran Kasir dan Owner yang dapat membuat transaksi kasir.
 * **Hasil yang Diharapkan**: Kasir dan Owner mendapatkan status HTTP 201 Created; Pembeli mendapatkan HTTP 403 Forbidden; Pengguna tanpa token mendapatkan HTTP 401 Unauthorized.
 * **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_RBAC`).
+
+---
+
+## 6. Modul Pemesanan Online & Checkout (TMG-57 / PPL-13 / TMG-54)
+
+- **Tiket QA & Pengujian**: `TMG-57` (QA API & Automated Integration Tests Keranjang & Checkout)
+- **Implementasi Frontend**: `TMG-56` (Fitur Keranjang & Checkout Pembeli)
+- **Dependensi Backend**: `TMG-55` (REST API Pesanan & Keranjang Belanja — PIC: `@Buthzz`)
+- **Desain UI/UX & Spesifikasi**: `TMG-118` / `docs/ui-ux/specs-tmg-118-online-ordering.md`
+- **Penanggung Jawab QA**: Zakaria Mujur Prasetyo (`@ZekkCode`)
+
+### 6.1. Ringkasan Kasus Uji Pemesanan Online & Checkout
+
+| Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-ORD-001** | Keranjang | Tambah item produk valid ke keranjang belanja pembeli (`POST /api/v1/cart`) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-002** | Keranjang | Tambah kuantitas produk yang sudah ada di keranjang (akumulasi item) | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-003** | Keranjang | Ambil daftar seluruh item aktif dalam keranjang pembeli (`GET /api/v1/cart`) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-004** | Keranjang | Ubah kuantitas spesifik item keranjang (`PUT /api/v1/cart/items/:id`) | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-005** | Keranjang | Hapus satu item dari keranjang belanja (`DELETE /api/v1/cart/items/:id`) | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-006** | Keranjang | Kosongkan seluruh isi keranjang belanja pembeli (`DELETE /api/v1/cart`) | Medium | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-007** | Kalkulasi | Subtotal dan total dihitung presisi integer Rupiah tanpa desimal | Highest | Unit / Domain | Pass |
+| **TC-ORD-008** | Ongkir | Biaya pengiriman Ambil Mandiri di Toko (`pickup`) bernilai Rp0 | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-009** | Ongkir | Biaya pengiriman Kurir Toko dalam desa ($\le$ 3 km, `store_delivery`) bernilai Rp0 | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-010** | Ongkir | Biaya pengiriman Kurir Reguler luar desa (`courier`) bernilai flat Rp10.000 | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-011** | Keamanan Harga | Penolakan manipulasi harga dari payload client; total wajib dihitung ulang server | Highest | Security / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-012** | Validasi Stok | Checkout pesanan berhasil saat seluruh item memiliki stok fisik mencukupi | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-013** | Validasi Stok | Penolakan penambahan atau checkout produk yang stoknya habis (stok = 0) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-014** | Validasi Stok | Penolakan kuantitas pesanan melebihi sisa stok fisik (`INSUFFICIENT_STOCK`) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-015** | Validasi Stok | Batasan counter kuantitas di antarmuka tidak dapat melampaui stok aktual | High | Unit / Widget | Pass |
+| **TC-ORD-016** | Status Pesanan | Pesanan checkout baru resmi berstatus `"Menunggu Pembayaran"` (`pending_payment`) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-017** | Nomor Pesanan | Penerbitan kode pesanan unik dengan format standar `ORD-YYYYMMDD-XXXXXX` | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-018** | Validasi Keranjang | Penolakan checkout jika keranjang belanja kosong (HTTP 400 `EMPTY_CART`) | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-019** | Idempotensi | Pencegahan pesanan ganda via header `Idempotency-Key` pada checkout berulang | Highest | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-020** | Autentikasi | Penolakan akses checkout tanpa autentikasi pembeli (HTTP 401 Unauthorized) | Highest | Security / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-021** | Isolasi Pengguna | Pembeli B dilarang melihat/mengakses pesanan milik Pembeli A (HTTP 403 Forbidden) | Highest | Security / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-022** | Riwayat Pesanan | Pengambilan daftar pesanan pembeli terisolasi pada akun miliknya (`GET /orders`) | High | Integration / Bruno | BLOCKED (TMG-55) |
+| **TC-ORD-023** | Flutter Unit Test | Suite pengujian logika state keranjang, isolated repository, dan kalkulasi total | Highest | Unit (17 Tests) | Pass |
+| **TC-ORD-024** | Flutter Widget | Suite pengujian antarmuka keranjang, badge counter, checkout dialog, dan empty state | Highest | Widget (4 Tests) | Pass |
+
+---
+
+### 6.2. Rincian Kasus Uji Pemesanan Online & Checkout
+
+#### TC-ORD-001 s/d TC-ORD-006: Operasi Manajemen Keranjang Belanja (PPL-13)
+* **Tujuan**: Memastikan pembeli dapat menambah produk, memperbarui jumlah kuantitas, menghapus item tertentu, dan mengosongkan keranjang belanja secara persisten.
+* **Endpoint Teruji**:
+  - `POST /api/v1/cart`: Menambahkan produk ke keranjang.
+  - `GET /api/v1/cart`: Mengambil daftar keranjang aktif pengguna.
+  - `PUT /api/v1/cart/items/:id`: Memperbarui kuantitas barang di keranjang.
+  - `DELETE /api/v1/cart/items/:id`: Menghapus satu item dari keranjang.
+  - `DELETE /api/v1/cart`: Mengosongkan seluruh keranjang.
+* **Hasil yang Diharapkan**: Seluruh aksi merespons HTTP 200/201 dengan payload data keranjang terkini, total item dan subtotal diperbarui secara deterministik.
+* **Status**: BLOCKED menunggu live backend `TMG-55`. Koleksi Bruno `01 s.d. 05` dan Postman Collection siap dieksekusi.
+
+#### TC-ORD-007 s/d TC-ORD-011: Kalkulasi Finansial, Biaya Kirim & Anti-Tampering
+* **Tujuan**: Memastikan integritas perhitungan total belanja, penerapan aturan ongkos kirim resmi TOMUGO (SRS Appendix C / Q20), dan penolakan manipulasi harga dari sisi client.
+* **Aturan Pengiriman**:
+  - Ambil Mandiri (`pickup`): Biaya kirim Rp0.
+  - Kurir Toko (`store_delivery`): $\le$ 3 km (area dalam desa) Rp0 (Gratis Ongkir).
+  - Ekspedisi / Kurir Reguler (`courier`): Luar desa flat Rp10.000.
+* **Uji Keamanan Anti-Tampering (TC-ORD-011)**:
+  - Kirim request checkout dengan manipulasi field harga (`unit_price: 100`, `total_amount: 500`).
+  - **Hasil yang Diharapkan**: Backend menolak atau mengabaikan harga dari client dan menghitung ulang total berdasarkan harga riil di basis data produk.
+* **Status**: Logika domain frontend lulus (Pass); Pengujian API live BLOCKED menunggu backend `TMG-55`.
+
+#### TC-ORD-012 s/d TC-ORD-015: Validasi Stok & Batasan Pembelian (PPL-06, PPL-13)
+* **Tujuan**: Mencegah pesanan barang yang melebihi ketersediaan stok fisik toko (*overselling prevention*).
+* **Langkah Pengujian**:
+  1. Coba tambahkan produk dengan stok 0 ke keranjang.
+  2. Coba ubah kuantitas di keranjang melebihi stok fisik produk.
+  3. Kirim request checkout dengan kuantitas melebihi stok yang ada di database.
+* **Hasil yang Diharapkan**: Sistem menolak dengan HTTP 400 Bad Request, kode error `INSUFFICIENT_STOCK`, dan tidak ada data pesanan yang dibuat.
+* **Status**: Validasi UI & Controller Pass; Endpoint API live BLOCKED menunggu backend `TMG-55`.
+
+#### TC-ORD-016 s/d TC-ORD-019: Pembuatan Pesanan & Siklus Status Resmi (PPL-13)
+* **Tujuan**: Memastikan eksekusi checkout menghasilkan transaksi pesanan resmi yang memenuhi kriteria penerimaan PPL-13 #3.
+* **Kriteria Status**:
+  - Status pesanan awal wajib **`pending_payment`** dengan representasi UI resmi **"Menunggu Pembayaran"**.
+  - Kode pesanan wajib berformat standar `ORD-YYYYMMDD-XXXXXX`.
+  - Header `Idempotency-Key` wajib mencegah transaksi ganda saat pengguna menekan tombol checkout berkali-kali.
+* **Status**: Alur implementasi frontend Pass; Endpoint `POST /api/v1/orders` BLOCKED menunggu backend `TMG-55`.
+
+#### TC-ORD-020 s/d TC-ORD-022: Keamanan RBAC & Isolasi Data Antar-Pembeli (PPL-02, PPL-03)
+* **Tujuan**: Memastikan prinsip *least privilege* dan isolasi kerahasiaan data transaksi pengguna.
+* **Skenario Pengujian**:
+  - Request checkout tanpa token: HTTP 401 Unauthorized.
+  - Pembeli B mengakses detail pesanan Pembeli A (`GET /api/v1/orders/:id_milik_a`): HTTP 403 Forbidden.
+  - Request `GET /api/v1/orders` hanya mengembalikan pesanan milik akun yang sedang terautentikasi.
+* **Status**: BLOCKED menunggu backend `TMG-55`.
+
+#### TC-ORD-023: Automated Unit Testing Logika Keranjang (`cart_controller_test.dart`)
+* **Tujuan**: Menguji seluruh fungsionalitas `CartController` secara mendalam pada lingkungan headless Flutter tanpa backend live.
+* **Cakupan Pengujian (17 Unit Tests)**:
+  1. Status inisial keranjang kosong dengan total 0.
+  2. Tambah item baru dengan kuantitas default 1.
+  3. Akumulasi kuantitas saat menambah item yang sama.
+  4. Penolakan tambah produk dengan stok 0.
+  5. Pembatasan kuantitas agar tidak melampaui stok fisik maksimum.
+  6. Pengurangan kuantitas item.
+  7. Penghapusan item otomatis saat kuantitas dikurangi menjadi 0.
+  8. Penghapusan item spesifik via `removeItem`.
+  9. Pembersihan seluruh keranjang via `clearCart`.
+  10. Perhitungan subtotal dan total integer presisi Rupiah.
+  11. Penerapan ongkir Rp0 untuk metode Ambil Mandiri (`pickup`).
+  12. Penerapan gratis ongkir Rp0 untuk Kurir Toko dalam desa ($\le$ 3 km).
+  13. Penerapan tarif flat Rp10.000 untuk Kurir Reguler luar desa.
+  14. Penolakan checkout dengan keranjang kosong.
+  15. Checkout berhasil dengan status resmi `pending_payment` ("Menunggu Pembayaran").
+  16. Keranjang otomatis dikosongkan setelah checkout berhasil.
+  17. Isolasi state keranjang saat ganti sesi / logout pengguna.
+* **Hasil Aktual**: **Pass (17/17 Unit Tests Passed)**.
+
+#### TC-ORD-024: Automated Widget Testing Antarmuka Pembeli (`buyer_cart_checkout_test.dart`)
+* **Tujuan**: Memvalidasi interaktivitas antarmuka visual Flutter Keranjang Belanja dan Checkout.
+* **Cakupan Pengujian (4 Widget Tests)**:
+  1. Menampilkan empty state yang informatif saat keranjang belanja kosong.
+  2. Menampilkan daftar item, thumbnail produk, nama, harga satuan, dan total belanja terformat Rupiah.
+  3. Operasi penambahan dan pengurangan kuantitas secara visual memperbarui total belanja secara reaktif.
+  4. Alur penekanan tombol checkout membuka dialog konfirmasi dan menampilkan nomor pesanan resmi.
+* **Hasil Aktual**: **Pass (4/4 Widget Tests Passed)**.
+
+---
+
+### 6.3. Ringkasan Eksekusi & Status Ketergantungan Backend (TMG-55)
+
+```mermaid
+flowchart TD
+    A["Frontend Mobile (TMG-56)"] -->|State & UI Siap| B["Unit & Widget Tests\n(Pass: 21 Tests)"]
+    C["Spesifikasi API & Koleksi Uji (TMG-57)"] -->|Koleksi Bruno & Postman Siap| D["Bruno Collection: 14 Request\nPostman v2.1.0 JSON"]
+    D -->|Menunggu Endpoint| E["Backend Golang Handler (TMG-55)\n(Status: BLOCKED)"]
+```
+
+- **Total Kasus Uji Modul Pemesanan Online**: 24 Kasus Uji.
+- **Lulus (Pass)**: 3 Kasus Uji Terotomasi Frontend (TC-ORD-007, TC-ORD-015, TC-ORD-023 [17 skenario], TC-ORD-024 [4 skenario]). Total test suite Flutter: **168/168 tests lulus**.
+- **Tertahan (BLOCKED)**: 21 Kasus Uji Integrasi API Live (`TC-ORD-001` s/d `TC-ORD-006`, `TC-ORD-008` s/d `TC-ORD-014`, `TC-ORD-016` s/d `TC-ORD-022`) secara transparan ditandai **BLOCKED** menunggu implementasi endpoint HTTP handler `POST /api/v1/orders` dan `/api/v1/cart` pada tiket backend `TMG-55` (`@Buthzz`).
+- **Lokasi Artefak Koleksi Uji**:
+  - Bruno: `docs/api/bruno/Orders/` (14 file `.bru`)
+  - Postman: `docs/api/postman/tomugo-orders-checkout.postman_collection.json`
 

@@ -1,0 +1,30 @@
+meta {
+  name: 08 - Checkout Without Auth (Harus 401)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "delivery_type": "pickup",
+    "shipping_address": "Alamat Pembeli",
+    "items": [
+      {
+        "product_id": "{{productIdInStock}}",
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.success: eq false
+  res.body.message: isDefined
+}

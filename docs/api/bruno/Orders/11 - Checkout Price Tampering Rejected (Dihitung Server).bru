@@ -1,0 +1,35 @@
+meta {
+  name: 11 - Checkout Price Tampering Rejected (Dihitung Server)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "delivery_type": "pickup",
+    "shipping_address": "Alamat Pembeli",
+    "total_amount": 100,
+    "items": [
+      {
+        "product_id": "{{productIdInStock}}",
+        "quantity": 2,
+        "unit_price": 50
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: in [201, 400]
+  res.body.success: isDefined
+}

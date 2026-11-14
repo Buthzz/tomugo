@@ -1,0 +1,29 @@
+meta {
+  name: 09 - Checkout Empty Cart (Harus 400)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "delivery_type": "pickup",
+    "shipping_address": "Alamat Pembeli",
+    "items": []
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error_code: eq EMPTY_CART
+}

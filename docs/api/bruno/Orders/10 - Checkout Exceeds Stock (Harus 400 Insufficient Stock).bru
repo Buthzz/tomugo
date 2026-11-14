@@ -1,0 +1,34 @@
+meta {
+  name: 10 - Checkout Exceeds Stock (Harus 400 Insufficient Stock)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "delivery_type": "pickup",
+    "shipping_address": "Alamat Pembeli",
+    "items": [
+      {
+        "product_id": "{{productIdInStock}}",
+        "quantity": 999999
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.success: eq false
+  res.body.error_code: eq INSUFFICIENT_STOCK
+}
