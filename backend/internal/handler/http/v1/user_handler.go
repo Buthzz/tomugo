@@ -2,8 +2,10 @@
 package v1
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -13,6 +15,7 @@ import (
 	"tomugo/backend/internal/handler/http/middleware"
 	"tomugo/backend/internal/infrastructure/storage"
 	appErrors "tomugo/backend/internal/pkg/errors"
+	"tomugo/backend/internal/pkg/imageutil"
 	"tomugo/backend/internal/pkg/response"
 )
 
@@ -100,10 +103,21 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 		return
 	}
 
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		response.BadRequest(c, "gagal membaca berkas gambar", err.Error())
+		return
+	}
+
+	webpBytes, err := imageutil.ConvertToWebP(fileBytes)
+	if err != nil {
+		webpBytes = fileBytes
+	}
+
 	key := fmt.Sprintf("avatars/%s-%d.webp", userID.String(), time.Now().Unix())
 	imageURL := fmt.Sprintf("https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%s", key)
 	if h.storageService != nil {
-		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, file, "image/webp")
+		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
 		if err == nil && uploadedURL != "" {
 			imageURL = uploadedURL
 		}

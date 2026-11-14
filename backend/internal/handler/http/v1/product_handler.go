@@ -2,8 +2,10 @@
 package v1
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -17,6 +19,7 @@ import (
 	"tomugo/backend/internal/handler/http/middleware"
 	"tomugo/backend/internal/infrastructure/storage"
 	appErrors "tomugo/backend/internal/pkg/errors"
+	"tomugo/backend/internal/pkg/imageutil"
 	"tomugo/backend/internal/pkg/response"
 )
 
@@ -76,7 +79,18 @@ func (h *ProductHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	imageURL, err := h.storageService.Upload(c.Request.Context(), key, file, "image/webp")
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		response.BadRequest(c, "gagal membaca berkas gambar produk", err.Error())
+		return
+	}
+
+	webpBytes, err := imageutil.ConvertToWebP(fileBytes)
+	if err != nil {
+		webpBytes = fileBytes
+	}
+
+	imageURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
 	if err != nil {
 		response.InternalServerError(c, "gagal mengunggah foto ke Cloudflare R2")
 		return

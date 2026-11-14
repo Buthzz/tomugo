@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../controllers/auth_controller.dart';
+import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import 'widgets/owner_header.dart';
@@ -353,6 +356,8 @@ class _PaymentBottomSheet extends StatefulWidget {
 
 class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
   final _pos = PosController();
+  final _payment = PaymentController();
+  final _auth = AuthController();
   final _amountController = TextEditingController();
   int _paidAmount = 0;
   bool _isProcessing = false;
@@ -364,12 +369,18 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
     // Default uang tunai pas
     _paidAmount = _pos.totalCartPrice;
     _amountController.text = _paidAmount.toString();
+    _payment.addListener(_onPaymentChanged);
   }
 
   @override
   void dispose() {
+    _payment.removeListener(_onPaymentChanged);
     _amountController.dispose();
     super.dispose();
+  }
+
+  void _onPaymentChanged() {
+    if (mounted) setState(() {});
   }
 
   void _setAmount(int amount) {
@@ -377,6 +388,26 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
       _paidAmount = amount;
       _amountController.text = amount.toString();
     });
+  }
+
+  void _triggerQrisGeneration() {
+    final user = _auth.currentUser;
+    final orderId = 'TMG-${DateTime.now().millisecondsSinceEpoch}';
+    final productSummary = _pos.cartItems
+        .map((e) => '${e.product.name} x${e.quantity}')
+        .join(', ');
+    _payment.generateQris(
+      orderId: orderId,
+      amount: _pos.totalCartPrice,
+      customerName:
+          (user?.name.isNotEmpty == true) ? user!.name : 'Kasir TOMUGO',
+      email: (user?.email.isNotEmpty == true)
+          ? user!.email
+          : 'kasir@tomugo.app',
+      productDetails: productSummary.isNotEmpty
+          ? productSummary
+          : 'Transaksi POS TOMUGO',
+    );
   }
 
   @override
@@ -533,6 +564,9 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         _selectedPaymentMethod = 'qris';
                         _paidAmount = total;
                       });
+                      if (_payment.currentInvoice == null) {
+                        _triggerQrisGeneration();
+                      }
                     },
                     icon: const Icon(Icons.qr_code_2_rounded, size: 18),
                     label: const Text('QRIS (Duitku)'),
@@ -695,25 +729,195 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Container(
-                      width: 130,
-                      height: 130,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
+                    if (_payment.isLoading && _payment.currentInvoice == null) ...[
+                      const SizedBox(
+                        height: 160,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(color: AppColors.primary),
+                              SizedBox(height: 12),
+                              Text(
+                                'Menghubungkan ke Duitku Sandbox...',
+                                style: TextStyle(
+                                    fontSize: 12, color: AppColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: const Center(
-                        child: Icon(Icons.qr_code_2_rounded,
-                            size: 100, color: AppColors.textPrimary),
+                    ] else if (_payment.errorMessage != null &&
+                        _payment.currentInvoice == null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.dangerLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              _payment.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppColors.danger),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: _triggerQrisGeneration,
+                              icon: const Icon(Icons.refresh, size: 16),
+                              label: const Text('Coba Lagi',
+                                  style: TextStyle(fontSize: 12)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.danger,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ] else if (_payment.currentInvoice != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: QrImageView(
+                          data: _payment.currentInvoice!.qrString.isNotEmpty
+                              ? _payment.currentInvoice!.qrString
+                              : 'https://sandbox.duitku.com',
+                          version: QrVersions.auto,
+                          size: 160,
+                          backgroundColor: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Ref: ${_payment.currentInvoice!.reference}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _payment.isPaid
+                              ? AppColors.successLight
+                              : Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _payment.isPaid
+                                ? AppColors.success
+                                : Colors.amber.shade300,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _payment.isPaid
+                                  ? Icons.check_circle_rounded
+                                  : Icons.hourglass_top_rounded,
+                              size: 14,
+                              color: _payment.isPaid
+                                  ? AppColors.success
+                                  : Colors.amber.shade800,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _payment.isPaid
+                                  ? 'TERBAYAR (LUNAS)'
+                                  : 'Menunggu Pembayaran',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _payment.isPaid
+                                    ? AppColors.successText
+                                    : Colors.amber.shade900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _payment.isLoading
+                            ? null
+                            : () async {
+                                final paid = await _payment.checkStatus();
+                                if (!context.mounted) return;
+                                if (paid) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      backgroundColor: AppColors.success,
+                                      content: Text(
+                                          'Pembayaran Duitku Terverifikasi LUNAS!'),
+                                    ),
+                                  );
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      backgroundColor: Colors.orange,
+                                      content: Text(
+                                          'Status: Belum dibayar oleh pembeli.'),
+                                    ),
+                                  );
+                                }
+                              },
+                        icon: _payment.isLoading
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: AppColors.primary),
+                              )
+                            : const Icon(Icons.sync_rounded, size: 16),
+                        label: Text(
+                          _payment.isLoading
+                              ? 'Memeriksa...'
+                              : 'Cek Status Pembayaran (Duitku)',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                        ),
+                      ),
+                    ] else ...[
+                      ElevatedButton.icon(
+                        onPressed: _triggerQrisGeneration,
+                        icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                        label: const Text('Buat Tagihan QRIS'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     const Text(
-                      'Tunjukkan kode QRIS kepada pembeli untuk di-scan.',
+                      'Scan kode QRIS Duitku menggunakan aplikasi e-wallet / mobile banking.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                          fontSize: 11, color: AppColors.textSecondary),
                     ),
                   ],
                 ),

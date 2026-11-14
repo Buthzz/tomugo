@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -44,8 +45,8 @@ class ProfilePage extends StatelessWidget {
                 : (isCashier ? 'kasir@tomugo.com' : 'buyer@tomugo.com'));
         final userPhone = user?.phoneNumber ??
             (isOwner
-                ? '+62 812-3456-7890'
-                : (isCashier ? '+62 813-1111-2222' : '+62 812-9876-5432'));
+                ? '081234567890'
+                : (isCashier ? '0813 1111 2222' : '0812 9876 5432'));
         final authProviderLabel =
             user?.authProvider.label ?? 'Email & Kata Sandi';
 
@@ -1403,8 +1404,22 @@ class ProfilePage extends StatelessWidget {
 
   void _showEditAvatarDialog(
       BuildContext context, AuthController authController) {
-    final avatarController = TextEditingController(
-        text: authController.currentUser?.avatarUrl ?? '');
+    String currentAvatar = authController.currentUser?.avatarUrl ?? '';
+    final avatarController = TextEditingController(text: currentAvatar);
+    bool isUploading = false;
+
+    final notionistSeeds = [
+      'Fajar',
+      'Muttayah',
+      'Zakaria',
+      'Budi',
+      'Siti',
+      'Dewi',
+      'Alex',
+      'Sam',
+      'Charlie',
+      'Jordan',
+    ];
 
     showModalBottomSheet(
       context: context,
@@ -1421,100 +1436,283 @@ class ProfilePage extends StatelessWidget {
             top: 20,
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Foto Profil',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Ubah Foto Profil',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Masukkan URL foto profil atau pilih avatar default.',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: avatarController,
-                decoration: InputDecoration(
-                  labelText: 'URL Foto Profil',
-                  hintText: 'https://...',
-                  prefixIcon: const Icon(Icons.link_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Unggah foto langsung ke Cloudflare R2 atau pilih karakter Notionists dari DiceBear.',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.3),
+                ),
+                const SizedBox(height: 16),
+
+                // Preview Foto Aktif
+                Center(
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 36,
+                        backgroundColor: AppColors.primaryLight,
+                        backgroundImage: (currentAvatar.isNotEmpty &&
+                                (currentAvatar.startsWith('http://') ||
+                                    currentAvatar.startsWith('https://')))
+                            ? NetworkImage(currentAvatar)
+                            : null,
+                        child: (currentAvatar.isEmpty ||
+                                (!currentAvatar.startsWith('http://') &&
+                                    !currentAvatar.startsWith('https://')))
+                            ? Text(
+                                (authController.currentUser?.name.isNotEmpty == true)
+                                    ? authController.currentUser!.name[0].toUpperCase()
+                                    : 'T',
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : null,
+                      ),
+                      if (isUploading)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black45,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text('Atau pilih avatar default:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                children: [
-                  'https://ui-avatars.com/api/?name=Owner+Tomugo&background=0284C7&color=fff',
-                  'https://ui-avatars.com/api/?name=Kasir+Tomugo&background=16A34A&color=fff',
-                  'https://ui-avatars.com/api/?name=Bintang+Pelanggan&background=EA580C&color=fff',
-                ].map((url) {
-                  return GestureDetector(
-                    onTap: () {
-                      avatarController.text = url;
-                      setSheetState(() {});
-                    },
-                    child: CircleAvatar(
-                      radius: 22,
-                      backgroundImage: NetworkImage(url),
+                const SizedBox(height: 18),
+
+                // Opsi 1: Unggah Gambar (Galeri / Kamera)
+                const Text(
+                  '1. Unggah Gambar ke R2 Storage (.webp):',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: isUploading
+                            ? null
+                            : () async {
+                                final picker = ImagePicker();
+                                final file = await picker.pickImage(
+                                  source: ImageSource.gallery,
+                                  maxWidth: 800,
+                                  maxHeight: 800,
+                                  imageQuality: 85,
+                                );
+                                if (file != null) {
+                                  setSheetState(() => isUploading = true);
+                                  final bytes = await file.readAsBytes();
+                                  final success = await authController.uploadAvatar(
+                                    fileBytes: bytes,
+                                    filename: file.name,
+                                  );
+                                  setSheetState(() => isUploading = false);
+                                  if (context.mounted && success) {
+                                    Navigator.of(ctx).pop();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Foto profil berhasil diunggah ke R2 (WebP)!'),
+                                        backgroundColor: AppColors.success,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        label: const Text('Buka Galeri'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
                     ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final cleanUrl = avatarController.text.trim();
-                    Navigator.of(ctx).pop();
-                    final success =
-                        await authController.updateAvatar(cleanUrl);
-                    if (context.mounted && success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Foto profil berhasil diperbarui!'),
-                          backgroundColor: AppColors.success,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: isUploading
+                            ? null
+                            : () async {
+                                final picker = ImagePicker();
+                                final file = await picker.pickImage(
+                                  source: ImageSource.camera,
+                                  maxWidth: 800,
+                                  maxHeight: 800,
+                                  imageQuality: 85,
+                                );
+                                if (file != null) {
+                                  setSheetState(() => isUploading = true);
+                                  final bytes = await file.readAsBytes();
+                                  final success = await authController.uploadAvatar(
+                                    fileBytes: bytes,
+                                    filename: file.name,
+                                  );
+                                  setSheetState(() => isUploading = false);
+                                  if (context.mounted && success) {
+                                    Navigator.of(ctx).pop();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Foto kamera berhasil diunggah ke R2 (WebP)!'),
+                                        backgroundColor: AppColors.success,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: const Text('Kamera'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Opsi 2: Karakter DiceBear Notionists
+                const Text(
+                  '2. Karakter Notionists (DiceBear):',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: notionistSeeds.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final seed = notionistSeeds[index];
+                      final url =
+                          'https://api.dicebear.com/9.x/notionists/png?seed=$seed&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc';
+                      final isSelected = currentAvatar == url;
+
+                      return GestureDetector(
+                        onTap: () {
+                          setSheetState(() {
+                            currentAvatar = url;
+                            avatarController.text = url;
+                          });
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected ? AppColors.primary : AppColors.border,
+                              width: isSelected ? 3 : 1,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 26,
+                            backgroundColor: Colors.white,
+                            backgroundImage: NetworkImage(url),
+                          ),
                         ),
                       );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
+                    },
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // Opsi 3: Masukkan URL Gambar Manual
+                const Text(
+                  '3. Atau Masukkan URL Gambar:',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: avatarController,
+                  decoration: InputDecoration(
+                    hintText: 'https://...',
+                    prefixIcon: const Icon(Icons.link_rounded),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  child: const Text(
-                    'Simpan Foto Profil',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  onChanged: (val) {
+                    setSheetState(() => currentAvatar = val.trim());
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Tombol Simpan Pilihan
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: isUploading
+                        ? null
+                        : () async {
+                            final cleanUrl = avatarController.text.trim();
+                            Navigator.of(ctx).pop();
+                            final success = await authController.updateAvatar(cleanUrl);
+                            if (context.mounted && success) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Foto profil berhasil diperbarui!'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Terapkan Foto Profil',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

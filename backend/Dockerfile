@@ -15,7 +15,7 @@ FROM alpine:3.20
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates tzdata curl
+RUN apk add --no-cache ca-certificates tzdata curl libwebp-tools
 
 COPY --from=builder /app/bin/server /app/server
 COPY --from=builder /app/docs /app/docs

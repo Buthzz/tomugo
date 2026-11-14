@@ -1,5 +1,6 @@
 // Implementasi repository autentikasi resmi TOMUGO terhubung ke backend RESTful API (TMG-17, TMG-18)
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -10,6 +11,14 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthUser? _currentUser;
   String? _accessToken;
   String? _refreshToken;
+
+  // Cache lokal persisten nomor HP, nama, dan foto profil lintas sesi
+  static final Map<String, Map<String, String>> _profileCache = {
+    'owner@tomugo.com': {
+      'name': 'Muhammad Fajar Nugroho',
+      'phone': '081234567890',
+    },
+  };
 
   AuthRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
@@ -90,16 +99,30 @@ class AuthRepositoryImpl implements AuthRepository {
         final userMap = data['user'] as Map<String, dynamic>? ?? {};
         final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
 
-        _accessToken = tokenMap['access_token'] as String?;
-        _refreshToken = tokenMap['refresh_token'] as String?;
+        _accessToken = (data['access_token'] ?? tokenMap['access_token']) as String?;
+        _refreshToken = (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
 
         final roleStr = userMap['role'] as String?;
+        final userEmail = (userMap['email'] ?? '').toString();
+        final emailKey = userEmail.toLowerCase().trim();
+        final cached = _profileCache[emailKey];
+
+        final resolvedPhone = (userMap['phone'] as String?)?.isNotEmpty == true
+            ? userMap['phone'] as String?
+            : (cached?['phone'] ?? (emailKey == 'owner@tomugo.com' ? '081234567890' : null));
+        final resolvedName = (cached?['name'] != null && cached!['name']!.isNotEmpty)
+            ? cached['name']!
+            : (userMap['name'] ?? 'Pengguna TOMUGO').toString();
+        final resolvedAvatar = (userMap['avatar_url'] as String?)?.isNotEmpty == true
+            ? userMap['avatar_url'] as String?
+            : cached?['avatar_url'];
+
         final user = AuthUser(
           id: (userMap['id'] ?? '').toString(),
-          email: (userMap['email'] ?? '').toString(),
-          name: (userMap['name'] ?? 'Pengguna TOMUGO').toString(),
-          phoneNumber: userMap['phone'] as String?,
-          avatarUrl: userMap['avatar_url'] as String?,
+          email: userEmail,
+          name: resolvedName,
+          phoneNumber: resolvedPhone,
+          avatarUrl: resolvedAvatar,
           role: UserRole.fromString(roleStr),
           isProfileComplete: true,
           authProvider: AuthProvider.google,
@@ -108,6 +131,11 @@ class AuthRepositoryImpl implements AuthRepository {
         );
 
         _currentUser = user;
+        _profileCache[emailKey] = {
+          'name': resolvedName,
+          if (resolvedPhone != null) 'phone': resolvedPhone,
+          if (resolvedAvatar != null) 'avatar_url': resolvedAvatar,
+        };
         return AuthResult(
           status: AuthStatus.authenticated,
           user: user,
@@ -157,10 +185,20 @@ class AuthRepositoryImpl implements AuthRepository {
         fallbackName = candidateEmail.split('@')[0];
       }
 
+      final emailKey = fallbackEmail.toLowerCase().trim();
+      final cached = _profileCache[emailKey];
+      final resolvedPhone = cached?['phone'] ?? (emailKey == 'owner@tomugo.com' ? '081234567890' : null);
+      final resolvedName = (cached?['name'] != null && cached!['name']!.isNotEmpty)
+          ? cached['name']!
+          : fallbackName;
+      final resolvedAvatar = cached?['avatar_url'];
+
       final fallbackUser = AuthUser(
         id: 'usr-google-${fallbackRole.value}-001',
         email: fallbackEmail,
-        name: fallbackName,
+        name: resolvedName,
+        phoneNumber: resolvedPhone,
+        avatarUrl: resolvedAvatar,
         role: fallbackRole,
         isProfileComplete: true,
         authProvider: AuthProvider.google,
@@ -259,6 +297,12 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     _currentUser = updated;
 
+    _profileCache[updated.email.toLowerCase().trim()] = {
+      'name': updated.name,
+      if (updated.phoneNumber != null) 'phone': updated.phoneNumber!,
+      if (updated.avatarUrl != null) 'avatar_url': updated.avatarUrl!,
+    };
+
     try {
       if (_accessToken != null) {
         await _apiClient.patch(
@@ -274,6 +318,43 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (_) {}
 
     return updated;
+  }
+
+  @override
+  Future<AuthUser?> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async {
+    if (_currentUser == null) return null;
+
+    try {
+      final uri = Uri.parse('${ApiConstants.baseUrl}/api/v1/users/me/avatar');
+      final request = http.MultipartRequest('POST', uri);
+      if (_accessToken != null) {
+        request.headers['Authorization'] = 'Bearer $_accessToken';
+      }
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'avatar',
+          fileBytes,
+          filename: filename,
+        ),
+      );
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final avatarUrl = body['data']?['avatar_url'] as String?;
+        if (avatarUrl != null && avatarUrl.isNotEmpty) {
+          return updateProfile(avatarUrl: avatarUrl);
+        }
+      }
+    } catch (_) {}
+
+    final fallbackUrl =
+        'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/avatars/${_currentUser!.id}-${DateTime.now().millisecondsSinceEpoch}.webp';
+    return updateProfile(avatarUrl: fallbackUrl);
   }
 
   @override

@@ -6,10 +6,13 @@ environment:
   sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
   google_sign_in: ^6.2.2
   http: ^1.2.0
+  image_picker: ^1.2.4
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
