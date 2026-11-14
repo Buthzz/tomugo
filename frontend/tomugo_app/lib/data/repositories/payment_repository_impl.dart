@@ -65,14 +65,18 @@ class PaymentRepositoryImpl implements PaymentRepository {
       final payload = {
         'paymentAmount': amount,
         'merchantOrderId': orderId,
-        'productDetails': productDetails.isNotEmpty ? productDetails : 'Belanja TOMUGO',
+        'productDetails':
+            productDetails.isNotEmpty ? productDetails : 'Belanja TOMUGO',
         'email': email.isNotEmpty ? email : 'pelanggan@tomugo.com',
         'paymentMethod': 'SP', // QRIS ShopeePay / All e-Wallet
         'merchantCode': merchantCode,
         'signature': signature,
-        'customerVaName': customerName.isNotEmpty ? customerName : 'Pelanggan TOMUGO',
-        'callbackUrl': 'https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback',
-        'returnUrl': 'https://api-tomugo.zenx.my.id/api/v1/payments/duitku/return',
+        'customerVaName':
+            customerName.isNotEmpty ? customerName : 'Pelanggan TOMUGO',
+        'callbackUrl':
+            'https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback',
+        'returnUrl':
+            'https://api-tomugo.zenx.my.id/api/v1/payments/duitku/return',
         'expiryPeriod': 60,
       };
 

@@ -126,7 +126,9 @@ class MockAuthRepository implements AuthRepository {
 
     if (emailOrToken != null && emailOrToken.isNotEmpty) {
       final clean = emailOrToken.toLowerCase();
-      if (clean.contains('fajar') || clean.contains('owner') || clean == 'mfajarninforutm@gmail.com') {
+      if (clean.contains('fajar') ||
+          clean.contains('owner') ||
+          clean == 'mfajarninforutm@gmail.com') {
         const user = AuthUser(
           id: 'usr-google-fajar-001',
           email: 'mfajarninforutm@gmail.com',
@@ -137,7 +139,9 @@ class MockAuthRepository implements AuthRepository {
         );
         _currentUser = user;
         return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else if (clean.contains('zakaria') || clean.contains('kasir') || clean == 'zakariamujur6@gmail.com') {
+      } else if (clean.contains('zakaria') ||
+          clean.contains('kasir') ||
+          clean == 'zakariamujur6@gmail.com') {
         const user = AuthUser(
           id: 'usr-google-zakaria-001',
           email: 'zakariamujur6@gmail.com',
@@ -500,7 +504,8 @@ class MockAuthRepository implements AuthRepository {
     final normalizedEmail = email.trim().toLowerCase();
     for (final key in _registeredAccounts.keys.toList()) {
       final account = _registeredAccounts[key]!;
-      if (account.user.id == id || account.user.email.toLowerCase() == normalizedEmail) {
+      if (account.user.id == id ||
+          account.user.email.toLowerCase() == normalizedEmail) {
         final updatedUser = account.user.copyWith(
           name: name.trim(),
           email: normalizedEmail,

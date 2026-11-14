@@ -7,6 +7,7 @@ import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
+import '../../widgets/cart_badge_button.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../owner/owner_main_screen.dart';
 import '../profile/profile_page.dart';
@@ -74,6 +75,7 @@ class _HomePageState extends State<HomePage> {
         actions: [
           if (kDebugMode)
             const DebugTestModeButton(iconColor: AppColors.primary),
+          const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
           if (authController.userRole == UserRole.owner ||
               authController.userRole == UserRole.admin)
             IconButton(
@@ -507,7 +509,7 @@ class _HomePageState extends State<HomePage> {
                               crossAxisCount: 2,
                               mainAxisSpacing: 12,
                               crossAxisSpacing: 12,
-                              childAspectRatio: 0.68,
+                              childAspectRatio: 0.62,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {

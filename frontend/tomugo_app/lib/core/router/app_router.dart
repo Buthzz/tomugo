@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../presentation/pages/auth/access_denied_page.dart';
 import '../../presentation/pages/auth/complete_profile_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
+import '../../presentation/pages/cart/cart_page.dart';
+import '../../presentation/pages/checkout/checkout_page.dart';
 import '../../presentation/pages/home/buyer_main_screen.dart';
 import '../../presentation/pages/onboarding/onboarding_page.dart';
 import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
@@ -25,6 +27,8 @@ class AppRouter {
   static const String accessDenied = '/access-denied';
   static const String cashierPos = '/pos';
   static const String profile = '/profile';
+  static const String cart = '/cart';
+  static const String checkout = '/checkout';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -103,6 +107,28 @@ class AppRouter {
             featureName: 'Profil Pengguna',
             requiredRoleName: 'Pengguna Terdaftar',
             child: const ProfilePage(showBackButton: true),
+          ),
+        );
+
+      case cart:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/cart',
+            featureName: 'Keranjang Belanja',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const CartPage(),
+          ),
+        );
+
+      case checkout:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/checkout',
+            featureName: 'Checkout Belanja',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const CheckoutPage(),
           ),
         );
 

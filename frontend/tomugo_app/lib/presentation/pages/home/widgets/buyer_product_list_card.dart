@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../../controllers/auth_controller.dart';
+import '../../../controllers/cart_controller.dart';
 import 'product_thumbnail.dart';
 
-/// Kartu Produk Pembeli untuk Tampilan Daftar / List View (TMG-44 / TMG-45)
+/// Kartu Produk Pembeli untuk Tampilan Daftar / List View (TMG-44 / TMG-45 / TMG-54)
 /// Menampilkan informasi esensial tanpa membeberkan harga modal/beli pemilik.
 class BuyerProductListCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback onTap;
+  final VoidCallback? onAddToCart;
 
   const BuyerProductListCard({
     super.key,
     required this.product,
     required this.onTap,
+    this.onAddToCart,
   });
 
   @override
@@ -56,6 +61,7 @@ class BuyerProductListCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Thumbnail Produk
                 Container(
@@ -103,7 +109,9 @@ class BuyerProductListCard extends StatelessWidget {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: badgeBgColor,
                               borderRadius: BorderRadius.circular(4),
@@ -144,6 +152,167 @@ class BuyerProductListCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                // Aksi Keranjang
+                SizedBox(
+                  width: 104,
+                  child: AnimatedBuilder(
+                    animation: CartController(),
+                    builder: (context, _) {
+                      final cart = CartController();
+                      final inCartQty = cart.getQuantityForProduct(product.id);
+
+                      if (product.isOutOfStock) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFEBEE),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            'Habis',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFC62828),
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (inCartQty > 0) {
+                        return Container(
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundLight,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              InkWell(
+                                key: ValueKey('list_decrement_${product.id}'),
+                                onTap: () => cart.decrementQuantity(product.id),
+                                borderRadius: BorderRadius.circular(8),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Icon(
+                                    Icons.remove_rounded,
+                                    size: 16,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '$inCartQty',
+                                key: ValueKey('list_qty_${product.id}'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              InkWell(
+                                key: ValueKey('list_increment_${product.id}'),
+                                onTap: () {
+                                  final ok = cart.incrementQuantity(product.id);
+                                  if (!ok) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Maksimal stok tercapai (${product.stock} ${product.unit}).',
+                                        ),
+                                        duration: const Duration(seconds: 1),
+                                      ),
+                                    );
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(8),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: Icon(
+                                    Icons.add_rounded,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return SizedBox(
+                        height: 32,
+                        child: ElevatedButton(
+                          key: ValueKey('list_add_to_cart_btn_${product.id}'),
+                          onPressed: () {
+                            if (onAddToCart != null) {
+                              onAddToCart!();
+                              return;
+                            }
+
+                            final auth = AuthController();
+                            if (!auth.isAuthenticated) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Silakan masuk terlebih dahulu untuk belanja.',
+                                  ),
+                                  action: SnackBarAction(
+                                    label: 'Masuk',
+                                    onPressed: () => Navigator.of(context)
+                                        .pushNamed(AppRouter.login),
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
+                            final res = cart.addToCart(product);
+                            if (!res.isSuccess) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res.message)),
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_shopping_cart_rounded, size: 14),
+                              SizedBox(width: 4),
+                              Text(
+                                'Beli',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

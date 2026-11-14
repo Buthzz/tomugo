@@ -684,8 +684,8 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
             ),
-            child: const Text('Hapus Akun',
-                style: TextStyle(color: Colors.white)),
+            child:
+                const Text('Hapus Akun', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -1161,8 +1161,8 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                     // Tombol + Buat Akun
                     const Text(
                       'Hanya pemilik yang dapat membuat akun',
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
@@ -1178,248 +1178,249 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                  // Container Daftar Akun Kasir
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Akun kasir',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppColors.backgroundLight,
-                                borderRadius: BorderRadius.circular(6),
+                    // Container Daftar Akun Kasir
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Akun kasir',
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
                               ),
-                              child: Text(
-                                '${_cashiers.length} Kasir',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.backgroundLight,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '${_cashiers.length} Kasir',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
 
-                        // Daftar Kasir
-                        ..._cashiers.map((cashier) {
-                          final isActive = cashier.isActive;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: AppColors.scaffoldBackground,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            cashier.name,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            cashier.email,
-                                            style: const TextStyle(
-                                                color: AppColors.primary,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600),
-                                          ),
-                                          if (cashier.phoneNumber != null)
+                          // Daftar Kasir
+                          ..._cashiers.map((cashier) {
+                            final isActive = cashier.isActive;
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.scaffoldBackground,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
                                             Text(
-                                              cashier.phoneNumber!,
+                                              cashier.name,
                                               style: const TextStyle(
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                  fontSize: 12),
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16),
                                             ),
-                                        ],
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: isActive
-                                            ? AppColors.successLight
-                                            : Colors.grey.shade200,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        isActive ? 'Aktif' : 'Nonaktif',
-                                        style: TextStyle(
-                                          color: isActive
-                                              ? AppColors.successText
-                                              : AppColors.textSecondary,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              cashier.email,
+                                              style: const TextStyle(
+                                                  color: AppColors.primary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600),
+                                            ),
+                                            if (cashier.phoneNumber != null)
+                                              Text(
+                                                cashier.phoneNumber!,
+                                                style: const TextStyle(
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                    fontSize: 12),
+                                              ),
+                                          ],
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-
-                                // Ringkasan Hak Akses (Phase 5)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                        color: AppColors.border, width: 0.8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.check_circle_outline,
-                                          size: 14, color: AppColors.success),
-                                      SizedBox(width: 4),
-                                      Flexible(
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isActive
+                                              ? AppColors.successLight
+                                              : Colors.grey.shade200,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
                                         child: Text(
-                                          'Akses POS & Katalog (Tanpa Harga Beli)',
+                                          isActive ? 'Aktif' : 'Nonaktif',
                                           style: TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.textSecondary,
+                                            color: isActive
+                                                ? AppColors.successText
+                                                : AppColors.textSecondary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
                                           ),
-                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(height: 14),
+                                  const SizedBox(height: 10),
 
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          if (isActive) {
-                                            _showDeactivateConfirmationDialog(
-                                                cashier);
-                                          } else {
-                                            _showActivateConfirmationDialog(
-                                                cashier);
-                                          }
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: isActive
-                                              ? AppColors.danger
-                                              : AppColors.primary,
-                                          foregroundColor: Colors.white,
+                                  // Ringkasan Hak Akses (Phase 5)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                          color: AppColors.border, width: 0.8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: const [
+                                        Icon(Icons.check_circle_outline,
+                                            size: 14, color: AppColors.success),
+                                        SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            'Akses POS & Katalog (Tanpa Harga Beli)',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: () {
+                                            if (isActive) {
+                                              _showDeactivateConfirmationDialog(
+                                                  cashier);
+                                            } else {
+                                              _showActivateConfirmationDialog(
+                                                  cashier);
+                                            }
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: isActive
+                                                ? AppColors.danger
+                                                : AppColors.primary,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 10),
+                                          ),
+                                          child: Text(
+                                            isActive
+                                                ? 'Nonaktifkan akun'
+                                                : 'Aktifkan akun',
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            _showEditCashierDialog(cashier),
+                                        icon: const Icon(Icons.edit_outlined,
+                                            size: 15),
+                                        label: const Text('Edit',
+                                            style: TextStyle(fontSize: 12)),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: AppColors.primary,
+                                          side: const BorderSide(
+                                              color: AppColors.primary),
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 10),
-                                        ),
-                                        child: Text(
-                                          isActive
-                                              ? 'Nonaktifkan akun'
-                                              : 'Aktifkan akun',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold),
+                                              horizontal: 10, vertical: 10),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    OutlinedButton.icon(
-                                      onPressed: () =>
-                                          _showEditCashierDialog(cashier),
-                                      icon: const Icon(Icons.edit_outlined,
-                                          size: 15),
-                                      label: const Text('Edit',
-                                          style: TextStyle(fontSize: 12)),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.primary,
-                                        side: const BorderSide(
-                                            color: AppColors.primary),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 10),
+                                      const SizedBox(width: 4),
+                                      IconButton(
+                                        onPressed: () =>
+                                            _showDeleteConfirmationDialog(
+                                                cashier),
+                                        icon: const Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: AppColors.danger,
+                                            size: 20),
+                                        tooltip: 'Hapus Kasir',
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      onPressed: () =>
-                                          _showDeleteConfirmationDialog(
-                                              cashier),
-                                      icon: const Icon(
-                                          Icons.delete_outline_rounded,
-                                          color: AppColors.danger,
-                                          size: 20),
-                                      tooltip: 'Hapus Kasir',
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Info Riwayat Transaksi Tetap Terbaca (TMG-15 Audit Rule)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Icon(Icons.info_outline,
+                            color: AppColors.primary, size: 20),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Riwayat transaksi tetap terbaca',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Penonaktifan menghentikan akses akun, bukan menghapus nama kasir pada transaksi lama.',
+                                style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                    height: 1.4),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Info Riwayat Transaksi Tetap Terbaca (TMG-15 Audit Rule)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Icon(Icons.info_outline,
-                          color: AppColors.primary, size: 20),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Riwayat transaksi tetap terbaca',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Penonaktifan menghentikan akses akun, bukan menghapus nama kasir pada transaksi lama.',
-                              style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  height: 1.4),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
                   ],
                   const SizedBox(height: 24),
 

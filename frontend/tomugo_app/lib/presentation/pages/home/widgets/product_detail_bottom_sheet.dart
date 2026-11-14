@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../../controllers/auth_controller.dart';
+import '../../../controllers/cart_controller.dart';
 import 'product_thumbnail.dart';
 
-/// Lembar Detail Informasi Barang untuk Pembeli (TMG-45 / TMG-44)
-/// Memberikan kepastian harga jual resmi dan ketersediaan stok dari rumah.
+/// Lembar Detail Informasi Barang untuk Pembeli (TMG-45 / TMG-44 / TMG-54)
+/// Memberikan kepastian harga jual resmi, ketersediaan stok, dan aksi tambah ke keranjang.
 /// Menjaga privasi bisnis: Tidak menampilkan harga beli (HPP) maupun margin toko.
-class ProductDetailBottomSheet extends StatelessWidget {
+class ProductDetailBottomSheet extends StatefulWidget {
   final ProductModel product;
 
   const ProductDetailBottomSheet({
@@ -24,7 +27,16 @@ class ProductDetailBottomSheet extends StatelessWidget {
   }
 
   @override
+  State<ProductDetailBottomSheet> createState() =>
+      _ProductDetailBottomSheetState();
+}
+
+class _ProductDetailBottomSheetState extends State<ProductDetailBottomSheet> {
+  int _quantity = 1;
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     final Color statusBg;
     final Color statusTextColor;
     final String statusTitle;
@@ -112,89 +124,94 @@ class ProductDetailBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Foto / Ikon Produk Utama (Menggunakan aset yang sama dengan kartu katalog)
+            // Foto Produk Utama
             Center(
               child: Container(
-                width: 128,
-                height: 128,
+                height: 160,
+                width: 160,
                 decoration: BoxDecoration(
                   color: product.hasImage
                       ? Colors.white
-                      : AppColors.backgroundLight,
-                  borderRadius: BorderRadius.circular(20),
+                      : (product.isOutOfStock
+                          ? const Color(0xFFF1F5F9)
+                          : AppColors.backgroundLight),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: ProductThumbnail(
                   product: product,
-                  width: 128,
-                  height: 128,
-                  fallbackIconSize: 54,
-                  imagePadding: const EdgeInsets.all(10),
+                  fallbackIconSize: 64,
+                  imagePadding: const EdgeInsets.all(12),
                   fit: BoxFit.contain,
-                  cacheWidth: 400,
-                  borderRadius: BorderRadius.circular(19),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
-            // Nama & Satuan Produk
-            Center(
-              child: Text(
-                product.name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
+            // Nama Produk & Satuan
+            Text(
+              product.name,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
             if (product.unit.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Center(
-                child: Text(
-                  'Satuan: ${product.unit}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+              Text(
+                'Satuan: ${product.unit}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // Kartu Harga Jual Resmi
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.backgroundLight,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Flexible(
-                    child: Text(
-                      'Harga Resmi Toko',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Harga Resmi Toko',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Jaminan harga langsung dari rak',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     product.formattedSellingPrice,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
-                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -286,7 +303,108 @@ class ProductDetailBottomSheet extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+
+            // Pengatur Kuantitas & Tombol Tambah ke Keranjang (TMG-54 / TMG-56)
+            if (!product.isOutOfStock && product.stock > 0) ...[
+              Row(
+                children: [
+                  // Stepper Kuantitas
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundLight,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                          onPressed: _quantity > 1
+                              ? () => setState(() => _quantity--)
+                              : null,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Text(
+                          '$_quantity',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          onPressed: _quantity < product.stock
+                              ? () => setState(() => _quantity++)
+                              : null,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // Tombol Tambah ke Keranjang
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      key: const ValueKey('add_to_cart_sheet_button'),
+                      onPressed: () {
+                        final auth = AuthController();
+                        if (!auth.isAuthenticated) {
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                'Silakan masuk ke akun Anda untuk belanja.',
+                              ),
+                              action: SnackBarAction(
+                                label: 'Masuk',
+                                onPressed: () => Navigator.of(context)
+                                    .pushNamed(AppRouter.login),
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+
+                        final res = CartController()
+                            .addToCart(product, quantity: _quantity);
+                        Navigator.of(context).pop();
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(res.message),
+                            duration: const Duration(seconds: 2),
+                            action: SnackBarAction(
+                              label: 'Lihat Keranjang',
+                              onPressed: () => Navigator.of(context)
+                                  .pushNamed(AppRouter.cart),
+                            ),
+                          ),
+                        );
+                      },
+                      icon:
+                          const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                      label: Text(
+                        'Tambah ($_quantity)',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // Tombol Kembali / Tutup
             SizedBox(

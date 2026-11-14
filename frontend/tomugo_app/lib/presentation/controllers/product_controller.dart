@@ -244,7 +244,8 @@ class ProductController extends ChangeNotifier {
         stock: 24,
         iconName: 'oil',
         category: 'Sembako',
-        imagePath: 'https://r2-tomugo.zenx.my.id/products/prd-001-minyak-goreng-1l.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-001-minyak-goreng-1l.webp',
       ),
       const ProductModel(
         id: 'PRD-002',
@@ -255,7 +256,8 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         iconName: 'sugar',
         category: 'Sembako',
-        imagePath: 'https://r2-tomugo.zenx.my.id/products/prd-002-gula-pasir-1kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-002-gula-pasir-1kg.webp',
       ),
       const ProductModel(
         id: 'PRD-003',
@@ -266,7 +268,8 @@ class ProductController extends ChangeNotifier {
         stock: 4, // Menipis (<= 5)
         iconName: 'rice',
         category: 'Sembako',
-        imagePath: 'https://r2-tomugo.zenx.my.id/products/prd-003-beras-pulen-5kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-003-beras-pulen-5kg.webp',
       ),
       const ProductModel(
         id: 'PRD-004',
@@ -287,7 +290,8 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         iconName: 'egg',
         category: 'Sembako',
-        imagePath: 'https://r2-tomugo.zenx.my.id/products/prd-005-telur-ayam-1kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-005-telur-ayam-1kg.webp',
       ),
       const ProductModel(
         id: 'PRD-006',
