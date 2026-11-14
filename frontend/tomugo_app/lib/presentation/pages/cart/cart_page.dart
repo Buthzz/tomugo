@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../controllers/address_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../checkout/checkout_page.dart';
+import '../checkout/widgets/delivery_address_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
 
 /// Halaman Keranjang Belanja Pembeli TOMUGO (TMG-54 / TMG-56 / PPL-13)
@@ -146,8 +148,88 @@ class CartPage extends StatelessWidget {
     BuildContext context,
     CartController cartController,
   ) {
+    final addressController = AddressController();
+
     return Column(
       children: [
+        // Bar Cara Penerimaan & Alamat Terpilih (Interaktif)
+        ListenableBuilder(
+          listenable: addressController,
+          builder: (context, _) {
+            final isDelivery = addressController.isDelivery;
+            final address = addressController.selectedAddress;
+
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF0F9FD),
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFFBAE6FD), width: 0.8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isDelivery
+                        ? Icons.location_on_rounded
+                        : Icons.storefront_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isDelivery ? 'Diantar ke:' : 'Ambil di Toko:',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          isDelivery
+                              ? (address != null
+                                  ? '${address.label} • ${address.recipientName} (${address.district})'
+                                  : 'Pilih alamat pengantaran')
+                              : 'Toko Muttoyah • Jl. Raya Kamal No. 15 (Gratis)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('cart_change_delivery_button'),
+                    onPressed: () => DeliveryAddressSheet.show(context),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text(
+                      'Ganti',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+
         // Identitas Toko Resmi
         Container(
           width: double.infinity,
@@ -346,7 +428,16 @@ class CartPage extends StatelessWidget {
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       tooltip: 'Hapus barang',
-                      onPressed: () => cartController.removeItem(product.id),
+                      onPressed: () {
+                        cartController.removeItem(product.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content:
+                                Text('${product.name} dihapus dari keranjang.'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

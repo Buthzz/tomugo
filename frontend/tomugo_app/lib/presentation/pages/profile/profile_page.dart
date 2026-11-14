@@ -7,6 +7,8 @@ import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/login_page.dart';
+import '../checkout/widgets/delivery_address_sheet.dart';
+import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/widgets/owner_header.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
@@ -505,6 +507,51 @@ class ProfilePage extends StatelessWidget {
                                 trailing: const Icon(Icons.chevron_right,
                                     color: AppColors.textSecondary),
                                 onTap: () => _showPrivacyPolicyDialog(context),
+                              ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                key: const ValueKey('profile_my_orders_tile'),
+                                leading: const Icon(Icons.receipt_long_rounded,
+                                    color: AppColors.primary),
+                                title: const Text('Pesanan Saya',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Lihat status pesanan & riwayat belanja',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const OrderHistoryPage(),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                key: const ValueKey(
+                                    'profile_delivery_address_tile'),
+                                leading: const Icon(Icons.location_on_outlined,
+                                    color: AppColors.primary),
+                                title: const Text('Alamat Pengantaran',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Kelola alamat tersimpan & tujuan kirim',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () => DeliveryAddressSheet.show(context),
                               ),
                             ],
                             const Divider(height: 1, indent: 56, endIndent: 20),
