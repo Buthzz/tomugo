@@ -31,3 +31,21 @@ Pemilik dapat mengelola inventaris produk, harga jual, harga beli, dan akun kasi
 - `03 | Masuk seluler`: Formulir masuk nomor ponsel
 - `03 | Daftar pembeli`: Formulir pendaftaran akun pembeli
 - `03 — Keadaan autentikasi`: State validasi kode OTP dan kesalahan kredensial
+
+---
+
+## 3. Modul Pemesanan Online, Keranjang & Checkout (`05 | Pemesanan Online`) - Tiket TMG-118 & TMG-54
+Desain mobile-first untuk alur pemesanan online konsumen, integrasi pembayaran Duitku, dan kurir toko:
+
+| No | Nama Layar / Frame | Dokumen Spesifikasi | Cakupan Desain | Status |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | `05 — 01 Katalog ke Keranjang` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-01-05--01-katalog-ke-keranjang-buyer-home) | Card produk, tombol `+ Keranjang`, cart count badge | **Live / Siap** |
+| 2 | `05 — 02 Keranjang Terisi` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-02-05--02-keranjang-terisi-cart-populated) | Foto WebP, stepper qty, hapus item, total belanja | **Desain Siap** |
+| 3 | `05 — 03 Keranjang Kosong` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-03-05--03-keranjang-kosong-cart-empty-state) | Ilustrasi keranjang kosong, CTA 'Mulai Belanja' | **Desain Siap** |
+| 4 | `05 — 04 Checkout & Ringkasan` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-04-05--04-checkout--ringkasan-pesanan) | Detail penerima, opsi kirim, ringkasan biaya | **Desain Siap** |
+| 5 | `05 — 05 Metode Pembayaran` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-05-05--05-metode-pembayaran-qris--va-duitku-sandbox) | QRIS Dinamis & Virtual Account (Duitku Sandbox) | **Desain Siap** |
+| 6 | `05 — 06 Status & Lacak Pesanan` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-06-05--06-status--pelacakan-pesanan-order-tracking) | State machine pelacakan pesanan, estimasi waktu | **Desain Siap** |
+| 7 | `05 — 07 Riwayat Pesanan` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-07-05--07-riwayat-pesanan-pembeli-order-history) | Tab filter status pesanan, kartu ringkasan | **Desain Siap** |
+| 8 | `05 — 08 Opsi Pengiriman` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-08-05--08-opsi-pengiriman--jangkauan-desa-q20) | Pickup, Kurir Toko (≤ 3 km desa Q20), Ekspedisi | **Desain Siap** |
+| 9 | `05 — 09 Daftar Perlu Diantar` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-09-05--09-daftar-perlu-diantar-kasirpengantar-toko) | Antarmuka Kasir/Pengantar Toko (SRS Q20) | **Desain Siap** |
+| 10 | `05 — 10 Keadaan Khusus (Edge)` | [specs-tmg-118-online-ordering.md](specs-tmg-118-online-ordering.md#frame-10-05--10-keadaan-khusus--galat-edge-states) | Shimmer loading, error jaringan, stok tidak cukup | **Desain Siap** |
