@@ -278,6 +278,6 @@ Menerapkan modul pemesanan online konsumen (Sprint 3) berbasis kontrak SRS Bab 3
    - `OrderRepositoryImpl` mengarahkan payload ke backend REST API `POST /api/v1/orders`.
    - `FakeOrderRepository` menyediakan simulasi in-memory deterministik untuk pengujian unit dan mode development tanpa ketergantungan live server.
 5. **Ketergantungan Backend & Catatan QA (TMG-55 & TMG-57)**:
-   - Frontend dan test suite Flutter telah 100% siap (**168/168 tests PASS**).
-   - Endpoint backend `POST /api/v1/orders` dan `/api/v1/cart` saat ini belum diimplementasikan di handler Go (`TMG-55` / `@Buthzz`). Pengujian integrasi live backend ditandai **BLOCKED** secara transparan pada dokumen pengujian QA.
+   - Frontend dan test suite Flutter telah 100% siap (**178/178 tests PASS**).
+   - Endpoint backend `POST /api/v1/orders` dan `/api/v1/cart` saat ini belum diimplementasikan di handler Go (`TMG-55` / `@Buthzz`). Ketergantungan backend dicatat secara transparan menunggu penyelesaian backend.
 6. **Branch Kerja**: `feature/TMG-56-keranjang-checkout`.
