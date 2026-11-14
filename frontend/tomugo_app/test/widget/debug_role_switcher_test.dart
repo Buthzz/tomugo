@@ -65,6 +65,13 @@ class _FakeProdAuthRepository implements AuthRepository {
       null;
 
   @override
+  Future<AuthUser?> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async =>
+      null;
+
+  @override
   Future<List<AuthUser>> getCashiers() async => [];
 
   @override

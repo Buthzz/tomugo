@@ -164,16 +164,15 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 		// Duitku Payment Gateway Routes (TMG-64, TMG-64, TMG-120 / TMG-64, TMG-120)
 		if cfg.PaymentHandler != nil {
-			paymentGroup := v1.Group("/payments/duitku")
-			{
+			registerPaymentRoutes := func(group *gin.RouterGroup) {
 				// Webhook Callback Publik dari Server Duitku (Verifikasi MD5 Signature)
-				paymentGroup.POST("/callback", cfg.PaymentHandler.Callback)
+				group.POST("/callback", cfg.PaymentHandler.Callback)
 
 				// Saluran metode pembayaran yang tersedia
-				paymentGroup.GET("/methods", cfg.PaymentHandler.GetPaymentMethods)
+				group.GET("/methods", cfg.PaymentHandler.GetPaymentMethods)
 
 				// Operasi pembayaran terautentikasi (Pembeli / Kasir)
-				authPayment := paymentGroup.Group("")
+				authPayment := group.Group("")
 				authPayment.Use(cfg.AuthMiddleware.RequireAuth())
 				{
 					// Buat tagihan / invoice Duitku (Inquiry v2)
@@ -183,6 +182,9 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 					authPayment.GET("/status/:orderId", cfg.PaymentHandler.CheckStatus)
 				}
 			}
+
+			registerPaymentRoutes(v1.Group("/payments/duitku"))
+			registerPaymentRoutes(v1.Group("/payments"))
 		}
 	}
 
