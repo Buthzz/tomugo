@@ -202,15 +202,11 @@ void main() {
         final pSabun = controller.getProductById('PRD-004');
         final pTelur = controller.getProductById('PRD-005');
 
-        expect(pMinyak?.imagePath,
-            contains('prd-001-minyak-goreng-1l.webp'));
-        expect(pGula?.imagePath,
-            contains('prd-002-gula-pasir-1kg.webp'));
-        expect(pBeras?.imagePath,
-            contains('prd-003-beras-pulen-5kg.webp'));
+        expect(pMinyak?.imagePath, contains('prd-001-minyak-goreng-1l.webp'));
+        expect(pGula?.imagePath, contains('prd-002-gula-pasir-1kg.webp'));
+        expect(pBeras?.imagePath, contains('prd-003-beras-pulen-5kg.webp'));
         expect(pSabun?.imagePath, isNull);
-        expect(pTelur?.imagePath,
-            contains('prd-005-telur-ayam-1kg.webp'));
+        expect(pTelur?.imagePath, contains('prd-005-telur-ayam-1kg.webp'));
 
         await tester.pumpWidget(buildTestable(const ProductListPage()));
         await tester.pumpAndSettle();
