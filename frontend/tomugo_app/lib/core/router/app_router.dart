@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../data/models/order_model.dart';
 import '../../presentation/pages/auth/access_denied_page.dart';
 import '../../presentation/pages/auth/complete_profile_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
+import '../../presentation/pages/cart/cart_page.dart';
+import '../../presentation/pages/checkout/checkout_page.dart';
+import '../../presentation/pages/checkout/payment_instruction_page.dart';
 import '../../presentation/pages/home/buyer_main_screen.dart';
 import '../../presentation/pages/onboarding/onboarding_page.dart';
+import '../../presentation/pages/orders/order_detail_page.dart';
+import '../../presentation/pages/orders/order_history_page.dart';
 import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
 import '../../presentation/pages/owner/owner_main_screen.dart';
 import '../../presentation/pages/owner/owner_report_page.dart';
@@ -25,6 +31,11 @@ class AppRouter {
   static const String accessDenied = '/access-denied';
   static const String cashierPos = '/pos';
   static const String profile = '/profile';
+  static const String cart = '/cart';
+  static const String checkout = '/checkout';
+  static const String orders = '/orders';
+  static const String orderDetail = '/order-detail';
+  static const String paymentInstruction = '/payment-instruction';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -103,6 +114,77 @@ class AppRouter {
             featureName: 'Profil Pengguna',
             requiredRoleName: 'Pengguna Terdaftar',
             child: const ProfilePage(showBackButton: true),
+          ),
+        );
+
+      case cart:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/cart',
+            featureName: 'Keranjang Belanja',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const CartPage(),
+          ),
+        );
+
+      case checkout:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/checkout',
+            featureName: 'Checkout Belanja',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const CheckoutPage(),
+          ),
+        );
+
+      case orders:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/orders',
+            featureName: 'Riwayat Pesanan',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: const OrderHistoryPage(),
+          ),
+        );
+
+      case orderDetail:
+        final order = settings.arguments as OrderModel?;
+        if (order == null) {
+          return MaterialPageRoute(
+            builder: (_) => const Scaffold(
+              body: Center(child: Text('Data pesanan tidak valid.')),
+            ),
+          );
+        }
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/order-detail',
+            featureName: 'Detail Pesanan',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: OrderDetailPage(order: order),
+          ),
+        );
+
+      case paymentInstruction:
+        final order = settings.arguments as OrderModel?;
+        if (order == null) {
+          return MaterialPageRoute(
+            builder: (_) => const Scaffold(
+              body: Center(child: Text('Data pesanan tidak valid.')),
+            ),
+          );
+        }
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/payment-instruction',
+            featureName: 'Instruksi Pembayaran',
+            requiredRoleName: 'Pembeli / Pemilik',
+            child: PaymentInstructionPage(order: order),
           ),
         );
 

@@ -150,7 +150,8 @@ class _LoginPageState extends State<LoginPage> {
             ? UserRole.owner
             : (selectedEmail != null &&
                     (selectedEmail.toLowerCase().contains('zakaria') ||
-                        selectedEmail.toLowerCase() == 'zakariamujur6@gmail.com'))
+                        selectedEmail.toLowerCase() ==
+                            'zakariamujur6@gmail.com'))
                 ? UserRole.cashier
                 : (result.user?.role ?? UserRole.buyer);
         _navigateBasedOnRole(resolvedRole);

@@ -24,6 +24,22 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - Penambahan suite pengujian widget komprehensif `buyer_navigation_test.dart` (6 skenario pengujian) serta pembaruan skenario pengujian `rbac_navigation_test.dart` (total 115/115 tests lulus 100%).
 
 ### Added
+- **feat(cart)**: Implementasi modul Keranjang Belanja dan Checkout Pembeli daring (`TMG-54` / `TMG-56` / `PPL-13`).
+  - **Halaman Keranjang (`CartPage`)**: Menampilkan daftar belanja pengguna, thumbnail produk, nama barang, harga satuan, tombol kontrol kuantitas `[-]` dan `[+]`, tombol hapus item, serta total belanja otomatis dalam integer Rupiah.
+  - **Halaman Checkout (`CheckoutPage`)**: Rangkuman pesanan lengkap dengan pilihan opsi pengiriman:
+    1. Ambil Mandiri di Toko (`pickup`) — Rp0.
+    2. Kurir Toko (`store_delivery`) — Rp0 untuk area dalam desa $\le$ 3 km (Gratis Ongkir Desa, sesuai SRS Appendix C / Q20).
+    3. Kurir Reguler / Ekspedisi (`courier`) — flat Rp10.000 untuk pengiriman luar desa.
+  - **Single Source of Truth State (`CartController`)**: Pengelolaan state in-memory reaktif keranjang belanja dengan proteksi stok fisik (tidak dapat menambahkan produk habis dan membatasi kuantitas tidak melebihi stok tersedia), perhitungan subtotal/total otomatis, serta pengosongan otomatis setelah checkout berhasil.
+  - **Komponen Lencana Keranjang (`CartBadgeButton`)**: Menampilkan badge merah jumlah item aktif di sudut kanan atas header katalog pembeli (`HomePage`) dan bottom sheet detail produk (`ProductDetailBottomSheet`), dengan navigasi langsung ke halaman keranjang (`/cart`).
+  - **Abstraksi Repositori Pesanan**: Kontrak antarmuka `OrderRepository` dengan implementasi `OrderRepositoryImpl` (koneksi REST API `POST /api/v1/orders` berpenanganan error terstruktur) serta `FakeOrderRepository` untuk pengujian dan development terisolasi tanpa backend live.
+  - **Status Pesanan Resmi PPL-13**: Setiap pesanan baru diterbitkan dengan status resmi **"Menunggu Pembayaran"** (`pending_payment`) dan kode pesanan unik `ORD-YYYYMMDD-XXXXXX`.
+- **test(buyer)**: Otomasi pengujian unit & widget Flutter Keranjang Belanja & Checkout (`TMG-56` / `TMG-57` / `PPL-13`).
+  - **Suite Pengujian Unit Flutter**: Unit test cases pada `test/unit/cart_controller_test.dart` dan `test/unit/address_controller_test.dart` menguji seluruh invariant logika belanja tanpa network call eksternal.
+  - **Suite Pengujian Widget Flutter**: Widget test cases pada `test/widget/buyer_cart_checkout_test.dart` dan `test/widget/delivery_address_payment_test.dart` memvalidasi rendering keranjang, interaksi tombol, modal alamat, metode pembayaran, empty state, dan alur checkout.
+  - **Hasil Pengujian**: Seluruh pengujian Flutter lulus 100% (**178/178 tests PASS**). Integrasi backend live ditandai **BLOCKED** secara transparan menunggu penyelesaian backend handler `TMG-55` (`@Buthzz`).
+- **docs(ui-ux)**: Spesifikasi Desain Figma Alur Pemesanan Online (`TMG-118`).
+  - Penyusunan dokumen spesifikasi frame desain, token desain Material Design 3, komponen, spacing, dan palet warna di `docs/ui-ux/` serta pencatatan tautan Figma di `docs/ui-ux/figma-links.md`.
 - **feat(pos)**: Tambah pilihan tampilan produk Grid (2 kolom) & List dan integrasi foto katalog pada POS Kasir (`TMG-38` / `TMG-20` / `TMG-23`).
   - **Product View Organizer POS**: Kasir dapat mengubah mode tampilan produk antara Grid (default 2 kolom) dan List view via kontrol toggle `[Grid]` dan `[List]` di subheader produk kasir.
   - **Kartu Produk Grid Kasir (`PosProductGridCard`)**: Menampilkan thumbnail foto produk resmi (`ProductThumbnail`, `BoxFit.contain`), lencana status stok (Habis, Sisa N, Stok: N), nama produk maksimal 2 baris, harga jual resmi, serta tombol Tambah atau counter kuantitas interaktif.

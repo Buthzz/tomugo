@@ -122,8 +122,7 @@ void main() {
     expect(find.text('Ubah Data Kasir'), findsNothing);
   });
 
-  testWidgets(
-      'OwnerCashierSettingsPage membuka dialog hapus akun kasir',
+  testWidgets('OwnerCashierSettingsPage membuka dialog hapus akun kasir',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;

@@ -58,7 +58,8 @@ void main() {
 
       expect(invoice, isNotNull);
       expect(controller.currentInvoice?.reference, 'DS3775926MOCK123456');
-      expect(controller.currentInvoice?.qrString, startsWith('0002010102122661'));
+      expect(
+          controller.currentInvoice?.qrString, startsWith('0002010102122661'));
       expect(controller.isLoading, isFalse);
       expect(controller.errorMessage, isNull);
     });

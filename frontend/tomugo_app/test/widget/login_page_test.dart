@@ -66,7 +66,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Selamat Datang!'), findsOneWidget);
@@ -86,7 +87,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk dengan Google'), findsOneWidget);
@@ -106,7 +108,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Daftar'), findsNothing);
@@ -124,7 +127,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     // Memastikan form input email, password, dan submit email tidak muncul
@@ -142,7 +146,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     // Tap tombol Masuk dengan Google
@@ -215,7 +220,8 @@ void main() {
     configureMobileScreen(tester);
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('login_with_google_button')));
@@ -264,7 +270,8 @@ void main() {
     configureMobileScreen(tester, size: const Size(360, 640));
 
     await tester.pumpWidget(const MaterialApp(
-        home: LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     // Simulasikan keyboard virtual muncul setinggi 300 dp

@@ -270,9 +270,8 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email: isMock
-                      ? 'owner@tomugo.com'
-                      : 'mfajarninforutm@gmail.com',
+                  email:
+                      isMock ? 'owner@tomugo.com' : 'mfajarninforutm@gmail.com',
                   password: 'password123',
                   destinationBuilder: () =>
                       const OwnerMainScreen(initialIndex: 0),
@@ -295,9 +294,8 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email: isMock
-                      ? 'kasir@tomugo.com'
-                      : 'zakariamujur6@gmail.com',
+                  email:
+                      isMock ? 'kasir@tomugo.com' : 'zakariamujur6@gmail.com',
                   password: 'password123',
                   destinationBuilder: () =>
                       const OwnerMainScreen(initialIndex: 1),
@@ -320,9 +318,8 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email: isMock
-                      ? 'buyer@tomugo.com'
-                      : 'pembeli.tomugo@gmail.com',
+                  email:
+                      isMock ? 'buyer@tomugo.com' : 'pembeli.tomugo@gmail.com',
                   password: 'password123',
                   useNamedRoute: AppRouter.buyerHome,
                 );

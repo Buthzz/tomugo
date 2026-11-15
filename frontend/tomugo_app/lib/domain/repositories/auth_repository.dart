@@ -38,7 +38,8 @@ abstract class AuthRepository {
   Future<AuthUser?> getCurrentUser();
 
   /// Memperbarui profil pengguna (misalnya nomor HP, nama, dan foto avatar)
-  Future<AuthUser?> updateProfile({String? name, String? phoneNumber, String? avatarUrl});
+  Future<AuthUser?> updateProfile(
+      {String? name, String? phoneNumber, String? avatarUrl});
 
   /// Mengunggah berkas foto profil pengguna ke Cloudflare R2
   Future<AuthUser?> uploadAvatar({

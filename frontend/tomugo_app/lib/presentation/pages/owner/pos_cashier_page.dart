@@ -401,12 +401,10 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
       amount: _pos.totalCartPrice,
       customerName:
           (user?.name.isNotEmpty == true) ? user!.name : 'Kasir TOMUGO',
-      email: (user?.email.isNotEmpty == true)
-          ? user!.email
-          : 'kasir@tomugo.app',
-      productDetails: productSummary.isNotEmpty
-          ? productSummary
-          : 'Transaksi POS TOMUGO',
+      email:
+          (user?.email.isNotEmpty == true) ? user!.email : 'kasir@tomugo.app',
+      productDetails:
+          productSummary.isNotEmpty ? productSummary : 'Transaksi POS TOMUGO',
     );
   }
 
@@ -689,7 +687,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       ),
                     ),
                     Text(
-                      ProductModel.formatRupiah(isSufficient ? change : -change),
+                      ProductModel.formatRupiah(
+                          isSufficient ? change : -change),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -729,19 +728,22 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    if (_payment.isLoading && _payment.currentInvoice == null) ...[
+                    if (_payment.isLoading &&
+                        _payment.currentInvoice == null) ...[
                       const SizedBox(
                         height: 160,
                         child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CircularProgressIndicator(color: AppColors.primary),
+                              CircularProgressIndicator(
+                                  color: AppColors.primary),
                               SizedBox(height: 12),
                               Text(
                                 'Menghubungkan ke Duitku Sandbox...',
                                 style: TextStyle(
-                                    fontSize: 12, color: AppColors.textSecondary),
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary),
                               ),
                             ],
                           ),
@@ -937,9 +939,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         paidAmount: _selectedPaymentMethod == 'qris'
                             ? total
                             : _paidAmount,
-                        paymentMethod: _selectedPaymentMethod == 'qris'
-                            ? 'qris'
-                            : 'cash',
+                        paymentMethod:
+                            _selectedPaymentMethod == 'qris' ? 'qris' : 'cash',
                       );
                       if (!context.mounted) return;
                       Navigator.of(context).pop();
