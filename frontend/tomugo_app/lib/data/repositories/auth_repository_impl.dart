@@ -53,7 +53,8 @@ class AuthRepositoryImpl implements AuthRepository {
     if (mockCase == GoogleMockCase.caseNetworkError) {
       return const AuthResult(
         status: AuthStatus.networkError,
-        errorMessage: 'Koneksi jaringan terputus. Silakan coba beberapa saat lagi.',
+        errorMessage:
+            'Koneksi jaringan terputus. Silakan coba beberapa saat lagi.',
       );
     }
     if (mockCase == GoogleMockCase.caseBNewUser) {
@@ -99,8 +100,10 @@ class AuthRepositoryImpl implements AuthRepository {
         final userMap = data['user'] as Map<String, dynamic>? ?? {};
         final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
 
-        _accessToken = (data['access_token'] ?? tokenMap['access_token']) as String?;
-        _refreshToken = (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
+        _accessToken =
+            (data['access_token'] ?? tokenMap['access_token']) as String?;
+        _refreshToken =
+            (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
 
         final roleStr = userMap['role'] as String?;
         final userEmail = (userMap['email'] ?? '').toString();
@@ -109,13 +112,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
         final resolvedPhone = (userMap['phone'] as String?)?.isNotEmpty == true
             ? userMap['phone'] as String?
-            : (cached?['phone'] ?? (emailKey == 'owner@tomugo.com' ? '081234567890' : null));
-        final resolvedName = (cached?['name'] != null && cached!['name']!.isNotEmpty)
-            ? cached['name']!
-            : (userMap['name'] ?? 'Pengguna TOMUGO').toString();
-        final resolvedAvatar = (userMap['avatar_url'] as String?)?.isNotEmpty == true
-            ? userMap['avatar_url'] as String?
-            : cached?['avatar_url'];
+            : (cached?['phone'] ??
+                (emailKey == 'owner@tomugo.com'
+                    ? '081234567890'
+                    : null));
+        final resolvedName =
+            (cached?['name'] != null && cached!['name']!.isNotEmpty)
+                ? cached['name']!
+                : (userMap['name'] ?? 'Pengguna TOMUGO').toString();
+        final resolvedAvatar =
+            (userMap['avatar_url'] as String?)?.isNotEmpty == true
+                ? userMap['avatar_url'] as String?
+                : cached?['avatar_url'];
 
         final user = AuthUser(
           id: (userMap['id'] ?? '').toString(),
@@ -187,10 +195,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final emailKey = fallbackEmail.toLowerCase().trim();
       final cached = _profileCache[emailKey];
-      final resolvedPhone = cached?['phone'] ?? (emailKey == 'owner@tomugo.com' ? '081234567890' : null);
-      final resolvedName = (cached?['name'] != null && cached!['name']!.isNotEmpty)
-          ? cached['name']!
-          : fallbackName;
+      final resolvedPhone = cached?['phone'] ??
+          (emailKey == 'owner@tomugo.com' ? '081234567890' : null);
+      final resolvedName =
+          (cached?['name'] != null && cached!['name']!.isNotEmpty)
+              ? cached['name']!
+              : fallbackName;
       final resolvedAvatar = cached?['avatar_url'];
 
       final fallbackUser = AuthUser(
@@ -347,7 +357,7 @@ class AuthRepositoryImpl implements AuthRepository {
         final body = jsonDecode(response.body);
         final avatarUrl = body['data']?['avatar_url'] as String?;
         if (avatarUrl != null && avatarUrl.isNotEmpty) {
-          return updateProfile(avatarUrl: avatarUrl);
+          return await updateProfile(avatarUrl: avatarUrl);
         }
       }
     } catch (_) {}
@@ -461,7 +471,8 @@ class AuthRepositoryImpl implements AuthRepository {
       }
     } catch (_) {}
 
-    final index = _localCashiers.indexWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
+    final index = _localCashiers
+        .indexWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
     final updated = AuthUser(
       id: id,
       name: name.trim(),
@@ -505,9 +516,12 @@ class AuthRepositoryImpl implements AuthRepository {
       }
     } catch (_) {}
 
-    final index = _localCashiers.indexWhere((c) => c.email.toLowerCase() == cleanEmail || (targetId.isNotEmpty && c.id == targetId));
+    final index = _localCashiers.indexWhere((c) =>
+        c.email.toLowerCase() == cleanEmail ||
+        (targetId.isNotEmpty && c.id == targetId));
     if (index >= 0) {
-      _localCashiers[index] = _localCashiers[index].copyWith(isActive: isActive);
+      _localCashiers[index] =
+          _localCashiers[index].copyWith(isActive: isActive);
       return true;
     }
     return true;
@@ -528,7 +542,8 @@ class AuthRepositoryImpl implements AuthRepository {
       }
     } catch (_) {}
 
-    _localCashiers.removeWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
+    _localCashiers
+        .removeWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
     return true;
   }
 }

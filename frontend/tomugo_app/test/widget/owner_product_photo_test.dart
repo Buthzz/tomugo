@@ -66,9 +66,11 @@ void main() {
         final resizeProvider = imageWidget.image as ResizeImage;
         final innerProvider = resizeProvider.imageProvider;
         if (innerProvider is NetworkImage) {
-          expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+          expect(innerProvider.url,
+              contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
         } else if (innerProvider is AssetImage) {
-          expect(innerProvider.assetName, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+          expect(innerProvider.assetName,
+              contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
         }
       },
     );
@@ -115,9 +117,11 @@ void main() {
         final resizeProvider = detailImage.image as ResizeImage;
         final innerProvider = resizeProvider.imageProvider;
         if (innerProvider is NetworkImage) {
-          expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+          expect(innerProvider.url,
+              contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
         } else if (innerProvider is AssetImage) {
-          expect(innerProvider.assetName, contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
+          expect(innerProvider.assetName,
+              contains('prd-006-indomie-mi-goreng-original-86010947.webp'));
         }
       },
     );

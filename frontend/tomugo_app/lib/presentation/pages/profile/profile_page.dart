@@ -7,6 +7,8 @@ import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/login_page.dart';
+import '../checkout/widgets/delivery_address_sheet.dart';
+import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/widgets/owner_header.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
@@ -506,9 +508,53 @@ class ProfilePage extends StatelessWidget {
                                     color: AppColors.textSecondary),
                                 onTap: () => _showPrivacyPolicyDialog(context),
                               ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                key: const ValueKey('profile_my_orders_tile'),
+                                leading: const Icon(Icons.receipt_long_rounded,
+                                    color: AppColors.primary),
+                                title: const Text('Pesanan Saya',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Lihat status pesanan & riwayat belanja',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const OrderHistoryPage(),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const Divider(
+                                  height: 1, indent: 56, endIndent: 20),
+                              ListTile(
+                                key: const ValueKey(
+                                    'profile_delivery_address_tile'),
+                                leading: const Icon(Icons.location_on_outlined,
+                                    color: AppColors.primary),
+                                title: const Text('Alamat Pengantaran',
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: const Text(
+                                    'Kelola alamat tersimpan & tujuan kirim',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary)),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.textSecondary),
+                                onTap: () => DeliveryAddressSheet.show(context),
+                              ),
                             ],
-                            const Divider(
-                                height: 1, indent: 56, endIndent: 20),
+                            const Divider(height: 1, indent: 56, endIndent: 20),
                             ListTile(
                               leading: const Icon(Icons.info_outline_rounded,
                                   color: AppColors.primary),
@@ -646,7 +692,8 @@ class ProfilePage extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 2),
             Text(store.name,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             const Text('Alamat Operasional:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
@@ -657,14 +704,12 @@ class ProfilePage extends StatelessWidget {
             const Text('Nomor Telepon:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 2),
-            Text(store.phone,
-                style: const TextStyle(fontSize: 13)),
+            Text(store.phone, style: const TextStyle(fontSize: 13)),
             const SizedBox(height: 10),
             const Text('Jam Operasional:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 2),
-            Text(store.operatingHours,
-                style: const TextStyle(fontSize: 13)),
+            Text(store.operatingHours, style: const TextStyle(fontSize: 13)),
             const SizedBox(height: 10),
             const Text('Kemitraan:',
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
@@ -1461,7 +1506,10 @@ class ProfilePage extends StatelessWidget {
                 const SizedBox(height: 6),
                 const Text(
                   'Unggah foto langsung ke Cloudflare R2 atau pilih karakter Notionists dari DiceBear.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.3),
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                      height: 1.3),
                 ),
                 const SizedBox(height: 16),
 
@@ -1481,8 +1529,10 @@ class ProfilePage extends StatelessWidget {
                                 (!currentAvatar.startsWith('http://') &&
                                     !currentAvatar.startsWith('https://')))
                             ? Text(
-                                (authController.currentUser?.name.isNotEmpty == true)
-                                    ? authController.currentUser!.name[0].toUpperCase()
+                                (authController.currentUser?.name.isNotEmpty ==
+                                        true)
+                                    ? authController.currentUser!.name[0]
+                                        .toUpperCase()
                                     : 'T',
                                 style: const TextStyle(
                                   fontSize: 28,
@@ -1535,7 +1585,8 @@ class ProfilePage extends StatelessWidget {
                                 if (file != null) {
                                   setSheetState(() => isUploading = true);
                                   final bytes = await file.readAsBytes();
-                                  final success = await authController.uploadAvatar(
+                                  final success =
+                                      await authController.uploadAvatar(
                                     fileBytes: bytes,
                                     filename: file.name,
                                   );
@@ -1544,14 +1595,16 @@ class ProfilePage extends StatelessWidget {
                                     Navigator.of(ctx).pop();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('Foto profil berhasil diunggah ke R2 (WebP)!'),
+                                        content: Text(
+                                            'Foto profil berhasil diunggah ke R2 (WebP)!'),
                                         backgroundColor: AppColors.success,
                                       ),
                                     );
                                   }
                                 }
                               },
-                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        icon:
+                            const Icon(Icons.photo_library_outlined, size: 18),
                         label: const Text('Buka Galeri'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -1579,7 +1632,8 @@ class ProfilePage extends StatelessWidget {
                                 if (file != null) {
                                   setSheetState(() => isUploading = true);
                                   final bytes = await file.readAsBytes();
-                                  final success = await authController.uploadAvatar(
+                                  final success =
+                                      await authController.uploadAvatar(
                                     fileBytes: bytes,
                                     filename: file.name,
                                   );
@@ -1588,7 +1642,8 @@ class ProfilePage extends StatelessWidget {
                                     Navigator.of(ctx).pop();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('Foto kamera berhasil diunggah ke R2 (WebP)!'),
+                                        content: Text(
+                                            'Foto kamera berhasil diunggah ke R2 (WebP)!'),
                                         backgroundColor: AppColors.success,
                                       ),
                                     );
@@ -1640,7 +1695,9 @@ class ProfilePage extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isSelected ? AppColors.primary : AppColors.border,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.border,
                               width: isSelected ? 3 : 1,
                             ),
                           ),
@@ -1667,7 +1724,8 @@ class ProfilePage extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'https://...',
                     prefixIcon: const Icon(Icons.link_rounded),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -1688,11 +1746,13 @@ class ProfilePage extends StatelessWidget {
                         : () async {
                             final cleanUrl = avatarController.text.trim();
                             Navigator.of(ctx).pop();
-                            final success = await authController.updateAvatar(cleanUrl);
+                            final success =
+                                await authController.updateAvatar(cleanUrl);
                             if (context.mounted && success) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Foto profil berhasil diperbarui!'),
+                                  content:
+                                      Text('Foto profil berhasil diperbarui!'),
                                   backgroundColor: AppColors.success,
                                 ),
                               );
@@ -1707,7 +1767,8 @@ class ProfilePage extends StatelessWidget {
                     ),
                     child: const Text(
                       'Terapkan Foto Profil',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                   ),
                 ),

@@ -25,8 +25,13 @@ class RouteGuard {
 
     // Rute Pembeli
     '/buyer/home': [UserRole.buyer, UserRole.owner],
-    '/buyer/cart': [UserRole.buyer],
-    '/buyer/orders': [UserRole.buyer],
+    '/buyer/cart': [UserRole.buyer, UserRole.owner],
+    '/buyer/orders': [UserRole.buyer, UserRole.owner],
+    '/cart': [UserRole.buyer, UserRole.owner],
+    '/checkout': [UserRole.buyer, UserRole.owner],
+    '/orders': [UserRole.buyer, UserRole.owner],
+    '/order-detail': [UserRole.buyer, UserRole.owner],
+    '/payment-instruction': [UserRole.buyer, UserRole.owner],
   };
 
   /// Memeriksa apakah suatu peran diizinkan mengakses rute tertentu

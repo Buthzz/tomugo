@@ -1,0 +1,407 @@
+import 'package:flutter/foundation.dart';
+import '../../data/models/cart_item_model.dart';
+import '../../data/models/order_model.dart';
+import '../../data/models/product_model.dart';
+import '../../data/repositories/order_repository_impl.dart';
+import '../../domain/repositories/order_repository.dart';
+import 'auth_controller.dart';
+import 'product_controller.dart';
+
+enum AddToCartStatus {
+  success,
+  unauthenticated,
+  outOfStock,
+  exceedsStock,
+}
+
+class AddToCartResult {
+  final AddToCartStatus status;
+  final String message;
+  final int currentQuantity;
+
+  const AddToCartResult({
+    required this.status,
+    required this.message,
+    this.currentQuantity = 0,
+  });
+
+  bool get isSuccess => status == AddToCartStatus.success;
+}
+
+/// Controller reaktif tunggal (Single Source of Truth) untuk Keranjang Belanja Pembeli
+/// Menegakkan isolasi data antar-pengguna dan sinkronisasi stok atomik (TMG-54 / TMG-56 / PPL-13).
+class CartController extends ChangeNotifier {
+  static final CartController _instance = CartController._internal();
+
+  factory CartController({
+    OrderRepository? orderRepository,
+    ProductController? productController,
+    AuthController? authController,
+  }) {
+    if (orderRepository != null) {
+      _instance._orderRepository = orderRepository;
+    }
+    if (productController != null) {
+      _instance._productController = productController;
+    }
+    if (authController != null) {
+      _instance._authController = authController;
+    }
+    return _instance;
+  }
+
+  CartController._internal()
+      : _orderRepository = OrderRepositoryImpl(),
+        _productController = ProductController(),
+        _authController = AuthController();
+
+  OrderRepository _orderRepository;
+  ProductController _productController;
+  AuthController _authController;
+
+  /// Penyimpanan keranjang belanja terisolasi berbasis user ID
+  /// Menjamin pembeli lain tidak dapat mengakses keranjang pengguna pertama
+  final Map<String, List<CartItemModel>> _userCarts = {};
+
+  bool _isCheckingOut = false;
+  String? _errorMessage;
+  OrderModel? _lastCreatedOrder;
+
+  // Getters
+  bool get isCheckingOut => _isCheckingOut;
+  String? get errorMessage => _errorMessage;
+  OrderModel? get lastCreatedOrder => _lastCreatedOrder;
+  OrderRepository get orderRepository => _orderRepository;
+
+  void setOrderRepository(OrderRepository repo) {
+    _orderRepository = repo;
+    notifyListeners();
+  }
+
+  void setProductController(ProductController controller) {
+    _productController = controller;
+    notifyListeners();
+  }
+
+  void setAuthController(AuthController controller) {
+    _authController = controller;
+    notifyListeners();
+  }
+
+  /// User ID aktif dari sesi autentikasi
+  String get activeUserId => _authController.currentUser?.id ?? '';
+
+  /// Daftar item keranjang khusus untuk pengguna yang sedang aktif
+  List<CartItemModel> get items {
+    final uid = activeUserId;
+    if (uid.isEmpty) return const [];
+    return List.unmodifiable(_userCarts[uid] ?? []);
+  }
+
+  /// Total kuantitas seluruh item di keranjang aktif
+  int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
+
+  /// Total belanja dalam integer Rupiah
+  int get totalAmount => items.fold(0, (sum, item) => sum + item.subtotal);
+
+  /// Format Rupiah baku untuk total belanja
+  String get formattedTotalAmount => ProductModel.formatRupiah(totalAmount);
+
+  bool get isEmpty => items.isEmpty;
+  bool get isNotEmpty => items.isNotEmpty;
+
+  /// Memeriksa kuantitas produk tertentu di keranjang pengguna
+  int getQuantityForProduct(String productId) {
+    final uid = activeUserId;
+    if (uid.isEmpty) return 0;
+    final list = _userCarts[uid] ?? [];
+    final match = list.where((item) => item.product.id == productId);
+    return match.isEmpty ? 0 : match.first.quantity;
+  }
+
+  bool isInCart(String productId) => getQuantityForProduct(productId) > 0;
+
+  /// Tambah produk ke keranjang belanja pembeli
+  AddToCartResult addToCart(ProductModel product, {int quantity = 1}) {
+    if (!_authController.isAuthenticated) {
+      return const AddToCartResult(
+        status: AddToCartStatus.unauthenticated,
+        message: 'Silakan masuk ke akun Anda untuk mulai berbelanja.',
+      );
+    }
+
+    // Ambil data stok terkini dari ProductController
+    final currentProduct = _productController.allProducts.firstWhere(
+      (p) => p.id == product.id,
+      orElse: () => product,
+    );
+
+    if (currentProduct.isOutOfStock || currentProduct.stock <= 0) {
+      return const AddToCartResult(
+        status: AddToCartStatus.outOfStock,
+        message: 'Maaf, stok produk ini sedang habis.',
+      );
+    }
+
+    final uid = activeUserId;
+    _userCarts.putIfAbsent(uid, () => []);
+    final cartList = _userCarts[uid]!;
+
+    final existingIndex =
+        cartList.indexWhere((i) => i.product.id == currentProduct.id);
+
+    if (existingIndex >= 0) {
+      final existingItem = cartList[existingIndex];
+      final targetQty = existingItem.quantity + quantity;
+
+      if (existingItem.quantity >= currentProduct.stock) {
+        return AddToCartResult(
+          status: AddToCartStatus.exceedsStock,
+          message:
+              'Kuantitas keranjang telah mencapai batas stok maksimal (${currentProduct.stock}).',
+          currentQuantity: existingItem.quantity,
+        );
+      }
+
+      final safeQty =
+          targetQty > currentProduct.stock ? currentProduct.stock : targetQty;
+      cartList[existingIndex] = existingItem.copyWith(
+        product: currentProduct,
+        quantity: safeQty,
+      );
+
+      notifyListeners();
+
+      if (targetQty > currentProduct.stock) {
+        return AddToCartResult(
+          status: AddToCartStatus.exceedsStock,
+          message:
+              'Kuantitas disesuaikan dengan sisa stok (${currentProduct.stock}).',
+          currentQuantity: safeQty,
+        );
+      }
+
+      return AddToCartResult(
+        status: AddToCartStatus.success,
+        message: 'Berhasil menambahkan barang ke keranjang.',
+        currentQuantity: safeQty,
+      );
+    } else {
+      final safeQty =
+          quantity > currentProduct.stock ? currentProduct.stock : quantity;
+      cartList.add(CartItemModel(
+        product: currentProduct,
+        quantity: safeQty,
+      ));
+
+      notifyListeners();
+
+      if (quantity > currentProduct.stock) {
+        return AddToCartResult(
+          status: AddToCartStatus.exceedsStock,
+          message:
+              'Kuantitas disesuaikan dengan sisa stok (${currentProduct.stock}).',
+          currentQuantity: safeQty,
+        );
+      }
+
+      return AddToCartResult(
+        status: AddToCartStatus.success,
+        message: 'Berhasil menambahkan barang ke keranjang.',
+        currentQuantity: safeQty,
+      );
+    }
+  }
+
+  /// Perbarui kuantitas item di keranjang
+  bool updateQuantity(String productId, int newQuantity) {
+    final uid = activeUserId;
+    if (uid.isEmpty) return false;
+
+    final cartList = _userCarts[uid];
+    if (cartList == null) return false;
+
+    final index = cartList.indexWhere((i) => i.product.id == productId);
+    if (index == -1) return false;
+
+    if (newQuantity <= 0) {
+      cartList.removeAt(index);
+      notifyListeners();
+      return true;
+    }
+
+    final currentProduct = _productController.allProducts.firstWhere(
+      (p) => p.id == productId,
+      orElse: () => cartList[index].product,
+    );
+
+    if (newQuantity > currentProduct.stock) {
+      cartList[index] = cartList[index].copyWith(
+        product: currentProduct,
+        quantity: currentProduct.stock,
+      );
+      notifyListeners();
+      return false; // Ditahan pada batas maksimal
+    }
+
+    cartList[index] = cartList[index].copyWith(
+      product: currentProduct,
+      quantity: newQuantity,
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// Tambah 1 kuantitas item
+  bool incrementQuantity(String productId) {
+    final currentQty = getQuantityForProduct(productId);
+    return updateQuantity(productId, currentQty + 1);
+  }
+
+  /// Kurangi 1 kuantitas item (hapus jika sisa 0)
+  void decrementQuantity(String productId) {
+    final currentQty = getQuantityForProduct(productId);
+    updateQuantity(productId, currentQty - 1);
+  }
+
+  /// Hapus satu item dari keranjang
+  void removeItem(String productId) {
+    final uid = activeUserId;
+    if (uid.isEmpty) return;
+    _userCarts[uid]?.removeWhere((i) => i.product.id == productId);
+    notifyListeners();
+  }
+
+  /// Kosongkan keranjang belanja pengguna aktif
+  void clearCart() {
+    final uid = activeUserId;
+    if (uid.isEmpty) return;
+    _userCarts[uid]?.clear();
+    notifyListeners();
+  }
+
+  /// Bersihkan seluruh data memori keranjang (untuk teardown pengujian)
+  void clearAll() {
+    _userCarts.clear();
+    _isCheckingOut = false;
+    _errorMessage = null;
+    _lastCreatedOrder = null;
+    notifyListeners();
+  }
+
+  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (PPL-13)
+  Future<OrderModel> checkout({
+    required String deliveryType, // 'pickup', 'store_delivery', 'courier'
+    required String shippingAddress,
+    int shippingCost = 0,
+    String? paymentMethod = 'qris',
+    String? notes,
+  }) async {
+    _errorMessage = null;
+
+    if (!_authController.isAuthenticated) {
+      const msg = 'Pengguna belum masuk. Silakan masuk terlebih dahulu.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw Exception(msg);
+    }
+
+    final uid = activeUserId;
+    final currentItems = List<CartItemModel>.from(_userCarts[uid] ?? []);
+
+    if (currentItems.isEmpty) {
+      const msg = 'Keranjang belanja masih kosong.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw Exception(msg);
+    }
+
+    // Validasi ketersediaan stok aktual sebelum submit
+    for (final item in currentItems) {
+      final currentProd = _productController.allProducts.firstWhere(
+        (p) => p.id == item.product.id,
+        orElse: () => item.product,
+      );
+
+      if (currentProd.isOutOfStock || item.quantity > currentProd.stock) {
+        final msg =
+            'Stok produk ${item.product.name} tidak mencukupi (sisa ${currentProd.stock}).';
+        _errorMessage = msg;
+        notifyListeners();
+        throw Exception(msg);
+      }
+    }
+
+    // Mencegah submit ganda saat tombol ditekan berulang
+    if (_isCheckingOut) {
+      throw Exception('Proses pesanan sedang berlangsung. Mohon tunggu.');
+    }
+
+    _isCheckingOut = true;
+    notifyListeners();
+
+    try {
+      final user = _authController.currentUser!;
+      final subtotal = currentItems.fold(0, (sum, i) => sum + i.subtotal);
+      final total = subtotal + shippingCost;
+      final idempotencyKey =
+          'idemp-$uid-${DateTime.now().millisecondsSinceEpoch}';
+
+      final order = await _orderRepository.createOrder(
+        buyerId: uid,
+        buyerName: user.name,
+        buyerPhone: user.phoneNumber ?? '',
+        deliveryType: deliveryType,
+        shippingAddress: shippingAddress,
+        items: currentItems,
+        subtotal: subtotal,
+        shippingCost: shippingCost,
+        totalAmount: total,
+        paymentMethod: paymentMethod,
+        notes: notes,
+        idempotencyKey: idempotencyKey,
+      );
+
+      // Pengurangan stok otomatis di sisi client (menjaga konsistensi data)
+      for (final item in currentItems) {
+        _productController.reduceStock(item.product.id, item.quantity);
+      }
+
+      // Kosongkan keranjang belanja pengguna yang berhasil checkout
+      _userCarts[uid]?.clear();
+      _lastCreatedOrder = order;
+      _isCheckingOut = false;
+      notifyListeners();
+
+      return order;
+    } catch (e) {
+      _isCheckingOut = false;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Memperbarui status pesanan aktif (misal simulasi pembayaran lunas)
+  Future<OrderModel?> updateOrderStatus(
+    String orderId,
+    OrderStatus newStatus,
+  ) async {
+    final updated = await _orderRepository.updateOrderStatus(
+      orderId: orderId,
+      status: newStatus,
+    );
+    if (updated != null && _lastCreatedOrder?.id == orderId) {
+      _lastCreatedOrder = updated;
+    }
+    notifyListeners();
+    return updated;
+  }
+
+  /// Mengambil daftar riwayat pesanan pembeli aktif
+  Future<List<OrderModel>> getBuyerOrders() async {
+    final uid = activeUserId;
+    if (uid.isEmpty) return const [];
+    return _orderRepository.getOrders(buyerId: uid);
+  }
+}
