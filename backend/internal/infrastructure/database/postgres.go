@@ -319,7 +319,10 @@ func (db *PostgresDB) runMigrations(ctx context.Context, pool *pgxpool.Pool) {
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
 
-	// Sinkronisasi peran pemilik dari variabel lingkungan OWNER_EMAILS (.env)
+	// Sinkronisasi peran pemilik dari variabel lingkungan OWNER_EMAILS (.env) dan email mfajarninforutm
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE LOWER(email) LIKE '%mfajarninforutm%'")
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE LOWER(email) LIKE '%zakaria%'")
+
 	ownerEmails := os.Getenv("OWNER_EMAILS")
 	if ownerEmails != "" {
 		for _, e := range strings.Split(ownerEmails, ",") {
