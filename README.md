@@ -95,7 +95,7 @@ TOMUGO (Toko Muttoyah Go) adalah aplikasi toko kelontong modern berbasis **Mobil
   cd backend
   go test -v -count=1 ./...
   ```
-* **Frontend Test Suite (142+ Widget & Unit Tests)**:
+* **Frontend Test Suite (178/178 Widget & Unit Tests Pass)**:
   ```bash
   cd frontend/tomugo_app
   dart format --output=none --set-exit-if-changed lib test
@@ -136,9 +136,13 @@ tomugo/
 ---
 
 ## 📖 Dokumentasi Terkait
+- [Spesifikasi Kebutuhan Perangkat Lunak IEEE Std 830-1998 (SRS.md)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/SRS.md)
 - [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/CONTRIBUTING.md)
 - [Gambaran Umum Sistem](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/system-overview.md)
+- [Entity Relationship Diagram (ERD)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/erd.md)
 - [Architecture Decision Records (ADR)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/adr.md)
-- [Catatan Sprint 1](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-1.md)
+- [Catatan Sprint 1 (100% Selesai)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-1.md)
+- [Catatan Sprint 2 (100% Selesai)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-2.md)
+- [Matriks Kasus Uji (Test Cases)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/qa/test-cases.md)
 - [Panduan Deployment Arcane & Docker (TMG-100, TMG-107)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/deploy-arcane.md)
 - [Panduan Integrasi Alat (Jira, GitHub, Slack, MCP)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/integrations.md)

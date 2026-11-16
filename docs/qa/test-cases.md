@@ -1,15 +1,18 @@
-# Matriks Kasus Uji Sistem (Test Cases) - Tomugo
+# Matriks Kasus Uji Sistem (Test Cases) - TOMUGO (Toko Muttoyah Go)
 
 - **Tiket Terkait**: 
   - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (TMG-14)
   - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (TMG-18, TMG-19)
   - `TMG-35`: Unit & Integration Testing - Manajemen Stok (TMG-35, TMG-33)
+  - `TMG-41`: Unit & Integration Testing - Transaksi Kasir POS (TMG-38, TMG-39)
+  - `TMG-47`: Unit & Integration Testing - Katalog Produk Online (TMG-44)
   - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (TMG-64 s.d. TMG-121 / ADR-006)
 - **User Story Induk**: 
   - `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
   - `TMG-32` ([TMG-35, TMG-33] Stok barang tercatat dan berkurang otomatis)
+  - `TMG-38` ([TMG-38, TMG-39] Transaksi Kasir POS & Kembalian Otomatis)
 - **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem) & Sprint 2 (Alur Kasir & Stok)
+- **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Passed & Closed)**
 
 ---
 

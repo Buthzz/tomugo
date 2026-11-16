@@ -1,9 +1,9 @@
-# Rencana Pengujian Basis Data Terpusat (Test Plan) - Tomugo
+# Rencana Pengujian Basis Data Terpusat (Test Plan) - TOMUGO (Toko Muttoyah Go)
 
-- **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko)
+- **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko), `TMG-35` (Testing Stok Atomik), `TMG-41` (Testing Kasir POS)
 - **User Story Induk**: `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
 - **Penanggung Jawab (PIC / QA System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
+- **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Passed & Closed)**
 - **Target Basis Data**: PostgreSQL v18 (Driver `github.com/jackc/pgx/v5`)
 
 ---
