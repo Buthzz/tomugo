@@ -136,13 +136,13 @@ tomugo/
 ---
 
 ## 📖 Dokumentasi Terkait
-- [Spesifikasi Kebutuhan Perangkat Lunak IEEE Std 830-1998 (SRS.md)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/SRS.md)
-- [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/CONTRIBUTING.md)
-- [Gambaran Umum Sistem](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/system-overview.md)
-- [Entity Relationship Diagram (ERD)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/erd.md)
-- [Architecture Decision Records (ADR)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/adr.md)
-- [Catatan Sprint 1 (100% Selesai)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-1.md)
-- [Catatan Sprint 2 (100% Selesai)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-2.md)
-- [Matriks Kasus Uji (Test Cases)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/qa/test-cases.md)
-- [Panduan Deployment Arcane & Docker (TMG-100, TMG-107)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/deploy-arcane.md)
-- [Panduan Integrasi Alat (Jira, GitHub, Slack, MCP)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/integrations.md)
+- [Spesifikasi Kebutuhan Perangkat Lunak IEEE Std 830-1998 (SRS.md)](./SRS.md)
+- [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](./CONTRIBUTING.md)
+- [Gambaran Umum Sistem](./docs/architecture/system-overview.md)
+- [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
+- [Architecture Decision Records (ADR)](./docs/architecture/adr.md)
+- [Catatan Sprint 1 (100% Selesai)](./docs/sprint/sprint-1.md)
+- [Catatan Sprint 2 (100% Selesai)](./docs/sprint/sprint-2.md)
+- [Matriks Kasus Uji (Test Cases)](./docs/qa/test-cases.md)
+- [Panduan Deployment Arcane & Docker (TMG-100, TMG-107)](./docs/setup/deploy-arcane.md)
+- [Panduan Integrasi Alat (Jira, GitHub, Slack, MCP)](./docs/setup/integrations.md)

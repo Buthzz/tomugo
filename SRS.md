@@ -3,7 +3,7 @@
 ### Berdasarkan Standar IEEE Std 830-1998
 
 > [!NOTE]
-> Berkas ini merupakan salinan kanonikal dokumen spesifikasi resmi yang tersimpan di [`docs/architecture/srs.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/srs.md).
+> Berkas ini merupakan salinan kanonikal dokumen spesifikasi resmi yang tersimpan di [`docs/architecture/srs.md`](./docs/architecture/srs.md).
 > Seluruh kebutuhan fungsional dan non-fungsional pada dokumen ini disusun mengacu pada standar internasional **IEEE Std 830-1998**.
 
 - **Nama Proyek**: TOMUGO (Toko Muttoyah Go)
@@ -19,9 +19,9 @@
 ---
 
 Dokumen lengkap dapat diakses secara terstruktur pada tautan berikut:
-- 📖 [Dokumen SRS Lengkap (IEEE Std 830-1998)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/srs.md)
-- 🗄️ [Entity Relationship Diagram (ERD)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/erd.md)
-- 🔄 [Alur Data Sistem (DFD)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/data-flow.md)
-- 📑 [Spesifikasi Kontrak OpenAPI 3.1](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/openapi.yaml)
-- 🧪 [Matriks Kasus Uji Kualitas (Test Cases)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/qa/test-cases.md)
-- 📋 [Catatan Penutupan Sprint 1](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-1.md) & [Catatan Penutupan Sprint 2](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-2.md)
+- 📖 [Dokumen SRS Lengkap (IEEE Std 830-1998)](./docs/architecture/srs.md)
+- 🗄️ [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
+- 🔄 [Alur Data Sistem (DFD)](./docs/architecture/data-flow.md)
+- 📑 [Spesifikasi Kontrak OpenAPI 3.1](./docs/openapi.yaml)
+- 🧪 [Matriks Kasus Uji Kualitas (Test Cases)](./docs/qa/test-cases.md)
+- 📋 [Catatan Penutupan Sprint 1](./docs/sprint/sprint-1.md) & [Catatan Penutupan Sprint 2](./docs/sprint/sprint-2.md)
