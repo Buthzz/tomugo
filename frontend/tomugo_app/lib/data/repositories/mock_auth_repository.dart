@@ -149,7 +149,9 @@ class MockAuthRepository implements AuthRepository {
         _currentUser = user;
         return const AuthResult(status: AuthStatus.authenticated, user: user);
       } else {
-        final emailPart = emailOrToken.contains('@') ? emailOrToken.split('@')[0] : emailOrToken;
+        final emailPart = emailOrToken.contains('@')
+            ? emailOrToken.split('@')[0]
+            : emailOrToken;
         final user = AuthUser(
           id: 'usr-google-buyer-001',
           email: emailOrToken,
