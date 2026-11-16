@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -61,12 +62,14 @@ func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (
 			email = "pembeli@tomugo.id"
 			name = "Pelanggan Pembeli"
 		}
+		seed := strings.ReplaceAll(name, " ", "+")
+		picture := fmt.Sprintf("https://api.dicebear.com/9.x/notionists/png?seed=%s&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc", seed)
 		return &entity.GoogleUserInfo{
 			Sub:           "google-sub-" + idToken,
 			Email:         email,
 			EmailVerified: "true",
 			Name:          name,
-			Picture:       "https://ui-avatars.com/api/?name=" + strings.ReplaceAll(name, " ", "+"),
+			Picture:       picture,
 		}, nil
 	}
 
@@ -111,10 +114,11 @@ func (s *authService) GoogleLogin(
 	}
 
 	// Tentukan peran pengguna secara dinamis sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
-	// 1. Evaluasi Pemilik (Owner) via variabel lingkungan OWNER_EMAILS dan prefix pemilik
+	// 1. Evaluasi Pemilik (Owner): email mengandung mfajarninforutm, prefix owner@ / pemilik@, atau env OWNER_EMAILS
 	cleanEmail := strings.ToLower(strings.TrimSpace(googleUser.Email))
 	isOwner := strings.HasPrefix(cleanEmail, "owner@") ||
-		strings.HasPrefix(cleanEmail, "pemilik@")
+		strings.HasPrefix(cleanEmail, "pemilik@") ||
+		strings.Contains(cleanEmail, "mfajarninforutm")
 
 	ownerEmails := os.Getenv("OWNER_EMAILS")
 	if !isOwner && ownerEmails != "" {
@@ -130,7 +134,12 @@ func (s *authService) GoogleLogin(
 	var isCashier bool
 	var cashierActive bool = true
 
-	// 2. Evaluasi akun terdaftar via database lookup (CRUD Manajemen Kasir / Pengguna)
+	// 2. Evaluasi Kasir: email mengandung zakaria, prefix kasir@, atau terdaftar sebagai kasir aktif di DB
+	if !isOwner && (strings.Contains(cleanEmail, "zakaria") || strings.HasPrefix(cleanEmail, "kasir@")) {
+		isCashier = true
+	}
+
+	// Evaluasi akun terdaftar via database lookup (CRUD Manajemen Kasir / Pengguna)
 	existingUser, _ := s.userRepo.FindByEmail(ctx, cleanEmail)
 	if existingUser != nil {
 		if existingUser.Role == entity.RolePemilik {
@@ -154,11 +163,21 @@ func (s *authService) GoogleLogin(
 		role = entity.RolePembeli
 	}
 
+	// Avatar default: Gunakan foto Google jika ada, atau fallback ke avatar karakter DiceBear Notionists
+	avatarURL := strings.TrimSpace(googleUser.Picture)
+	if avatarURL == "" || strings.Contains(avatarURL, "ui-avatars.com") {
+		seed := strings.TrimSpace(googleUser.Name)
+		if seed == "" {
+			seed = cleanEmail
+		}
+		avatarURL = fmt.Sprintf("https://api.dicebear.com/9.x/notionists/png?seed=%s&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc", url.QueryEscape(seed))
+	}
+
 	newUser := &entity.User{
 		GoogleID:  googleUser.Sub,
 		Email:     googleUser.Email,
 		Name:      googleUser.Name,
-		AvatarURL: googleUser.Picture,
+		AvatarURL: avatarURL,
 		Role:      role,
 		IsActive:  true,
 	}
