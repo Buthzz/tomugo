@@ -1051,7 +1051,7 @@ class ProfilePage extends StatelessWidget {
                 _buildDeveloperCard(
                   name: 'Muhammad Fajar Nugroho',
                   role: 'Backend Lead & QA Engineer',
-                  email: 'mfajarninforutm@gmail.com',
+                  email: 'fajar@tomugo.com',
                   avatarLetter: 'F',
                   accentColor: AppColors.primary,
                 ),
@@ -1059,7 +1059,7 @@ class ProfilePage extends StatelessWidget {
                 _buildDeveloperCard(
                   name: 'Zakaria Mujur Prasetyo',
                   role: 'UI/UX & Frontend Lead',
-                  email: 'zakariamujur6@gmail.com',
+                  email: 'zakaria@tomugo.com',
                   avatarLetter: 'Z',
                   accentColor: Colors.teal,
                 ),

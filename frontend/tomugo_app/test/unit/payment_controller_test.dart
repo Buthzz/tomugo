@@ -51,8 +51,8 @@ void main() {
       final invoice = await controller.generateQris(
         orderId: 'TMG-TEST-123',
         amount: 50000,
-        customerName: 'Muhammad Fajar',
-        email: 'mfajarninforutm@gmail.com',
+        customerName: 'Pelanggan Uji',
+        email: 'pembeli@tomugo.id',
         productDetails: 'Produk A x2',
       );
 
@@ -70,8 +70,8 @@ void main() {
       final invoice = await controller.generateQris(
         orderId: 'TMG-FAIL-123',
         amount: 25000,
-        customerName: 'Muhammad Fajar',
-        email: 'mfajarninforutm@gmail.com',
+        customerName: 'Pelanggan Uji',
+        email: 'pembeli@tomugo.id',
         productDetails: 'Produk B x1',
       );
 
@@ -86,8 +86,8 @@ void main() {
       await controller.generateQris(
         orderId: 'TMG-CHECK-123',
         amount: 30000,
-        customerName: 'Muhammad Fajar',
-        email: 'mfajarninforutm@gmail.com',
+        customerName: 'Pelanggan Uji',
+        email: 'pembeli@tomugo.id',
         productDetails: 'Produk C x1',
       );
 

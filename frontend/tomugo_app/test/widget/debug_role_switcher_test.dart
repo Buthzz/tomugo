@@ -451,11 +451,11 @@ void main() {
       final prodRepo = AuthRepositoryImpl();
       authController.setRepository(prodRepo);
 
-      // Mulai sebagai Owner (Muhammad Fajar Nugroho)
+      // Mulai sebagai Owner
       authController.setCurrentUser(const AuthUser(
         id: 'usr-google-owner-001',
-        email: 'mfajarninforutm@gmail.com',
-        name: 'Muhammad Fajar Nugroho (Pemilik Toko)',
+        email: 'owner@tomugo.com',
+        name: 'Pemilik Toko',
         role: UserRole.owner,
         isProfileComplete: true,
       ));
@@ -477,13 +477,11 @@ void main() {
       await tester.tap(find.byTooltip('Mode Uji'));
       await tester.pumpAndSettle();
 
-      // Verifikasi komponen aktif dan memuat nama personil resmi
+      // Verifikasi komponen aktif
       expect(find.text('Mode Pengujian'), findsOneWidget);
       expect(find.text('Uji sebagai Pemilik Toko'), findsOneWidget);
       expect(find.text('Uji sebagai Kasir'), findsOneWidget);
       expect(find.text('Uji sebagai Pembeli'), findsOneWidget);
-      expect(find.textContaining('Muhammad Fajar Nugroho'), findsOneWidget);
-      expect(find.textContaining('Zakaria Mujur Prasetyo'), findsOneWidget);
 
       // Beralih ke Kasir
       await tester.tap(find.text('Uji sebagai Kasir'));
@@ -492,7 +490,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(authController.userRole, UserRole.cashier);
-      expect(authController.currentUser?.email, 'zakariamujur6@gmail.com');
+      expect(authController.currentUser?.email, 'kasir@tomugo.com');
       expect(find.byType(OwnerMainScreen), findsOneWidget);
 
       // Beralih ke Pembeli dari tampilan kasir
@@ -505,7 +503,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(authController.userRole, UserRole.buyer);
-      expect(authController.currentUser?.email, 'pembeli.tomugo@gmail.com');
+      expect(authController.currentUser?.email, 'buyer@tomugo.com');
       expect(find.byType(HomePage), findsOneWidget);
     });
   });

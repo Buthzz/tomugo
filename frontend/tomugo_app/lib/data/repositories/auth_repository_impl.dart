@@ -13,12 +13,7 @@ class AuthRepositoryImpl implements AuthRepository {
   String? _refreshToken;
 
   // Cache lokal persisten nomor HP, nama, dan foto profil lintas sesi
-  static final Map<String, Map<String, String>> _profileCache = {
-    'mfajarninforutm@gmail.com': {
-      'name': 'Muhammad Fajar Nugroho',
-      'phone': '085855731048',
-    },
-  };
+  static final Map<String, Map<String, String>> _profileCache = {};
 
   AuthRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
@@ -112,10 +107,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
         final resolvedPhone = (userMap['phone'] as String?)?.isNotEmpty == true
             ? userMap['phone'] as String?
-            : (cached?['phone'] ??
-                (emailKey == 'mfajarninforutm@gmail.com'
-                    ? '085855731048'
-                    : null));
+            : cached?['phone'];
         final resolvedName =
             (cached?['name'] != null && cached!['name']!.isNotEmpty)
                 ? cached['name']!
@@ -171,8 +163,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final emailCheck = candidateEmail.toLowerCase().trim();
       UserRole fallbackRole = UserRole.buyer;
-      String fallbackEmail = 'pembeli.tomugo@gmail.com';
-      String fallbackName = 'Pelanggan Pembeli';
+      String fallbackEmail = candidateEmail.isNotEmpty ? candidateEmail : 'pembeli@tomugo.id';
+      String fallbackName = candidateEmail.contains('@') ? candidateEmail.split('@')[0] : 'Pengguna TOMUGO';
 
       // Cek apakah akun terdaftar sebagai kasir di cache lokal kasir (_localCashiers)
       final cashierMatch = _localCashiers.cast<AuthUser?>().firstWhere(
@@ -180,15 +172,19 @@ class AuthRepositoryImpl implements AuthRepository {
         orElse: () => null,
       );
 
-      if (mockCase == GoogleMockCase.caseCashierComplete || cashierMatch != null) {
+      if (mockCase == GoogleMockCase.caseCashierComplete ||
+          cashierMatch != null ||
+          emailCheck.startsWith('kasir@') ||
+          emailCheck.startsWith('cashier@')) {
         fallbackRole = UserRole.cashier;
-        fallbackEmail = cashierMatch?.email ?? 'zakariamujur6@gmail.com';
-        fallbackName = cashierMatch?.name ?? 'Zakaria Mujur Prasetyo';
+        fallbackEmail = cashierMatch?.email ?? fallbackEmail;
+        fallbackName = cashierMatch?.name ?? 'Kasir Toko';
       } else if (mockCase == GoogleMockCase.caseAExistingComplete ||
-          emailCheck == 'mfajarninforutm@gmail.com') {
+          emailCheck.startsWith('owner@') ||
+          emailCheck.startsWith('pemilik@')) {
         fallbackRole = UserRole.owner;
-        fallbackEmail = 'mfajarninforutm@gmail.com';
-        fallbackName = 'Muhammad Fajar Nugroho';
+        fallbackEmail = candidateEmail.isNotEmpty ? candidateEmail : 'owner@tomugo.id';
+        fallbackName = 'Pemilik Toko';
       } else if (emailCheck.contains('@')) {
         fallbackRole = UserRole.buyer;
         fallbackEmail = candidateEmail;
@@ -197,8 +193,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final emailKey = fallbackEmail.toLowerCase().trim();
       final cached = _profileCache[emailKey];
-      final resolvedPhone = cached?['phone'] ??
-          (emailKey == 'mfajarninforutm@gmail.com' ? '085855731048' : null);
+      final resolvedPhone = cached?['phone'];
       final resolvedName =
           (cached?['name'] != null && cached!['name']!.isNotEmpty)
               ? cached['name']!
@@ -283,17 +278,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   // Cache lokal kasir saat offline / fallback
-  final List<AuthUser> _localCashiers = [
-    const AuthUser(
-      id: 'usr-cashier-001',
-      email: 'zakariamujur6@gmail.com',
-      name: 'Zakaria Mujur Prasetyo',
-      phoneNumber: '0813 1111 2222',
-      role: UserRole.cashier,
-      isProfileComplete: true,
-      isActive: true,
-    ),
-  ];
+  final List<AuthUser> _localCashiers = [];
 
   @override
   Future<AuthUser?> updateProfile({

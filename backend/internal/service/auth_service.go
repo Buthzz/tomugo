@@ -45,20 +45,20 @@ func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (
 	// Dukungan mock token untuk pengujian lokal / automated testing
 	if strings.HasPrefix(idToken, "mock-google-") {
 		subName := strings.TrimPrefix(idToken, "mock-google-")
-		email := subName + "@gmail.com"
-		name := "Pengguna Google " + subName
+		email := subName + "@example.com"
+		name := "Pengguna " + subName
 		if strings.Contains(subName, "@") {
 			email = subName
 			name = strings.Split(subName, "@")[0]
 		}
-		if subName == "fajar" || subName == "owner" || email == "mfajarninforutm@gmail.com" {
-			email = "mfajarninforutm@gmail.com"
-			name = "Muhammad Fajar Nugroho"
-		} else if subName == "zakaria" || subName == "kasir" || email == "zakariamujur6@gmail.com" {
-			email = "zakariamujur6@gmail.com"
-			name = "Zakaria Mujur Prasetyo"
-		} else if subName == "pembeli" {
-			email = "pembeli.tomugo@gmail.com"
+		if subName == "owner" || subName == "pemilik" {
+			email = "owner@tomugo.id"
+			name = "Pemilik Toko"
+		} else if subName == "kasir" || subName == "cashier" {
+			email = "kasir@tomugo.id"
+			name = "Kasir Toko"
+		} else if subName == "pembeli" || subName == "buyer" {
+			email = "pembeli@tomugo.id"
 			name = "Pelanggan Pembeli"
 		}
 		return &entity.GoogleUserInfo{
@@ -111,11 +111,9 @@ func (s *authService) GoogleLogin(
 	}
 
 	// Tentukan peran pengguna secara dinamis sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
-	// 1. Evaluasi Pemilik (Owner) via variabel lingkungan OWNER_EMAILS dan default pemilik
+	// 1. Evaluasi Pemilik (Owner) via variabel lingkungan OWNER_EMAILS dan prefix pemilik
 	cleanEmail := strings.ToLower(strings.TrimSpace(googleUser.Email))
-	isOwner := cleanEmail == "mfajarninforutm@gmail.com" ||
-		cleanEmail == "akufajarnugroho@gmail.com" ||
-		strings.HasPrefix(cleanEmail, "owner@") ||
+	isOwner := strings.HasPrefix(cleanEmail, "owner@") ||
 		strings.HasPrefix(cleanEmail, "pemilik@")
 
 	ownerEmails := os.Getenv("OWNER_EMAILS")
