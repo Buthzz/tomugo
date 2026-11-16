@@ -9,8 +9,14 @@ import '../models/duitku_invoice_model.dart';
 
 class PaymentRepositoryImpl implements PaymentRepository {
   final ApiClient _apiClient;
-  static const String merchantCode = 'DS37759';
-  static const String apiKey = 'c22e9c516bfd10f80a4cdf5178174f7c';
+  static const String merchantCode = String.fromEnvironment(
+    'DUITKU_MERCHANT_CODE',
+    defaultValue: 'DS37759',
+  );
+  static const String apiKey = String.fromEnvironment(
+    'DUITKU_API_KEY',
+    defaultValue: '',
+  );
   static const String sandboxDirectUrl =
       'https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry';
   static const String sandboxStatusUrl =
@@ -57,7 +63,11 @@ class PaymentRepositoryImpl implements PaymentRepository {
       // Backend offline atau jaringan terputus, lanjutkan ke pemanggilan direct Duitku Sandbox
     }
 
-    // 2. Direct Sandbox Integration (Fallback tangguh langsung ke gateway Duitku)
+    // 2. Direct Sandbox Integration (hanya jika direct apiKey dikonfigurasi via environment)
+    if (apiKey.isEmpty) {
+      return null;
+    }
+
     try {
       final rawSignature = '$merchantCode$orderId$amount$apiKey';
       final signature = md5.convert(utf8.encode(rawSignature)).toString();
@@ -117,7 +127,11 @@ class PaymentRepositoryImpl implements PaymentRepository {
       }
     } catch (_) {}
 
-    // 2. Direct Status Check ke server Duitku Sandbox
+    // 2. Direct Status Check ke server Duitku Sandbox (hanya jika direct apiKey dikonfigurasi)
+    if (apiKey.isEmpty) {
+      return false;
+    }
+
     try {
       final rawSignature = '$merchantCode$orderId$apiKey';
       final signature = md5.convert(utf8.encode(rawSignature)).toString();

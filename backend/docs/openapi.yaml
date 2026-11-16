@@ -15,7 +15,7 @@ info:
   version: "1.0.0"
   contact:
     name: Tim Pengembang Tomugo
-    email: aslihmaulanasyadat@gmail.com
+    email: dev@tomugo.com
 servers:
   - url: https://api-tomugo.zenx.my.id
     description: Server Produksi / Staging Uji (Arcane)
