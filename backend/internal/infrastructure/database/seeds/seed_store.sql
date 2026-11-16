@@ -6,7 +6,7 @@ VALUES (
     'Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura 69162',
     '081234567890',
     '07:00 - 21:00 WIB',
-    'Toko Kelontong Modern Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa',
+    'Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa',
     'https://r2-tomugo.zenx.my.id/store/logo.png',
     NOW()
 )

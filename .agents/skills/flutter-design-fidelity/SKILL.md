@@ -5,7 +5,7 @@ description: Standar penerjemahan referensi Figma TOMUGO menjadi Flutter native 
 
 # Flutter Design Fidelity Skill — TOMUGO
 
-Skill resmi untuk merekonstruksi, memvalidasi, dan menjaga fidelitas visual desain antarmuka mobile Flutter agar 100% presisi terhadap spesifikasi resmi Figma **TOMUGO (Toko Kelontong Modern)**.
+Skill resmi untuk merekonstruksi, memvalidasi, dan menjaga fidelitas visual desain antarmuka mobile Flutter agar 100% presisi terhadap spesifikasi resmi Figma **TOMUGO (Toko Muttoyah Go)**.
 
 ---
 

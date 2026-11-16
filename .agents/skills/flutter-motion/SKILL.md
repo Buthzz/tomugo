@@ -5,7 +5,7 @@ description: Panduan baku motion design dan animasi Flutter Mobile untuk TOMUGO.
 
 # Flutter Motion & Animation Skill — TOMUGO
 
-Skill resmi untuk merancang, mengimplementasikan, dan mengoptimalkan animasi serta transisi antarmuka mobile Flutter pada aplikasi **TOMUGO (Toko Kelontong Modern)**.
+Skill resmi untuk merancang, mengimplementasikan, dan mengoptimalkan animasi serta transisi antarmuka mobile Flutter pada aplikasi **TOMUGO (Toko Muttoyah Go)**.
 
 ---
 

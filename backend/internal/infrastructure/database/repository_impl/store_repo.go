@@ -37,7 +37,7 @@ func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error)
 		Address:        "Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura 69162",
 		Phone:          "081234567890",
 		OperatingHours: "07:00 - 21:00 WIB",
-		Description:    "Toko Kelontong Modern Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa",
+		Description:    "Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa",
 		LogoURL:        "https://r2-tomugo.zenx.my.id/store/logo.png",
 		UpdatedAt:      time.Now(),
 	}
