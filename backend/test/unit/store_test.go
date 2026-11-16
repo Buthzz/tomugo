@@ -28,7 +28,7 @@ func (m *mockStoreRepository) GetStore(ctx context.Context) (*entity.StoreSettin
 			Address:        "Jl. Raya Telang No. 12, Bangkalan",
 			Phone:          "081234567890",
 			OperatingHours: "07:00 - 21:00 WIB",
-			Description:    "Toko Kelontong Modern Mitra Resmi TOMUGO (Toko Muttoyah Go)",
+			Description:    "Mitra Resmi TOMUGO (Toko Muttoyah Go)",
 			UpdatedAt:      time.Now(),
 		}
 	}

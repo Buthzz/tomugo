@@ -1,5 +1,5 @@
 # Spesifikasi Kebutuhan Perangkat Lunak (Software Requirements Specification - SRS)
-## Sistem Informasi Manajemen Toko Kelontong Modern: TOMUGO (Toko Muttoyah Go)
+## Sistem Informasi Manajemen Toko: TOMUGO (Toko Muttoyah Go)
 ### Berdasarkan Standar IEEE Std 830-1998
 
 > [!NOTE]

@@ -5,7 +5,7 @@ description: Standar Quality Assurance (QA) performa, audit kode, dan pengujian 
 
 # Flutter Performance & Quality Assurance Skill — TOMUGO
 
-Skill resmi untuk memandu proses penjaminan mutu (QA), optimalisasi performa rendering, profiling memori, dan eksekusi pengujian otomatis pada aplikasi Flutter **TOMUGO (Toko Kelontong Modern)**.
+Skill resmi untuk memandu proses penjaminan mutu (QA), optimalisasi performa rendering, profiling memori, dan eksekusi pengujian otomatis pada aplikasi Flutter **TOMUGO (Toko Muttoyah Go)**.
 
 ---
 

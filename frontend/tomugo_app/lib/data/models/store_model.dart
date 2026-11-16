@@ -17,7 +17,7 @@ class StoreModel {
     this.address = 'Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura',
     this.phone = '081234567890',
     this.operatingHours = '07:00 - 21:00 WIB',
-    this.description = 'Toko Kelontong Mitra Resmi TOMUGO',
+    this.description = 'Mitra Resmi TOMUGO (Toko Muttoyah Go)',
     this.logoUrl,
   });
 
@@ -31,7 +31,7 @@ class StoreModel {
       phone: (json['phone'] ?? '081234567890').toString(),
       operatingHours:
           (json['operating_hours'] ?? '07:00 - 21:00 WIB').toString(),
-      description: (json['description'] ?? 'Toko Kelontong Mitra Resmi TOMUGO')
+      description: (json['description'] ?? 'Mitra Resmi TOMUGO (Toko Muttoyah Go)')
           .toString(),
       logoUrl: json['logo_url'] as String?,
     );
