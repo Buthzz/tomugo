@@ -5,6 +5,8 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -101,28 +103,17 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "ALTER TABLE users ALTER COLUMN role SET DEFAULT 'pembeli'::user_role")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
-	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email = 'owner@tomugo.com'")
 
-	// Pastikan akun kasir kasir@tomugo.com terdaftar resmi di database sebagai kasir aktif
-	_, _ = pool.Exec(ctx, `
-		INSERT INTO users (id, google_id, email, name, phone, role, is_active, created_at, updated_at)
-		VALUES (
-			'44444444-4444-4444-4444-444444444444',
-			'google-dev-kasir-zakaria',
-			'kasir@tomugo.com',
-			'Zakaria Mujur Prasetyo',
-			'081311112222',
-			'kasir'::user_role,
-			TRUE,
-			NOW(),
-			NOW()
-		)
-		ON CONFLICT (email) DO UPDATE
-		SET
-			role = 'kasir'::user_role,
-			is_active = TRUE,
-			name = 'Zakaria Mujur Prasetyo'
-	`)
+	// Sinkronisasi peran pemilik dari variabel lingkungan OWNER_EMAILS (.env)
+	ownerEmails := os.Getenv("OWNER_EMAILS")
+	if ownerEmails != "" {
+		for _, e := range strings.Split(ownerEmails, ",") {
+			cleaned := strings.ToLower(strings.TrimSpace(e))
+			if cleaned != "" {
+				_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE LOWER(email) = $1", cleaned)
+			}
+		}
+	}
 
 	// Pastikan kolom category ada di tabel products (TMG-45 / TMG-45)
 	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")

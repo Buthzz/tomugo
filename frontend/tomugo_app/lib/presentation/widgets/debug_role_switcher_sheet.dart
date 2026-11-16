@@ -141,7 +141,6 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authController = AuthController();
-    final isMock = authController.repository is MockAuthRepository;
     final currentRole = authController.userRole;
 
     return Container(
@@ -261,17 +260,14 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               context: context,
               key: const ValueKey('debug_switch_to_owner'),
               title: 'Uji sebagai Pemilik Toko',
-              subtitle: isMock
-                  ? 'Ibu Muttoyah · Akses penuh toko, inventaris, dan laporan'
-                  : 'Muhammad Fajar Nugroho · Akses penuh toko, inventaris, dan laporan',
+              subtitle: 'Akses penuh toko, inventaris, dan laporan',
               icon: Icons.store_rounded,
               isActive: currentRole == UserRole.owner,
               onTap: () {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email:
-                      isMock ? 'owner@tomugo.com' : 'owner@tomugo.com',
+                  email: 'owner@tomugo.com',
                   password: 'password123',
                   destinationBuilder: () =>
                       const OwnerMainScreen(initialIndex: 0),
@@ -285,17 +281,14 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               context: context,
               key: const ValueKey('debug_switch_to_cashier'),
               title: 'Uji sebagai Kasir',
-              subtitle: isMock
-                  ? 'Dewi Kasir · Transaksi POS, tanpa akses laporan & harga beli'
-                  : 'Zakaria Mujur Prasetyo · Transaksi POS, tanpa akses laporan & harga beli',
+              subtitle: 'Transaksi POS, tanpa akses laporan & harga beli',
               icon: Icons.point_of_sale_rounded,
               isActive: currentRole == UserRole.cashier,
               onTap: () {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email:
-                      isMock ? 'kasir@tomugo.com' : 'kasir@tomugo.com',
+                  email: 'kasir@tomugo.com',
                   password: 'password123',
                   destinationBuilder: () =>
                       const OwnerMainScreen(initialIndex: 1),
@@ -309,17 +302,14 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               context: context,
               key: const ValueKey('debug_switch_to_buyer'),
               title: 'Uji sebagai Pembeli',
-              subtitle: isMock
-                  ? 'Rina Pembeli · Katalog produk belanja dari rumah'
-                  : 'Pelanggan Pembeli · Katalog produk belanja dari rumah',
+              subtitle: 'Katalog produk belanja dari rumah',
               icon: Icons.shopping_bag_outlined,
               isActive: currentRole == UserRole.buyer,
               onTap: () {
                 Navigator.of(context).pop();
                 _switchToRole(
                   context,
-                  email:
-                      isMock ? 'buyer@tomugo.com' : 'pembeli.tomugo@gmail.com',
+                  email: 'buyer@tomugo.com',
                   password: 'password123',
                   useNamedRoute: AppRouter.buyerHome,
                 );

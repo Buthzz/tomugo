@@ -126,26 +126,22 @@ class MockAuthRepository implements AuthRepository {
 
     if (emailOrToken != null && emailOrToken.isNotEmpty) {
       final clean = emailOrToken.toLowerCase();
-      if (clean.contains('fajar') ||
-          clean.contains('owner') ||
-          clean == 'owner@tomugo.com') {
+      if (clean.contains('owner') || clean.contains('pemilik')) {
         const user = AuthUser(
-          id: 'usr-google-fajar-001',
+          id: 'usr-google-owner-001',
           email: 'owner@tomugo.com',
-          name: 'Muhammad Fajar Nugroho (Pemilik)',
+          name: 'Pemilik Toko',
           role: UserRole.owner,
           isProfileComplete: true,
           authProvider: AuthProvider.google,
         );
         _currentUser = user;
         return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else if (clean.contains('zakaria') ||
-          clean.contains('kasir') ||
-          clean == 'kasir@tomugo.com') {
+      } else if (clean.contains('kasir') || clean.contains('cashier')) {
         const user = AuthUser(
-          id: 'usr-google-zakaria-001',
+          id: 'usr-google-cashier-001',
           email: 'kasir@tomugo.com',
-          name: 'Zakaria Mujur Prasetyo (Kasir)',
+          name: 'Kasir Toko',
           role: UserRole.cashier,
           isProfileComplete: true,
           authProvider: AuthProvider.google,
@@ -153,10 +149,11 @@ class MockAuthRepository implements AuthRepository {
         _currentUser = user;
         return const AuthResult(status: AuthStatus.authenticated, user: user);
       } else {
+        final emailPart = emailOrToken.contains('@') ? emailOrToken.split('@')[0] : emailOrToken;
         final user = AuthUser(
           id: 'usr-google-buyer-001',
           email: emailOrToken,
-          name: emailOrToken.split('@')[0],
+          name: emailPart,
           role: UserRole.buyer,
           isProfileComplete: true,
           authProvider: AuthProvider.google,
