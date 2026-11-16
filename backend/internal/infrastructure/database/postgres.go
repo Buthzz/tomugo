@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,80 +21,137 @@ var seedUsersSQL string
 //go:embed seeds/seed_products.sql
 var seedProductsSQL string
 
-// PostgresDB membungkus pgxpool.Pool untuk koneksi terpusat.
+// PostgresDB membungkus pgxpool.Pool untuk koneksi terpusat dan resiliensi pemulihan otomatis.
 type PostgresDB struct {
 	Pool *pgxpool.Pool
+	cfg  *config.DatabaseConfig
+	mu   sync.RWMutex
 }
 
 // NewPostgresDB menginisialisasi connection pool PostgreSQL v18 menggunakan konfigurasi.
+// Jika koneksi awal belum berhasil (misal Postgres container masih booting),
+// instance PostgresDB tetap dikembalikan agar aplikasi dapat hidup dan memulihkan koneksi secara self-healing.
 func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB, error) {
-	poolConfig, err := pgxpool.ParseConfig(cfg.URL)
+	db := &PostgresDB{cfg: cfg}
+	err := db.connect(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("gagal mem-parsing DATABASE_URL: %w", err)
+		return db, err
+	}
+	return db, nil
+}
+
+// connect melakukan percobaan koneksi ke PostgreSQL dengan dukungan fallback hostname.
+func (db *PostgresDB) connect(ctx context.Context) error {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+
+	if db.cfg == nil || db.cfg.URL == "" {
+		return fmt.Errorf("DATABASE_URL kosong atau tidak terkonfigurasi")
 	}
 
-	if cfg.MaxConns > 0 {
-		poolConfig.MaxConns = int32(cfg.MaxConns)
-	} else {
-		poolConfig.MaxConns = 25
+	urlsToTry := []string{db.cfg.URL}
+
+	// Dukungan fallback hostname: jika URL menggunakan localhost tetapi gagal (misal backend di dalam Docker),
+	// coba juga hostname 'postgres'. Sebaliknya jika 'postgres' (misal dev lokal di host OS), coba 'localhost'.
+	if strings.Contains(db.cfg.URL, "@localhost:") || strings.Contains(db.cfg.URL, "@127.0.0.1:") {
+		alt := strings.Replace(db.cfg.URL, "@localhost:", "@postgres:", 1)
+		alt = strings.Replace(alt, "@127.0.0.1:", "@postgres:", 1)
+		urlsToTry = append(urlsToTry, alt)
+	} else if strings.Contains(db.cfg.URL, "@postgres:") {
+		alt := strings.Replace(db.cfg.URL, "@postgres:", "@localhost:", 1)
+		urlsToTry = append(urlsToTry, alt)
 	}
 
-	if cfg.MinConns > 0 {
-		poolConfig.MinConns = int32(cfg.MinConns)
-	} else {
-		poolConfig.MinConns = 5
-	}
-
-	if cfg.MaxConnLifetime > 0 {
-		poolConfig.MaxConnLifetime = time.Duration(cfg.MaxConnLifetime) * time.Minute
-	} else {
-		poolConfig.MaxConnLifetime = 30 * time.Minute
-	}
-
-	if cfg.MaxConnIdleTime > 0 {
-		poolConfig.MaxConnIdleTime = time.Duration(cfg.MaxConnIdleTime) * time.Minute
-	} else {
-		poolConfig.MaxConnIdleTime = 5 * time.Minute
-	}
-
-	// Inisialisasi pool PostgreSQL dengan mekanisme retry (resiliensi startup container)
 	var pool *pgxpool.Pool
-	const maxRetries = 5
-	const retryDelay = 2 * time.Second
+	var lastErr error
 
-	for attempt := 1; attempt <= maxRetries; attempt++ {
-		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		pool, err = pgxpool.NewWithConfig(pingCtx, poolConfig)
-		if err == nil {
-			if pingErr := pool.Ping(pingCtx); pingErr == nil {
-				cancel()
-				break
+	const maxRetries = 3
+	const retryDelay = 1 * time.Second
+
+	for _, tryURL := range urlsToTry {
+		poolConfig, err := pgxpool.ParseConfig(tryURL)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+
+		if db.cfg.MaxConns > 0 {
+			poolConfig.MaxConns = int32(db.cfg.MaxConns)
+		} else {
+			poolConfig.MaxConns = 25
+		}
+
+		if db.cfg.MinConns > 0 {
+			poolConfig.MinConns = int32(db.cfg.MinConns)
+		} else {
+			poolConfig.MinConns = 5
+		}
+
+		if db.cfg.MaxConnLifetime > 0 {
+			poolConfig.MaxConnLifetime = time.Duration(db.cfg.MaxConnLifetime) * time.Minute
+		} else {
+			poolConfig.MaxConnLifetime = 30 * time.Minute
+		}
+
+		if db.cfg.MaxConnIdleTime > 0 {
+			poolConfig.MaxConnIdleTime = time.Duration(db.cfg.MaxConnIdleTime) * time.Minute
+		} else {
+			poolConfig.MaxConnIdleTime = 5 * time.Minute
+		}
+
+		for attempt := 1; attempt <= maxRetries; attempt++ {
+			pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			p, err := pgxpool.NewWithConfig(pingCtx, poolConfig)
+			if err == nil {
+				if pingErr := p.Ping(pingCtx); pingErr == nil {
+					cancel()
+					pool = p
+					break
+				} else {
+					p.Close()
+					lastErr = pingErr
+				}
 			} else {
-				pool.Close()
-				err = pingErr
+				lastErr = err
+			}
+			cancel()
+
+			if attempt < maxRetries {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(retryDelay):
+				}
 			}
 		}
-		cancel()
 
-		if attempt < maxRetries {
-			logger.Warn("menunggu koneksi PostgreSQL siap...", "attempt", attempt, "max", maxRetries, "err", err)
-			select {
-			case <-ctx.Done():
-				return nil, ctx.Err()
-			case <-time.After(retryDelay):
-			}
+		if pool != nil {
+			break
 		}
 	}
 
-	if err != nil {
-		return nil, fmt.Errorf("koneksi PostgreSQL gagal setelah %d percobaan: %w", maxRetries, err)
+	if pool == nil {
+		return fmt.Errorf("koneksi PostgreSQL gagal: %w", lastErr)
 	}
+
+	if db.Pool != nil {
+		db.Pool.Close()
+	}
+	db.Pool = pool
 
 	logger.Info("koneksi PostgreSQL v18 berhasil diinisialisasi",
-		"max_conns", poolConfig.MaxConns,
-		"min_conns", poolConfig.MinConns,
+		"max_conns", db.cfg.MaxConns,
+		"min_conns", db.cfg.MinConns,
 	)
 
+	// Pastikan enum dan tabel termigrasi secara otomatis
+	db.runMigrations(ctx, pool)
+
+	return nil
+}
+
+// runMigrations menjalankan penyesuaian skema dan seeding secara aman.
+func (db *PostgresDB) runMigrations(ctx context.Context, pool *pgxpool.Pool) {
 	// Pastikan enum user_role di PostgreSQL menyertakan 'pemilik', 'kasir', 'pembeli'
 	_, _ = pool.Exec(ctx, "ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'pemilik'")
 	_, _ = pool.Exec(ctx, "ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'pembeli'")
@@ -115,7 +173,7 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 		}
 	}
 
-	// Pastikan kolom category ada di tabel products (TMG-45 / TMG-45)
+	// Pastikan kolom category ada di tabel products (TMG-45)
 	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")
 	_, _ = pool.Exec(ctx, "CREATE INDEX IF NOT EXISTS idx_products_category ON products (category)")
 
@@ -153,22 +211,49 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Kebersihan' WHERE description ILIKE '%Kebersihan%'")
 	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Makanan & Camilan' WHERE description ILIKE '%Makanan & Camilan%'")
 	_, _ = pool.Exec(ctx, "UPDATE products SET category = 'Sembako' WHERE description ILIKE '%Sembako%'")
-
-	return &PostgresDB{Pool: pool}, nil
 }
 
 // Close menutup semua koneksi di pool.
 func (db *PostgresDB) Close() {
+	db.mu.Lock()
+	defer db.mu.Unlock()
 	if db.Pool != nil {
 		db.Pool.Close()
+		db.Pool = nil
 		logger.Info("koneksi pool PostgreSQL telah ditutup")
 	}
 }
 
-// Ping mengecek apakah koneksi database masih hidup.
-func (db *PostgresDB) Ping(ctx context.Context) error {
-	if db.Pool == nil {
-		return fmt.Errorf("database pool belum diinisialisasi")
+// GetPool mengembalikan active connection pool secara thread-safe.
+func (db *PostgresDB) GetPool() *pgxpool.Pool {
+	if db == nil {
+		return nil
 	}
-	return db.Pool.Ping(ctx)
+	db.mu.RLock()
+	defer db.mu.RUnlock()
+	return db.Pool
+}
+
+// Ping mengecek apakah koneksi database masih hidup.
+// Jika pool belum terhubung atau ping gagal, metode ini akan mencoba memulihkan koneksi secara otomatis (Reconnect).
+func (db *PostgresDB) Ping(ctx context.Context) error {
+	db.mu.RLock()
+	pool := db.Pool
+	db.mu.RUnlock()
+
+	if pool != nil {
+		pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		if err := pool.Ping(pingCtx); err == nil {
+			return nil
+		}
+	}
+
+	// Mencoba memulihkan koneksi secara mandiri jika belum terhubung
+	return db.Reconnect(ctx)
+}
+
+// Reconnect mencoba menghubungkan kembali koneksi PostgreSQL secara mandiri.
+func (db *PostgresDB) Reconnect(ctx context.Context) error {
+	return db.connect(ctx)
 }

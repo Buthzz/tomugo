@@ -40,20 +40,37 @@ func main() {
 
 	db, err := database.NewPostgresDB(ctx, &cfg.Database)
 	if err != nil {
-		logger.Warn("peringatan: tidak dapat terhubung ke PostgreSQL pada startup awal", "error", err)
-		// Tetap sediakan db instance dengan pool nil agar health check dapat merespons disconnected
-		db = &database.PostgresDB{Pool: nil}
-	} else {
-		defer db.Close()
+		logger.Warn("peringatan: tidak dapat terhubung ke PostgreSQL pada startup awal (akan memulihkan diri secara otomatis)", "error", err)
+	}
+	defer db.Close()
+
+	// Jika koneksi awal belum terhubung (misal database container masih booting),
+	// jalankan background retry worker agar koneksi dipulihkan segera saat database siap.
+	if db.GetPool() == nil {
+		go func() {
+			ticker := time.NewTicker(5 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					if reconnectErr := db.Reconnect(ctx); reconnectErr == nil {
+						logger.Info("koneksi PostgreSQL berhasil dipulihkan secara otomatis (self-healing)")
+						return
+					}
+				}
+			}
+		}()
 	}
 
 	// 5. Inisialisasi Repository
-	var userRepo = repositoryimpl.NewUserRepository(db.Pool)
-	var authRepo = repositoryimpl.NewAuthRepository(db.Pool)
-	var productRepo = repositoryimpl.NewProductRepository(db.Pool)
-	var stockRepo = repositoryimpl.NewStockRepository(db.Pool)
-	var transactionRepo = repositoryimpl.NewTransactionRepository(db.Pool)
-	var storeRepo = repositoryimpl.NewStoreRepository(db.Pool)
+	var userRepo = repositoryimpl.NewUserRepository(db)
+	var authRepo = repositoryimpl.NewAuthRepository(db)
+	var productRepo = repositoryimpl.NewProductRepository(db)
+	var stockRepo = repositoryimpl.NewStockRepository(db)
+	var transactionRepo = repositoryimpl.NewTransactionRepository(db)
+	var storeRepo = repositoryimpl.NewStoreRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)

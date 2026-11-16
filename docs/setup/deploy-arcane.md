@@ -73,7 +73,7 @@ Pada tab **Environment** / **Secrets** di Arcane Project, salin dan sesuaikan va
 ```env
 # PostgreSQL v18 (digunakan oleh service postgres)
 POSTGRES_USER=tomugo
-POSTGRES_PASSWORD=GantiDenganPasswordAmanDB123!
+POSTGRES_PASSWORD=your-secure-postgres-password
 POSTGRES_DB=tomugo_db
 
 # Backend Gin (digunakan oleh service backend)
@@ -83,7 +83,7 @@ APP_NAME=Tomugo API
 GIN_MODE=release
 
 # Koneksi Database (sesuaikan password dengan di atas)
-DATABASE_URL=postgres://tomugo:GantiDenganPasswordAmanDB123!@postgres:5432/tomugo_db?sslmode=disable
+DATABASE_URL=postgres://tomugo:your-secure-postgres-password@postgres:5432/tomugo_db?sslmode=disable
 DB_MAX_CONNS=25
 DB_MIN_CONNS=5
 DB_MAX_CONN_LIFETIME_MINUTES=30
@@ -97,7 +97,7 @@ JWT_REFRESH_EXPIRES_DAYS=30
 # Google OAuth (Only Google Sign-In)
 GOOGLE_CLIENT_ID=592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com
 GOOGLE_ANDROID_CLIENT_ID=592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com
-OWNER_EMAILS=owner@tomugo.com
+OWNER_EMAILS=owner@example.com
 
 # Cloudflare R2 Storage (S3-Compatible Object Storage with Auto-WebP Conversion)
 R2_ACCOUNT_ID=<cloudflare-account-id>
@@ -109,7 +109,7 @@ R2_PUBLIC_URL=https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev
 
 # Payment Gateway (Duitku Sandbox - ADR-006)
 DUITKU_MERCHANT_CODE=DS37759
-DUITKU_API_KEY=<sandbox-duitku-api-key>
+DUITKU_API_KEY=your-duitku-sandbox-api-key
 DUITKU_ENV=sandbox
 DUITKU_CALLBACK_URL=https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback
 

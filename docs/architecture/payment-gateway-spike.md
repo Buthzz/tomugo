@@ -66,9 +66,9 @@ $$\text{signature} = \text{MD5}(\text{merchantCode} + \text{merchantOrderId} + \
   "merchantOrderId": "TMG-ORDER-SPIKE-001",
   "productDetails": "Pembayaran Pesanan Sembako Tomugo",
   "additionalParam": "",
-  "merchantUserInfo": "developer@tomugo.com",
-  "customerVaName": "Aslih Maulana Syadat",
-  "email": "developer@tomugo.com",
+  "merchantUserInfo": "customer@tomugo.com",
+  "customerVaName": "Pelanggan Tomugo",
+  "email": "customer@tomugo.com",
   "phoneNumber": "081234567890",
   "itemDetails": [
     {

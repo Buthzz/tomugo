@@ -9,7 +9,7 @@ Dokumen ini memuat konfigurasi integrasi resmi antara Jira Cloud, GitHub Actions
 | Jira Instance | `https://raflikhiyanuran.atlassian.net` | Domain Jira tim Tomugo |
 | Jira Project Key | `TMG` | Kode prefix seluruh tiket |
 | Jira Project Name | `TOMUGO` | Papan Scrum proyek |
-| Jira Admin / PIC | `owner@tomugo.com` | Email akun Atlassian |
+| Jira Admin / PIC | `dev@tomugo.com` | Email akun Atlassian |
 | GitHub Repository | `https://github.com/hexfjr/tomugo` | Repositori kode utama |
 | Status Board Jira | `To Do`, `In Progress`, `Done` | Kolom status alur kerja |
 
@@ -22,7 +22,7 @@ Setiap branch yang dibuat wajib mencantumkan kode tiket:
 Tambahkan secret di **GitHub Repo > Settings > Secrets and variables > Actions**:
 
 - `JIRA_BASE_URL`: `https://raflikhiyanuran.atlassian.net`
-- `JIRA_USER_EMAIL`: `owner@tomugo.com`
+- `JIRA_USER_EMAIL`: *(Email akun Atlassian Anda)*
 - `JIRA_API_TOKEN`: *(Token API Atlassian)*
 - `SLACK_WEBHOOK_PR`: Webhook untuk kanal `#dev-prs`
 - `SLACK_WEBHOOK_CI`: Webhook untuk kanal `#dev-alerts`
@@ -43,7 +43,7 @@ Lokasi berkas konfigurasi lokal: `~/.gemini/config/mcp_config.json`
       ],
       "env": {
         "JIRA_URL": "https://raflikhiyanuran.atlassian.net",
-        "JIRA_USERNAME": "owner@tomugo.com",
+        "JIRA_USERNAME": "your-jira-email@example.com",
         "JIRA_API_TOKEN": "<ATLASSIAN_API_TOKEN>",
         "JIRA_TOKEN": "<ATLASSIAN_API_TOKEN>"
       }
@@ -122,7 +122,7 @@ Untuk pemrosesan pembayaran online non-tunai (QRIS Dinamis, Virtual Account Bank
 ```bash
 # Payment Gateway (Duitku Sandbox Resmi)
 DUITKU_MERCHANT_CODE="DS37759"
-DUITKU_API_KEY="<sandbox-duitku-api-key>"
+DUITKU_API_KEY="your-duitku-sandbox-api-key"
 DUITKU_ENV="sandbox" # Nilai: sandbox | production
 DUITKU_CALLBACK_URL="https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback"
 ```
@@ -156,7 +156,7 @@ Aplikasi TOMUGO mengadopsi mekanisme *single-role RBAC* berbasis Google Sign-In 
 - **Web Application Client (untuk Backend Token Verification)**:
   - **Client ID**: `592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com`
 - **RBAC Redirection**:
-  - Email Pemilik Toko (`OWNER_EMAILS=owner@tomugo.com`): langsung diarahkan ke Dashboard Owner / Pemilik Toko.
+  - Email Pemilik Toko (`OWNER_EMAILS=owner@example.com`): langsung diarahkan ke Dashboard Owner / Pemilik Toko.
   - Email Kasir Terdaftar: diarahkan ke Antarmuka POS Kasir.
   - Akun Baru / Belum Terdaftar: otomatis diarahkan ke alur pendaftaran Pembeli (*Buyer*).
 

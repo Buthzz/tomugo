@@ -13,24 +13,37 @@ import (
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/domain/repository"
 	"tomugo/backend/internal/dto/request"
+	"tomugo/backend/internal/infrastructure/database"
 )
 
 type transactionRepo struct {
-	pool *pgxpool.Pool
+	db *database.PostgresDB
 }
 
 // NewTransactionRepository membuat instance TransactionRepository berbasis PostgreSQL.
-func NewTransactionRepository(pool *pgxpool.Pool) repository.TransactionRepository {
-	return &transactionRepo{pool: pool}
+func NewTransactionRepository(db *database.PostgresDB) repository.TransactionRepository {
+	return &transactionRepo{db: db}
+}
+
+func (r *transactionRepo) pool() (*pgxpool.Pool, error) {
+	if r.db == nil {
+		return nil, errors.New("koneksi basis data belum diinisialisasi")
+	}
+	p := r.db.GetPool()
+	if p == nil {
+		return nil, errors.New("koneksi basis data tidak terhubung")
+	}
+	return p, nil
 }
 
 // Create menyimpan transaksi kasir dan seluruh item belanja secara atomik dalam satu DB transaction.
 func (r *transactionRepo) Create(ctx context.Context, txData *entity.Transaction) error {
-	if r.pool == nil {
-		return errors.New("koneksi database pool bernilai nil")
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return poolErr
 	}
 
-	dbTx, err := r.pool.Begin(ctx)
+	dbTx, err := p.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("gagal memulai transaksi database: %w", err)
 	}
@@ -98,27 +111,23 @@ func (r *transactionRepo) Create(ctx context.Context, txData *entity.Transaction
 		}
 
 		// Potong stok secara atomik
-		tag, err := dbTx.Exec(ctx, deductStockQuery, item.Quantity, item.ProductID)
-		if err != nil {
-			return fmt.Errorf("gagal memotong stok produk (%s): %w", item.ProductID, err)
+		tag, deductErr := dbTx.Exec(ctx, deductStockQuery, item.Quantity, item.ProductID)
+		if deductErr != nil {
+			return fmt.Errorf("gagal memotong stok produk (%s): %w", item.ProductID, deductErr)
 		}
 		if tag.RowsAffected() == 0 {
-			return entity.ErrInsufficientStock
+			return fmt.Errorf("stok produk ID %s tidak mencukupi untuk transaksi kasir", item.ProductID)
 		}
 
-		// Catat mutasi stok
-		movementNotes := fmt.Sprintf("Penjualan POS kasir struk %s", txData.Code)
-		_, err = dbTx.Exec(ctx, insertMovementQuery,
-			uuid.New(),
-			item.ProductID,
-			item.Quantity,
-			txData.ID,
-			movementNotes,
-			txData.CashierID,
-			txData.CreatedAt,
+		// Catat mutasi stok kasir (pos_transaction)
+		movID := uuid.New()
+		notes := fmt.Sprintf("Penjualan Kasir POS No: %s", txData.Code)
+		refID := txData.ID
+		_, movErr := dbTx.Exec(ctx, insertMovementQuery,
+			movID, item.ProductID, item.Quantity, refID, notes, txData.CashierID, txData.CreatedAt,
 		)
-		if err != nil {
-			return fmt.Errorf("gagal mencatat mutasi stok penjualan: %w", err)
+		if movErr != nil {
+			return fmt.Errorf("gagal mencatat mutasi stok transaksi (%s): %w", item.ProductID, movErr)
 		}
 	}
 
@@ -131,8 +140,9 @@ func (r *transactionRepo) Create(ctx context.Context, txData *entity.Transaction
 
 // FindByID mencari transaksi berdasarkan UUID beserta item produk dan nama kasirnya.
 func (r *transactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Transaction, error) {
-	if r.pool == nil {
-		return nil, errors.New("koneksi database pool bernilai nil")
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return nil, poolErr
 	}
 
 	query := `
@@ -147,7 +157,7 @@ func (r *transactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.T
 	var total, paid, change float64
 	var pMethod, status string
 
-	err := r.pool.QueryRow(ctx, query, id).Scan(
+	err := p.QueryRow(ctx, query, id).Scan(
 		&t.ID, &t.Code, &t.CashierID, &t.CashierName,
 		&total, &paid, &change, &pMethod, &status,
 		&t.CreatedAt, &t.UpdatedAt,
@@ -177,8 +187,9 @@ func (r *transactionRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.T
 
 // FindByCode mencari transaksi berdasarkan nomor nota unik (contoh: TRX-20261113-ABCDEF).
 func (r *transactionRepo) FindByCode(ctx context.Context, code string) (*entity.Transaction, error) {
-	if r.pool == nil {
-		return nil, errors.New("koneksi database pool bernilai nil")
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return nil, poolErr
 	}
 
 	query := `
@@ -193,7 +204,7 @@ func (r *transactionRepo) FindByCode(ctx context.Context, code string) (*entity.
 	var total, paid, change float64
 	var pMethod, status string
 
-	err := r.pool.QueryRow(ctx, query, code).Scan(
+	err := p.QueryRow(ctx, query, code).Scan(
 		&t.ID, &t.Code, &t.CashierID, &t.CashierName,
 		&total, &paid, &change, &pMethod, &status,
 		&t.CreatedAt, &t.UpdatedAt,
@@ -222,8 +233,9 @@ func (r *transactionRepo) FindByCode(ctx context.Context, code string) (*entity.
 
 // FindAll mengambil daftar riwayat transaksi kasir dengan filter dan paginasi.
 func (r *transactionRepo) FindAll(ctx context.Context, filter request.TransactionFilter) ([]entity.Transaction, int64, error) {
-	if r.pool == nil {
-		return nil, 0, errors.New("koneksi database pool bernilai nil")
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return nil, 0, poolErr
 	}
 
 	countQuery := `SELECT COUNT(*) FROM transactions WHERE 1=1`
@@ -254,7 +266,7 @@ func (r *transactionRepo) FindAll(ctx context.Context, filter request.Transactio
 	}
 
 	var total int64
-	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+	if err := p.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("gagal menghitung total riwayat transaksi: %w", err)
 	}
 
@@ -271,7 +283,7 @@ func (r *transactionRepo) FindAll(ctx context.Context, filter request.Transactio
 	query += fmt.Sprintf(" ORDER BY t.created_at DESC LIMIT $%d OFFSET $%d", idx, idx+1)
 	args = append(args, limit, offset)
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := p.Query(ctx, query, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("gagal query riwayat transaksi: %w", err)
 	}
@@ -304,6 +316,11 @@ func (r *transactionRepo) FindAll(ctx context.Context, filter request.Transactio
 }
 
 func (r *transactionRepo) loadItems(ctx context.Context, txID uuid.UUID) ([]entity.TransactionItem, error) {
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return nil, poolErr
+	}
+
 	query := `
 		SELECT ti.id, ti.transaction_id, ti.product_id, COALESCE(p.name, '') AS product_name,
 		       COALESCE(p.unit, '') AS product_unit, ti.quantity, ti.unit_price, ti.subtotal
@@ -312,7 +329,7 @@ func (r *transactionRepo) loadItems(ctx context.Context, txID uuid.UUID) ([]enti
 		WHERE ti.transaction_id = $1
 		ORDER BY ti.id ASC
 	`
-	rows, err := r.pool.Query(ctx, query, txID)
+	rows, err := p.Query(ctx, query, txID)
 	if err != nil {
 		return nil, fmt.Errorf("gagal query item transaksi: %w", err)
 	}

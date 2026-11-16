@@ -11,15 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/domain/repository"
+	"tomugo/backend/internal/infrastructure/database"
 )
 
 type storeRepo struct {
-	pool *pgxpool.Pool
+	db *database.PostgresDB
 }
 
 // NewStoreRepository membuat instance repositori StoreSettings baru.
-func NewStoreRepository(pool *pgxpool.Pool) repository.StoreRepository {
-	return &storeRepo{pool: pool}
+func NewStoreRepository(db *database.PostgresDB) repository.StoreRepository {
+	return &storeRepo{db: db}
+}
+
+func (r *storeRepo) pool() *pgxpool.Pool {
+	if r.db == nil {
+		return nil
+	}
+	return r.db.GetPool()
 }
 
 func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error) {
@@ -34,7 +42,8 @@ func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error)
 		UpdatedAt:      time.Now(),
 	}
 
-	if r.pool == nil {
+	p := r.pool()
+	if p == nil {
 		return defaultStore, nil
 	}
 
@@ -46,7 +55,7 @@ func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error)
 	`
 	var s entity.StoreSettings
 	var logoURL string
-	err := r.pool.QueryRow(ctx, query).Scan(
+	err := p.QueryRow(ctx, query).Scan(
 		&s.ID, &s.Name, &s.Address, &s.Phone, &s.OperatingHours, &s.Description, &logoURL, &s.UpdatedAt,
 	)
 	if err != nil {
@@ -60,7 +69,8 @@ func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error)
 }
 
 func (r *storeRepo) UpdateStore(ctx context.Context, settings *entity.StoreSettings) (*entity.StoreSettings, error) {
-	if r.pool == nil {
+	p := r.pool()
+	if p == nil {
 		settings.UpdatedAt = time.Now()
 		return settings, nil
 	}
@@ -81,7 +91,7 @@ func (r *storeRepo) UpdateStore(ctx context.Context, settings *entity.StoreSetti
 	`
 	var s entity.StoreSettings
 	var logoURL string
-	err := r.pool.QueryRow(ctx, query,
+	err := p.QueryRow(ctx, query,
 		settings.Name, settings.Address, settings.Phone, settings.OperatingHours, settings.Description, settings.LogoURL,
 	).Scan(
 		&s.ID, &s.Name, &s.Address, &s.Phone, &s.OperatingHours, &s.Description, &logoURL, &s.UpdatedAt,
