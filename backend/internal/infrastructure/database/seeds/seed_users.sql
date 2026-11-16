@@ -40,7 +40,7 @@ VALUES
     (
         '44444444-4444-4444-4444-444444444444',
         'google-dev-kasir-zakaria',
-        'zakariamujur6@gmail.com',
+        'kasir.zakaria@tomugo.id',
         'Zakaria Mujur Prasetyo',
         'https://ui-avatars.com/api/?name=Zakaria+Mujur&background=28a745&color=fff',
         '081311112222',
