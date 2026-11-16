@@ -7,7 +7,7 @@ Dokumentasi tautan desain Figma resmi untuk antarmuka aplikasi mobile Tomugo (**
 
 ---
 
-## 1. Modul Owner / Pemilik (`04 | Owner`) - Tiket PPL-05
+## 1. Modul Owner / Pemilik (`04 | Owner`) - Tiket TMG-23
 Pemilik dapat mengelola inventaris produk, harga jual, harga beli, dan akun kasir toko:
 
 | No | Nama Layar / Frame | Node ID Figma | Tautan Langsung |

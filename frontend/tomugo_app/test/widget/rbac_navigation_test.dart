@@ -45,7 +45,7 @@ void main() {
   });
 
   testWidgets(
-      'Pembeli di HomePage tidak melihat shortcut Mode Pemilik dan akses langsung rute owner ditolak oleh RouteGuard (PPL-02, PPL-03 / Scenario 12)',
+      'Pembeli di HomePage tidak melihat shortcut Mode Pemilik dan akses langsung rute owner ditolak oleh RouteGuard (TMG-18, TMG-19 / Scenario 12)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
@@ -71,8 +71,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Pembeli TIDAK boleh melihat shortcut 'Mode Pemilik (PPL-05)' di header (least privilege)
-    expect(find.byTooltip('Mode Pemilik (PPL-05)'), findsNothing);
+    // Pembeli TIDAK boleh melihat shortcut 'Mode Pemilik (TMG-23)' di header (least privilege)
+    expect(find.byTooltip('Mode Pemilik (TMG-23)'), findsNothing);
 
     // Header menampilkan 'Informasi Toko' yang aman untuk publik
     final storeBtn = find.byTooltip('Informasi Toko');
@@ -103,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-      'Kasir membuka OwnerMainScreen hanya melihat 3 tab dan tidak dapat mengakses Laporan (PPL-02 / Scenario 11)',
+      'Kasir membuka OwnerMainScreen hanya melihat 3 tab dan tidak dapat mengakses Laporan (TMG-18 / Scenario 11)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;

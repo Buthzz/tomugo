@@ -63,7 +63,7 @@ enum OrderStatus {
   }
 }
 
-/// Model representasi data pesanan online TOMUGO (PPL-13 / TMG-54)
+/// Model representasi data pesanan online TOMUGO (TMG-54)
 class OrderModel {
   final String id;
   final String orderNumber;

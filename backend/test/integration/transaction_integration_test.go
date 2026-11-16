@@ -484,8 +484,8 @@ func TestTransactionIntegration_FullPOSFlow(t *testing.T) {
 		}
 	})
 
-	// 5. Test Pencarian Nota Struk Berdasarkan Kode Transaksi Unik (PPL-11 / TMG-43)
-	t.Run("Ambil Struk Nota Berdasarkan Kode Unik (PPL-11)", func(t *testing.T) {
+	// 5. Test Pencarian Nota Struk Berdasarkan Kode Transaksi Unik (TMG-43)
+	t.Run("Ambil Struk Nota Berdasarkan Kode Unik (TMG-43)", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/transactions/code/"+createdTxCode, nil)
 		req.Header.Set("Authorization", "Bearer "+cashierToken)
 		w := httptest.NewRecorder()

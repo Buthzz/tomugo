@@ -2,7 +2,7 @@
 *(Figma Mobile-First Design Specification & Handoff for SRS Bab 3.1)*
 
 - **Tiket Jira Utama**: `TMG-118` (Desain Figma Layanan Checkout, Pembayaran, Status & Pengiriman)
-- **Tiket Terkait**: `TMG-54` ([PPL-13] Pembeli dapat memesan melalui keranjang dan checkout), `TMG-56` (Frontend Keranjang & Checkout)
+- **Tiket Terkait**: `TMG-54` ([TMG-54] Pembeli dapat memesan melalui keranjang dan checkout), `TMG-56` (Frontend Keranjang & Checkout)
 - **Desainer / Penanggung Jawab UI/UX**: Zakaria Mujur Prasetyo (`@ZekkCode`)
 - **Tautan Berkas Master Figma**: [HAJJAH MUTTOYAH UMKM (Figma Dev Mode)](https://www.figma.com/design/EuWpTE16codojwXlThUwHK/HAJJAH-MUTTOYAH-UMKM)
 - **Halaman / Page Figma**: `05 | Pemesanan Online` — *Sub-alur 08: Cara Penerimaan & Alamat*

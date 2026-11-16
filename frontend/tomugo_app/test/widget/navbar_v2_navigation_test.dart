@@ -23,7 +23,7 @@ void main() {
     );
   }
 
-  group('TOMUGO Navbar V2 & Profile Suite (TMG-20-15 / PPL-02, PPL-04)', () {
+  group('TOMUGO Navbar V2 & Profile Suite (TMG-20, TMG-22)', () {
     testWidgets(
         'Skenario 1: Owner melihat tepat 5 tab navigasi utama dan dapat berpindah tab',
         (WidgetTester tester) async {

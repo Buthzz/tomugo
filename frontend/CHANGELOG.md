@@ -9,22 +9,22 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Fixed
-- **fix(ui)**: Pindahkan kontrol pengujian role mock dari halaman Auth ke header debug kanan atas (`TMG-18` / `PPL-02` / `PPL-03`).
+- **fix(ui)**: Pindahkan kontrol pengujian role mock dari halaman Auth ke header debug kanan atas (`TMG-18` / `TMG-18` / `TMG-19`).
   - Menghilangkan panel accordion "Skenario Pengujian Mock" dari antarmuka login aktif (`LoginPage`), memulihkan tampilan login dua langkah resmi yang bersih dan fokus pengguna tanpa mengorbankan parameter testing `initialMockCase`.
   - Memperkenalkan komponen `DebugTestModeButton` berikon flask (`Icons.science_outlined`) dengan tooltip "Mode Uji" pada sudut kanan atas header shell aplikasi (`OwnerHeader` dan `HomePage.appBar`).
   - Menyediakan modal bottom sheet `Mode Pengujian` untuk beralih cepat antar skenario peran mock: Pemilik Toko (`owner@tomugo.com`), Kasir (`kasir@tomugo.com`), dan Pembeli (`buyer@tomugo.com`).
   - **Keamanan Produksi Mutlak (Security & Zero-Backdoor)**: Kontrol dibungkus ketat dengan `kDebugMode` (pada release build menghasilkan `SizedBox.shrink()` tanpa backdoor URL/deep-link). Pergantian role hanya diizinkan jika runtime menggunakan `MockAuthRepository`. Jika dijalankan pada production repository, switching dinonaktifkan dengan peringatan informatif.
   - Alur pergantian role mengakhiri sesi lama secara higienis via `authController.logout()` lalu melakukan autentikasi ulang dengan akun fixture resmi dan navigasi `pushAndRemoveUntil((route) => false)`.
   - Penambahan suite pengujian widget komprehensif `test/widget/debug_role_switcher_test.dart` (9 skenario pengujian) dengan total 118/118 tests lulus 100%.
-- **fix(ui)**: Perbaikan bilah navigasi bawah pembeli dan pengetatan RBAC header (`TMG-15` / `PPL-02` / `PPL-03` / `TMG-44`).
+- **fix(ui)**: Perbaikan bilah navigasi bawah pembeli dan pengetatan RBAC header (`TMG-15` / `TMG-18` / `TMG-19` / `TMG-44`).
   - **Shell Navigasi Pembeli (`BuyerMainScreen`)**: Menyediakan bilah navigasi bawah resmi khusus Pembeli dengan tepat 2 tab: `Beranda` (katalog belanja dan toggle Grid/List) dan `Profil` (akun & preferensi), membungkus rute resmi `/buyer/home` dengan state `IndexedStack`.
-  - **Pembersihan Header Pembeli dari Tombol Admin (`HomePage`)**: Menghilangkan pintasan `Mode Pemilik (PPL-05)` dari header pembeli (menerapkan prinsip least privilege); memfungsikan ikon toko sebagai dialog informasi resmi Toko Muttoyah; menambahkan shortcut profil pengguna ke `ProfilePage`.
-  - **Penyempurnaan Profil Pembeli (`ProfilePage`)**: Memperbaiki subtitle header akun pembeli, menambahkan lencana peran `Pembeli`, menyajikan menu Bantuan & Layanan Pelanggan serta Ketentuan Layanan & Privasi (PPL-03 isolasi data), serta aksi keluar sesi dengan dialog konfirmasi aman.
+  - **Pembersihan Header Pembeli dari Tombol Admin (`HomePage`)**: Menghilangkan pintasan `Mode Pemilik (TMG-23)` dari header pembeli (menerapkan prinsip least privilege); memfungsikan ikon toko sebagai dialog informasi resmi Toko Muttoyah; menambahkan shortcut profil pengguna ke `ProfilePage`.
+  - **Penyempurnaan Profil Pembeli (`ProfilePage`)**: Memperbaiki subtitle header akun pembeli, menambahkan lencana peran `Pembeli`, menyajikan menu Bantuan & Layanan Pelanggan serta Ketentuan Layanan & Privasi (TMG-19 isolasi data), serta aksi keluar sesi dengan dialog konfirmasi aman.
   - **Pengetatan RBAC**: Rute internal Owner (`/owner/*`) dan Kasir (`/pos`) ditolak ketat oleh `RouteGuard` bagi akun Pembeli dan dialihkan ke `AccessDeniedPage`.
   - Penambahan suite pengujian widget komprehensif `buyer_navigation_test.dart` (6 skenario pengujian) serta pembaruan skenario pengujian `rbac_navigation_test.dart` (total 115/115 tests lulus 100%).
 
 ### Added
-- **feat(cart)**: Implementasi modul Keranjang Belanja dan Checkout Pembeli daring (`TMG-54` / `TMG-56` / `PPL-13`).
+- **feat(cart)**: Implementasi modul Keranjang Belanja dan Checkout Pembeli daring (`TMG-54` / `TMG-56` / `TMG-54`).
   - **Halaman Keranjang (`CartPage`)**: Menampilkan daftar belanja pengguna, thumbnail produk, nama barang, harga satuan, tombol kontrol kuantitas `[-]` dan `[+]`, tombol hapus item, serta total belanja otomatis dalam integer Rupiah.
   - **Halaman Checkout (`CheckoutPage`)**: Rangkuman pesanan lengkap dengan pilihan opsi pengiriman:
     1. Ambil Mandiri di Toko (`pickup`) — Rp0.
@@ -33,8 +33,8 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - **Single Source of Truth State (`CartController`)**: Pengelolaan state in-memory reaktif keranjang belanja dengan proteksi stok fisik (tidak dapat menambahkan produk habis dan membatasi kuantitas tidak melebihi stok tersedia), perhitungan subtotal/total otomatis, serta pengosongan otomatis setelah checkout berhasil.
   - **Komponen Lencana Keranjang (`CartBadgeButton`)**: Menampilkan badge merah jumlah item aktif di sudut kanan atas header katalog pembeli (`HomePage`) dan bottom sheet detail produk (`ProductDetailBottomSheet`), dengan navigasi langsung ke halaman keranjang (`/cart`).
   - **Abstraksi Repositori Pesanan**: Kontrak antarmuka `OrderRepository` dengan implementasi `OrderRepositoryImpl` (koneksi REST API `POST /api/v1/orders` berpenanganan error terstruktur) serta `FakeOrderRepository` untuk pengujian dan development terisolasi tanpa backend live.
-  - **Status Pesanan Resmi PPL-13**: Setiap pesanan baru diterbitkan dengan status resmi **"Menunggu Pembayaran"** (`pending_payment`) dan kode pesanan unik `ORD-YYYYMMDD-XXXXXX`.
-- **test(buyer)**: Otomasi pengujian unit & widget Flutter Keranjang Belanja & Checkout (`TMG-56` / `TMG-57` / `PPL-13`).
+  - **Status Pesanan Resmi TMG-54**: Setiap pesanan baru diterbitkan dengan status resmi **"Menunggu Pembayaran"** (`pending_payment`) dan kode pesanan unik `ORD-YYYYMMDD-XXXXXX`.
+- **test(buyer)**: Otomasi pengujian unit & widget Flutter Keranjang Belanja & Checkout (`TMG-56` / `TMG-57` / `TMG-54`).
   - **Suite Pengujian Unit Flutter**: Unit test cases pada `test/unit/cart_controller_test.dart` dan `test/unit/address_controller_test.dart` menguji seluruh invariant logika belanja tanpa network call eksternal.
   - **Suite Pengujian Widget Flutter**: Widget test cases pada `test/widget/buyer_cart_checkout_test.dart` dan `test/widget/delivery_address_payment_test.dart` memvalidasi rendering keranjang, interaksi tombol, modal alamat, metode pembayaran, empty state, dan alur checkout.
   - **Hasil Pengujian**: Seluruh pengujian Flutter lulus 100% (**178/178 tests PASS**). Integrasi backend live ditandai **BLOCKED** secara transparan menunggu penyelesaian backend handler `TMG-55` (`@Buthzz`).
@@ -81,18 +81,18 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
   - Tombol sekunder "Masuk dengan Google" dengan logo multicolor 22 dp resmi.
   - Penanganan status komprehensif: `cancelled`, `networkError`, `authFailed`, `sessionExpired`, dan `accountDisabled`.
   - Penambahan 16 widget test cases (`test/widget/login_page_test.dart`) yang memvalidasi 8 skenario wajib (total 55/55 tests lulus).
-- **feat(rbac)**: Penegakan Role-Based Access Control (RBAC) pada routing dan komponen antarmuka aplikasi (`RouteGuard`, `AccessDeniedPage`, `AppRouter`) sesuai user story PPL-02 dan PPL-03 (`TMG-16`, `TMG-18`).
+- **feat(rbac)**: Penegakan Role-Based Access Control (RBAC) pada routing dan komponen antarmuka aplikasi (`RouteGuard`, `AccessDeniedPage`, `AppRouter`) sesuai user story TMG-18 dan TMG-19 (`TMG-16`, `TMG-18`).
   - Pembatasan menu sensitif Owner (Laporan Usaha, Ringkasan Omzet, Pengaturan Kasir) dari akses peran Kasir dan Pembeli.
-  - Penyembunyian harga modal/beli barang dari antarmuka Kasir dan Pembeli pada `ProductCard` (aturan privasi bisnis UMKM PPL-02).
+  - Penyembunyian harga modal/beli barang dari antarmuka Kasir dan Pembeli pada `ProductCard` (aturan privasi bisnis UMKM TMG-18).
   - Halaman penolakan akses resmi TOMUGO (`AccessDeniedPage`) dengan status peran aktif, izin minimum, tombol kembali ke beranda resmi, dan opsi keluar/ganti akun.
   - Proteksi navigasi tombol Mode Pemilik pada `HomePage` pembeli dengan pengalihan otomatis ke `AccessDeniedPage`.
-- **feat(cashier)**: Penyempurnaan modul Manajemen Akun Kasir oleh Owner (`OwnerCashierSettingsPage` / Phase 5 / PPL-02).
+- **feat(cashier)**: Penyempurnaan modul Manajemen Akun Kasir oleh Owner (`OwnerCashierSettingsPage` / Phase 5 / TMG-18).
   - Integrasi live state kasir dengan `AuthController` & `MockAuthRepository` (daftar kasir, tambah kasir, toggle aktif/nonaktif).
   - Formulir pembuatan akun kasir baru lengkap dengan validasi nama, email login (`@tomugo.com`), nomor HP, kata sandi sementara, dan keterangan pembatasan izin POS.
   - Dialog konfirmasi resmi sebelum penonaktifan kasir (`AlertDialog`) dengan catatan audit trail: riwayat transaksi lama tetap tersimpan rapi di sistem.
   - Dukungan status `AuthStatus.accountDisabled`: kasir nonaktif langsung ditolak saat login dengan pesan informatif dalam Bahasa Indonesia.
 - **feat(store)**: Integrasi foto produk `.webp` asli pada antarmuka Kelola Barang Owner (`ProductListPage`, `ProductCard`, `AddProductPage`, `EditProductPage`), lembar detail barang khusus pemilik (`OwnerProductDetailSheet` dengan metrik harga beli & estimasi laba per satuan), serta pemilih foto produk (`ProductImagePickerField`) dengan validasi ekstensi file (`.webp`, `.png`, `.jpg`, `.jpeg`) dan ukuran maksimal `2 MB` (`TMG-23`).
-- **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `PPL-12`).
+- **feat(ui)**: Halaman Katalog Produk Pembeli (`HomePage`, `BuyerProductCard`, `ProductDetailBottomSheet`) untuk mengecek harga jual, kategori, dan sisa stok barang (`Tersedia`, `Stok Menipis`, `Stok Habis`) di **Toko Muttoyah** (`Pemilik: Muttoyah`) (`TMG-44` / `TMG-44`).
 - **feat(ui)**: Penambahan 120 foto produk kelontong Indonesia berformat `.webp` (`400x400`, total `1,31 MB`) pada `ProductModel.imagePath` dan `ProductController` (`PRD-006` s/d `PRD-125`), lengkap dengan widget `ProductThumbnail` (`BoxFit.contain`, `cacheWidth`, dan fallback placeholder) (`TMG-44`).
 - **chore(mobile)**: Restrukturisasi platform menjadi khusus Android (Android-Only) sesuai kebutuhan operasional toko UMKM.
   - Menghapus seluruh direktori platform iOS (`ios/`) dan referensi Xcode metadata.
@@ -121,6 +121,6 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Sprint 1 Baseline]
 
 ### Added
-- **feat(store)**: Implementasi modul kelola barang UMKM (`TMG-23` / PPL-05): daftar produk, pencarian, filter status stok, form tambah & ubah barang, dialog konfirmasi hapus, pengaturan akun kasir, dan laporan ringkasan toko.
+- **feat(store)**: Implementasi modul kelola barang UMKM (`TMG-23` / TMG-23): daftar produk, pencarian, filter status stok, form tambah & ubah barang, dialog konfirmasi hapus, pengaturan akun kasir, dan laporan ringkasan toko.
 - **feat(auth)**: Implementasi tampilan Entrance dan Onboarding berlatar biru resmi TOMUGO (swipeable upper hero + stationary bottom navigation), `LoginPage`, `RegisterPage`, header kurva gelombang biru, form validasi, dan dialog OTP (`TMG-18`).
 - **feat(ui)**: Pembuatan aset master branding logo dan Android Adaptive Launcher Icons (`ic_launcher`, `ic_launcher_round`, `ic_launcher_foreground`) dengan palet resmi `#019FDE` untuk seluruh densitas (`mdpi` hingga `xxxhdpi`).

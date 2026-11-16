@@ -2,7 +2,7 @@
 *(Figma Mobile-First Design Specification & Handoff for SRS Bab 3.1)*
 
 - **Tiket Jira**: `TMG-118` (Desain Figma Layanan Checkout, Pembayaran, Status & Pengiriman)
-- **Parent Story / Epic**: `TMG-54` [PPL-13] & `TMG-5` (Pemesanan Online)
+- **Parent Story / Epic**: `TMG-54` [TMG-54] & `TMG-5` (Pemesanan Online)
 - **Desainer / Penanggung Jawab UI/UX**: Zakaria Mujur Prasetyo (`@ZekkCode`)
 - **Tautan Berkas Master Figma**: [HAJJAH MUTTOYAH UMKM (Figma Dev Mode)](https://www.figma.com/design/EuWpTE16codojwXlThUwHK/HAJJAH-MUTTOYAH-UMKM)
 - **Halaman / Page Figma**: `05 | Pemesanan Online`
@@ -511,13 +511,13 @@ flowchart TD
 
 | No | Nama Frame Figma | Kebutuhan SRS / Jira | Rute Flutter (`AppRouter`) | Komponen Widget Utama | Status Implementasi |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **01** | `05 — 01 Katalog ke Keranjang` | `TMG-54` / `PPL-13` | `/buyer/home` | `HomePage`, `BuyerProductCard`, `CartBadgeIcon` | **Live di Flutter (Catalog)**; Tombol `+ Keranjang` disiapkan Phase 3 |
-| **02** | `05 — 02 Keranjang Terisi` | `TMG-54` / `PPL-13` | `/cart` | `CartPage`, `CartItemCard`, `CartController` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
-| **03** | `05 — 03 Keranjang Kosong` | `TMG-54` / `PPL-13` | `/cart` | `EmptyCartView`, `AppButton` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
-| **04** | `05 — 04 Checkout` | `TMG-54` / `PPL-13` | `/checkout` | `CheckoutPage`, `OrderSummarySection` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
+| **01** | `05 — 01 Katalog ke Keranjang` | `TMG-54` / `TMG-54` | `/buyer/home` | `HomePage`, `BuyerProductCard`, `CartBadgeIcon` | **Live di Flutter (Catalog)**; Tombol `+ Keranjang` disiapkan Phase 3 |
+| **02** | `05 — 02 Keranjang Terisi` | `TMG-54` / `TMG-54` | `/cart` | `CartPage`, `CartItemCard`, `CartController` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
+| **03** | `05 — 03 Keranjang Kosong` | `TMG-54` / `TMG-54` | `/cart` | `EmptyCartView`, `AppButton` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
+| **04** | `05 — 04 Checkout` | `TMG-54` / `TMG-54` | `/checkout` | `CheckoutPage`, `OrderSummarySection` | **Desain Siap (Draft)**; Masuk kode di Phase 3 |
 | **05** | `05 — 05 Metode Pembayaran` | `TMG-65` / `ADR-006` | `/checkout/payment` | `PaymentMethodView`, `QrisView`, `VaView` | **Desain Siap (Konsep Duitku Sandbox)**; Backend TMG-64 |
-| **06** | `05 — 06 Status Pesanan` | `TMG-58` / `PPL-14` | `/orders/:id` | `OrderTrackingPage`, `OrderStatusStepper` | **Desain Siap (Draft State Machine)**; Backend TMG-58 |
-| **07** | `05 — 07 Riwayat Pesanan` | `TMG-58` / `PPL-16` | `/orders` | `OrderHistoryPage`, `OrderHistoryCard` | **Desain Siap (Draft)**; Backend TMG-58 |
+| **06** | `05 — 06 Status Pesanan` | `TMG-58` / `TMG-56` | `/orders/:id` | `OrderTrackingPage`, `OrderStatusStepper` | **Desain Siap (Draft State Machine)**; Backend TMG-58 |
+| **07** | `05 — 07 Riwayat Pesanan` | `TMG-58` / `TMG-58` | `/orders` | `OrderHistoryPage`, `OrderHistoryCard` | **Desain Siap (Draft)**; Backend TMG-58 |
 | **08** | `05 — 08 Opsi Pengiriman` | `TMG-113` / `REQ-ORD-03` | Dialog / BottomSheet | `DeliveryOptionSelector` (Radius ≤ 3km Q20) | **Desain Siap (Draft)**; Integrasi Biteship TMG-112 |
 | **09** | `05 — 09 Daftar Perlu Diantar` | `SRS Appendix C Q20` | `/owner/deliveries` | `DriverDeliveryPage`, `DeliveryTaskCard` | **Desain Siap (Khusus Kasir/Kurir)**; Role RBAC guarded |
 | **10** | `05 — 10 Keadaan Khusus (Edge)`| DoD Quality Gates | Global App Widget | `Shimmer`, `NetworkErrorView`, `SuccessDialog` | **Desain Siap (Komponen Modular)** |

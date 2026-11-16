@@ -4,7 +4,7 @@ Dokumentasi diagram interaksi dan alur navigasi pengguna untuk aplikasi Tomugo.
 
 ---
 
-## 1. Alur Manajemen Data Barang Pemilik (Tiket PPL-05)
+## 1. Alur Manajemen Data Barang Pemilik (Tiket TMG-23)
 
 Diagram alur penambahan, perubahan, dan penghapusan produk oleh Owner toko:
 
@@ -55,7 +55,7 @@ flowchart TD
 Aplikasi menyediakan 6 tab navigasi cepat untuk pemilik toko UMKM:
 1. **Ringkasan:** Dashboard omzet harian, transaksi selesai, dan peringatan stok menipis.
 2. **Kasir:** Point of Sale (POS) langsung terhubung dengan data produk terkini.
-3. **Barang:** Pengelolaan katalog produk, harga modal, harga jual, dan stok (PPL-05).
+3. **Barang:** Pengelolaan katalog produk, harga modal, harga jual, dan stok (TMG-23).
 4. **Pesanan:** Monitoring pesanan yang masuk dari pembeli.
 5. **Laporan:** Analisis pendapatan, harga pokok penjualan (HPP), dan laba kotor.
 6. **Pengaturan:** Manajemen akun kasir dan informasi profil toko.

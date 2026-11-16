@@ -52,7 +52,7 @@ void main() {
   });
 
   testWidgets(
-      '2. Katalog pembeli menampilkan harga jual resmi dan TIDAK PERNAH membocorkan harga beli HPP (PPL-12)',
+      '2. Katalog pembeli menampilkan harga jual resmi dan TIDAK PERNAH membocorkan harga beli HPP (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -72,7 +72,7 @@ void main() {
   });
 
   testWidgets(
-      '3. Indikator stok menampilkan status Tersedia, Menipis, dan Habis secara akurat (PPL-12)',
+      '3. Indikator stok menampilkan status Tersedia, Menipis, dan Habis secara akurat (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -89,7 +89,7 @@ void main() {
   });
 
   testWidgets(
-      '4. Pencarian teks memfilter katalog produk secara real-time dan tombol clear berfungsi (PPL-12)',
+      '4. Pencarian teks memfilter katalog produk secara real-time dan tombol clear berfungsi (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets(
-      '5. Filter kategori chip memfilter produk berdasarkan kategori yang dipilih (PPL-12)',
+      '5. Filter kategori chip memfilter produk berdasarkan kategori yang dipilih (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -144,7 +144,7 @@ void main() {
   });
 
   testWidgets(
-      '6. Tampilan kosong (empty state) muncul jika pencarian tidak menemukan hasil (PPL-12)',
+      '6. Tampilan kosong (empty state) muncul jika pencarian tidak menemukan hasil (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -176,7 +176,7 @@ void main() {
   });
 
   testWidgets(
-      '7. Mengetuk kartu produk membuka ProductDetailBottomSheet dengan informasi stok lengkap tanpa alur checkout (PPL-12)',
+      '7. Mengetuk kartu produk membuka ProductDetailBottomSheet dengan informasi stok lengkap tanpa alur checkout (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -208,7 +208,7 @@ void main() {
   });
 
   testWidgets(
-      '8. Layout responsif dan bebas overflow pada viewport mobile 360dp (PPL-12)',
+      '8. Layout responsif dan bebas overflow pada viewport mobile 360dp (TMG-44)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;

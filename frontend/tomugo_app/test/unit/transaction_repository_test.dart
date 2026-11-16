@@ -1,4 +1,4 @@
-// Unit test integrasi model dan repository transaksi kasir POS (PPL-09, PPL-10, PPL-11)
+// Unit test integrasi model dan repository transaksi kasir POS (TMG-38, TMG-39, TMG-43)
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/network/api_client.dart';
 import 'package:tomugo_app/data/models/cart_item_model.dart';
@@ -83,7 +83,7 @@ class MockApiClient implements ApiClient {
 }
 
 void main() {
-  group('TransactionModel & JSON Serialization (PPL-09, PPL-10, PPL-11)', () {
+  group('TransactionModel & JSON Serialization (TMG-38, TMG-39, TMG-43)', () {
     test('TransactionModel.fromJson membaca respons JSON backend dengan tepat',
         () {
       final json = {

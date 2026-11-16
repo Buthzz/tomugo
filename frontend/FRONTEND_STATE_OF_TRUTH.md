@@ -9,7 +9,7 @@
 
 ## 1. Identitas Proyek & Otoritas
 
-- **Nama Aplikasi**: TOMUGO (Toko Kelontong Madura On-the-Go)
+- **Nama Aplikasi**: TOMUGO (Toko Muttoyah Go)
 - **Primary Codeowner Frontend**: **Zakaria Mujur Prasetyo (`@ZekkCode`)**
 - **Pemilik Toko Resmi**: **Ibu Muttoyah (`Toko Muttoyah`)**
 - **Warna Utama (Primary Brand)**: `#019FDE` (Biru TOMUGO)
@@ -140,7 +140,7 @@ Perubahan navigasi Owner dan Kasir V2 menyederhanakan tab navigasi bawah dan men
 | :--- | :--- | :--- | :--- | :--- |
 | **Owner / Pemilik** | **5 Tab** | `Ringkasan` (0), `Barang` (1), `Pesanan` (2), `Laporan` (3), `Profil` (4) | Via tombol shortcut **"Buka Kasir"** pada `OwnerSummaryPage` (dengan tombol kembali) | Ikon gear di sudut kanan atas header (`OwnerHeader`) |
 | **Kasir / Cashier** | **3 Tab** | `Beranda` (0), `Kasir (POS)` (1), `Profil` (2) | Tab utama ke-2 (`Kasir (POS)`) | Tidak memiliki akses pengaturan administratif/toko |
-| **Pembeli / Buyer** | **2 Tab** | `Beranda` (0), `Profil` (1) | Dilarang / Ditolak oleh `RouteGuard` | Menu Profil konsumen (Bantuan, Info Toko, Privasi PPL-03) |
+| **Pembeli / Buyer** | **2 Tab** | `Beranda` (0), `Profil` (1) | Dilarang / Ditolak oleh `RouteGuard` | Menu Profil konsumen (Bantuan, Info Toko, Privasi TMG-19) |
 
 ### Aturan Baku Navigasi & Profil V2:
 1. **Tidak Ada Tab Kasir di Navbar Owner**: Tab Kasir dihapus dari bottom navigation Owner. Owner membuka POS melalui kartu Ringkasan ("Buka Kasir") dan kembali via tombol back header.
@@ -190,7 +190,7 @@ Penyempurnaan tampilan barang Owner dan Pembeli mengadopsi standar layout katalo
 
 ---
 
-## 10. Standar Navigasi Shell Pembeli & Pengetatan RBAC (TMG-15 / PPL-02 / PPL-03)
+## 10. Standar Navigasi Shell Pembeli & Pengetatan RBAC (TMG-15 / TMG-18 / TMG-19)
 
 Mengatasi temuan pengujian Android pada akun Pembeli, di mana bilah navigasi bawah sebelumnya tidak tampil dan terdapat shortcut admin di header:
 
@@ -199,13 +199,13 @@ Mengatasi temuan pengujian Android pada akun Pembeli, di mana bilah navigasi baw
    - Menggunakan `IndexedStack` untuk menjaga state pencarian dan filter katalog saat berpindah tab.
    - Menghindari tab dummy (Keranjang / Pesanan) hingga endpoint transaksi resmi tersedia di backend.
 2. **Pembersihan Header Pembeli dari Shortcut Admin (`HomePage`)**:
-   - Tombol `Mode Pemilik (PPL-05)` disembunyikan sepenuhnya dari antarmuka Pembeli (prinsip least privilege).
+   - Tombol `Mode Pemilik (TMG-23)` disembunyikan sepenuhnya dari antarmuka Pembeli (prinsip least privilege).
    - Ikon etalase toko difungsikan sebagai `Informasi Toko` yang membuka modal informasi resmi Toko Muttoyah (alamat, jam operasional, kemitraan TOMUGO).
    - Tombol profil di header mengarahkan pengguna ke tab Profil.
 3. **Penyempurnaan Halaman Profil Pembeli (`ProfilePage`)**:
    - Menampilkan lencana peran `Pembeli`, nama, email, dan nomor HP pengguna.
    - Subtitle header mencerminkan aktivitas konsumen: *"Informasi akun dan aktivitas belanja"*.
-   - Section 2 khusus konsumen: Informasi Toko Muttoyah, Bantuan & Layanan Pelanggan, serta Ketentuan Layanan & Privasi (PPL-03).
+   - Section 2 khusus konsumen: Informasi Toko Muttoyah, Bantuan & Layanan Pelanggan, serta Ketentuan Layanan & Privasi (TMG-19).
    - Tombol keluar akun aman dengan dialog konfirmasi (`AlertDialog`).
 4. **Penegakan RBAC Ketat**:
    - Rute `/owner/*` dan `/pos` dilindungi oleh `RouteGuard.protect` dan `RouteGuard.checkAccessOrDeny`, menolak akses Pembeli dengan tampilan `AccessDeniedPage`.
@@ -257,9 +257,9 @@ Penyempurnaan area pemilihan produk pada modul POS Kasir (`PosCashierPage`):
 
 ---
 
-## 13. Standar Arsitektur Keranjang Belanja, Checkout & Pesanan Daring (TMG-54 / TMG-56 / TMG-57 / PPL-13)
+## 13. Standar Arsitektur Keranjang Belanja, Checkout & Pesanan Daring (TMG-54 / TMG-56 / TMG-57 / TMG-54)
 
-Menerapkan modul pemesanan online konsumen (Sprint 3) berbasis kontrak SRS Bab 3.1 & PPL-13:
+Menerapkan modul pemesanan online konsumen (Sprint 3) berbasis kontrak SRS Bab 3.1 & TMG-54:
 
 1. **State Management & Single Source of Truth Keranjang (`CartController`)**:
    - Keranjang belanja dikelola terpusat via `CartController` (ChangeNotifier).
@@ -270,7 +270,7 @@ Menerapkan modul pemesanan online konsumen (Sprint 3) berbasis kontrak SRS Bab 3
    - **Ambil Mandiri (`pickup`)**: Pelanggan mengambil belanjaan langsung di toko — **Rp0**.
    - **Kurir Toko (`store_delivery`)**: Pengantaran oleh kurir toko untuk area dalam desa ($\le$ 3 km) — **Rp0 (Gratis Ongkir Desa)**.
    - **Kurir Reguler (`courier`)**: Pengantaran ekspedisi luar desa — **Rp10.000 flat**.
-3. **Kontrak Status Pesanan & Penomoran Resmi (PPL-13 #3)**:
+3. **Kontrak Status Pesanan & Penomoran Resmi (TMG-54 #3)**:
    - Setiap pesanan checkout baru berstatus resmi **`pending_payment`** dengan representasi label UI wajib: **"Menunggu Pembayaran"**.
    - Nomor pesanan diterbitkan secara unik dengan format standar: `ORD-YYYYMMDD-XXXXXX`.
 4. **Abstraksi Repositori Pesanan**:

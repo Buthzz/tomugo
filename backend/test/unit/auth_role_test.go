@@ -1,4 +1,4 @@
-// Unit test otorisasi peran (RBAC) dan middleware autentikasi (TMG-19 / PPL-02, PPL-03)
+// Unit test otorisasi peran (RBAC) dan middleware autentikasi (TMG-18, TMG-19)
 package unit
 
 import (

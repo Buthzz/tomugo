@@ -10,7 +10,7 @@ import 'payment_instruction_page.dart';
 import 'widgets/delivery_address_sheet.dart';
 import 'widgets/payment_method_selector.dart';
 
-/// Halaman Checkout Pemesanan Online TOMUGO (TMG-54 / TMG-56 / PPL-13)
+/// Halaman Checkout Pemesanan Online TOMUGO (TMG-54 / TMG-56)
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({super.key});
 

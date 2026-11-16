@@ -253,7 +253,7 @@ void main() {
       expect(authController.currentUser, isNull);
     });
 
-    // Skenario 14: Login Kasir Berhasil (PPL-02)
+    // Skenario 14: Login Kasir Berhasil (TMG-18)
     test('14. Login email/password berhasil untuk Kasir', () async {
       final result = await authController.loginWithEmailPassword(
         email: 'kasir@tomugo.com',
@@ -266,7 +266,7 @@ void main() {
       expect(authController.currentUser?.name, contains('Dewi'));
     });
 
-    // Skenario 15: Akun Nonaktif Ditolak Masuk (PPL-02)
+    // Skenario 15: Akun Nonaktif Ditolak Masuk (TMG-18)
     test('15. Login akun nonaktif ditolak dengan status accountDisabled',
         () async {
       final result = await authController.loginWithEmailPassword(

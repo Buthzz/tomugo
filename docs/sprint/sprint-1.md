@@ -43,22 +43,22 @@ Sprint 1 berfokus pada penyelesaian fondasi arsitektur sistem, basis data terpus
 
 | Kode Tiket | Item Pekerjaan | PIC (Assignee) | Status Jira | PR GitHub |
 | :--- | :--- | :--- | :--- | :--- |
-| **TMG-10** | [PPL-01] Data toko tersimpan terpusat dalam satu basis data | Muhammad Fajar Nugroho | **Done** | PR #3, #5 |
+| **TMG-10** | [TMG-14] Data toko tersimpan terpusat dalam satu basis data | Muhammad Fajar Nugroho | **Done** | PR #3, #5 |
 | **TMG-11** | Desain & skema ERD basis data terpusat | Aslih Maulana Syadat | **Done** | PR #5 |
 | **TMG-12** | Implementasi API backend basis data terpusat (Gin) | Muhammad Fajar Nugroho | **Done** | PR #3 |
 | **TMG-13** | Implementasi migrasi database PostgreSQL v18 | Muhammad Fajar Nugroho | **Done** | PR #3 |
 | **TMG-14** | Unit & Integration testing basis data | Aslih Maulana Syadat | **Done** | PR #5 |
-| **TMG-15** | [PPL-02, PPL-03] Autentikasi masuk sesuai peran (Owner, Kasir, Pembeli) | Zakaria Mujur Prasetyo | **Done** | PR #1, #6, #11 |
+| **TMG-15** | [TMG-18, TMG-19] Autentikasi masuk sesuai peran (Owner, Kasir, Pembeli) | Zakaria Mujur Prasetyo | **Done** | PR #1, #6, #11 |
 | **TMG-16** | Desain UI/UX alur autentikasi dan peran (Figma) | Zakaria Mujur Prasetyo | **Done** | Desain Figma |
 | **TMG-17** | Implementasi endpoint API login Google OAuth, register, JWT (Gin) | Muhammad Fajar Nugroho | **Done** | PR #3, #6 |
 | **TMG-18** | Implementasi antarmuka login masuk dengan email dan Google (Flutter) | Zakaria Mujur Prasetyo | **Done** | PR #1, #11, #12 |
-| **TMG-20** | [PPL-04] Antarmuka dasbor owner dan kasir POS yang mudah digunakan | Zakaria Mujur Prasetyo | **Done** | PR #7 |
-| **TMG-23** | [PPL-05] Owner dapat mengelola data barang dan foto produk | Zakaria Mujur Prasetyo | **Done** | PR #2, #10 |
+| **TMG-20** | [TMG-22] Antarmuka dasbor owner dan kasir POS yang mudah digunakan | Zakaria Mujur Prasetyo | **Done** | PR #7 |
+| **TMG-23** | [TMG-23] Owner dapat mengelola data barang dan foto produk | Zakaria Mujur Prasetyo | **Done** | PR #2, #10 |
 | **TMG-44** | Katalog produk dan informasi stok untuk pembeli | Zakaria Mujur Prasetyo | **Done** | PR #9 |
-| **TMG-27** | [PPL-29] Kolaborasi tim terintegrasi dan sprint terdokumentasi | Rafli Khiyanuran B | **Done** | PR #4, #8 |
+| **TMG-27** | [TMG-90] Kolaborasi tim terintegrasi dan sprint terdokumentasi | Rafli Khiyanuran B | **Done** | PR #4, #8 |
 | **TMG-28** | Setup board Agile, GitHub, chat & otomatisasi Jira | Rafli Khiyanuran B | **Done** | PR #4, #8 |
 | **TMG-29** | Catatan Sprint 1 (Planning, Review, Retrospektif) | Rafli Khiyanuran B | **Done** | PR #16 |
-| **TMG-30** | [PPL-30] Laporan Requirement IEEE tersusun bertahap | Aslih Maulana Syadat | **Done** | Dokumen SRS |
+| **TMG-30** | [TMG-91] Laporan Requirement IEEE tersusun bertahap | Aslih Maulana Syadat | **Done** | Dokumen SRS |
 | **TMG-31** | Penyusunan SRS Bab 1 & Bab 2 | Aslih Maulana Syadat | **Done** | Dokumen SRS |
 | **TMG-99** | [Enabler] Setup repo monorepo GitHub, CI, dan aturan PR | Muhammad Fajar Nugroho | **Done** | Repo Setup |
 | **TMG-100** | [Enabler] Deploy server uji dengan URL publik HTTPS | Muhammad Fajar Nugroho | **Done** | Server Prod |

@@ -3,7 +3,7 @@
 
 - **Tiket Jira**:
   - `TMG-118`: Desain Figma Layanan Pemesanan Online, Keranjang, Checkout, & Pengantaran (Sprint 3)
-  - `TMG-54`: [PPL-13] Pembeli dapat memesan melalui keranjang dan checkout
+  - `TMG-54`: [TMG-54] Pembeli dapat memesan melalui keranjang dan checkout
   - `TMG-56`: Implementasi Frontend Keranjang & Checkout
   - `TMG-55`: Dependensi Kontrak Backend REST API
 - **Desainer / Lead Frontend**: Zakaria Mujur Prasetyo (`@ZekkCode`)
@@ -290,14 +290,14 @@ flowchart TD
 ---
 
 ### 3.5. Frame 05: Pesanan Berhasil Dibuat (`Order Created - Menunggu Pembayaran`)
-- **Tujuan**: Menampilkan bukti konfirmasi bahwa pesanan resmi telah dibuat sesuai kriteria **PPL-13 #3** dengan status **"Menunggu Pembayaran"** (`pending_payment`).
+- **Tujuan**: Menampilkan bukti konfirmasi bahwa pesanan resmi telah dibuat sesuai kriteria **TMG-54 #3** dengan status **"Menunggu Pembayaran"** (`pending_payment`).
 - **Dimensi**: 393 × 852 dp.
 - **Komponen Auto-Layout**:
   1. **Header Konfirmasi**:
      - Ikon sukses: Circle 72 dp berlatar `#FEF3C7` (Amber 100) dengan ikon `Icons.hourglass_top_rounded` (36 dp, `#D97706` - Amber 600).
      - Judul: `"Pesanan Berhasil Dibuat!"` (Bold 20 sp, `#0F172A`).
      - Subtitle: `"Selesaikan pembayaran sebelum batas waktu berakhir agar pesanan segera diproses toko."` (Regular 13 sp, `#64748B`, textAlign: center).
-  2. **Badge Status Resmi (PPL-13 #3)**:
+  2. **Badge Status Resmi (TMG-54 #3)**:
      - Badge kapsul: Latar `#FFF7ED`, border 1 dp `#FFEDD5`, padding 6x14 dp.
      - Teks: `[ ⏳ Menunggu Pembayaran ]` (Bold 13 sp, `#C2410C`).
   3. **Kartu Rincian Pesanan**:
@@ -365,5 +365,5 @@ flowchart TD
 - [x] **Kepatuhan Brand TOMUGO**: Menggunakan palet resmi `#019FDE`, Material Design 3 Android, dan bahasa Indonesia baku.
 - [x] **Pembersihan Elemen Referensi**: Tidak ada elemen *Tebus Murah*, koin poin loyalitas, kupon Alfagift, atau warna merah.
 - [x] **Kerahasiaan Data**: Seluruh data nama, nomor telepon, dan alamat adalah placeholder aman tanpa ekspos data pribadi.
-- [x] **Integritas Status PPL-13**: Status pesanan baru terverifikasi sebagai **"Menunggu Pembayaran"** (`pending_payment`). Tidak ada simulasi transaksi lunas sebelum konfirmasi server.
+- [x] **Integritas Status TMG-54**: Status pesanan baru terverifikasi sebagai **"Menunggu Pembayaran"** (`pending_payment`). Tidak ada simulasi transaksi lunas sebelum konfirmasi server.
 - [x] **Konsistensi Katalog**: Menggunakan entitas barang yang sama dengan katalog sembako TOMUGO.

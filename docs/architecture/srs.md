@@ -50,27 +50,27 @@ Tomugo adalah sistem terpadu berbasis aplikasi mobile dan backend terpusat yang 
 ### 2.1. Perspektif Produk
 Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*) yang menghubungkan aplikasi *client* seluler Android (Flutter) dengan server backend (Golang Gin) melalui protokol aman RESTful API HTTPS. Penyimpanan berkas gambar produk menggunakan Cloudflare R2 (kompatibel S3 API) untuk efisiensi biaya dan performa tinggi.
 
-### 2.2. Fungsi Produk & Matriks Kebutuhan (PPL-xx)
+### 2.2. Fungsi Produk & Matriks Kebutuhan (TMG-xx)
 
 | Kode Kebutuhan | Kode Kartu | Deskripsi Kebutuhan Fungsional | Peran Utama | Status Konfirmasi |
 | :--- | :--- | :--- | :--- | :--- |
-| **REQ-SYS-01** | `PPL-01` | Data toko tersimpan terpusat dalam satu basis data PostgreSQL | Owner, Kasir, Pembeli | Terverifikasi |
-| **REQ-AUTH-01**| `PPL-02` | Pengguna dapat masuk ke sistem menggunakan akun resmi Google | Owner, Kasir, Pembeli | Terverifikasi |
-| **REQ-AUTH-02**| `PPL-03` | Sistem mengenali peran pengguna (Owner, Kasir, Pembeli) dan membatasi hak akses | Sistem / RBAC | Terverifikasi |
-| **REQ-UX-01**  | `PPL-04` | Antarmuka kasir dan owner dirancang sederhana, ergonomis, dan mudah dipakai di HP/tablet Android | Owner, Kasir | Terverifikasi (TMG-113 #2) |
-| **REQ-PROD-01**| `PPL-05` | Owner dapat mengelola data barang (tambah, lihat, ubah, hapus) | Owner | Terverifikasi |
-| **REQ-STK-01** | `PPL-06` | Stok barang tercatat secara persisten dan berkurang otomatis saat terjual | Kasir, Pembeli | Terverifikasi |
-| **REQ-STK-02** | `PPL-07` | Riwayat mutasi inventaris barang tercatat rapi (audit stok masuk/keluar) | Owner | Terverifikasi |
-| **REQ-STK-03** | `PPL-08` | Owner mendapatkan peringatan visual otomatis saat stok $\le$ batas minimum kategori | Owner | Terverifikasi (TMG-113 #4) |
-| **REQ-POS-01** | `PPL-09` | Kasir dapat melayani transaksi belanja dan sistem menghitung total secara otomatis | Kasir | Terverifikasi |
-| **REQ-POS-02** | `PPL-10` | Kasir memasukkan uang diterima dan sistem menghitung nominal kembalian otomatis | Kasir | Terverifikasi |
-| **REQ-POS-03** | `PPL-11` | Sistem mencetak nota digital (PDF) dan mendukung pencetakan fisik printer thermal Bluetooth | Kasir, Pembeli | Terverifikasi (TMG-113 #3) |
-| **REQ-ORD-01** | `PPL-12` | Pembeli dapat menelusuri katalog barang, harga jual, dan ketersediaan stok tanpa wajib login | Publik / Pembeli | Terverifikasi (TMG-113 #1) |
-| **REQ-ORD-02** | `PPL-13` | Pembeli wajib login Google saat menambahkan ke keranjang dan checkout pesanan | Pembeli | Terverifikasi (TMG-113 #1) |
-| **REQ-ORD-03** | `PPL-14..17`| Pembeli dan Owner dapat memantau status pesanan dan pengantaran dalam jam operasional toko | Pembeli, Owner | Terverifikasi (TMG-113 #5) |
-| **REQ-PAY-01** | `PPL-18..21`| Pembeli dapat membayar secara non-tunai via QRIS & Virtual Account melalui payment gateway Duitku | Pembeli, Sistem | Terverifikasi (TMG-111) |
-| **REQ-REP-01** | `PPL-26..27`| Owner dapat melihat rangkuman laporan penjualan dan laba kotor | Owner | Terverifikasi |
-| **REQ-DOC-01** | `PPL-29..30`| Kolaborasi tim terdokumentasi rapi (Sprint board, GitHub Actions, SRS bertahap)| Tim Pengembang | Terverifikasi |
+| **REQ-SYS-01** | `TMG-14` | Data toko tersimpan terpusat dalam satu basis data PostgreSQL | Owner, Kasir, Pembeli | Terverifikasi |
+| **REQ-AUTH-01**| `TMG-18` | Pengguna dapat masuk ke sistem menggunakan akun resmi Google | Owner, Kasir, Pembeli | Terverifikasi |
+| **REQ-AUTH-02**| `TMG-19` | Sistem mengenali peran pengguna (Owner, Kasir, Pembeli) dan membatasi hak akses | Sistem / RBAC | Terverifikasi |
+| **REQ-UX-01**  | `TMG-22` | Antarmuka kasir dan owner dirancang sederhana, ergonomis, dan mudah dipakai di HP/tablet Android | Owner, Kasir | Terverifikasi (TMG-113 #2) |
+| **REQ-PROD-01**| `TMG-23` | Owner dapat mengelola data barang (tambah, lihat, ubah, hapus) | Owner | Terverifikasi |
+| **REQ-STK-01** | `TMG-35` | Stok barang tercatat secara persisten dan berkurang otomatis saat terjual | Kasir, Pembeli | Terverifikasi |
+| **REQ-STK-02** | `TMG-33` | Riwayat mutasi inventaris barang tercatat rapi (audit stok masuk/keluar) | Owner | Terverifikasi |
+| **REQ-STK-03** | `TMG-36` | Owner mendapatkan peringatan visual otomatis saat stok $\le$ batas minimum kategori | Owner | Terverifikasi (TMG-113 #4) |
+| **REQ-POS-01** | `TMG-38` | Kasir dapat melayani transaksi belanja dan sistem menghitung total secara otomatis | Kasir | Terverifikasi |
+| **REQ-POS-02** | `TMG-39` | Kasir memasukkan uang diterima dan sistem menghitung nominal kembalian otomatis | Kasir | Terverifikasi |
+| **REQ-POS-03** | `TMG-43` | Sistem mencetak nota digital (PDF) dan mendukung pencetakan fisik printer thermal Bluetooth | Kasir, Pembeli | Terverifikasi (TMG-113 #3) |
+| **REQ-ORD-01** | `TMG-44` | Pembeli dapat menelusuri katalog barang, harga jual, dan ketersediaan stok tanpa wajib login | Publik / Pembeli | Terverifikasi (TMG-113 #1) |
+| **REQ-ORD-02** | `TMG-54` | Pembeli wajib login Google saat menambahkan ke keranjang dan checkout pesanan | Pembeli | Terverifikasi (TMG-113 #1) |
+| **REQ-ORD-03** | `TMG-56..59`| Pembeli dan Owner dapat memantau status pesanan dan pengantaran dalam jam operasional toko | Pembeli, Owner | Terverifikasi (TMG-113 #5) |
+| **REQ-PAY-01** | `TMG-64..121`| Pembeli dapat membayar secara non-tunai via QRIS & Virtual Account melalui payment gateway Duitku | Pembeli, Sistem | Terverifikasi (TMG-111) |
+| **REQ-REP-01** | `TMG-80..81`| Owner dapat melihat rangkuman laporan penjualan dan laba kotor | Owner | Terverifikasi |
+| **REQ-DOC-01** | `TMG-90..91`| Kolaborasi tim terdokumentasi rapi (Sprint board, GitHub Actions, SRS bertahap)| Tim Pengembang | Terverifikasi |
 
 ### 2.3. Karakteristik Pengguna
 1. **Owner (Pemilik Toko)**:
@@ -103,7 +103,7 @@ Tomugo merupakan sistem terpusat mandiri (*self-contained client-server system*)
 * **Keranjang & Checkout**: Saat pengguna menekan tombol *"Tambah ke Keranjang"* atau *"Beli Sekarang"*, sistem memunculkan prompt dialog Google Sign-In. Pengguna harus berhasil terautentikasi sebelum pesanan masuk ke database.
 
 ### 2.7. Aturan Ambang Batas Stok Minimum Default (Rule-Based Restock)
-Untuk memenuhi komponen komputasional *rule-based* pada `PPL-08` / `TMG-37`, sistem menetapkan ambang batas minimum default per kategori:
+Untuk memenuhi komponen komputasional *rule-based* pada `TMG-36` / `TMG-37`, sistem menetapkan ambang batas minimum default per kategori:
 1. **Bahan Sembako Utama (Beras & Minyak Goreng)**: Default `min_stock = 10` unit.
 2. **Bahan Pokok Harian (Gula, Tepung, Telur)**: Default `min_stock = 5` unit.
 3. **Makanan Instan & Makanan Ringan (Mi Instan, Biskuit)**: Default `min_stock = 20` unit.
@@ -220,7 +220,7 @@ Untuk memfasilitasi pembayaran daring non-tunai pembeli secara otomatis, Tomugo 
 
 ---
 
-### 3.4. Logika Komputasional Rule-Based: Peringatan Stok Menipis & Restock (REQ-STK-03 / PPL-08 / TMG-36, TMG-37)
+### 3.4. Logika Komputasional Rule-Based: Peringatan Stok Menipis & Restock (REQ-STK-03 / TMG-36 / TMG-36, TMG-37)
 
 Sesuai ketentuan **Panduan Tugas Akhir/Proyek Perangkat Lunak Bab 3.4 (Komponen Komputasional)**, TOMUGO menerapkan komponen komputasional berbasis aturan (*rule-based computation system*) untuk mengotomasi deteksi dini dan memicu peringatan restock barang toko kelontong sebelum terjadi kehabisan stok (*stockout*).
 
@@ -292,9 +292,9 @@ Pada tahap awal perancangan Sprint 1, terdapat 6 pertanyaan dan asumsi terbuka y
 | No | Butir Pertanyaan / Asumsi Terbuka | Jawaban & Konfirmasi Pemilik Toko | Dampak Teknis & Kebutuhan Terkait | Status |
 | :---: | :--- | :--- | :--- | :---: |
 | **1** | **Hak Akses Katalog vs Keranjang Belanja**<br>*Apakah katalog boleh dilihat tanpa login, sedangkan keranjang dan checkout wajib login? (SRS 2.7)* | **Disetujui.** Pembeli harus bisa langsung melihat etalase katalog dari rumah tanpa hambatan pendaftaran akun (*low friction*). Namun, saat memasukkan ke keranjang belanja dan checkout, pembeli wajib login Google agar identitas pemesan, nomor kontak, dan alamat tersimpan pasti. | **REQ-ORD-01 & REQ-ORD-02**:<br>Endpoint `GET /api/v1/products` dibuat publik tanpa middleware JWT. Endpoint `POST /api/v1/orders` dan `POST /api/v1/cart` diwajibkan header `Authorization: Bearer <token>`. | **RESOLVED** |
-| **2** | **Kesiapan Perangkat & Jaringan Toko**<br>*Apakah toko fisik memiliki perangkat (HP/tablet/laptop) dan koneksi internet stabil untuk kasir?* | **Tersedia.** Toko fisik telah menyediakan 1 unit tablet Android di meja kasir dan koneksi internet WiFi toko (didukung cadangan paket data 4G seluler). Toko tidak menggunakan komputer PC desktop. | **REQ-UX-01 (PPL-04)**:<br>Antarmuka kasir POS Flutter didesain *touch-friendly* dengan tombol keypad angka besar, mendukung orientasi layar sentuh tablet, dan alur checkout kilat tanpa keyboard fisik. | **RESOLVED** |
-| **3** | **Format Penerbitan Nota Transaksi**<br>*Apakah nota kasir cukup berupa tampilan digital / PDF, atau wajib mencetak fisik? Apakah ada printer di toko?* | **Keduanya diperlukan.** Toko memiliki printer kasir thermal Bluetooth 58mm/80mm di meja kasir. Pelanggan fisik meminta struk kertas, sedangkan pembeli online cukup melihat nota digital / PDF yang dapat dibagikan via WhatsApp. | **REQ-POS-03 (PPL-11)**:<br>Sistem menyediakan dialog nota digital dengan opsi unduh PDF serta integrasi direct-print via Bluetooth menggunakan perintah ESC/POS. | **RESOLVED** |
-| **4** | **Ambang Batas Stok Minimum Restock**<br>*Berapa batas stok minimum yang menjadi acuan peringatan restock untuk setiap kategori barang?* | **Disepakati nilai default per kategori:**<br>- Beras & Minyak Goreng: $\le$ 10 unit.<br>- Gula, Tepung, Telur: $\le$ 5 unit.<br>- Mi Instan & Makanan Ringan: $\le$ 20 unit.<br>- Minuman & Bumbu: $\le$ 10 unit.<br>Pemilik tetap diberikan opsi mengubah batas khusus pada master produk. | **REQ-STK-03 (PPL-08 / TMG-36, TMG-37)**:<br>Logika komputasional rule-based: Jika `stock <= min_stock`, item otomatis masuk ke daftar peringatan *"Segera Restock"*. Database kolom `products.min_stock` menampung nilai ambang batas ini. | **RESOLVED** |
+| **2** | **Kesiapan Perangkat & Jaringan Toko**<br>*Apakah toko fisik memiliki perangkat (HP/tablet/laptop) dan koneksi internet stabil untuk kasir?* | **Tersedia.** Toko fisik telah menyediakan 1 unit tablet Android di meja kasir dan koneksi internet WiFi toko (didukung cadangan paket data 4G seluler). Toko tidak menggunakan komputer PC desktop. | **REQ-UX-01 (TMG-22)**:<br>Antarmuka kasir POS Flutter didesain *touch-friendly* dengan tombol keypad angka besar, mendukung orientasi layar sentuh tablet, dan alur checkout kilat tanpa keyboard fisik. | **RESOLVED** |
+| **3** | **Format Penerbitan Nota Transaksi**<br>*Apakah nota kasir cukup berupa tampilan digital / PDF, atau wajib mencetak fisik? Apakah ada printer di toko?* | **Keduanya diperlukan.** Toko memiliki printer kasir thermal Bluetooth 58mm/80mm di meja kasir. Pelanggan fisik meminta struk kertas, sedangkan pembeli online cukup melihat nota digital / PDF yang dapat dibagikan via WhatsApp. | **REQ-POS-03 (TMG-43)**:<br>Sistem menyediakan dialog nota digital dengan opsi unduh PDF serta integrasi direct-print via Bluetooth menggunakan perintah ESC/POS. | **RESOLVED** |
+| **4** | **Ambang Batas Stok Minimum Restock**<br>*Berapa batas stok minimum yang menjadi acuan peringatan restock untuk setiap kategori barang?* | **Disepakati nilai default per kategori:**<br>- Beras & Minyak Goreng: $\le$ 10 unit.<br>- Gula, Tepung, Telur: $\le$ 5 unit.<br>- Mi Instan & Makanan Ringan: $\le$ 20 unit.<br>- Minuman & Bumbu: $\le$ 10 unit.<br>Pemilik tetap diberikan opsi mengubah batas khusus pada master produk. | **REQ-STK-03 (TMG-36 / TMG-36, TMG-37)**:<br>Logika komputasional rule-based: Jika `stock <= min_stock`, item otomatis masuk ke daftar peringatan *"Segera Restock"*. Database kolom `products.min_stock` menampung nilai ambang batas ini. | **RESOLVED** |
 | **5** | **Jam Operasional & Jangkauan Pengantaran**<br>*Kapan jam operasional toko dan bagaimana batas wilayah pengantaran pesanan gratis?* | **Jam Operasional:** Pukul 07.00 – 21.00 WIB setiap hari.<br>**Batas Antar Gratis:** Khusus pelanggan dalam 1 desa / kelurahan yang sama dengan radius maksimal 3 km dari toko fisik. Pemesanan di luar desa diarahkan ambil sendiri (*pick-up*) atau kurir ekspedisi. | **REQ-ORD-03 & Modul Pengiriman**:<br>Aplikasi menampilkan status *"Toko Tutup"* di luar jam operasional. Fitur gratis ongkir memvalidasi jarak radius desa ($\le$ 3 km). | **RESOLVED** |
 | **6** | **Kebijakan Retur & Pengembalian Dana (Refund)**<br>*Apakah perlu disediakan fitur pengembalian dana (refund) uang otomatis di aplikasi?* | **Tidak perlu untuk v1.0 (Out of Scope).** Toko tidak melayani pengembalian uang tunai. Jika ada barang cacat/rusak, pembeli menukar barang secara fisik langsung di toko dalam waktu 1x24 jam dengan menunjukkan bukti struk pembelian sah. | **Bab 2.4 Batasan Sistem**:<br>Fitur refund otomatis ditiadakan dari lingkup v1.0. Digantikan dengan Standar Operasional Prosedur (SOP) penukaran barang fisik secara manual di toko. | **RESOLVED** |
 

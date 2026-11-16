@@ -1,0 +1,19 @@
+meta {
+  name: 01 - List Cashiers (Khusus Owner)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/cashiers
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Accept: application/json
+}

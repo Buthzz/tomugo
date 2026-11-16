@@ -99,6 +99,11 @@ func Load() *Config {
 		redisURL = "redis://localhost:6379"
 	}
 
+	r2PublicURL := os.Getenv("R2_PUBLIC_URL")
+	if r2PublicURL == "" {
+		r2PublicURL = "https://r2-tomugo.zenx.my.id"
+	}
+
 	return &Config{
 		App: AppConfig{
 			Env:  env,
@@ -120,7 +125,7 @@ func Load() *Config {
 			SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
 			BucketName:      os.Getenv("R2_BUCKET_NAME"),
 			Endpoint:        os.Getenv("R2_ENDPOINT"),
-			PublicURL:       os.Getenv("R2_PUBLIC_URL"),
+			PublicURL:       r2PublicURL,
 		},
 		Redis: RedisConfig{
 			URL: redisURL,

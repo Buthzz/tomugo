@@ -12,7 +12,7 @@ import 'package:tomugo_app/presentation/pages/cart/cart_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
 
 void main() {
-  group('TMG-57 / PPL-13: Cart & Checkout Widget Test Suite', () {
+  group('TMG-57 / TMG-54: Cart & Checkout Widget Test Suite', () {
     late CartController cartController;
     late AuthController authController;
     late ProductController productController;

@@ -45,7 +45,7 @@ class ApiConstants {
   static String duitkuStatus(String orderId) =>
       '/api/v1/payments/duitku/status/$orderId';
 
-  // Endpoint Pemesanan Online (PPL-13 / TMG-54, TMG-55, TMG-56)
+  // Endpoint Pemesanan Online (TMG-54, TMG-55, TMG-56)
   static const String orders = '/api/v1/orders';
   static String orderDetail(String id) => '/api/v1/orders/$id';
 

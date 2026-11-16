@@ -350,7 +350,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (_) {}
 
     final fallbackUrl =
-        'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/avatars/${_currentUser!.id}-${DateTime.now().millisecondsSinceEpoch}.webp';
+        'https://r2-tomugo.zenx.my.id/avatars/${_currentUser!.id}-${DateTime.now().millisecondsSinceEpoch}.webp';
     return updateProfile(avatarUrl: fallbackUrl);
   }
 

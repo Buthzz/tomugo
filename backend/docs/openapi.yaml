@@ -1,8 +1,8 @@
 openapi: "3.1.0"
 info:
-  title: Tomugo API
+  title: TOMUGO (Toko Muttoyah Go) RESTful API
   description: |
-    Spesifikasi resmi Kontrak RESTful API Tomugo (Toko Kelontong Modern).
+    Spesifikasi resmi Kontrak RESTful API TOMUGO (Toko Muttoyah Go - Toko Kelontong Modern).
     
     ### Kebijakan Autentikasi Tunggal (Only Google OAuth):
     - Sistem **hanya** menggunakan Google Sign-In via Google ID Token.
@@ -26,17 +26,17 @@ tags:
   - name: Health
     description: Pemeriksaan status layanan backend
   - name: Auth
-    description: Autentikasi Google OAuth & manajemen token JWT (REQ-AUTH / PPL-02, PPL-03)
+    description: Autentikasi Google OAuth & manajemen token JWT (REQ-AUTH / TMG-18, TMG-19)
   - name: Users
     description: Manajemen data profil pengguna
   - name: Products
-    description: Manajemen katalog barang & inventaris toko kelontong (REQ-PROD / PPL-05)
+    description: Manajemen katalog barang & inventaris toko kelontong (REQ-PROD / TMG-23)
   - name: Catalog
-    description: Katalog produk online publik untuk pembeli tanpa autentikasi (PPL-12 / TMG-44 / TMG-45)
+    description: Katalog produk online publik untuk pembeli tanpa autentikasi (TMG-44, TMG-45)
   - name: Stocks
-    description: Manajemen stok barang, restock, pemotongan otomatis, dan mutasi stok (PPL-06, PPL-07 / TMG-32, TMG-33, TMG-119)
+    description: Manajemen stok barang, restock, pemotongan otomatis, dan mutasi stok (TMG-32, TMG-33, TMG-119)
   - name: Transactions
-    description: Transaksi kasir POS dengan perhitungan total, kembalian otomatis, dan nota pembayaran (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39, TMG-41, TMG-43)
+    description: Transaksi kasir POS dengan perhitungan total, kembalian otomatis, dan nota pembayaran (TMG-38, TMG-39, TMG-41, TMG-43)
 
 paths:
   /health:
@@ -71,7 +71,7 @@ paths:
       description: |
         Menukarkan Google ID Token dari Google Sign-In SDK (Flutter) dengan Access Token dan Refresh Token JWT Tomugo.
         Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `buyer`.
-      x-story: "PPL-02, PPL-03"
+      x-story: "TMG-18, TMG-19"
       x-requirement: "REQ-AUTH-01"
       x-allowed-roles: ["Semua Pengguna"]
       requestBody:
@@ -222,11 +222,11 @@ paths:
       summary: Daftar peringatan stok menipis (dashboard restock Owner)
       description: |
         Menampilkan ringkasan dan daftar barang yang kuantitas stoknya berada pada atau di bawah batas minimum (`stock <= min_stock`).
-        Mengimplementasikan logika komputasional berbasis aturan (*rule-based computation*) untuk peringatan dini restock (PPL-08 / TMG-36, TMG-37).
+        Mengimplementasikan logika komputasional berbasis aturan (*rule-based computation*) untuk peringatan dini restock (TMG-36, TMG-37).
         **Hanya dapat diakses oleh Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-08"
+      x-story: "TMG-36"
       x-requirement: "REQ-STK-03"
       x-allowed-roles: ["pemilik"]
       responses:
@@ -249,10 +249,10 @@ paths:
         - Catalog
       summary: Daftar katalog produk publik (tanpa harga beli)
       description: |
-        Menampilkan daftar barang toko kelontong aktif untuk pembeli secara publik tanpa autentikasi (PPL-12 / TMG-45).
+        Menampilkan daftar barang toko kelontong aktif untuk pembeli secara publik tanpa autentikasi (TMG-45).
         Mendukung filter pencarian nama/deskripsi, kategori barang, filter hanya barang berstok, dan paginasi.
         **Keamanan Data**: Secara ketat tidak mengekspos harga beli/modal (`buy_price`) maupun batas minimum stok internal (`min_stock`).
-      x-story: "PPL-12"
+      x-story: "TMG-44"
       x-requirement: "REQ-ORD-01, REQ-ORD-02"
       x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
       parameters:
@@ -301,7 +301,7 @@ paths:
         - Catalog
       summary: Detail informasi satu produk katalog publik
       description: |
-        Mengambil informasi detail produk aktif untuk pembeli tanpa data rahasia harga beli (PPL-12 / TMG-45).
+        Mengambil informasi detail produk aktif untuk pembeli tanpa data rahasia harga beli (TMG-45).
         Dapat diakses publik tanpa header Authorization / token.
       parameters:
         - name: id
@@ -311,7 +311,7 @@ paths:
           schema:
             type: string
             format: uuid
-      x-story: "PPL-12"
+      x-story: "TMG-44"
       x-requirement: "REQ-ORD-02"
       x-allowed-roles: ["publik", "pembeli", "kasir", "pemilik"]
       responses:
@@ -336,7 +336,7 @@ paths:
       description: |
         Menampilkan daftar barang toko kelontong dengan dukungan paginasi dan pencarian kata kunci.
         Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
-      x-story: "PPL-05, PPL-12"
+      x-story: "TMG-23, TMG-45"
       x-requirement: "REQ-PROD-01"
       x-allowed-roles: ["pemilik", "kasir", "pembeli"]
       parameters:
@@ -375,7 +375,7 @@ paths:
         **Hanya dapat dilakukan oleh Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-05"
+      x-story: "TMG-23"
       x-requirement: "REQ-PROD-03"
       x-allowed-roles: ["pemilik"]
       requestBody:
@@ -442,7 +442,7 @@ paths:
           schema:
             type: string
             format: uuid
-      x-story: "PPL-05"
+      x-story: "TMG-23"
       x-requirement: "REQ-PROD-04"
       x-allowed-roles: ["pemilik"]
       requestBody:
@@ -483,7 +483,7 @@ paths:
           schema:
             type: string
             format: uuid
-      x-story: "PPL-05"
+      x-story: "TMG-23"
       x-requirement: "REQ-PROD-05"
       x-allowed-roles: ["pemilik"]
       responses:
@@ -504,13 +504,13 @@ paths:
     post:
       tags:
         - Stocks
-      summary: Tambah stok barang masuk / restock (PPL-07 / TMG-33)
+      summary: Tambah stok barang masuk / restock (TMG-33)
       description: |
         Mencatat barang masuk dari pemasok beserta kuantitas penambahan stok secara atomik.
         **Hanya dapat dilakukan oleh Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-07"
+      x-story: "TMG-33"
       x-requirement: "REQ-STK-01"
       x-allowed-roles: ["pemilik"]
       requestBody:
@@ -539,14 +539,14 @@ paths:
     post:
       tags:
         - Stocks
-      summary: Pengurangan stok manual / POS kasir secara atomik (PPL-06 / TMG-33, TMG-119)
+      summary: Pengurangan stok manual / POS kasir secara atomik (TMG-33, TMG-119)
       description: |
         Mengurangi stok barang secara atomik dan mencatat riwayat mutasi keluar.
         Mencegah stok negatif dan menangani akses bersamaan (konkurensi).
         **Dapat diakses oleh Kasir dan Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-06"
+      x-story: "TMG-35"
       x-requirement: "REQ-STK-02"
       x-allowed-roles: ["kasir", "pemilik"]
       requestBody:
@@ -581,7 +581,7 @@ paths:
         **Hanya dapat dilakukan oleh Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-07"
+      x-story: "TMG-33"
       x-requirement: "REQ-STK-04"
       x-allowed-roles: ["pemilik"]
       requestBody:
@@ -610,7 +610,7 @@ paths:
     get:
       tags:
         - Stocks
-      summary: Riwayat mutasi stok produk (PPL-06, PPL-07 / TMG-33)
+      summary: Riwayat mutasi stok produk (TMG-33, TMG-35)
       description: Mengambil catatan mutasi masuk, keluar, dan penyesuaian untuk satu produk.
       security:
         - BearerAuth: []
@@ -642,18 +642,18 @@ paths:
     post:
       tags:
         - Transactions
-      summary: Buat transaksi kasir (POS) baru (PPL-09, PPL-10 / TMG-38, TMG-39)
+      summary: Buat transaksi kasir (POS) baru (TMG-38, TMG-39)
       description: |
         Memproses transaksi penjualan langsung kasir:
         1. Menghitung total belanja otomatis dari kuantitas x harga produk.
         2. Memvalidasi ketersediaan stok produk dan memotong stok secara atomik.
         3. Menghitung kembalian uang tunai otomatis (kembalian = uang diterima - total).
         4. Menolak jika uang diterima kurang dari total belanja.
-        5. Mengembalikan data struk nota transaksi unik (PPL-11 / TMG-43).
+        5. Mengembalikan data struk nota transaksi unik (TMG-43).
         **Dapat diakses oleh Kasir dan Owner.**
       security:
         - BearerAuth: []
-      x-story: "PPL-09, PPL-10"
+      x-story: "TMG-38, TMG-39"
       x-requirement: "REQ-POS-01, REQ-POS-02, REQ-POS-03"
       x-allowed-roles: ["kasir", "pemilik"]
       requestBody:
@@ -709,7 +709,7 @@ paths:
     get:
       tags:
         - Transactions
-      summary: Detail nota transaksi berdasarkan ID (PPL-11 / TMG-43)
+      summary: Detail nota transaksi berdasarkan ID (TMG-43)
       security:
         - BearerAuth: []
       parameters:
@@ -733,7 +733,7 @@ paths:
     get:
       tags:
         - Transactions
-      summary: Detail nota transaksi berdasarkan kode struk (PPL-11 / TMG-43)
+      summary: Detail nota transaksi berdasarkan kode struk (TMG-43)
       security:
         - BearerAuth: []
       parameters:
@@ -948,7 +948,7 @@ components:
 
     LowStockAlertItem:
       type: object
-      description: Item barang yang memicu peringatan restock pada dashboard Owner (PPL-08 / TMG-36, TMG-37).
+      description: Item barang yang memicu peringatan restock pada dashboard Owner (TMG-36, TMG-37).
       properties:
         id:
           type: string
@@ -1025,7 +1025,7 @@ components:
 
     CatalogProductItem:
       type: object
-      description: Representasi item produk untuk katalog publik tanpa data rahasia harga beli (PPL-12 / TMG-45).
+      description: Representasi item produk untuk katalog publik tanpa data rahasia harga beli (TMG-45).
       properties:
         id:
           type: string
