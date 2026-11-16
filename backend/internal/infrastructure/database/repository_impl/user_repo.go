@@ -100,9 +100,13 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 		ON CONFLICT (email) DO UPDATE
 		SET
 			google_id = EXCLUDED.google_id,
-			name = EXCLUDED.name,
-			avatar_url = EXCLUDED.avatar_url,
-			role = EXCLUDED.role,
+			name = COALESCE(NULLIF(EXCLUDED.name, ''), users.name),
+			avatar_url = COALESCE(NULLIF(EXCLUDED.avatar_url, ''), users.avatar_url),
+			role = CASE
+				WHEN users.role = 'pemilik'::user_role THEN 'pemilik'::user_role
+				WHEN users.role = 'kasir'::user_role THEN 'kasir'::user_role
+				ELSE EXCLUDED.role
+			END,
 			updated_at = NOW()
 		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
 	`

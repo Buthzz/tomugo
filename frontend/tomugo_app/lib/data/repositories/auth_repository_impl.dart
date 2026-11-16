@@ -174,15 +174,17 @@ class AuthRepositoryImpl implements AuthRepository {
       String fallbackEmail = 'pembeli.tomugo@gmail.com';
       String fallbackName = 'Pelanggan Pembeli';
 
-      if (mockCase == GoogleMockCase.caseCashierComplete ||
-          emailCheck.contains('zakaria') ||
-          emailCheck.contains('kasir')) {
+      // Cek apakah akun terdaftar sebagai kasir di cache lokal kasir (_localCashiers)
+      final cashierMatch = _localCashiers.cast<AuthUser?>().firstWhere(
+        (c) => c?.email.toLowerCase() == emailCheck,
+        orElse: () => null,
+      );
+
+      if (mockCase == GoogleMockCase.caseCashierComplete || cashierMatch != null) {
         fallbackRole = UserRole.cashier;
-        fallbackEmail = 'zakariamujur6@gmail.com';
-        fallbackName = 'Zakaria Mujur Prasetyo';
+        fallbackEmail = cashierMatch?.email ?? 'zakariamujur6@gmail.com';
+        fallbackName = cashierMatch?.name ?? 'Zakaria Mujur Prasetyo';
       } else if (mockCase == GoogleMockCase.caseAExistingComplete ||
-          emailCheck.contains('fajar') ||
-          emailCheck.contains('owner') ||
           emailCheck == 'mfajarninforutm@gmail.com') {
         fallbackRole = UserRole.owner;
         fallbackEmail = 'mfajarninforutm@gmail.com';
