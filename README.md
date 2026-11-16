@@ -1,6 +1,6 @@
 # TOMUGO (Toko Muttoyah Go)
 
-TOMUGO (Toko Muttoyah Go) adalah aplikasi toko kelontong modern berbasis **Mobile App** (Flutter) dengan arsitektur backend terpusat berbasis **RESTful API** (Golang) dan **PostgreSQL**, dirancang untuk modernisasi operasional toko (kasir/POS, inventaris stok barang, dan pemesanan online pelanggan desa).
+TOMUGO (Toko Muttoyah Go) adalah aplikasi manajemen toko sembako modern berbasis **Mobile App** (Flutter) dengan arsitektur backend terpusat berbasis **RESTful API** (Golang) dan **PostgreSQL**, dirancang untuk modernisasi operasional toko (kasir/POS, inventaris stok barang, dan pemesanan online pelanggan desa).
 
 ---
 

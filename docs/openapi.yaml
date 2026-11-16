@@ -2,7 +2,7 @@ openapi: "3.1.0"
 info:
   title: TOMUGO (Toko Muttoyah Go) RESTful API
   description: |
-    Spesifikasi resmi Kontrak RESTful API TOMUGO (Toko Muttoyah Go - Toko Kelontong Modern).
+    Spesifikasi resmi Kontrak RESTful API TOMUGO (Toko Muttoyah Go).
     
     ### Kebijakan Autentikasi Tunggal (Only Google OAuth):
     - Sistem **hanya** menggunakan Google Sign-In via Google ID Token.
