@@ -82,7 +82,7 @@ R2_ACCESS_KEY_ID="<cloudflare_r2_access_key>"
 R2_SECRET_ACCESS_KEY="<cloudflare_r2_secret_key>"
 R2_BUCKET_NAME="tomugo-storage"
 R2_ENDPOINT="https://e2f5dd1d88ee4e696a9ecf75e007051d.r2.cloudflarestorage.com"
-R2_PUBLIC_URL="https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev"
+R2_PUBLIC_URL="https://r2-tomugo.zenx.my.id"
 ```
 
 ### Catatan Keamanan

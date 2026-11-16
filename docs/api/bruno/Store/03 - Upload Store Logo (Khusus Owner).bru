@@ -1,0 +1,19 @@
+meta {
+  name: 03 - Upload Store Logo (Khusus Owner)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/store/logo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  logo: @file()
+}

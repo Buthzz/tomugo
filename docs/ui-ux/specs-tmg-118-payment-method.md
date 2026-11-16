@@ -3,7 +3,7 @@
 
 - **Tiket Jira Utama**: `TMG-118` (Desain Figma Pemesanan Online, Checkout, Status & Pengantaran - Sprint 3)
 - **Tiket Terkait**:
-  - `TMG-54`: [PPL-13] Pembeli dapat memesan melalui keranjang dan checkout
+  - `TMG-54`: [TMG-54] Pembeli dapat memesan melalui keranjang dan checkout
   - `TMG-56`: Implementasi Frontend Keranjang & Checkout
   - `TMG-111` / `ADR-006`: Spike & Pemilihan Payment Gateway Sandbox (Duitku)
   - `TMG-64` / `TMG-120`: Integrasi REST API Payment Gateway & Webhook Verification
@@ -371,5 +371,5 @@ flowchart TD
 
 - [x] **Kepatuhan Brand TOMUGO**: Menggunakan warna primer `#019FDE`, tipografi Material Design 3, dan Bahasa Indonesia baku.
 - [x] **Pembersihan Elemen Referensi**: Tidak ada elemen A-Poin, promo Alfagift, nama pemilik fiktif, atau warna merah.
-- [x] **Integritas Status PPL-13**: Status pembayaran awal konsisten **"Menunggu Pembayaran"** (`pending_payment`). Status "Berhasil" hanya dapat dipicu oleh konfirmasi server.
+- [x] **Integritas Status TMG-54**: Status pembayaran awal konsisten **"Menunggu Pembayaran"** (`pending_payment`). Status "Berhasil" hanya dapat dipicu oleh konfirmasi server.
 - [x] **Kepatuhan ADR-006 (Duitku Sandbox)**: Metode pembayaran difokuskan secara presisi pada QRIS Dinamis dan Virtual Account Bank nasional.

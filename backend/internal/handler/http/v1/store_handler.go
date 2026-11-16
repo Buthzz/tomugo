@@ -95,7 +95,7 @@ func (h *StoreHandler) UploadLogo(c *gin.Context) {
 	}
 
 	key := fmt.Sprintf("store/logo-%d.webp", time.Now().Unix())
-	logoURL := fmt.Sprintf("https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%s", key)
+	logoURL := fmt.Sprintf("https://r2-tomugo.zenx.my.id/%s", key)
 	if h.storageService != nil {
 		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
 		if err == nil && uploadedURL != "" {

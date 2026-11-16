@@ -115,7 +115,7 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 	}
 
 	key := fmt.Sprintf("avatars/%s-%d.webp", userID.String(), time.Now().Unix())
-	imageURL := fmt.Sprintf("https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/%s", key)
+	imageURL := fmt.Sprintf("https://r2-tomugo.zenx.my.id/%s", key)
 	if h.storageService != nil {
 		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
 		if err == nil && uploadedURL != "" {

@@ -29,7 +29,7 @@ class AddToCartResult {
 }
 
 /// Controller reaktif tunggal (Single Source of Truth) untuk Keranjang Belanja Pembeli
-/// Menegakkan isolasi data antar-pengguna dan sinkronisasi stok atomik (TMG-54 / TMG-56 / PPL-13).
+/// Menegakkan isolasi data antar-pengguna dan sinkronisasi stok atomik (TMG-54 / TMG-56).
 class CartController extends ChangeNotifier {
   static final CartController _instance = CartController._internal();
 
@@ -289,7 +289,7 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (PPL-13)
+  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54)
   Future<OrderModel> checkout({
     required String deliveryType, // 'pickup', 'store_delivery', 'courier'
     required String shippingAddress,

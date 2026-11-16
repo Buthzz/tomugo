@@ -1,4 +1,4 @@
-// Unit test komprehensif logika bisnis manajemen stok, pengurangan otomatis, dan mutasi stok (TMG-35 / PPL-06, PPL-07)
+// Unit test komprehensif logika bisnis manajemen stok, pengurangan otomatis, dan mutasi stok (TMG-33, TMG-35)
 package unit
 
 import (
@@ -286,7 +286,7 @@ func TestProductStockDomain_IsLowStock(t *testing.T) {
 	}
 
 	if !product.IsLowStock() {
-		t.Error("Diharapkan true jika stock sama dengan min_stock (PPL-08)")
+		t.Error("Diharapkan true jika stock sama dengan min_stock (TMG-36)")
 	}
 
 	product.Stock = 3

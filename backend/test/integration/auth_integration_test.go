@@ -1,4 +1,4 @@
-// Integration test alur autentikasi dan otorisasi peran (TMG-19 / PPL-02, PPL-03)
+// Integration test alur autentikasi dan otorisasi peran (TMG-18, TMG-19)
 package integration
 
 import (

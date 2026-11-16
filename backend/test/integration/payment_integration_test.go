@@ -1,4 +1,4 @@
-// Integration Test alur pembayaran Duitku Gateway & Webhook Callback (TMG-64, TMG-120 / PPL-18, PPL-19, PPL-20)
+// Integration Test alur pembayaran Duitku Gateway & Webhook Callback (TMG-64, TMG-120)
 package integration
 
 import (

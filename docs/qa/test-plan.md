@@ -1,7 +1,7 @@
 # Rencana Pengujian Basis Data Terpusat (Test Plan) - Tomugo
 
 - **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko)
-- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+- **User Story Induk**: `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
 - **Penanggung Jawab (PIC / QA System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
 - **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
 - **Target Basis Data**: PostgreSQL v18 (Driver `github.com/jackc/pgx/v5`)
@@ -26,8 +26,8 @@ Pengujian basis data terpusat bertujuan untuk memastikan seluruh data toko (kata
    - Validasi *connection pool* `pgxpool.Pool` (akuisisi koneksi, konkurensi, idle connection, timeout handling).
    - Validasi atomisitas transaksi kasir: pembuatan struk transaksi + pemotongan stok barang + pencatatan kartu mutasi stok dalam satu blok transaksi database.
    - Validasi rollback transaksi jika terjadi galat (misal saldo tidak cukup atau stok tidak mencukupi) agar tidak timbul data parsial (*orphan records*).
-   - Validasi persistensi data setelah container di-restart (kriteria penerimaan PPL-01 #2).
-   - Validasi isolasi data multi-peran (Owner, Kasir, Pembeli) mengakses relasi yang sama (kriteria penerimaan PPL-01 #3).
+   - Validasi persistensi data setelah container di-restart (kriteria penerimaan TMG-14 #2).
+   - Validasi isolasi data multi-peran (Owner, Kasir, Pembeli) mengakses relasi yang sama (kriteria penerimaan TMG-14 #3).
 
 ### 2.2. Tidak Termasuk dalam Pengujian (Out-of-Scope)
 - Pengujian antarmuka grafis Flutter (diuji tersendiri pada tiket `TMG-18` dan `TMG-23`).
@@ -68,7 +68,7 @@ flowchart TD
 
 ## 5. Kriteria Penerimaan & Definition of Done (DoD) Pengujian
 
-1. **Kelulusan Eksekusi**: Seluruh skenario pengujian kritis (`PPL-01`) berstatus **Pass** (100%).
+1. **Kelulusan Eksekusi**: Seluruh skenario pengujian kritis (`TMG-14`) berstatus **Pass** (100%).
 2. **Zero Inconsistency**: Tidak ada data stok negatif (`stock < 0`) yang berhasil tersimpan di tabel `products`.
 3. **Atomic Consistency**: Jika pembuatan transaksi kasir gagal di tengah jalan, mutasi stok dan item transaksi wajib di-rollback secara utuh.
 4. **Referential Safety**: Penghapusan data induk yang memiliki relasi aktif ditolak (`ON DELETE RESTRICT`) atau dibersihkan sesuai desain (`ON DELETE CASCADE` untuk sesi).
@@ -77,10 +77,10 @@ flowchart TD
 
 ---
 
-## 6. Rencana Pengujian Modul Manajemen & Mutasi Stok (`TMG-35` / `PPL-06, PPL-07`)
+## 6. Rencana Pengujian Modul Manajemen & Mutasi Stok (`TMG-35` / `TMG-35, TMG-33`)
 
 ### 6.1. Deskripsi & Tujuan
-Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data fisik barang dagangan toko kelontong Tomugo. Pengujian memvalidasi bahwa transaksi kasir memotong stok secara real-time dan otomatis (PPL-06), penambahan stok tercatat transparan (PPL-07), invariant stok non-negatif terlindungi dari race condition (bersama TMG-119), dan pembatasan hak akses berbasis peran (RBAC) diterapkan secara ketat.
+Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data fisik barang dagangan toko kelontong Tomugo. Pengujian memvalidasi bahwa transaksi kasir memotong stok secara real-time dan otomatis (TMG-35), penambahan stok tercatat transparan (TMG-33), invariant stok non-negatif terlindungi dari race condition (bersama TMG-119), dan pembatasan hak akses berbasis peran (RBAC) diterapkan secara ketat.
 
 ### 6.2. Komponen Pengujian & Artefak
 1. **Automated Unit Testing (`backend/test/unit/stock_test.go`)**:
@@ -112,10 +112,10 @@ Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data 
 
 ---
 
-## 7. Rencana Pengujian Gateway Pembayaran Online Duitku (`TMG-64`, `TMG-120` / `PPL-18, PPL-19, PPL-20`)
+## 7. Rencana Pengujian Gateway Pembayaran Online Duitku (`TMG-64`, `TMG-120` / `TMG-64, TMG-120, TMG-120`)
 
 ### 7.1. Deskripsi & Tujuan
-Pengujian modul pembayaran daring bertujuan untuk memastikan transaksi non-tunai (QRIS dinamis & Virtual Account bank nasional) terhubung dengan andal ke Duitku Sandbox, tagihan dapat dibuat dengan data akurat (PPL-18), dan status pembayaran pesanan otomatis terverifikasi via notifikasi webhook aman (PPL-20 / TMG-120) tanpa kerentanan spoofing.
+Pengujian modul pembayaran daring bertujuan untuk memastikan transaksi non-tunai (QRIS dinamis & Virtual Account bank nasional) terhubung dengan andal ke Duitku Sandbox, tagihan dapat dibuat dengan data akurat (TMG-64), dan status pembayaran pesanan otomatis terverifikasi via notifikasi webhook aman (TMG-120 / TMG-120) tanpa kerentanan spoofing.
 
 ### 7.2. Komponen Pengujian & Artefak
 1. **Automated Unit Testing (`backend/test/unit/payment_duitku_test.go`)**:

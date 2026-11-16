@@ -443,7 +443,7 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 100));
     final mockUrl =
-        'https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/avatars/${_currentUser?.id ?? "mock"}-${DateTime.now().millisecondsSinceEpoch}.webp';
+        'https://r2-tomugo.zenx.my.id/avatars/${_currentUser?.id ?? "mock"}-${DateTime.now().millisecondsSinceEpoch}.webp';
     return updateProfile(avatarUrl: mockUrl);
   }
 

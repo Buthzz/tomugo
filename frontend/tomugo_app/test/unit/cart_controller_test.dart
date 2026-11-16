@@ -9,7 +9,7 @@ import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 
 void main() {
-  group('TMG-57 / PPL-13: CartController Unit Test Suite', () {
+  group('TMG-57 / TMG-54: CartController Unit Test Suite', () {
     late CartController cartController;
     late AuthController authController;
     late ProductController productController;
@@ -224,7 +224,7 @@ void main() {
       expect(cartController.items.first.product.id, equals('PRD-TEST-MINYAK'));
     });
 
-    test('11. Checkout berhasil dari fake repository (PPL-13)', () async {
+    test('11. Checkout berhasil dari fake repository (TMG-54)', () async {
       cartController.addToCart(productMinyak, quantity: 2); // 36.000
       cartController.addToCart(productGula, quantity: 1); // 17.000
       // Total 53.000
@@ -264,7 +264,7 @@ void main() {
       expect(order.notes, equals('Pintu gerbang hitam'));
     });
 
-    test('13. Status pesanan resmi wajib "Menunggu Pembayaran" (PPL-13 AC #3)',
+    test('13. Status pesanan resmi wajib "Menunggu Pembayaran" (TMG-54 AC #3)',
         () async {
       cartController.addToCart(productGula, quantity: 1);
 
