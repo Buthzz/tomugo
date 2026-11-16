@@ -1,4 +1,4 @@
-# Catatan Sprint 1 Tomugo
+# Catatan Sprint 1 TOMUGO (Toko Muttoyah Go)
 
 Sprint 1 berfokus pada penyelesaian fondasi arsitektur sistem, basis data terpusat, autentikasi terisolasi per peran, antarmuka dasar Flutter, manajemen produk owner & katalog pembeli, serta setup kolaborasi tim terintegrasi (GitHub, Jira, CI/CD, Slack).
 
