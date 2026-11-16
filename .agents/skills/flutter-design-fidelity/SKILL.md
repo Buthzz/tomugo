@@ -36,7 +36,7 @@ Gunakan skill ini setiap kali:
      - Peringatan / Stok Menipis: `#ED6C02` (Background: `#FFF4E5`)
      - Bahaya / Stok Habis / Error: `#D32F2F` (Background: `#FFEBEE`)
    - Selalu ambil nilai warna dari konstanta baku di:
-     [`lib/core/theme/app_colors.dart`](file:///E:/Kuliah/Semester%205/Pengembangan%20Perangkat%20Lunak%20A/ProjectPPL/Project/tomugo/frontend/tomugo_app/lib/core/theme/app_colors.dart).
+     [`lib/core/theme/app_colors.dart`](../../frontend/tomugo_app/lib/core/theme/app_colors.dart).
    - JANGAN melakukan *hardcode* nilai warna hex acak di luar token tema yang disetujui.
 3. **Proporsi dan Integritas Logo**:
    - Logo TOMUGO tidak boleh terdistorsi, gepeng, atau terpotong.

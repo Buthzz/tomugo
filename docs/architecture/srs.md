@@ -118,12 +118,12 @@ Sistem ini mentransformasi pembukuan konvensional berbasis kertas dan kalkulator
 
 ### 1.4. Dokumen Referensi (References)
 1. **IEEE Std 830-1998**: *IEEE Recommended Practice for Software Requirements Specifications*, IEEE Computer Society, 1998.
-2. **Dokumen Arsitektur & ERD TOMUGO**: [`docs/architecture/erd.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/erd.md).
-3. **Dokumen Alur Data (DFD) TOMUGO**: [`docs/architecture/data-flow.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/data-flow.md).
-4. **Catatan Rekayasa Arsitektur (ADR)**: [`docs/architecture/adr.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/adr.md).
-5. **Spesifikasi Kontrak OpenAPI 3.1**: [`docs/openapi.yaml`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/openapi.yaml).
-6. **Laporan Spike Evaluasi Payment Gateway Duitku (ADR-006)**: [`docs/architecture/payment-gateway-spike.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/payment-gateway-spike.md).
-7. **Rencana & Matriks Kasus Uji Kualitas**: [`docs/qa/test-plan.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/qa/test-plan.md) dan [`docs/qa/test-cases.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/qa/test-cases.md).
+2. **Dokumen Arsitektur & ERD TOMUGO**: [`docs/architecture/erd.md`](./erd.md).
+3. **Dokumen Alur Data (DFD) TOMUGO**: [`docs/architecture/data-flow.md`](./data-flow.md).
+4. **Catatan Rekayasa Arsitektur (ADR)**: [`docs/architecture/adr.md`](./adr.md).
+5. **Spesifikasi Kontrak OpenAPI 3.1**: [`docs/openapi.yaml`](../openapi.yaml).
+6. **Laporan Spike Evaluasi Payment Gateway Duitku (ADR-006)**: [`docs/architecture/payment-gateway-spike.md`](./payment-gateway-spike.md).
+7. **Rencana & Matriks Kasus Uji Kualitas**: [`docs/qa/test-plan.md`](../qa/test-plan.md) dan [`docs/qa/test-cases.md`](../qa/test-cases.md).
 8. **Dokumentasi Resmi Duitku API v2**: `https://docs.duitku.com`.
 9. **Spesifikasi Bru Markup Language**: `https://docs.usebruno.com/bru-lang/overview`.
 
@@ -482,7 +482,7 @@ Basis data relasional PostgreSQL v18 mengelola **9 tabel inti terpadu**:
 - Bebas 100% dari kebocoran kunci rahasia (*zero secret leak*) pada repositori Git.
 
 #### 3.6.4. Kemudahan Pemeliharaan (Maintainability)
-- Kode sumber terdokumentasi rapi dengan panduan kontribusi ([`CONTRIBUTING.md`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/CONTRIBUTING.md)), kontrak API terbuka ([`docs/openapi.yaml`](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/openapi.yaml)), dan test suite otomatis yang mencakup *unit test*, *integration test*, dan *widget test*.
+- Kode sumber terdokumentasi rapi dengan panduan kontribusi ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), kontrak API terbuka ([`docs/openapi.yaml`](../openapi.yaml)), dan test suite otomatis yang mencakup *unit test*, *integration test*, dan *widget test*.
 
 #### 3.6.5. Portabilitas (Portability)
 - Aplikasi seluler dikompilasi ke binary native Android (ARM64 & ARM32) yang kompatibel dengan berbagai resolusi layar ponsel cerdas maupun tablet kasir.
