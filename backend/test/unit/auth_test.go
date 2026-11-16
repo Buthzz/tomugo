@@ -74,28 +74,36 @@ func TestTokenService_GenerateRefreshToken_Unique(t *testing.T) {
 }
 
 func TestOwnerEmailResolution(t *testing.T) {
+	configuredOwnerEmails := "pemilik.utama@tomugo.com,fajar.owner@example.com"
+
 	testEmails := []struct {
 		email   string
 		isOwner bool
 	}{
-		{"mfajarninforutm@gmail.com", true},
-		{"MFAJARNINFORUTM@GMAIL.COM", true},
-		{"akufajarnugroho@gmail.com", true},
+		{"pemilik.utama@tomugo.com", true},
+		{"PEMILIK.UTAMA@TOMUGO.COM", true},
+		{"fajar.owner@example.com", true},
 		{"owner@store.com", true},
 		{"pemilik@warung.com", true},
-		{"zakariamujur6@gmail.com", false},
-		{"ZAKARIAMUJUR6@GMAIL.COM", false},
+		{"kasir@tomugo.id", false},
 		{"buyer@gmail.com", false},
 		{"random@domain.com", false},
 	}
 
 	for _, tc := range testEmails {
 		t.Run(tc.email, func(t *testing.T) {
-			clean := strings.ToLower(tc.email)
+			clean := strings.ToLower(strings.TrimSpace(tc.email))
 			isOwner := strings.HasPrefix(clean, "owner@") ||
-				strings.HasPrefix(clean, "pemilik@") ||
-				clean == "mfajarninforutm@gmail.com" ||
-				clean == "akufajarnugroho@gmail.com"
+				strings.HasPrefix(clean, "pemilik@")
+
+			if !isOwner && configuredOwnerEmails != "" {
+				for _, e := range strings.Split(configuredOwnerEmails, ",") {
+					if strings.ToLower(strings.TrimSpace(e)) == clean {
+						isOwner = true
+						break
+					}
+				}
+			}
 
 			if isOwner != tc.isOwner {
 				t.Errorf("Email '%s' owner check mismatch: expected %v, got %v", tc.email, tc.isOwner, isOwner)

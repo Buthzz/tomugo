@@ -3,8 +3,8 @@ import '../../../../core/theme/app_colors.dart';
 
 /// Modal dialog pemilihan akun Google (Google Account Chooser / Picker) [TMG-15, TMG-18].
 ///
-/// Menyajikan popup pemilihan akun Google resmi dengan pilihan akun Fajar (Pemilik),
-/// Zakaria (Kasir), akun Pembeli, atau memasukkan email Google lainnya.
+/// Menyajikan popup simulasi akun Google dengan pilihan peran Pemilik, Kasir, Pembeli,
+/// atau memasukkan alamat email Google spesifik secara manual.
 class GoogleAccountPickerSheet extends StatelessWidget {
   const GoogleAccountPickerSheet({super.key});
 
@@ -88,30 +88,30 @@ class GoogleAccountPickerSheet extends StatelessWidget {
             // Daftar Akun
             _buildAccountTile(
               context,
-              name: 'Muhammad Fajar Nugroho',
-              email: 'mfajarninforutm@gmail.com',
+              name: 'Pemilik Toko (Demo)',
+              email: 'owner@tomugo.com',
               roleBadge: 'Pemilik Toko',
               badgeColor: AppColors.primary,
               avatarBgColor: AppColors.primaryLight,
-              avatarLetter: 'F',
+              avatarLetter: 'P',
             ),
             const Divider(height: 1, indent: 68),
 
             _buildAccountTile(
               context,
-              name: 'Zakaria Mujur Prasetyo',
-              email: 'zakariamujur6@gmail.com',
+              name: 'Kasir Toko (Demo)',
+              email: 'kasir@tomugo.com',
               roleBadge: 'Kasir',
               badgeColor: Colors.teal.shade700,
               avatarBgColor: Colors.teal.shade50,
-              avatarLetter: 'Z',
+              avatarLetter: 'K',
             ),
             const Divider(height: 1, indent: 68),
 
             _buildAccountTile(
               context,
               name: 'Pelanggan Pembeli',
-              email: 'pembeli.tomugo@gmail.com',
+              email: 'buyer@tomugo.com',
               roleBadge: 'Pembeli',
               badgeColor: Colors.orange.shade800,
               avatarBgColor: Colors.orange.shade50,

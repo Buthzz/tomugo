@@ -29,18 +29,18 @@ void main() {
     // Verifikasi elemen popup Google
     expect(find.text('Pilih akun Google'), findsOneWidget);
     expect(find.text('untuk melanjutkan ke TOMUGO'), findsOneWidget);
-    expect(find.text('Muhammad Fajar Nugroho'), findsOneWidget);
-    expect(find.text('mfajarninforutm@gmail.com'), findsOneWidget);
-    expect(find.text('Zakaria Mujur Prasetyo'), findsOneWidget);
-    expect(find.text('zakariamujur6@gmail.com'), findsOneWidget);
+    expect(find.text('Pemilik Toko (Demo)'), findsOneWidget);
+    expect(find.text('owner@tomugo.com'), findsOneWidget);
+    expect(find.text('Kasir Toko (Demo)'), findsOneWidget);
+    expect(find.text('kasir@tomugo.com'), findsOneWidget);
     expect(find.text('Pelanggan Pembeli'), findsOneWidget);
-    expect(find.text('pembeli.tomugo@gmail.com'), findsOneWidget);
+    expect(find.text('buyer@tomugo.com'), findsOneWidget);
     expect(find.text('Gunakan akun lain'), findsOneWidget);
 
-    // Tap akun Fajar (Pemilik)
-    await tester.tap(find.text('Muhammad Fajar Nugroho'));
+    // Tap akun Pemilik
+    await tester.tap(find.text('Pemilik Toko (Demo)'));
     await tester.pumpAndSettle();
 
-    expect(selectedResult, 'mfajarninforutm@gmail.com');
+    expect(selectedResult, 'owner@tomugo.com');
   });
 }
