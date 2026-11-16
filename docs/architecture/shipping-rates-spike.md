@@ -11,7 +11,7 @@
 
 ## 1. Latar Belakang & Tujuan Spike
 
-Aplikasi ritel **Tomugo** melayani pemesanan sembako daring oleh pembeli dari rumah (`delivery order`). Fitur pengiriman secara penuh dijadwalkan untuk dikerjakan pada **Sprint 4** (`PPL-21` s/d `PPL-25`).
+Aplikasi ritel **Tomugo** melayani pemesanan sembako daring oleh pembeli dari rumah (`delivery order`). Fitur pengiriman secara penuh dijadwalkan untuk dikerjakan pada **Sprint 4** (`TMG-121` s/d `TMG-25`).
 
 Berdasarkan hasil wawancara pemilik toko (**SRS Appendix C - Pertanyaan Q20**):
 1. **Pengantaran dalam satu desa**: Dilakukan secara gratis (*free delivery*) langsung oleh kurir/karyawan toko kelontong.

@@ -6,7 +6,7 @@ import '../checkout/checkout_page.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
 
-/// Halaman Keranjang Belanja Pembeli TOMUGO (TMG-54 / TMG-56 / PPL-13)
+/// Halaman Keranjang Belanja Pembeli TOMUGO (TMG-54 / TMG-56)
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
 

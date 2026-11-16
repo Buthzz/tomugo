@@ -34,6 +34,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	// Public Health Check & Scalar Docs
 	r.GET("/health", cfg.HealthHandler.Check)
 	r.GET("/docs", cfg.DocsHandler.ServeDocs)
+	r.GET("/scalar", cfg.DocsHandler.ServeDocs)
 	r.GET("/api/v1/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
 	r.GET("/docs/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
 	r.GET("/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)

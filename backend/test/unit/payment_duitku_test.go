@@ -1,4 +1,4 @@
-// Unit Test untuk Duitku Payment Gateway & Webhook Security (TMG-64, TMG-120 / PPL-18, PPL-19, PPL-20)
+// Unit Test untuk Duitku Payment Gateway & Webhook Security (TMG-64, TMG-120)
 package unit
 
 import (

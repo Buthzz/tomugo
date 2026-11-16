@@ -1,4 +1,4 @@
-// Integration test mutasi dan pengurangan stok otomatis basis data PostgreSQL v18 (TMG-35 / PPL-06, PPL-07)
+// Integration test mutasi dan pengurangan stok otomatis basis data PostgreSQL v18 (TMG-33, TMG-35)
 package integration
 
 import (

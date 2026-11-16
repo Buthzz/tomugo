@@ -38,7 +38,7 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
-      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-https://r2-tomugo.zenx.my.id}
       # Payment Gateway (Duitku Sandbox - ADR-006)
       DUITKU_MERCHANT_CODE: ${DUITKU_MERCHANT_CODE:-}
       DUITKU_API_KEY: ${DUITKU_API_KEY:-}

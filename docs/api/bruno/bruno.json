@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "Tomugo API",
+  "name": "TOMUGO (Toko Muttoyah Go) API",
   "type": "collection",
   "ignore": [
     "node_modules",

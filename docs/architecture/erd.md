@@ -3,7 +3,7 @@
 Dokumen ini memuat perancangan skema basis data relasional terpusat (**PostgreSQL v18**) untuk aplikasi **Tomugo (Toko Kelontong Modern)**.
 
 - **Kode Tiket Jira**: `TMG-11` (Desain / Rancangan Basis Data Terpusat Toko)
-- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+- **User Story Induk**: `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
 - **Penanggung Jawab (PIC / System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
 - **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
 
@@ -250,9 +250,9 @@ Untuk menjamin performa query tinggi pada pembacaan kasir dan dashboard owner, s
 
 ---
 
-## 4. Matriks Pemenuhan Kriteria Penerimaan (Story PPL-01)
+## 4. Matriks Pemenuhan Kriteria Penerimaan (Story TMG-14)
 
-| Kriteria Penerimaan Story PPL-01 | Solusi Rancangan Skema Basis Data Terpusat | Status Verifikasi |
+| Kriteria Penerimaan Story TMG-14 | Solusi Rancangan Skema Basis Data Terpusat | Status Verifikasi |
 | :--- | :--- | :--- |
 | **1. Data produk, stok, transaksi, dan pesanan tersimpan di satu basis data** | Seluruh tabel (`products`, `stock_movements`, `transactions`, `orders`) terhubung langsung dalam satu relasi PostgreSQL v18 terpusat tanpa sistem terpisah. | **Terpenuhi** |
 | **2. Data tetap ada setelah aplikasi ditutup dan dibuka kembali** | Menggunakan PostgreSQL v18 engine dengan volume persisten Docker, skema relasional ACID compliant, dan transaksi terisolasi. | **Terpenuhi** |

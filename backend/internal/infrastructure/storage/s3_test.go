@@ -16,7 +16,7 @@ func TestR2Storage_SimulationAndURL(t *testing.T) {
 		SecretAccessKey: "dummy-secret",
 		BucketName:      "tomugo-storage",
 		Endpoint:        "https://dummy.r2.cloudflarestorage.com",
-		PublicURL:       "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev",
+		PublicURL:       "https://r2-tomugo.zenx.my.id",
 	}
 
 	svc := storage.NewR2Storage(cfg)
@@ -25,7 +25,7 @@ func TestR2Storage_SimulationAndURL(t *testing.T) {
 	}
 
 	url := svc.GetURL("products/sample.webp")
-	expected := "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/products/sample.webp"
+	expected := "https://r2-tomugo.zenx.my.id/products/sample.webp"
 	if url != expected {
 		t.Errorf("expected %s, got %s", expected, url)
 	}
@@ -35,7 +35,7 @@ func TestR2Storage_SimulationAndURL(t *testing.T) {
 	if err != nil {
 		// In tests without live network, simulated fallback or error is checked
 		t.Logf("upload error as expected in offline test: %v", err)
-	} else if uploadedURL != "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/products/test.webp" {
+	} else if uploadedURL != "https://r2-tomugo.zenx.my.id/products/test.webp" {
 		t.Errorf("unexpected upload url: %s", uploadedURL)
 	}
 }

@@ -1,0 +1,25 @@
+meta {
+  name: 04 - Toggle Cashier Status (Khusus Owner)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/cashiers/44444444-4444-4444-4444-444444444444/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "is_active": true
+  }
+}

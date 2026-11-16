@@ -24,11 +24,11 @@ func (m *mockStoreRepository) GetStore(ctx context.Context) (*entity.StoreSettin
 	if m.store == nil {
 		m.store = &entity.StoreSettings{
 			ID:             "default",
-			Name:           "Toko Muttoyah",
+			Name:           "TOMUGO (Toko Muttoyah Go)",
 			Address:        "Jl. Raya Telang No. 12, Bangkalan",
 			Phone:          "081234567890",
 			OperatingHours: "07:00 - 21:00 WIB",
-			Description:    "Toko Kelontong Mitra Resmi TOMUGO",
+			Description:    "Toko Kelontong Modern Mitra Resmi TOMUGO (Toko Muttoyah Go)",
 			UpdatedAt:      time.Now(),
 		}
 	}
@@ -50,8 +50,8 @@ func TestStoreService_GetAndUpdateStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetStore gagal: %v", err)
 	}
-	if storeResp.Name != "Toko Muttoyah" {
-		t.Errorf("ekspektasi nama toko 'Toko Muttoyah', didapat '%s'", storeResp.Name)
+	if storeResp.Name != "TOMUGO (Toko Muttoyah Go)" {
+		t.Errorf("ekspektasi nama toko 'TOMUGO (Toko Muttoyah Go)', didapat '%s'", storeResp.Name)
 	}
 
 	// 2. Update Store

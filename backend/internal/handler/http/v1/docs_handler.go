@@ -22,7 +22,7 @@ func (h *DocsHandler) ServeDocs(c *gin.Context) {
 	scalarHTML := `<!doctype html>
 <html>
   <head>
-    <title>Tomugo API Documentation</title>
+    <title>TOMUGO (Toko Muttoyah Go) - Scalar API Reference</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>body { margin: 0; }</style>

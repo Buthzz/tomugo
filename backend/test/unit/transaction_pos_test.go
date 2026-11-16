@@ -1,4 +1,4 @@
-// Unit test komprehensif logika transaksi kasir (POS), perhitungan total, kembalian otomatis, dan struk nota (TMG-38, TMG-39, TMG-41 / PPL-09, PPL-10, PPL-11)
+// Unit test komprehensif logika transaksi kasir (POS), perhitungan total, kembalian otomatis, dan struk nota (TMG-38, TMG-39, TMG-41, TMG-43)
 package unit
 
 import (
@@ -175,7 +175,7 @@ func (m *mockUserRepoForTx) DeleteCashier(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
-// --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (PPL-09, PPL-10) ---
+// --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (TMG-38, TMG-39) ---
 
 func TestTransactionDomain_CalculateTotals_Success(t *testing.T) {
 	tx := &entity.Transaction{
@@ -324,7 +324,7 @@ func TestTransactionResponse_FormatRupiah(t *testing.T) {
 	}
 }
 
-// --- Test 3: Transaction Service Logic (PPL-09, PPL-10, PPL-06) ---
+// --- Test 3: Transaction Service Logic (TMG-38, TMG-39, TMG-35) ---
 
 func TestTransactionService_CreateTransaction_Success(t *testing.T) {
 	ctx := context.Background()
@@ -520,7 +520,7 @@ func TestTransactionService_CreateTransaction_InactiveProduct(t *testing.T) {
 	}
 }
 
-// --- Test 4: HTTP Handler & Struk Nota API (PPL-09, PPL-10, PPL-11) ---
+// --- Test 4: HTTP Handler & Struk Nota API (TMG-38, TMG-39, TMG-43) ---
 
 func TestTransactionHTTPHandler_CreateAndGetReceipt(t *testing.T) {
 	gin.SetMode(gin.TestMode)

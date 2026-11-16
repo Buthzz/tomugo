@@ -33,12 +33,12 @@ func (r *storeRepo) pool() *pgxpool.Pool {
 func (r *storeRepo) GetStore(ctx context.Context) (*entity.StoreSettings, error) {
 	defaultStore := &entity.StoreSettings{
 		ID:             "default",
-		Name:           "Toko Muttoyah",
-		Address:        "Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura",
+		Name:           "TOMUGO (Toko Muttoyah Go)",
+		Address:        "Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura 69162",
 		Phone:          "081234567890",
 		OperatingHours: "07:00 - 21:00 WIB",
-		Description:    "Toko Kelontong Mitra Resmi TOMUGO",
-		LogoURL:        "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/store/logo.png",
+		Description:    "Toko Kelontong Modern Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa",
+		LogoURL:        "https://r2-tomugo.zenx.my.id/store/logo.png",
 		UpdatedAt:      time.Now(),
 	}
 
