@@ -16,7 +16,7 @@ on:
 
 jobs:
   secret-scan:
-    name: Secret & Credential Scanning (Gitleaks)
+    name: Secret & Credential Scanning (Gitleaks & TruffleHog)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,6 +31,14 @@ jobs:
 
       - name: Jalankan Gitleaks Secret Scanner
         run: gitleaks git --verbose
+
+      - name: Unduh & Pasang TruffleHog Binary
+        run: |
+          curl -sSL https://github.com/trufflesecurity/trufflehog/releases/download/v3.99.9/trufflehog_3.99.9_linux_amd64.tar.gz | sudo tar -xz -C /usr/local/bin trufflehog
+          trufflehog --version
+
+      - name: Jalankan TruffleHog Secret Scanner (Verified Secrets)
+        run: trufflehog git file://$(pwd) --only-verified --fail
 
   backend-vulnerability:
     name: Backend Vulnerability Check (Go)
