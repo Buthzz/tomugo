@@ -143,18 +143,9 @@ class _LoginPageState extends State<LoginPage> {
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        // Prioritaskan evaluasi RBAC TOMUGO berdasarkan email akun Google yang aktif dipilih
-        final resolvedRole = (selectedEmail != null &&
-                (selectedEmail.toLowerCase().contains('fajar') ||
-                    selectedEmail.toLowerCase() == 'mfajarninforutm@gmail.com'))
-            ? UserRole.owner
-            : (selectedEmail != null &&
-                    (selectedEmail.toLowerCase().contains('zakaria') ||
-                        selectedEmail.toLowerCase() ==
-                            'zakariamujur6@gmail.com'))
-                ? UserRole.cashier
-                : (result.user?.role ?? UserRole.buyer);
-        _navigateBasedOnRole(resolvedRole);
+        // Navigasi murni berdasarkan peran (RBAC) yang dikonfirmasi oleh database backend
+        final targetRole = result.user?.role ?? UserRole.buyer;
+        _navigateBasedOnRole(targetRole);
         break;
 
       case AuthStatus.profileIncomplete:
