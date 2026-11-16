@@ -110,12 +110,8 @@ func (s *authService) GoogleLogin(
 		return nil, err
 	}
 
-	// Tentukan peran default sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
-	// - Fajar (owner@tomugo.com, owner@tomugo.com, owner@..., pemilik@...) -> Pemilik (Owner)
-	// - Zakaria (kasir@tomugo.com, kasir@...) -> Kasir
-	// - Sisanya -> Otomatis Pembeli (Buyer) tersimpan ke database
-	role := entity.RolePembeli
-
+	// Tentukan peran pengguna secara dinamis sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
+	// 1. Evaluasi Pemilik (Owner) via variabel lingkungan OWNER_EMAILS dan default pemilik
 	cleanEmail := strings.ToLower(strings.TrimSpace(googleUser.Email))
 	isOwner := cleanEmail == "owner@tomugo.com" ||
 		cleanEmail == "owner@tomugo.com" ||
@@ -126,7 +122,7 @@ func (s *authService) GoogleLogin(
 	if !isOwner && ownerEmails != "" {
 		for _, e := range strings.Split(ownerEmails, ",") {
 			cleaned := strings.ToLower(strings.TrimSpace(e))
-			if cleaned != "kasir@tomugo.com" && cleaned == cleanEmail {
+			if cleaned != "" && cleaned == cleanEmail {
 				isOwner = true
 				break
 			}
@@ -136,20 +132,18 @@ func (s *authService) GoogleLogin(
 	var isCashier bool
 	var cashierActive bool = true
 
-	// Periksa apakah email terdaftar sebagai akun kasir di database yang dibuat Pemilik
+	// 2. Evaluasi akun terdaftar via database lookup (CRUD Manajemen Kasir / Pengguna)
 	existingUser, _ := s.userRepo.FindByEmail(ctx, cleanEmail)
-	if existingUser != nil && existingUser.Role == entity.RoleKasir {
-		isCashier = true
-		cashierActive = existingUser.IsActive
-	} else if cleanEmail == "kasir@tomugo.com" ||
-		strings.HasPrefix(cleanEmail, "kasir@") ||
-		strings.HasPrefix(cleanEmail, "cashier@") {
-		isCashier = true
-		if existingUser != nil {
+	if existingUser != nil {
+		if existingUser.Role == entity.RolePemilik {
+			isOwner = true
+		} else if existingUser.Role == entity.RoleKasir {
+			isCashier = true
 			cashierActive = existingUser.IsActive
 		}
 	}
 
+	role := entity.RolePembeli
 	if isOwner {
 		role = entity.RolePemilik
 	} else if isCashier {
@@ -158,7 +152,7 @@ func (s *authService) GoogleLogin(
 		}
 		role = entity.RoleKasir
 	} else {
-		// Default otomatis menjadi pembeli jika tidak terdaftar kasir dan bukan pemilik
+		// Otomatis menjadi pembeli jika belum terdaftar kasir dan bukan pemilik
 		role = entity.RolePembeli
 	}
 

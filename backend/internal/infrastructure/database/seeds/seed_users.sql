@@ -36,5 +36,21 @@ VALUES
         TRUE,
         NOW(),
         NOW()
+    ),
+    (
+        '44444444-4444-4444-4444-444444444444',
+        'google-dev-kasir-zakaria',
+        'kasir@tomugo.com',
+        'Zakaria Mujur Prasetyo',
+        'https://ui-avatars.com/api/?name=Zakaria+Mujur&background=28a745&color=fff',
+        '081311112222',
+        'kasir',
+        TRUE,
+        NOW(),
+        NOW()
     )
-ON CONFLICT (email) DO NOTHING;
+ON CONFLICT (email) DO UPDATE
+SET
+    role = EXCLUDED.role,
+    is_active = EXCLUDED.is_active,
+    name = EXCLUDED.name;

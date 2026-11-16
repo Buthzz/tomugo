@@ -54,18 +54,37 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 		poolConfig.MaxConnIdleTime = 5 * time.Minute
 	}
 
-	// Gunakan timeout untuk ping koneksi awal
-	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
+	// Inisialisasi pool PostgreSQL dengan mekanisme retry (resiliensi startup container)
+	var pool *pgxpool.Pool
+	const maxRetries = 5
+	const retryDelay = 2 * time.Second
 
-	pool, err := pgxpool.NewWithConfig(pingCtx, poolConfig)
-	if err != nil {
-		return nil, fmt.Errorf("gagal membuat connection pool PostgreSQL: %w", err)
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		pool, err = pgxpool.NewWithConfig(pingCtx, poolConfig)
+		if err == nil {
+			if pingErr := pool.Ping(pingCtx); pingErr == nil {
+				cancel()
+				break
+			} else {
+				pool.Close()
+				err = pingErr
+			}
+		}
+		cancel()
+
+		if attempt < maxRetries {
+			logger.Warn("menunggu koneksi PostgreSQL siap...", "attempt", attempt, "max", maxRetries, "err", err)
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(retryDelay):
+			}
+		}
 	}
 
-	if err := pool.Ping(pingCtx); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("koneksi PostgreSQL berhasil dibuat tapi ping gagal: %w", err)
+	if err != nil {
+		return nil, fmt.Errorf("koneksi PostgreSQL gagal setelah %d percobaan: %w", maxRetries, err)
 	}
 
 	logger.Info("koneksi PostgreSQL v18 berhasil diinisialisasi",
@@ -83,7 +102,27 @@ func NewPostgresDB(ctx context.Context, cfg *config.DatabaseConfig) (*PostgresDB
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE email = 'owner@tomugo.com'")
-	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE email = 'kasir@tomugo.com'")
+
+	// Pastikan akun kasir kasir@tomugo.com terdaftar resmi di database sebagai kasir aktif
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO users (id, google_id, email, name, phone, role, is_active, created_at, updated_at)
+		VALUES (
+			'44444444-4444-4444-4444-444444444444',
+			'google-dev-kasir-zakaria',
+			'kasir@tomugo.com',
+			'Zakaria Mujur Prasetyo',
+			'081311112222',
+			'kasir'::user_role,
+			TRUE,
+			NOW(),
+			NOW()
+		)
+		ON CONFLICT (email) DO UPDATE
+		SET
+			role = 'kasir'::user_role,
+			is_active = TRUE,
+			name = 'Zakaria Mujur Prasetyo'
+	`)
 
 	// Pastikan kolom category ada di tabel products (TMG-45 / TMG-45)
 	_, _ = pool.Exec(ctx, "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'Sembako'")
