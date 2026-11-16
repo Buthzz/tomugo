@@ -163,14 +163,17 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final emailCheck = candidateEmail.toLowerCase().trim();
       UserRole fallbackRole = UserRole.buyer;
-      String fallbackEmail = candidateEmail.isNotEmpty ? candidateEmail : 'pembeli@tomugo.id';
-      String fallbackName = candidateEmail.contains('@') ? candidateEmail.split('@')[0] : 'Pengguna TOMUGO';
+      String fallbackEmail =
+          candidateEmail.isNotEmpty ? candidateEmail : 'pembeli@tomugo.id';
+      String fallbackName = candidateEmail.contains('@')
+          ? candidateEmail.split('@')[0]
+          : 'Pengguna TOMUGO';
 
       // Cek apakah akun terdaftar sebagai kasir di cache lokal kasir (_localCashiers)
       final cashierMatch = _localCashiers.cast<AuthUser?>().firstWhere(
-        (c) => c?.email.toLowerCase() == emailCheck,
-        orElse: () => null,
-      );
+            (c) => c?.email.toLowerCase() == emailCheck,
+            orElse: () => null,
+          );
 
       if (mockCase == GoogleMockCase.caseCashierComplete ||
           cashierMatch != null ||
@@ -183,7 +186,8 @@ class AuthRepositoryImpl implements AuthRepository {
           emailCheck.startsWith('owner@') ||
           emailCheck.startsWith('pemilik@')) {
         fallbackRole = UserRole.owner;
-        fallbackEmail = candidateEmail.isNotEmpty ? candidateEmail : 'owner@tomugo.id';
+        fallbackEmail =
+            candidateEmail.isNotEmpty ? candidateEmail : 'owner@tomugo.id';
         fallbackName = 'Pemilik Toko';
       } else if (emailCheck.contains('@')) {
         fallbackRole = UserRole.buyer;
