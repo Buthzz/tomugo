@@ -3,7 +3,7 @@ import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 
 void main() {
-  group('RouteGuard RBAC Matrix Test Suite (Phase 4 / PPL-02 / PPL-03)', () {
+  group('RouteGuard RBAC Matrix Test Suite (TMG-18 / TMG-19)', () {
     test('1. Owner memiliki hak akses penuh ke seluruh rute pemilik', () {
       expect(
           RouteGuard.hasPermission(UserRole.owner, '/owner/dashboard'), isTrue);
@@ -28,7 +28,7 @@ void main() {
       expect(RouteGuard.hasPermission(UserRole.cashier, '/owner/products'),
           isTrue);
 
-      // Akses yang DITOLAK untuk Kasir (PPL-02)
+      // Akses yang DITOLAK untuk Kasir (TMG-18)
       expect(RouteGuard.hasPermission(UserRole.cashier, '/owner/dashboard'),
           isFalse);
       expect(
@@ -48,7 +48,7 @@ void main() {
     test(
         '3. Pembeli hanya dapat mengakses halaman belanja pembeli, dilarang ke modul Owner & Kasir',
         () {
-      // Akses yang diizinkan untuk Pembeli (PPL-03)
+      // Akses yang diizinkan untuk Pembeli (TMG-19)
       expect(RouteGuard.hasPermission(UserRole.buyer, '/buyer/home'), isTrue);
       expect(RouteGuard.hasPermission(UserRole.buyer, '/buyer/cart'), isTrue);
       expect(RouteGuard.hasPermission(UserRole.buyer, '/buyer/orders'), isTrue);

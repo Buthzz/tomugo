@@ -73,7 +73,7 @@ Pada tab **Environment** / **Secrets** di Arcane Project, salin dan sesuaikan va
 ```env
 # PostgreSQL v18 (digunakan oleh service postgres)
 POSTGRES_USER=tomugo
-POSTGRES_PASSWORD=GantiDenganPasswordAmanDB123!
+POSTGRES_PASSWORD=your-secure-postgres-password
 POSTGRES_DB=tomugo_db
 
 # Backend Gin (digunakan oleh service backend)
@@ -83,7 +83,7 @@ APP_NAME=Tomugo API
 GIN_MODE=release
 
 # Koneksi Database (sesuaikan password dengan di atas)
-DATABASE_URL=postgres://tomugo:GantiDenganPasswordAmanDB123!@postgres:5432/tomugo_db?sslmode=disable
+DATABASE_URL=postgres://tomugo:your-secure-postgres-password@postgres:5432/tomugo_db?sslmode=disable
 DB_MAX_CONNS=25
 DB_MIN_CONNS=5
 DB_MAX_CONN_LIFETIME_MINUTES=30
@@ -95,19 +95,20 @@ JWT_ACCESS_EXPIRES_MINUTES=60
 JWT_REFRESH_EXPIRES_DAYS=30
 
 # Google OAuth (Only Google Sign-In)
-GOOGLE_CLIENT_ID=592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com
-OWNER_EMAILS=mfajarninforutm@gmail.com,zakariamujur6@gmail.com
+GOOGLE_CLIENT_ID=592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com
+GOOGLE_ANDROID_CLIENT_ID=592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com
+OWNER_EMAILS=owner@example.com
 
-# Cloudflare R2 Storage (S3-Compatible Object Storage)
+# Cloudflare R2 Storage (S3-Compatible Object Storage with Auto-WebP Conversion)
 R2_ACCOUNT_ID=e2f5dd1d88ee4e696a9ecf75e007051d
 R2_ACCESS_KEY_ID=your-r2-access-key-id
 R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
 R2_BUCKET_NAME=tomugo-storage
 R2_ENDPOINT=https://e2f5dd1d88ee4e696a9ecf75e007051d.r2.cloudflarestorage.com
-R2_PUBLIC_URL=https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev
+R2_PUBLIC_URL=https://r2-tomugo.zenx.my.id
 
-# Payment Gateway (Duitku Sandbox / Prod - ADR-006)
-DUITKU_MERCHANT_CODE=D12345
+# Payment Gateway (Duitku Sandbox - ADR-006)
+DUITKU_MERCHANT_CODE=DS37759
 DUITKU_API_KEY=your-duitku-sandbox-api-key
 DUITKU_ENV=sandbox
 DUITKU_CALLBACK_URL=https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback
@@ -117,6 +118,14 @@ BITESHIP_API_KEY=biteship_test.your-biteship-test-api-key
 BITESHIP_ENV=sandbox
 BITESHIP_ORIGIN_POSTAL_CODE=69112
 ```
+
+> [!IMPORTANT]
+> **Konfigurasi Dashboard Merchant Portal Duitku**:
+> Pada menu **Proyek Saya -> Edit Proyek** di portal Duitku (Sandbox maupun Production):
+> - **Nama Proyek**: `TOMUGO`
+> - **Website Proyek**: `https://tomugo.zenx.my.id`
+> - **Url Callback Proyek**: `https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback`
+> *(Pastikan path endpoint `/api/v1/payments/duitku/callback` disertakan lengkap agar pengiriman webhook callback dari server Duitku tidak mengembalikan galat HTTP 404).*
 
 ---
 

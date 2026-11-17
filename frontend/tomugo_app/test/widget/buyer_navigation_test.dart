@@ -25,7 +25,7 @@ void main() {
     );
   }
 
-  group('Buyer Navigation & Shell (TMG-15 / PPL-03)', () {
+  group('Buyer Navigation & Shell (TMG-19)', () {
     testWidgets(
       'BuyerMainScreen menampilkan tepat 2 tab di bottom navbar (Beranda & Profil)',
       (WidgetTester tester) async {
@@ -89,8 +89,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // Pembeli TIDAK boleh melihat tooltip 'Mode Pemilik (PPL-05)' di header
-        expect(find.byTooltip('Mode Pemilik (PPL-05)'), findsNothing);
+        // Pembeli TIDAK boleh melihat tooltip 'Mode Pemilik (TMG-23)' di header
+        expect(find.byTooltip('Mode Pemilik (TMG-23)'), findsNothing);
 
         // Header harus menampilkan ikon 'Informasi Toko'
         final storeInfoBtn = find.byTooltip('Informasi Toko');
@@ -156,11 +156,11 @@ void main() {
         expect(find.text('Bantuan & Layanan Pelanggan'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (PPL-03)'),
+          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
           100,
         );
         expect(
-            find.text('Ketentuan Layanan & Privasi (PPL-03)'), findsOneWidget);
+            find.text('Ketentuan Layanan & Privasi (TMG-15)'), findsOneWidget);
 
         // Pembeli tidak boleh melihat menu Owner atau Kasir di Profil
         expect(find.text('Manajemen Akun Kasir'), findsNothing);
@@ -178,7 +178,7 @@ void main() {
     );
 
     testWidgets(
-      'Dialog Bantuan dan Kebijakan Privasi (PPL-03) pada Profil Pembeli dapat dibuka',
+      'Dialog Bantuan dan Kebijakan Privasi (TMG-19) pada Profil Pembeli dapat dibuka',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;
@@ -210,12 +210,12 @@ void main() {
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
 
-        // Buka dialog Kebijakan Privasi (PPL-03)
+        // Buka dialog Kebijakan Privasi (TMG-15)
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (PPL-03)'),
+          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
           100,
         );
-        await tester.tap(find.text('Ketentuan Layanan & Privasi (PPL-03)'));
+        await tester.tap(find.text('Ketentuan Layanan & Privasi (TMG-15)'));
         await tester.pumpAndSettle();
 
         expect(find.text('Privasi & Isolasi Data'), findsOneWidget);
@@ -289,7 +289,7 @@ void main() {
     );
 
     testWidgets(
-      'Pembeli yang mencoba mengakses rute Owner/POS dialihkan ke AccessDeniedPage (PPL-02 / PPL-03)',
+      'Pembeli yang mencoba mengakses rute Owner/POS dialihkan ke AccessDeniedPage (TMG-18 / TMG-19)',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;

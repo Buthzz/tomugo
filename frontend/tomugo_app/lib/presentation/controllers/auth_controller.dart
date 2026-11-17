@@ -1,6 +1,7 @@
 // Controller autentikasi in-memory untuk TOMUGO
 import 'package:flutter/foundation.dart';
 import '../../data/models/auth_user_model.dart';
+import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -12,7 +13,7 @@ class AuthController extends ChangeNotifier {
     }
     return _instance;
   }
-  AuthController._internal() : _repository = MockAuthRepository();
+  AuthController._internal() : _repository = AuthRepositoryImpl();
 
   AuthRepository _repository;
 
@@ -33,6 +34,7 @@ class AuthController extends ChangeNotifier {
   String? get successMessage => _successMessage;
   AuthResult? get lastResult => _lastResult;
   AuthRepository get repository => _repository;
+  String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>
       _currentUser != null && _currentUser!.isProfileComplete;
@@ -81,12 +83,18 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Masuk atau Daftar melalui Google Sign-In resmi
-  Future<AuthResult> signInWithGoogle({GoogleMockCase? mockCase}) async {
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+    String? emailOrToken,
+  }) async {
     _setLoading(true);
     _clearMessages();
 
     try {
-      final result = await _repository.signInWithGoogle(mockCase: mockCase);
+      final result = await _repository.signInWithGoogle(
+        mockCase: mockCase,
+        emailOrToken: emailOrToken,
+      );
       _lastResult = result;
 
       switch (result.status) {
@@ -264,46 +272,174 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mendapatkan daftar akun kasir (Phase 5)
+  /// Memperbarui nomor HP profil pengguna aktif (CRUD Profil)
+  Future<bool> updatePhoneNumber(String newPhone) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.updateProfile(phoneNumber: newPhone);
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Nomor HP berhasil diperbarui.';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui nomor HP: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
+  /// Memperbarui nama profil pengguna aktif (CRUD Profil)
+  Future<bool> updateName(String newName) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.updateProfile(name: newName);
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Nama berhasil diperbarui.';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui nama: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
+  /// Memperbarui foto avatar profil pengguna aktif (CRUD Profil)
+  Future<bool> updateAvatar(String avatarUrl) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.updateProfile(avatarUrl: avatarUrl);
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Foto profil berhasil diperbarui.';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal memperbarui foto profil: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
+  /// Mengunggah berkas foto avatar pengguna ke Cloudflare R2
+  Future<bool> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async {
+    _setLoading(true);
+    try {
+      final updated = await _repository.uploadAvatar(
+        fileBytes: fileBytes,
+        filename: filename,
+      );
+      if (updated != null) {
+        _currentUser = updated;
+        _successMessage = 'Foto profil berhasil diunggah ke cloud!';
+        _setLoading(false);
+        notifyListeners();
+        return true;
+      }
+    } catch (e) {
+      _errorMessage = 'Gagal mengunggah foto profil: $e';
+    }
+    _setLoading(false);
+    notifyListeners();
+    return false;
+  }
+
+  List<AuthUser> _cachedCashiers = [];
+  List<AuthUser> get cachedCashiers => _cachedCashiers;
+
+  /// Memuat daftar akun kasir secara asynchronous
+  Future<List<AuthUser>> loadCashiers() async {
+    final list = await _repository.getCashiers();
+    _cachedCashiers = list;
+    notifyListeners();
+    return list;
+  }
+
+  /// Mendapatkan daftar akun kasir (Phase 5 / CRUD Kasir)
   List<AuthUser> getCashiers() {
+    if (_cachedCashiers.isNotEmpty) return _cachedCashiers;
     if (_repository is MockAuthRepository) {
-      return (_repository as MockAuthRepository).getCashiers();
+      final list = (_repository as MockAuthRepository).getCashiersSync();
+      _cachedCashiers = list;
+      return list;
     }
     return [];
   }
 
-  /// Membuat akun kasir baru (Phase 5)
+  /// Membuat akun kasir baru (Phase 5 / CRUD Kasir)
   Future<AuthUser?> createCashier({
     required String name,
     required String email,
     required String phone,
-    required String password,
+    String? password,
   }) async {
-    if (_repository is MockAuthRepository) {
-      final cashier = await (_repository as MockAuthRepository).createCashier(
-        name: name,
-        email: email,
-        phone: phone,
-        password: password,
-      );
-      notifyListeners();
-      return cashier;
-    }
-    return null;
+    final cashier = await _repository.createCashier(
+      name: name,
+      email: email,
+      phone: phone,
+      password: password,
+    );
+    await loadCashiers();
+    return cashier;
   }
 
-  /// Mengaktifkan atau menonaktifkan akun kasir (Phase 5)
+  /// Memperbarui data akun kasir (nama, email, no hp)
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    final cashier = await _repository.updateCashier(
+      id: id,
+      name: name,
+      email: email,
+      phone: phone,
+    );
+    await loadCashiers();
+    return cashier;
+  }
+
+  /// Mengaktifkan atau menonaktifkan akun kasir (Phase 5 / CRUD Kasir)
   Future<bool> setCashierStatus({
+    String? id,
     required String email,
     required bool isActive,
   }) async {
-    if (_repository is MockAuthRepository) {
-      final success = await (_repository as MockAuthRepository)
-          .setCashierStatus(email: email, isActive: isActive);
-      notifyListeners();
-      return success;
-    }
-    return false;
+    final success = await _repository.setCashierStatus(
+      id: id,
+      email: email,
+      isActive: isActive,
+    );
+    await loadCashiers();
+    return success;
+  }
+
+  /// Menghapus akun kasir dari sistem (Phase 5 / CRUD Kasir)
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async {
+    final success = await _repository.deleteCashier(
+      id: id,
+      email: email,
+    );
+    await loadCashiers();
+    return success;
   }
 
   /// Validasi isolasi data pengguna lain (Scenario 15)

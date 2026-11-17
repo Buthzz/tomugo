@@ -1,4 +1,4 @@
-// DTO respons mutasi dan manajemen stok (PPL-06, PPL-07)
+// DTO respons mutasi dan manajemen stok (TMG-33, TMG-33)
 package response
 
 import (

@@ -1,4 +1,4 @@
-// Integration test koneksi pool dan operasi transaksi basis data terpusat PostgreSQL v18 (TMG-14 / PPL-01)
+// Integration test koneksi pool dan operasi transaksi basis data terpusat PostgreSQL v18 (TMG-14)
 package integration
 
 import (

@@ -59,19 +59,25 @@ void main() {
 
   // --- 8 Skenario Wajib Pengujian Widget Auth (TMG-18) ---
 
-  // 1. Skenario 1: Tombol 'Masuk dengan Email' terlihat
+  // 1. Skenario 1: Tombol tunggal 'Masuk dengan Google' terlihat (form email dinonaktifkan)
   testWidgets(
-      'Skenario 1: Tombol Masuk dengan Email terlihat pada tampilan awal',
+      'Skenario 1: Tampilan awal menyajikan tombol tunggal Masuk dengan Google',
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Selamat Datang!'), findsOneWidget);
-    expect(find.text('Pilih cara masuk ke akun TOMUGO'), findsOneWidget);
-    expect(find.text('Masuk dengan Email'), findsOneWidget);
-    expect(find.byKey(const Key('login_with_email_button')), findsOneWidget);
+    expect(find.text('Silakan masuk ke akun TOMUGO Anda dengan Google.'),
+        findsOneWidget);
+    expect(find.text('Masuk dengan Google'), findsOneWidget);
+    expect(find.byKey(const Key('login_with_google_button')), findsOneWidget);
+
+    // Memastikan tombol masuk email dinonaktifkan
+    expect(find.byKey(const Key('login_with_email_button')), findsNothing);
   });
 
   // 2. Skenario 2: Tombol 'Masuk dengan Google' terlihat
@@ -80,7 +86,9 @@ void main() {
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk dengan Google'), findsOneWidget);
@@ -99,7 +107,9 @@ void main() {
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     expect(find.text('Daftar'), findsNothing);
@@ -110,44 +120,23 @@ void main() {
     expect(find.text('Kirim OTP'), findsNothing);
   });
 
-  // 4. Skenario 4: Email membuka form login (input email, password, tombol submit)
+  // 4. Skenario 4: Form email tidak ditampilkan pada mode tombol tunggal Google
   testWidgets(
-      'Skenario 4: Email membuka form login dengan validasi email dan password',
+      'Skenario 4: Form email tidak ditampilkan pada mode tombol tunggal Google',
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
-    // Sebelum ditekan, form email belum terbuka
+    // Memastikan form input email, password, dan submit email tidak muncul
     expect(find.widgetWithText(TextField, 'nama@email.com'), findsNothing);
-
-    // Tekan 'Masuk dengan Email' untuk membuka form
-    await tester.tap(find.byKey(const Key('login_with_email_button')));
-    await tester.pumpAndSettle();
-
-    // Verifikasi komponen form login muncul
-    expect(find.text('Alamat Email'), findsOneWidget);
-    expect(find.text('Kata Sandi'), findsOneWidget);
-    expect(find.byKey(const Key('submit_email_login_button')), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'Masuk'), findsOneWidget);
-    expect(find.text('Lupa kata sandi?'), findsOneWidget);
-
-    // Validasi submit saat field kosong
-    await tester.tap(find.byKey(const Key('submit_email_login_button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Silakan masukkan alamat email dan kata sandi Anda.'),
-        findsWidgets);
-
-    // Validasi format email tidak valid
-    await tester.enterText(
-        find.widgetWithText(TextField, 'nama@email.com'), 'emailsalah');
-    await tester.enterText(
-        find.widgetWithText(TextField, '••••••••'), 'password123');
-    await tester.tap(find.byKey(const Key('submit_email_login_button')));
-    await tester.pumpAndSettle();
-    expect(
-        find.textContaining('Format alamat email tidak valid'), findsOneWidget);
+    expect(find.text('Alamat Email'), findsNothing);
+    expect(find.text('Kata Sandi'), findsNothing);
+    expect(find.byKey(const Key('submit_email_login_button')), findsNothing);
+    expect(find.text('Lupa kata sandi?'), findsNothing);
   });
 
   // 5. Skenario 5: Google memanggil auth handler
@@ -156,7 +145,9 @@ void main() {
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     // Tap tombol Masuk dengan Google
@@ -224,40 +215,19 @@ void main() {
 
   // 7. Skenario 7: Navigasi role (Owner Muttayah -> OwnerMainScreen, Buyer -> HomePage)
   testWidgets(
-      'Skenario 7a: Navigasi role Owner (Muttayah) menuju ke OwnerMainScreen',
+      'Skenario 7a: Navigasi role Owner (Muttayah) menuju ke OwnerMainScreen via Google Sign-In',
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
-    await tester.pumpWidget(
-        const MaterialApp(home: LoginPage(initialShowEmailForm: true)));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-        find.widgetWithText(TextField, 'nama@email.com'), 'owner@tomugo.com');
-    await tester.enterText(
-        find.widgetWithText(TextField, '••••••••'), 'password123');
-    await tester.tap(find.byKey(const Key('submit_email_login_button')));
+    await tester.tap(find.byKey(const Key('login_with_google_button')));
     await tester.pumpAndSettle();
 
     expect(find.byType(OwnerMainScreen), findsOneWidget);
-  });
-
-  testWidgets('Skenario 7b: Navigasi role Pembeli menuju ke HomePage',
-      (WidgetTester tester) async {
-    configureMobileScreen(tester);
-
-    await tester.pumpWidget(
-        const MaterialApp(home: LoginPage(initialShowEmailForm: true)));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-        find.widgetWithText(TextField, 'nama@email.com'), 'buyer@tomugo.com');
-    await tester.enterText(
-        find.widgetWithText(TextField, '••••••••'), 'password123');
-    await tester.tap(find.byKey(const Key('submit_email_login_button')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets(
@@ -299,8 +269,9 @@ void main() {
     // Layar compact 360 x 640 dp
     configureMobileScreen(tester, size: const Size(360, 640));
 
-    await tester.pumpWidget(
-        const MaterialApp(home: LoginPage(initialShowEmailForm: true)));
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            LoginPage(initialMockCase: GoogleMockCase.caseAExistingComplete)));
     await tester.pumpAndSettle();
 
     // Simulasikan keyboard virtual muncul setinggi 300 dp
@@ -312,56 +283,9 @@ void main() {
         find.byType(SingleChildScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    // Pastikan submit button dan elemen lainnya tetap dapat diakses
-    expect(find.byKey(const Key('submit_email_login_button')), findsOneWidget);
+    // Pastikan tombol Google tetap dapat diakses tanpa overflow
+    expect(find.byKey(const Key('login_with_google_button')), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  // --- Pengujian Tambahan ---
-  testWidgets(
-      'Dialog Lupa Kata Sandi menampilkan info resmi dependensi backend tanpa OTP',
-      (WidgetTester tester) async {
-    configureMobileScreen(tester);
-
-    await tester.pumpWidget(
-        const MaterialApp(home: LoginPage(initialShowEmailForm: true)));
-    await tester.pumpAndSettle();
-
-    final forgotBtn = find.text('Lupa kata sandi?');
-    await tester.ensureVisible(forgotBtn);
-    await tester.tap(forgotBtn);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('Lupa Kata Sandi'), findsOneWidget);
-    expect(find.textContaining('integrasi backend'), findsOneWidget);
-
-    await tester.tap(find.text('Mengerti'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('Login email/password salah menampilkan umpan balik error',
-      (WidgetTester tester) async {
-    configureMobileScreen(tester);
-
-    await tester.pumpWidget(
-        const MaterialApp(home: LoginPage(initialShowEmailForm: true)));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-        find.widgetWithText(TextField, 'nama@email.com'), 'salah@email.com');
-    await tester.enterText(
-        find.widgetWithText(TextField, '••••••••'), 'pass_salah');
-    await tester.pump();
-
-    final submitBtn = find.byKey(const Key('submit_email_login_button'));
-    await tester.ensureVisible(submitBtn);
-    await tester.tap(submitBtn);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Masuk Gagal'), findsOneWidget);
-    expect(find.textContaining('tidak sesuai'), findsOneWidget);
   });
 
   testWidgets(

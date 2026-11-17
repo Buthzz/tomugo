@@ -12,18 +12,34 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/domain/repository"
+	"tomugo/backend/internal/infrastructure/database"
 )
 
 type productRepo struct {
-	pool *pgxpool.Pool
+	db *database.PostgresDB
 }
 
-// NewProductRepository membuat implementasi ProductRepository menggunakan pgxpool.Pool.
-func NewProductRepository(pool *pgxpool.Pool) repository.ProductRepository {
-	return &productRepo{pool: pool}
+// NewProductRepository membuat implementasi ProductRepository menggunakan PostgresDB.
+func NewProductRepository(db *database.PostgresDB) repository.ProductRepository {
+	return &productRepo{db: db}
+}
+
+func (r *productRepo) pool() (*pgxpool.Pool, error) {
+	if r.db == nil {
+		return nil, errors.New("koneksi basis data belum diinisialisasi")
+	}
+	p := r.db.GetPool()
+	if p == nil {
+		return nil, errors.New("koneksi basis data tidak terhubung")
+	}
+	return p, nil
 }
 
 func (r *productRepo) Create(ctx context.Context, p *entity.Product) error {
+	pool, err := r.pool()
+	if err != nil {
+		return err
+	}
 	category := p.Category
 	if category == "" {
 		category = "Sembako"
@@ -35,12 +51,16 @@ func (r *productRepo) Create(ctx context.Context, p *entity.Product) error {
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING id, created_at, updated_at
 	`
-	return r.pool.QueryRow(ctx, query,
+	return pool.QueryRow(ctx, query,
 		p.Name, p.Description, p.ImageURL, p.Category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.CreatedBy,
 	).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
 }
 
 func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Product, error) {
+	pool, err := r.pool()
+	if err != nil {
+		return nil, err
+	}
 	query := `
 		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
 		FROM products
@@ -48,14 +68,14 @@ func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Produ
 	`
 	var p entity.Product
 	var desc, img, cat string
-	err := r.pool.QueryRow(ctx, query, id).Scan(
+	scanErr := pool.QueryRow(ctx, query, id).Scan(
 		&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 	)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	if scanErr != nil {
+		if errors.Is(scanErr, pgx.ErrNoRows) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("gagal query FindByID product: %w", err)
+		return nil, fmt.Errorf("gagal query FindByID product: %w", scanErr)
 	}
 	p.Description = desc
 	p.ImageURL = img
@@ -64,6 +84,10 @@ func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Produ
 }
 
 func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilter) ([]entity.Product, int64, error) {
+	pool, err := r.pool()
+	if err != nil {
+		return nil, 0, err
+	}
 	var conditions []string
 	var args []any
 	argIndex := 1
@@ -102,8 +126,8 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	// Hitung total items
 	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM products %s", whereClause)
 	var totalItems int64
-	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&totalItems); err != nil {
-		return nil, 0, fmt.Errorf("gagal menghitung total produk: %w", err)
+	if countErr := pool.QueryRow(ctx, countQuery, args...).Scan(&totalItems); countErr != nil {
+		return nil, 0, fmt.Errorf("gagal menghitung total produk: %w", countErr)
 	}
 
 	// Ambil data dengan pagination
@@ -127,9 +151,9 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 
 	args = append(args, limit, offset)
 
-	rows, err := r.pool.Query(ctx, dataQuery, args...)
-	if err != nil {
-		return nil, 0, fmt.Errorf("gagal query list produk: %w", err)
+	rows, queryErr := pool.Query(ctx, dataQuery, args...)
+	if queryErr != nil {
+		return nil, 0, fmt.Errorf("gagal query list produk: %w", queryErr)
 	}
 	defer rows.Close()
 
@@ -137,10 +161,10 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	for rows.Next() {
 		var p entity.Product
 		var desc, img, cat string
-		if err := rows.Scan(
+		if scanErr := rows.Scan(
 			&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
-		); err != nil {
-			return nil, 0, fmt.Errorf("gagal scan baris produk: %w", err)
+		); scanErr != nil {
+			return nil, 0, fmt.Errorf("gagal scan baris produk: %w", scanErr)
 		}
 		p.Description = desc
 		p.ImageURL = img
@@ -152,6 +176,10 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 }
 
 func (r *productRepo) Update(ctx context.Context, p *entity.Product) error {
+	pool, err := r.pool()
+	if err != nil {
+		return err
+	}
 	category := p.Category
 	if category == "" {
 		category = "Sembako"
@@ -173,20 +201,24 @@ func (r *productRepo) Update(ctx context.Context, p *entity.Product) error {
 			updated_at = NOW()
 		WHERE id = $11
 	`
-	_, err := r.pool.Exec(ctx, query,
+	_, execErr := pool.Exec(ctx, query,
 		p.Name, p.Description, p.ImageURL, category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.ID,
 	)
-	if err != nil {
-		return fmt.Errorf("gagal update produk: %w", err)
+	if execErr != nil {
+		return fmt.Errorf("gagal update produk: %w", execErr)
 	}
 	return nil
 }
 
 func (r *productRepo) Delete(ctx context.Context, id uuid.UUID) error {
-	query := `DELETE FROM products WHERE id = $1`
-	_, err := r.pool.Exec(ctx, query, id)
+	pool, err := r.pool()
 	if err != nil {
-		return fmt.Errorf("gagal delete produk: %w", err)
+		return err
+	}
+	query := `DELETE FROM products WHERE id = $1`
+	_, execErr := pool.Exec(ctx, query, id)
+	if execErr != nil {
+		return fmt.Errorf("gagal delete produk: %w", execErr)
 	}
 	return nil
 }

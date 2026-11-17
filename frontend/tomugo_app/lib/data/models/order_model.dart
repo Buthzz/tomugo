@@ -1,0 +1,164 @@
+import 'cart_item_model.dart';
+import 'product_model.dart';
+
+/// Siklus status pesanan online sesuai migrasi database PostgreSQL (000006)
+enum OrderStatus {
+  pendingPayment,
+  paid,
+  processing,
+  shipped,
+  delivered,
+  cancelled;
+
+  String get label {
+    switch (this) {
+      case OrderStatus.pendingPayment:
+        return 'Menunggu Pembayaran';
+      case OrderStatus.paid:
+        return 'Pembayaran Diterima';
+      case OrderStatus.processing:
+        return 'Sedang Diproses';
+      case OrderStatus.shipped:
+        return 'Sedang Diantar';
+      case OrderStatus.delivered:
+        return 'Pesanan Selesai';
+      case OrderStatus.cancelled:
+        return 'Dibatalkan';
+    }
+  }
+
+  static OrderStatus fromString(String? val) {
+    switch (val?.toLowerCase()) {
+      case 'paid':
+        return OrderStatus.paid;
+      case 'processing':
+        return OrderStatus.processing;
+      case 'shipped':
+        return OrderStatus.shipped;
+      case 'delivered':
+        return OrderStatus.delivered;
+      case 'cancelled':
+        return OrderStatus.cancelled;
+      case 'pending_payment':
+      default:
+        return OrderStatus.pendingPayment;
+    }
+  }
+
+  String toDbValue() {
+    switch (this) {
+      case OrderStatus.pendingPayment:
+        return 'pending_payment';
+      case OrderStatus.paid:
+        return 'paid';
+      case OrderStatus.processing:
+        return 'processing';
+      case OrderStatus.shipped:
+        return 'shipped';
+      case OrderStatus.delivered:
+        return 'delivered';
+      case OrderStatus.cancelled:
+        return 'cancelled';
+    }
+  }
+}
+
+/// Model representasi data pesanan online TOMUGO (TMG-54)
+class OrderModel {
+  final String id;
+  final String orderNumber;
+  final String buyerId;
+  final String buyerName;
+  final String buyerPhone;
+  final String deliveryType; // 'pickup', 'store_delivery', 'courier'
+  final String shippingAddress;
+  final List<CartItemModel> items;
+  final int subtotal;
+  final int shippingCost;
+  final int totalAmount;
+  final OrderStatus status;
+  final String paymentMethod;
+  final String? paymentRef;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final bool isSimulated; // Penanda mode simulasi TMG-55
+
+  const OrderModel({
+    required this.id,
+    required this.orderNumber,
+    required this.buyerId,
+    required this.buyerName,
+    required this.buyerPhone,
+    required this.deliveryType,
+    required this.shippingAddress,
+    required this.items,
+    required this.subtotal,
+    required this.shippingCost,
+    required this.totalAmount,
+    this.status = OrderStatus.pendingPayment,
+    this.paymentMethod = 'qris',
+    this.paymentRef,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+    this.isSimulated = false,
+  });
+
+  String get formattedSubtotal => ProductModel.formatRupiah(subtotal);
+  String get formattedShippingCost =>
+      shippingCost == 0 ? 'Gratis' : ProductModel.formatRupiah(shippingCost);
+  String get formattedTotalAmount => ProductModel.formatRupiah(totalAmount);
+  int get totalQuantity => items.fold(0, (sum, i) => sum + i.quantity);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'order_number': orderNumber,
+        'buyer_id': buyerId,
+        'buyer_name': buyerName,
+        'buyer_phone': buyerPhone,
+        'delivery_type': deliveryType,
+        'shipping_address': shippingAddress,
+        'subtotal': subtotal,
+        'shipping_cost': shippingCost,
+        'total_amount': totalAmount,
+        'status': status.toDbValue(),
+        'payment_method': paymentMethod,
+        'payment_ref': paymentRef,
+        'notes': notes,
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+        'is_simulated': isSimulated,
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+
+  factory OrderModel.fromJson(
+    Map<String, dynamic> json,
+    List<CartItemModel> items,
+  ) {
+    return OrderModel(
+      id: json['id']?.toString() ?? '',
+      orderNumber: json['order_number']?.toString() ?? '',
+      buyerId: json['buyer_id']?.toString() ?? '',
+      buyerName: json['buyer_name']?.toString() ?? '',
+      buyerPhone: json['buyer_phone']?.toString() ?? '',
+      deliveryType: json['delivery_type']?.toString() ?? 'pickup',
+      shippingAddress: json['shipping_address']?.toString() ?? '',
+      items: items,
+      subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
+      shippingCost: (json['shipping_cost'] as num?)?.toInt() ?? 0,
+      totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+      status: OrderStatus.fromString(json['status']?.toString()),
+      paymentMethod: json['payment_method']?.toString() ?? 'qris',
+      paymentRef: json['payment_ref']?.toString(),
+      notes: json['notes']?.toString(),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      isSimulated: json['is_simulated'] == true,
+    );
+  }
+}

@@ -25,8 +25,13 @@ class RouteGuard {
 
     // Rute Pembeli
     '/buyer/home': [UserRole.buyer, UserRole.owner],
-    '/buyer/cart': [UserRole.buyer],
-    '/buyer/orders': [UserRole.buyer],
+    '/buyer/cart': [UserRole.buyer, UserRole.owner],
+    '/buyer/orders': [UserRole.buyer, UserRole.owner],
+    '/cart': [UserRole.buyer, UserRole.owner],
+    '/checkout': [UserRole.buyer, UserRole.owner],
+    '/orders': [UserRole.buyer, UserRole.owner],
+    '/order-detail': [UserRole.buyer, UserRole.owner],
+    '/payment-instruction': [UserRole.buyer, UserRole.owner],
   };
 
   /// Memeriksa apakah suatu peran diizinkan mengakses rute tertentu
@@ -37,17 +42,17 @@ class RouteGuard {
     return allowedRoles.contains(role);
   }
 
-  /// Memeriksa apakah peran saat ini boleh melihat harga beli / HPP (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh melihat harga beli / HPP (TMG-15)
   static bool canViewBuyPrice(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }
 
-  /// Memeriksa apakah peran saat ini boleh mengelola akun kasir (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh mengelola akun kasir (TMG-15)
   static bool canManageCashiers(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }
 
-  /// Memeriksa apakah peran saat ini boleh melihat laporan laba (PPL-02)
+  /// Memeriksa apakah peran saat ini boleh melihat laporan laba (TMG-15)
   static bool canViewFinancialReports(UserRole? role) {
     return role == UserRole.owner || role == UserRole.admin;
   }

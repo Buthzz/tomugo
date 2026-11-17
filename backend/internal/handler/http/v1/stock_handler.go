@@ -1,4 +1,4 @@
-// Handler endpoint manajemen dan mutasi stok barang (PPL-06, PPL-07 / TMG-33)
+// Handler endpoint manajemen dan mutasi stok barang (TMG-33, TMG-33 / TMG-33)
 package v1
 
 import (
@@ -25,7 +25,7 @@ func NewStockHandler(stockUsecase usecase.StockUsecase) *StockHandler {
 	return &StockHandler{stockUsecase: stockUsecase}
 }
 
-// AddStock menangani POST /api/v1/stocks/add (Pencatatan barang masuk / restock - PPL-07 / TMG-33).
+// AddStock menangani POST /api/v1/stocks/add (Pencatatan barang masuk / restock - TMG-33 / TMG-33).
 func (h *StockHandler) AddStock(c *gin.Context) {
 	operatorID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {
@@ -54,7 +54,7 @@ func (h *StockHandler) AddStock(c *gin.Context) {
 	pkgResponse.OK(c, "stok berhasil ditambahkan", response.ToStockMovementResponse(movement))
 }
 
-// DeductStock menangani POST /api/v1/stocks/deduct (Pengurangan stok kasir/manual - PPL-06 / TMG-33).
+// DeductStock menangani POST /api/v1/stocks/deduct (Pengurangan stok kasir/manual - TMG-33 / TMG-33).
 func (h *StockHandler) DeductStock(c *gin.Context) {
 	operatorID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {

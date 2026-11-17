@@ -1,0 +1,29 @@
+meta {
+  name: 02 - Update Store Info (Khusus Owner)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/store
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "TOMUGO (Toko Muttoyah Go)",
+    "address": "Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura 69162",
+    "phone": "081234567890",
+    "operating_hours": "07:00 - 21:00 WIB",
+    "description": "Mitra Resmi TOMUGO (Toko Muttoyah Go) - Melayani Belanja Offline Kasir POS & Belanja Online Desa"
+  }
+}

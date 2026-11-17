@@ -3,23 +3,21 @@ services:
     image: postgres:18-alpine
     container_name: tomugo_postgres
     restart: always
-    env_file:
-      - .env
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tomugo}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-TomugoSecurePass2026!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: ${POSTGRES_DB:-tomugo_db}
+      PGDATA: /var/lib/postgresql/18/docker
     ports:
       - "5432:5432"
     volumes:
       - pgdata_v18:/var/lib/postgresql
-      - ./backend/internal/infrastructure/database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tomugo} -d ${POSTGRES_DB:-tomugo_db}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tomugo} -d ${POSTGRES_DB:-tomugo_db} || pg_isready"]
+      interval: 5s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 15s
 
   backend:
     build:
@@ -27,23 +25,30 @@ services:
       dockerfile: Dockerfile
     container_name: tomugo_backend
     restart: always
-    env_file:
-      - .env
     ports:
       - "8080:8080"
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_PORT: ${APP_PORT:-8080}
-      DATABASE_URL: ${DATABASE_URL:-postgres://tomugo:TomugoSecurePass2026!@postgres:5432/tomugo_db?sslmode=disable}
+      DATABASE_URL: ${DATABASE_URL:-postgres://tomugo:password@postgres:5432/tomugo_db?sslmode=disable}
       JWT_SECRET: ${JWT_SECRET:-tomugo-super-secret-jwt-key-production-32-chars-long}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      OWNER_EMAILS: ${OWNER_EMAILS:-mfajarninforutm@gmail.com,zakariamujur6@gmail.com}
+      OWNER_EMAILS: ${OWNER_EMAILS:-owner@tomugo.id}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
-      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-https://r2-tomugo.zenx.my.id}
+      # Payment Gateway (Duitku Sandbox - ADR-006)
+      DUITKU_MERCHANT_CODE: ${DUITKU_MERCHANT_CODE:-}
+      DUITKU_API_KEY: ${DUITKU_API_KEY:-}
+      DUITKU_ENV: ${DUITKU_ENV:-sandbox}
+      DUITKU_CALLBACK_URL: ${DUITKU_CALLBACK_URL:-https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback}
+      # Kurir & Logistik (Biteship Testing Mode / Sandbox - ADR-007)
+      BITESHIP_API_KEY: ${BITESHIP_API_KEY:-}
+      BITESHIP_ENV: ${BITESHIP_ENV:-sandbox}
+      BITESHIP_ORIGIN_POSTAL_CODE: ${BITESHIP_ORIGIN_POSTAL_CODE:-69112}
     depends_on:
       postgres:
         condition: service_healthy

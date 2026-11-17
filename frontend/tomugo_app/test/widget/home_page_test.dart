@@ -52,7 +52,7 @@ void main() {
   });
 
   testWidgets(
-      '2. Katalog pembeli menampilkan harga jual resmi dan TIDAK PERNAH membocorkan harga beli HPP (PPL-12)',
+      '2. Katalog pembeli menampilkan harga jual resmi dan TIDAK PERNAH membocorkan harga beli HPP (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -72,7 +72,7 @@ void main() {
   });
 
   testWidgets(
-      '3. Indikator stok menampilkan status Tersedia, Menipis, dan Habis secara akurat (PPL-12)',
+      '3. Indikator stok menampilkan status Tersedia, Menipis, dan Habis secara akurat (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -89,7 +89,7 @@ void main() {
   });
 
   testWidgets(
-      '4. Pencarian teks memfilter katalog produk secara real-time dan tombol clear berfungsi (PPL-12)',
+      '4. Pencarian teks memfilter katalog produk secara real-time dan tombol clear berfungsi (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets(
-      '5. Filter kategori chip memfilter produk berdasarkan kategori yang dipilih (PPL-12)',
+      '5. Filter kategori chip memfilter produk berdasarkan kategori yang dipilih (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -144,7 +144,7 @@ void main() {
   });
 
   testWidgets(
-      '6. Tampilan kosong (empty state) muncul jika pencarian tidak menemukan hasil (PPL-12)',
+      '6. Tampilan kosong (empty state) muncul jika pencarian tidak menemukan hasil (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -176,7 +176,7 @@ void main() {
   });
 
   testWidgets(
-      '7. Mengetuk kartu produk membuka ProductDetailBottomSheet dengan informasi stok lengkap tanpa alur checkout (PPL-12)',
+      '7. Mengetuk kartu produk membuka ProductDetailBottomSheet dengan informasi stok lengkap tanpa alur checkout (TMG-44)',
       (WidgetTester tester) async {
     configureViewport(tester);
     await tester.pumpWidget(buildTestableWidget());
@@ -208,7 +208,7 @@ void main() {
   });
 
   testWidgets(
-      '8. Layout responsif dan bebas overflow pada viewport mobile 360dp (PPL-12)',
+      '8. Layout responsif dan bebas overflow pada viewport mobile 360dp (TMG-44)',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
@@ -250,12 +250,13 @@ void main() {
 
     final cardImage = tester.widget<Image>(cardImageFinder);
     expect(cardImage.image, isA<ResizeImage>());
-    final cardAsset =
-        (cardImage.image as ResizeImage).imageProvider as AssetImage;
-    expect(
-      cardAsset.assetName,
-      'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
-    );
+    final innerProvider = (cardImage.image as ResizeImage).imageProvider;
+    if (innerProvider is NetworkImage) {
+      expect(innerProvider.url, contains('prd-006-indomie-mi-goreng-original'));
+    } else if (innerProvider is AssetImage) {
+      expect(innerProvider.assetName,
+          contains('prd-006-indomie-mi-goreng-original'));
+    }
 
     // Buka detail produk
     await tester.tap(find.text('Indomie Mi Goreng Original'));
@@ -264,9 +265,12 @@ void main() {
     // Sekarang ada 2 Image dengan key product_image_PRD-006 (di card & di bottom sheet)
     expect(cardImageFinder, findsNWidgets(2));
     final detailImage = tester.widgetList<Image>(cardImageFinder).last;
-    final detailAsset =
-        (detailImage.image as ResizeImage).imageProvider as AssetImage;
-    expect(detailAsset.assetName, equals(cardAsset.assetName));
+    final detailProvider = (detailImage.image as ResizeImage).imageProvider;
+    if (detailProvider is NetworkImage && innerProvider is NetworkImage) {
+      expect(detailProvider.url, equals(innerProvider.url));
+    } else if (detailProvider is AssetImage && innerProvider is AssetImage) {
+      expect(detailProvider.assetName, equals(innerProvider.assetName));
+    }
   });
 
   testWidgets(

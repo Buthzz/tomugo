@@ -1,4 +1,4 @@
-// Unit test validasi skema, constraint entitas, dan integritas basis data terpusat (TMG-14 / PPL-01)
+// Unit test validasi skema, constraint entitas, dan integritas basis data terpusat (TMG-14)
 package unit
 
 import (

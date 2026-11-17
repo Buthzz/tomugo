@@ -1,0 +1,8 @@
+# Gitleaks Ignore List
+# Historical sanitized test/sandbox placeholders and obsolete commits
+c8f5a0c29164dbc01c003c73f794c82818986048:docs/setup/deploy-arcane.md:generic-api-key:112
+c8f5a0c29164dbc01c003c73f794c82818986048:docs/setup/integrations.md:generic-api-key:125
+c8f5a0c29164dbc01c003c73f794c82818986048:frontend/tomugo_app/lib/data/repositories/payment_repository_impl.dart:generic-api-key:13
+27c452a3e45bd9de49798fb5bbe2043a194d1f2a:.env.example:generic-api-key:28
+945475c0ea11acce12883edf6f083fcd5cb649d4:.env.example:generic-api-key:28
+8bf5f17dcb8e94b9ec1db1fb1c5299056fbb6ad2:.env.example:generic-api-key:28

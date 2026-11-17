@@ -11,9 +11,11 @@ import (
 type RouterConfig struct {
 	AuthHandler        *AuthHandler
 	UserHandler        *UserHandler
+	StoreHandler       *StoreHandler
 	ProductHandler     *ProductHandler
 	StockHandler       *StockHandler
 	TransactionHandler *TransactionHandler
+	PaymentHandler     *PaymentHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
 	AuthMiddleware     *middleware.AuthMiddleware
@@ -32,6 +34,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	// Public Health Check & Scalar Docs
 	r.GET("/health", cfg.HealthHandler.Check)
 	r.GET("/docs", cfg.DocsHandler.ServeDocs)
+	r.GET("/scalar", cfg.DocsHandler.ServeDocs)
 	r.GET("/api/v1/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
 	r.GET("/docs/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
 	r.GET("/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
@@ -53,9 +56,40 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 		{
 			userGroup.GET("/me", cfg.UserHandler.GetProfile)
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
+			userGroup.PUT("/me", cfg.UserHandler.UpdateProfile)
+			userGroup.POST("/me/avatar", cfg.UserHandler.UploadAvatar)
 		}
 
-		// Catalog Online Routes (PPL-12 / TMG-44 / TMG-45)
+		// Store Information Routes (Informasi Toko CRUD)
+		if cfg.StoreHandler != nil {
+			storeGroup := v1.Group("/store")
+			{
+				storeGroup.GET("", cfg.StoreHandler.GetStore)
+
+				// Khusus Pemilik Toko
+				ownerStore := storeGroup.Group("")
+				ownerStore.Use(cfg.AuthMiddleware.RequireAuth())
+				ownerStore.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+				{
+					ownerStore.PUT("", cfg.StoreHandler.UpdateStore)
+					ownerStore.POST("/logo", cfg.StoreHandler.UploadLogo)
+				}
+			}
+		}
+
+		// Cashier Management Routes (Owner Only)
+		cashierGroup := v1.Group("/cashiers")
+		cashierGroup.Use(cfg.AuthMiddleware.RequireAuth())
+		cashierGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+		{
+			cashierGroup.GET("", cfg.UserHandler.ListCashiers)
+			cashierGroup.POST("", cfg.UserHandler.CreateCashier)
+			cashierGroup.PUT("/:id", cfg.UserHandler.UpdateCashier)
+			cashierGroup.PATCH("/:id/status", cfg.UserHandler.SetCashierStatus)
+			cashierGroup.DELETE("/:id", cfg.UserHandler.DeleteCashier)
+		}
+
+		// Catalog Online Routes (TMG-45 / TMG-44 / TMG-45)
 		catalogGroup := v1.Group("/catalog")
 		{
 			// Katalog online publik tanpa autentikasi (nama, harga jual, foto, kategori, status stok)
@@ -63,41 +97,42 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			catalogGroup.GET("/:id", cfg.ProductHandler.GetCatalogProduct)
 		}
 
-		// Product Management Routes (PPL-05, PPL-08)
+		// Product Management Routes (TMG-23, TMG-37)
 		productGroup := v1.Group("/products")
 		{
-			// Peringatan stok menipis untuk dashboard Owner (PPL-08 / TMG-36, TMG-37)
+			// Peringatan stok menipis untuk dashboard Owner (TMG-37 / TMG-36, TMG-37)
 			productGroup.GET("/low-stock", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.ProductHandler.GetLowStockAlerts)
 
 			// Katalog dapat dilihat publik atau semua peran
 			productGroup.GET("", cfg.ProductHandler.ListProducts)
 			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
 
-			// Operasi modifikasi hanya boleh dilakukan Owner (PPL-05 / PPL-02)
+			// Operasi modifikasi hanya boleh dilakukan Owner (TMG-23 / TMG-15)
 			ownerOnly := productGroup.Group("")
 			ownerOnly.Use(cfg.AuthMiddleware.RequireAuth())
 			ownerOnly.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
 			{
 				ownerOnly.POST("", cfg.ProductHandler.CreateProduct)
+				ownerOnly.POST("/upload-image", cfg.ProductHandler.UploadImage)
 				ownerOnly.PUT("/:id", cfg.ProductHandler.UpdateProduct)
 				ownerOnly.DELETE("/:id", cfg.ProductHandler.DeleteProduct)
 			}
 
-			// Riwayat mutasi stok produk (PPL-06, PPL-07 / TMG-33)
+			// Riwayat mutasi stok produk (TMG-33, TMG-33 / TMG-33)
 			if cfg.StockHandler != nil {
 				productGroup.GET("/:id/movements", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner), cfg.StockHandler.GetMovements)
 			}
 		}
 
-		// Stock Management Routes (PPL-06, PPL-07 / TMG-33)
+		// Stock Management Routes (TMG-33, TMG-33 / TMG-33)
 		if cfg.StockHandler != nil {
 			stockGroup := v1.Group("/stocks")
 			stockGroup.Use(cfg.AuthMiddleware.RequireAuth())
 			{
-				// Tambah stok / restock barang masuk (PPL-07) - Khusus Owner
+				// Tambah stok / restock barang masuk (TMG-33) - Khusus Owner
 				stockGroup.POST("/add", cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.StockHandler.AddStock)
 
-				// Pengurangan stok manual / POS (PPL-06) - Kasir & Owner
+				// Pengurangan stok manual / POS (TMG-33) - Kasir & Owner
 				stockGroup.POST("/deduct", cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner), cfg.StockHandler.DeductStock)
 
 				// Penyesuaian stok opname / barang rusak - Khusus Owner
@@ -108,24 +143,49 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			}
 		}
 
-		// Cashier POS Transaction Routes (PPL-09, PPL-10, PPL-11 / TMG-38, TMG-39)
+		// Cashier POS Transaction Routes (TMG-38, TMG-39, TMG-43 / TMG-38, TMG-39)
 		if cfg.TransactionHandler != nil {
 			txGroup := v1.Group("/transactions")
 			txGroup.Use(cfg.AuthMiddleware.RequireAuth())
 			txGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
 			{
-				// Buat transaksi kasir dengan perhitungan total & kembalian otomatis (PPL-09, PPL-10)
+				// Buat transaksi kasir dengan perhitungan total & kembalian otomatis (TMG-38, TMG-39)
 				txGroup.POST("", cfg.TransactionHandler.CreateTransaction)
 
 				// Riwayat transaksi kasir
 				txGroup.GET("", cfg.TransactionHandler.ListTransactions)
 
-				// Cari transaksi berdasarkan kode unik nota (PPL-11 / TMG-43)
+				// Cari transaksi berdasarkan kode unik nota (TMG-43 / TMG-43)
 				txGroup.GET("/code/:code", cfg.TransactionHandler.GetTransactionByCode)
 
-				// Detail nota transaksi kasir berdasarkan ID (PPL-11 / TMG-43)
+				// Detail nota transaksi kasir berdasarkan ID (TMG-43 / TMG-43)
 				txGroup.GET("/:id", cfg.TransactionHandler.GetTransaction)
 			}
+		}
+
+		// Duitku Payment Gateway Routes (TMG-64, TMG-64, TMG-120 / TMG-64, TMG-120)
+		if cfg.PaymentHandler != nil {
+			registerPaymentRoutes := func(group *gin.RouterGroup) {
+				// Webhook Callback Publik dari Server Duitku (Verifikasi MD5 Signature)
+				group.POST("/callback", cfg.PaymentHandler.Callback)
+
+				// Saluran metode pembayaran yang tersedia
+				group.GET("/methods", cfg.PaymentHandler.GetPaymentMethods)
+
+				// Operasi pembayaran terautentikasi (Pembeli / Kasir)
+				authPayment := group.Group("")
+				authPayment.Use(cfg.AuthMiddleware.RequireAuth())
+				{
+					// Buat tagihan / invoice Duitku (Inquiry v2)
+					authPayment.POST("/inquiry", cfg.PaymentHandler.CreateInvoice)
+
+					// Cek status transaksi pembayaran aktual
+					authPayment.GET("/status/:orderId", cfg.PaymentHandler.CheckStatus)
+				}
+			}
+
+			registerPaymentRoutes(v1.Group("/payments/duitku"))
+			registerPaymentRoutes(v1.Group("/payments"))
 		}
 	}
 

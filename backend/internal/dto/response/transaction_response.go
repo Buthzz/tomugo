@@ -1,4 +1,4 @@
-// Response DTO untuk transaksi kasir (POS) dan nota pembayaran (PPL-09, PPL-10, PPL-11)
+// Response DTO untuk transaksi kasir (POS) dan nota pembayaran (TMG-38, TMG-39, TMG-43)
 package response
 
 import (
@@ -35,7 +35,7 @@ type TransactionResponse struct {
 	CreatedAt     time.Time                 `json:"created_at"`
 }
 
-// ReceiptResponse merepresentasikan format data nota transaksi kasir siap cetak/tampil (PPL-11 / TMG-43).
+// ReceiptResponse merepresentasikan format data nota transaksi kasir siap cetak/tampil (TMG-43 / TMG-43).
 type ReceiptResponse struct {
 	StoreName       string              `json:"store_name"`
 	StoreAddress    string              `json:"store_address"`

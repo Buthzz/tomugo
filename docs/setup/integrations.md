@@ -9,7 +9,7 @@ Dokumen ini memuat konfigurasi integrasi resmi antara Jira Cloud, GitHub Actions
 | Jira Instance | `https://raflikhiyanuran.atlassian.net` | Domain Jira tim Tomugo |
 | Jira Project Key | `TMG` | Kode prefix seluruh tiket |
 | Jira Project Name | `TOMUGO` | Papan Scrum proyek |
-| Jira Admin / PIC | `mfajarninforutm@gmail.com` | Email akun Atlassian |
+| Jira Admin / PIC | `dev@tomugo.com` | Email akun Atlassian |
 | GitHub Repository | `https://github.com/Buthzz/tomugo` | Repositori kode utama |
 | Status Board Jira | `To Do`, `In Progress`, `Done` | Kolom status alur kerja |
 
@@ -22,7 +22,7 @@ Setiap branch yang dibuat wajib mencantumkan kode tiket:
 Tambahkan secret di **GitHub Repo > Settings > Secrets and variables > Actions**:
 
 - `JIRA_BASE_URL`: `https://raflikhiyanuran.atlassian.net`
-- `JIRA_USER_EMAIL`: `mfajarninforutm@gmail.com`
+- `JIRA_USER_EMAIL`: *(Email akun Atlassian Anda)*
 - `JIRA_API_TOKEN`: *(Token API Atlassian)*
 - `SLACK_WEBHOOK_PR`: Webhook untuk kanal `#dev-prs`
 - `SLACK_WEBHOOK_CI`: Webhook untuk kanal `#dev-alerts`
@@ -43,7 +43,7 @@ Lokasi berkas konfigurasi lokal: `~/.gemini/config/mcp_config.json`
       ],
       "env": {
         "JIRA_URL": "https://raflikhiyanuran.atlassian.net",
-        "JIRA_USERNAME": "mfajarninforutm@gmail.com",
+        "JIRA_USERNAME": "your-jira-email@example.com",
         "JIRA_API_TOKEN": "<ATLASSIAN_API_TOKEN>",
         "JIRA_TOKEN": "<ATLASSIAN_API_TOKEN>"
       }
@@ -60,18 +60,29 @@ Lokasi berkas konfigurasi lokal: `~/.gemini/config/mcp_config.json`
 4. **Review & Merge**: Setelah PR di-approve dan CI berhasil, merge ke `develop`.
 5. **Penyelesaian**: Pindahkan tiket ke kolom `Done` di Jira setelah verifikasi pengujian.
 
-## 4. Integrasi Object Storage (Cloudflare R2 sebagai S3 Bucket)
+## 4. Integrasi Object Storage (Cloudflare R2 sebagai S3 Bucket) & Konversi WebP Otomatis
 
-Cloudflare R2 digunakan sebagai media storage S3-compatible untuk menampung gambar produk dan bukti transaksi.
+Cloudflare R2 digunakan sebagai media storage S3-compatible untuk menampung gambar profil user, logo toko, foto produk, dan bukti transaksi.
+
+### Pipeline Konversi WebP Otomatis di Backend
+Untuk memastikan performa aplikasi mobile tetap maksimal, ringan, dan cepat (menghemat bandwidth pengguna):
+- Seluruh berkas gambar yang diunggah (`POST /api/v1/users/me/avatar`, `POST /api/v1/store/logo`, `POST /api/v1/products/upload`) **wajib dikonversi otomatis ke format `.webp`** menggunakan utilitas `imageutil.ConvertToWebP` (berbasis `cwebp -q 85`).
+- Image Docker backend menyertakan dependensi sistem `libwebp-tools` pada base Alpine Linux.
+- Jika pengguna mengunggah gambar dengan format PNG, JPEG, atau BMP, backend secara otomatis mengubahnya menjadi file WebP terkompresi sebelum dikirim ke Cloudflare R2 bucket.
+
+### Integrasi Avatar Karakter DiceBear Notionists
+Selain unggah langsung dari galeri atau kamera ponsel, TOMUGO menyediakan kurasi avatar visual Notionists yang dapat langsung dipilih:
+- **Base URL DiceBear Notionists**: `https://api.dicebear.com/9.x/notionists/png?seed=<nama_karakter>`
+- Karakter kurasi: `Fajar`, `Muttayah`, `Zakaria`, `Budi`, `Siti`, `Dewi`, `Alex`, `Sam`, `Charlie`, `Jordan`.
 
 ### Variabel Lingkungan R2 (Backend `.env`)
 ```bash
-R2_ACCOUNT_ID="<cloudflare_account_id>"
+R2_ACCOUNT_ID="e2f5dd1d88ee4e696a9ecf75e007051d"
 R2_ACCESS_KEY_ID="<cloudflare_r2_access_key>"
 R2_SECRET_ACCESS_KEY="<cloudflare_r2_secret_key>"
 R2_BUCKET_NAME="tomugo-storage"
-R2_ENDPOINT="https://<cloudflare_account_id>.r2.cloudflarestorage.com"
-R2_PUBLIC_URL="https://pub-xxxxxx.r2.dev"
+R2_ENDPOINT="https://e2f5dd1d88ee4e696a9ecf75e007051d.r2.cloudflarestorage.com"
+R2_PUBLIC_URL="https://r2-tomugo.zenx.my.id"
 ```
 
 ### Catatan Keamanan
@@ -105,30 +116,53 @@ Dokumentasi API disajikan secara interaktif melalui antarmuka **Scalar**:
 
 ## 7. Integrasi Payment Gateway: Duitku (Mode Sandbox)
 
-Untuk pemrosesan pembayaran online non-tunai (QRIS Dinamis, Virtual Account Bank, E-Wallet) pada pemesanan online pembeli (`orders`), TOMUGO menggunakan **Duitku Payment Gateway**.
+Untuk pemrosesan pembayaran online non-tunai (QRIS Dinamis, Virtual Account Bank, E-Wallet) pada pemesanan POS Kasir dan order pembeli, TOMUGO menggunakan **Duitku Payment Gateway (Sandbox)**.
 
 ### Konfigurasi Lingkungan (Backend `.env`)
 ```bash
-# Payment Gateway (Duitku Sandbox)
-DUITKU_MERCHANT_CODE="D12345"
+# Payment Gateway (Duitku Sandbox Resmi)
+DUITKU_MERCHANT_CODE="DS37759"
 DUITKU_API_KEY="your-duitku-sandbox-api-key"
 DUITKU_ENV="sandbox" # Nilai: sandbox | production
-DUITKU_CALLBACK_URL="http://localhost:8080/api/v1/payments/duitku/callback"
+DUITKU_CALLBACK_URL="https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback"
 ```
 
 ### Karakteristik & Alur Integrasi:
-1. **Duitku Sandbox Endpoint**: `https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry`
+1. **Duitku Sandbox Endpoint**: `https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry` (tanpa ekstensi `.php` sesuai spesifikasi API v2 Duitku).
 2. **Kalkulasi Signature MD5**:
    Setiap permintaan transaksi dan verifikasi callback webhook menghitung hash:
    ```text
    signature = MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)
    ```
-3. **Notifikasi Webhook Server-to-Server**:
-   Saat pembeli menyelesaikan pembayaran melalui QRIS atau Virtual Account, Duitku mengirim HTTP POST ke callback URL TOMUGO. Backend memverifikasi signature dan memperbarui status pesanan menjadi `paid`.
+3. **POS Cashier QRIS Interaktif**:
+   - POS Kasir secara langsung melakukan permintaan invoice QRIS ke Gateway Duitku.
+   - String EMVCo QRIS resmi (`qrString`) dirender secara native di aplikasi kasir menggunakan widget `QrImageView`.
+   - Kasir dapat menekan tombol **"Cek Status Pembayaran (Duitku)"** untuk memverifikasi apakah pembeli telah menyelesaikan pembayaran sebelum mencetak struk.
+4. **Notifikasi Webhook Server-to-Server**:
+   Saat pembeli menyelesaikan pembayaran melalui QRIS atau Virtual Account, Duitku mengirim HTTP POST ke callback URL TOMUGO. Backend memverifikasi signature dan memperbarui status transaksi menjadi `paid`.
 
 ---
 
-## 8. Integrasi Layanan Ongkir & Pengiriman: Biteship (Sandbox / Mode Testing)
+## 8. Integrasi Google Cloud OAuth 2.0 (Mobile & Web)
+
+Aplikasi TOMUGO mengadopsi mekanisme *single-role RBAC* berbasis Google Sign-In eksklusif (*Only Google Sign-In*).
+
+### Konfigurasi OAuth Client ID (Google Cloud Console):
+- **Project Name**: `tomugo`
+- **Android Client**:
+  - **Client ID**: `592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com`
+  - **Package Name**: `id.tomugo.app`
+  - **SHA-1 Fingerprint**: `5B:C3:B1:F0:D9:33:A4:5A:8B:33:67:07:53:8B:0B:08:1B:8F:AE:6B`
+- **Web Application Client (untuk Backend Token Verification)**:
+  - **Client ID**: `592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com`
+- **RBAC Redirection**:
+  - Email Pemilik Toko (`OWNER_EMAILS=owner@example.com`): langsung diarahkan ke Dashboard Owner / Pemilik Toko.
+  - Email Kasir Terdaftar: diarahkan ke Antarmuka POS Kasir.
+  - Akun Baru / Belum Terdaftar: otomatis diarahkan ke alur pendaftaran Pembeli (*Buyer*).
+
+---
+
+## 9. Integrasi Layanan Ongkir & Pengiriman: Biteship (Sandbox / Mode Testing)
 
 Untuk perhitungan ongkos kirim real-time dan pemesanan kurir pengantaran barang ke rumah pembeli, TOMUGO menggunakan **Biteship (Sandbox / Mode Testing)**.
 

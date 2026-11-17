@@ -1,4 +1,4 @@
-// Entitas transaksi kasir (POS) dan item transaksi (PPL-09, PPL-10)
+// Entitas transaksi kasir (POS) dan item transaksi (TMG-38, TMG-39)
 package entity
 
 import (

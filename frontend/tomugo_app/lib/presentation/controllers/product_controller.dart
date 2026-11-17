@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository_impl.dart';
 import '../../domain/repositories/product_repository.dart';
+import 'auth_controller.dart';
 
 enum ProductStockFilter { all, lowStock, outOfStock }
 
-/// State Controller untuk mengelola data produk & stok Tomugo (PPL-05, PPL-12, TMG-46)
+/// State Controller untuk mengelola data produk & stok Tomugo (TMG-23, TMG-45, TMG-46)
 class ProductController extends ChangeNotifier {
   static final ProductController _instance = ProductController._internal();
   factory ProductController({ProductRepository? repository}) {
@@ -17,6 +18,8 @@ class ProductController extends ChangeNotifier {
 
   ProductController._internal() {
     _initDefaultProducts();
+    // Sinkronisasi dinamis produk langsung dari backend RESTful API
+    fetchCatalogProducts();
   }
 
   ProductRepository _repository = ProductRepositoryImpl();
@@ -65,7 +68,7 @@ class ProductController extends ChangeNotifier {
 
       if (!matchesFilter) return false;
 
-      // Filter kategori produk (PPL-12)
+      // Filter kategori produk (TMG-45)
       if (_selectedCategory != 'Semua' &&
           product.category != _selectedCategory) {
         return false;
@@ -116,25 +119,57 @@ class ProductController extends ChangeNotifier {
     }
   }
 
-  /// Tambah barang baru
-  void addProduct(ProductModel product) {
+  /// Tambah barang baru terhubung langsung ke backend RESTful API (TMG-23)
+  Future<void> addProduct(ProductModel product) async {
     _products.insert(0, product);
     notifyListeners();
+
+    try {
+      final token = AuthController().accessToken;
+      final created = await _repository.createProduct(product, token: token);
+      final index = _products.indexWhere((p) => p.id == product.id);
+      if (index != -1) {
+        _products[index] = created;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Gagal menambahkan produk ke backend API: $e');
+    }
   }
 
-  /// Ubah data barang
-  void updateProduct(ProductModel updatedProduct) {
+  /// Ubah data barang terhubung langsung ke backend RESTful API (TMG-23)
+  Future<void> updateProduct(ProductModel updatedProduct) async {
     final index = _products.indexWhere((p) => p.id == updatedProduct.id);
     if (index != -1) {
       _products[index] = updatedProduct;
       notifyListeners();
     }
+
+    try {
+      final token = AuthController().accessToken;
+      final updated =
+          await _repository.updateProduct(updatedProduct, token: token);
+      final idx = _products.indexWhere((p) => p.id == updatedProduct.id);
+      if (idx != -1) {
+        _products[idx] = updated;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Gagal memperbarui produk ke backend API: $e');
+    }
   }
 
-  /// Hapus barang
-  void deleteProduct(String id) {
+  /// Hapus barang terhubung langsung ke backend RESTful API (TMG-23)
+  Future<void> deleteProduct(String id) async {
     _products.removeWhere((p) => p.id == id);
     notifyListeners();
+
+    try {
+      final token = AuthController().accessToken;
+      await _repository.deleteProduct(id, token: token);
+    } catch (e) {
+      debugPrint('Gagal menghapus produk dari backend API: $e');
+    }
   }
 
   /// Kurangi stok barang saat transaksi kasir berhasil diselesaikan
@@ -150,7 +185,7 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  /// Mengambil daftar katalog produk dari backend RESTful API (TMG-46)
+  /// Mengambil daftar katalog produk dari backend RESTful API secara dinamis (TMG-46)
   Future<void> fetchCatalogProducts({bool forceRefresh = false}) async {
     if (_isLoading) return;
 
@@ -159,7 +194,15 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final items = await _repository.getCatalogProducts(limit: 100);
+      final token = AuthController().accessToken;
+      List<ProductModel> items = [];
+      if (token != null && token.isNotEmpty) {
+        items = await _repository.getProducts(limit: 150, token: token);
+      }
+      if (items.isEmpty) {
+        items = await _repository.getCatalogProducts(limit: 150);
+      }
+
       if (items.isNotEmpty) {
         _products.clear();
         _products.addAll(items);
@@ -201,7 +244,8 @@ class ProductController extends ChangeNotifier {
         stock: 24,
         iconName: 'oil',
         category: 'Sembako',
-        imagePath: 'assets/images/products/prd-001-minyak-goreng-1l.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-001-minyak-goreng-1l.webp',
       ),
       const ProductModel(
         id: 'PRD-002',
@@ -212,7 +256,8 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         iconName: 'sugar',
         category: 'Sembako',
-        imagePath: 'assets/images/products/prd-002-gula-pasir-1kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-002-gula-pasir-1kg.webp',
       ),
       const ProductModel(
         id: 'PRD-003',
@@ -223,7 +268,8 @@ class ProductController extends ChangeNotifier {
         stock: 4, // Menipis (<= 5)
         iconName: 'rice',
         category: 'Sembako',
-        imagePath: 'assets/images/products/prd-003-beras-pulen-5kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-003-beras-pulen-5kg.webp',
       ),
       const ProductModel(
         id: 'PRD-004',
@@ -244,7 +290,8 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         iconName: 'egg',
         category: 'Sembako',
-        imagePath: 'assets/images/products/prd-005-telur-ayam-1kg.webp',
+        imagePath:
+            'https://r2-tomugo.zenx.my.id/products/prd-005-telur-ayam-1kg.webp',
       ),
       const ProductModel(
         id: 'PRD-006',
@@ -255,7 +302,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-006-indomie-mi-goreng-original-86010947.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-006-indomie-mi-goreng-original-86010947.webp',
       ),
       const ProductModel(
         id: 'PRD-007',
@@ -266,7 +313,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-007-indomie-ayam-bawang-86010015.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-007-indomie-ayam-bawang-86010015.webp',
       ),
       const ProductModel(
         id: 'PRD-008',
@@ -277,7 +324,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-008-indomie-kari-ayam-86010527.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-008-indomie-kari-ayam-86010527.webp',
       ),
       const ProductModel(
         id: 'PRD-009',
@@ -288,7 +335,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-009-indomie-mi-goreng-jumbo-86041705.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-009-indomie-mi-goreng-jumbo-86041705.webp',
       ),
       const ProductModel(
         id: 'PRD-010',
@@ -299,7 +346,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-010-mi-sedaap-goreng-original-66200301.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-010-mi-sedaap-goreng-original-66200301.webp',
       ),
       const ProductModel(
         id: 'PRD-011',
@@ -310,7 +357,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-011-saori-saus-tiram-sachet-70094117.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-011-saori-saus-tiram-sachet-70094117.webp',
       ),
       const ProductModel(
         id: 'PRD-012',
@@ -321,7 +368,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-012-saori-saus-tiram-botol-70096128.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-012-saori-saus-tiram-botol-70096128.webp',
       ),
       const ProductModel(
         id: 'PRD-013',
@@ -332,7 +379,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-013-uleg-sambal-pedas-serbaguna-18030070.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-013-uleg-sambal-pedas-serbaguna-18030070.webp',
       ),
       const ProductModel(
         id: 'PRD-014',
@@ -343,7 +390,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-014-bumbu-kuah-bakso-sachet-02703091.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-014-bumbu-kuah-bakso-sachet-02703091.webp',
       ),
       const ProductModel(
         id: 'PRD-015',
@@ -354,7 +401,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-015-del-monte-saus-bbq-88712295.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-015-del-monte-saus-bbq-88712295.webp',
       ),
       const ProductModel(
         id: 'PRD-016',
@@ -365,7 +412,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-016-frisian-flag-kental-manis-putih-53004010.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-016-frisian-flag-kental-manis-putih-53004010.webp',
       ),
       const ProductModel(
         id: 'PRD-017',
@@ -376,7 +423,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-017-frisian-flag-skm-pouch-53721597.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-017-frisian-flag-skm-pouch-53721597.webp',
       ),
       const ProductModel(
         id: 'PRD-018',
@@ -387,7 +434,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-018-aqua-air-mineral-botol-sedang-08101053.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-018-aqua-air-mineral-botol-sedang-08101053.webp',
       ),
       const ProductModel(
         id: 'PRD-019',
@@ -398,7 +445,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-019-le-minerale-air-mineral-besar-01600399.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-019-le-minerale-air-mineral-besar-01600399.webp',
       ),
       const ProductModel(
         id: 'PRD-020',
@@ -409,7 +456,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-020-teh-pucuk-harum-jasmine-01600146.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-020-teh-pucuk-harum-jasmine-01600146.webp',
       ),
       const ProductModel(
         id: 'PRD-021',
@@ -420,7 +467,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-021-tehbotol-sosro-original-06858016.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-021-tehbotol-sosro-original-06858016.webp',
       ),
       const ProductModel(
         id: 'PRD-022',
@@ -431,7 +478,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-022-top-coffee-gula-aren-66202626.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-022-top-coffee-gula-aren-66202626.webp',
       ),
       const ProductModel(
         id: 'PRD-023',
@@ -442,7 +489,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-023-luwak-white-koffie-original-71101289.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-023-luwak-white-koffie-original-71101289.webp',
       ),
       const ProductModel(
         id: 'PRD-024',
@@ -453,7 +500,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-024-energen-sereal-coklat-01440049.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-024-energen-sereal-coklat-01440049.webp',
       ),
       const ProductModel(
         id: 'PRD-025',
@@ -464,7 +511,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-025-milo-activ-go-sachet-96521797.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-025-milo-activ-go-sachet-96521797.webp',
       ),
       const ProductModel(
         id: 'PRD-026',
@@ -475,7 +522,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-026-sabun-wajah-papaya-mamaya-14430179.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-026-sabun-wajah-papaya-mamaya-14430179.webp',
       ),
       const ProductModel(
         id: 'PRD-027',
@@ -486,7 +533,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-027-sampo-pantene-halus-lembut-30400879.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-027-sampo-pantene-halus-lembut-30400879.webp',
       ),
       const ProductModel(
         id: 'PRD-028',
@@ -497,7 +544,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-028-soffel-lotion-anti-nyamuk-72011037.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-028-soffel-lotion-anti-nyamuk-72011037.webp',
       ),
       const ProductModel(
         id: 'PRD-029',
@@ -508,7 +555,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-029-you-c1000-vitamin-lemon-09510017.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-029-you-c1000-vitamin-lemon-09510017.webp',
       ),
       const ProductModel(
         id: 'PRD-030',
@@ -519,7 +566,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-030-oreo-original-vanilla-60221028.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-030-oreo-original-vanilla-60221028.webp',
       ),
       const ProductModel(
         id: 'PRD-031',
@@ -530,7 +577,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-031-energen-champion-3-in-1-oats-vanilla-20180961.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-031-energen-champion-3-in-1-oats-vanilla-20180961.webp',
       ),
       const ProductModel(
         id: 'PRD-032',
@@ -541,7 +588,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-032-abc-kopi-susu-sachet-40122117.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-032-abc-kopi-susu-sachet-40122117.webp',
       ),
       const ProductModel(
         id: 'PRD-033',
@@ -552,7 +599,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-033-adem-sari-herbal-lemon-kaleng-72586030.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-033-adem-sari-herbal-lemon-kaleng-72586030.webp',
       ),
       const ProductModel(
         id: 'PRD-034',
@@ -563,7 +610,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-034-roti-panggang-aoka-rasa-susu-25840134.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-034-roti-panggang-aoka-rasa-susu-25840134.webp',
       ),
       const ProductModel(
         id: 'PRD-035',
@@ -574,7 +621,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-035-aqua-air-mineral-botol-besar-08101091.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-035-aqua-air-mineral-botol-besar-08101091.webp',
       ),
       const ProductModel(
         id: 'PRD-036',
@@ -585,7 +632,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-036-aqua-air-mineral-botol-mini-08101336.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-036-aqua-air-mineral-botol-mini-08101336.webp',
       ),
       const ProductModel(
         id: 'PRD-037',
@@ -596,7 +643,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-037-aquviva-air-mineral-botol-66632287.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-037-aquviva-air-mineral-botol-66632287.webp',
       ),
       const ProductModel(
         id: 'PRD-038',
@@ -607,7 +654,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-038-arden-tender-bite-cookies-choco-01305119.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-038-arden-tender-bite-cookies-choco-01305119.webp',
       ),
       const ProductModel(
         id: 'PRD-039',
@@ -618,7 +665,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-039-bear-brand-susu-steril-kaleng-96404441.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-039-bear-brand-susu-steril-kaleng-96404441.webp',
       ),
       const ProductModel(
         id: 'PRD-040',
@@ -629,7 +676,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-040-bedak-gatal-salicyl-cap-gajah-79100717.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-040-bedak-gatal-salicyl-cap-gajah-79100717.webp',
       ),
       const ProductModel(
         id: 'PRD-041',
@@ -640,7 +687,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-041-bedak-compact-marina-uv-white-08041104.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-041-bedak-compact-marina-uv-white-08041104.webp',
       ),
       const ProductModel(
         id: 'PRD-042',
@@ -651,7 +698,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-042-bedak-sariayu-kuning-langsat-90102383.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-042-bedak-sariayu-kuning-langsat-90102383.webp',
       ),
       const ProductModel(
         id: 'PRD-043',
@@ -662,7 +709,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-043-wafer-beng-beng-extra-coklat-karamel-01354124.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-043-wafer-beng-beng-extra-coklat-karamel-01354124.webp',
       ),
       const ProductModel(
         id: 'PRD-044',
@@ -673,7 +720,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-044-biokul-greek-yogurt-plain-98971221.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-044-biokul-greek-yogurt-plain-98971221.webp',
       ),
       const ProductModel(
         id: 'PRD-045',
@@ -684,7 +731,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-045-biokul-set-yogurt-plain-98962694.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-045-biokul-set-yogurt-plain-98962694.webp',
       ),
       const ProductModel(
         id: 'PRD-046',
@@ -695,7 +742,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-046-buavita-jus-jambu-09020186.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-046-buavita-jus-jambu-09020186.webp',
       ),
       const ProductModel(
         id: 'PRD-047',
@@ -706,7 +753,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-047-buavita-jus-leci-09020216.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-047-buavita-jus-leci-09020216.webp',
       ),
       const ProductModel(
         id: 'PRD-048',
@@ -717,7 +764,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-048-buavita-mini-jus-jambu-09020520.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-048-buavita-mini-jus-jambu-09020520.webp',
       ),
       const ProductModel(
         id: 'PRD-049',
@@ -728,7 +775,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-049-biskuit-bola-coklat-chic-choc-mini-01503664.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-049-biskuit-bola-coklat-chic-choc-mini-01503664.webp',
       ),
       const ProductModel(
         id: 'PRD-050',
@@ -739,7 +786,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-050-gery-chocolatos-wafer-roll-box-75311615.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-050-gery-chocolatos-wafer-roll-box-75311615.webp',
       ),
       const ProductModel(
         id: 'PRD-051',
@@ -750,7 +797,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-051-choki-choki-coklat-cashew-01370032.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-051-choki-choki-coklat-cashew-01370032.webp',
       ),
       const ProductModel(
         id: 'PRD-052',
@@ -761,7 +808,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-052-cleo-air-murni-botol-29809131.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-052-cleo-air-murni-botol-29809131.webp',
       ),
       const ProductModel(
         id: 'PRD-053',
@@ -772,7 +819,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-053-club-air-mineral-botol-67700326.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-053-club-air-mineral-botol-67700326.webp',
       ),
       const ProductModel(
         id: 'PRD-054',
@@ -783,7 +830,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-054-coca-cola-original-botol-61002015.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-054-coca-cola-original-botol-61002015.webp',
       ),
       const ProductModel(
         id: 'PRD-055',
@@ -794,7 +841,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-055-krim-wajah-quina-ginseng-24300385.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-055-krim-wajah-quina-ginseng-24300385.webp',
       ),
       const ProductModel(
         id: 'PRD-056',
@@ -805,7 +852,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-056-oatside-creamy-classic-oat-milk-40602854.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-056-oatside-creamy-classic-oat-milk-40602854.webp',
       ),
       const ProductModel(
         id: 'PRD-057',
@@ -816,7 +863,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-057-biskuit-goriorio-vanilla-34000218.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-057-biskuit-goriorio-vanilla-34000218.webp',
       ),
       const ProductModel(
         id: 'PRD-058',
@@ -827,7 +874,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-058-drink-beng-beng-coklat-sachet-01431030.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-058-drink-beng-beng-coklat-sachet-01431030.webp',
       ),
       const ProductModel(
         id: 'PRD-059',
@@ -838,7 +885,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-059-suplemen-fatigon-multivitamin-strip-18627201.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-059-suplemen-fatigon-multivitamin-strip-18627201.webp',
       ),
       const ProductModel(
         id: 'PRD-060',
@@ -849,7 +896,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-060-frisian-flag-susu-uht-full-cream-53005499.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-060-frisian-flag-susu-uht-full-cream-53005499.webp',
       ),
       const ProductModel(
         id: 'PRD-061',
@@ -860,7 +907,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-061-floridina-jeruk-bulir-asli-66500708.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-061-floridina-jeruk-bulir-asli-66500708.webp',
       ),
       const ProductModel(
         id: 'PRD-062',
@@ -871,7 +918,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-062-glad2glow-tremella-calming-moisturiz-39456750.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-062-glad2glow-tremella-calming-moisturiz-39456750.webp',
       ),
       const ProductModel(
         id: 'PRD-063',
@@ -882,7 +929,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-063-garuda-kacang-atom-original-75204054.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-063-garuda-kacang-atom-original-75204054.webp',
       ),
       const ProductModel(
         id: 'PRD-064',
@@ -893,7 +940,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-064-garuda-pilus-rasa-abon-sapi-75211465.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-064-garuda-pilus-rasa-abon-sapi-75211465.webp',
       ),
       const ProductModel(
         id: 'PRD-065',
@@ -904,7 +951,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-065-gimbori-rumput-laut-kering-tabur-02708591.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-065-gimbori-rumput-laut-kering-tabur-02708591.webp',
       ),
       const ProductModel(
         id: 'PRD-066',
@@ -915,7 +962,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-066-glowsophy-soothing-gel-cica-pantheno-49106921.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-066-glowsophy-soothing-gel-cica-pantheno-49106921.webp',
       ),
       const ProductModel(
         id: 'PRD-067',
@@ -926,7 +973,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-067-biskuit-kentang-go-potato-34000331.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-067-biskuit-kentang-go-potato-34000331.webp',
       ),
       const ProductModel(
         id: 'PRD-068',
@@ -937,7 +984,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-068-golda-coffee-cappuccino-botol-66202893.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-068-golda-coffee-cappuccino-botol-66202893.webp',
       ),
       const ProductModel(
         id: 'PRD-069',
@@ -948,7 +995,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-069-kopi-good-day-coolin-sachet-02103436.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-069-kopi-good-day-coolin-sachet-02103436.webp',
       ),
       const ProductModel(
         id: 'PRD-070',
@@ -959,7 +1006,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-070-greenfields-susu-uht-full-cream-51121307.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-070-greenfields-susu-uht-full-cream-51121307.webp',
       ),
       const ProductModel(
         id: 'PRD-071',
@@ -970,7 +1017,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-071-green-sands-lime-apple-kaleng-25200051.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-071-green-sands-lime-apple-kaleng-25200051.webp',
       ),
       const ProductModel(
         id: 'PRD-072',
@@ -981,7 +1028,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-072-hydro-coco-air-kelapa-original-58527308.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-072-hydro-coco-air-kelapa-original-58527308.webp',
       ),
       const ProductModel(
         id: 'PRD-073',
@@ -992,7 +1039,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-073-hydro-coco-air-kelapa-botol-09781110.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-073-hydro-coco-air-kelapa-botol-09781110.webp',
       ),
       const ProductModel(
         id: 'PRD-074',
@@ -1003,7 +1050,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-074-indomilk-kids-susu-uht-coklat-07000239.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-074-indomilk-kids-susu-uht-coklat-07000239.webp',
       ),
       const ProductModel(
         id: 'PRD-075',
@@ -1014,7 +1061,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-075-indomilk-susu-uht-full-cream-plain-07000680.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-075-indomilk-susu-uht-full-cream-plain-07000680.webp',
       ),
       const ProductModel(
         id: 'PRD-076',
@@ -1025,7 +1072,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-076-quaker-instant-oatmeal-merah-74802236.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-076-quaker-instant-oatmeal-merah-74802236.webp',
       ),
       const ProductModel(
         id: 'PRD-077',
@@ -1036,7 +1083,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-077-pocari-sweat-ion-supply-botol-besar-35600546.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-077-pocari-sweat-ion-supply-botol-besar-35600546.webp',
       ),
       const ProductModel(
         id: 'PRD-078',
@@ -1047,7 +1094,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-078-isoplus-minuman-isotonik-original-66610377.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-078-isoplus-minuman-isotonik-original-66610377.webp',
       ),
       const ProductModel(
         id: 'PRD-079',
@@ -1058,7 +1105,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-079-isoplus-coco-air-kelapa-isotonik-66203531.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-079-isoplus-coco-air-kelapa-isotonik-66203531.webp',
       ),
       const ProductModel(
         id: 'PRD-080',
@@ -1069,7 +1116,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-080-la-fonte-spaghetti-pasta-00415009.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-080-la-fonte-spaghetti-pasta-00415009.webp',
       ),
       const ProductModel(
         id: 'PRD-081',
@@ -1080,7 +1127,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-081-le-minerale-air-mineral-mini-01600375.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-081-le-minerale-air-mineral-mini-01600375.webp',
       ),
       const ProductModel(
         id: 'PRD-082',
@@ -1091,7 +1138,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-082-roma-malkist-crackers-original-01302620.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-082-roma-malkist-crackers-original-01302620.webp',
       ),
       const ProductModel(
         id: 'PRD-083',
@@ -1102,7 +1149,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-083-milku-susu-uht-coklat-botol-66203920.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-083-milku-susu-uht-coklat-botol-66203920.webp',
       ),
       const ProductModel(
         id: 'PRD-084',
@@ -1113,7 +1160,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-084-milku-susu-uht-stroberi-botol-66202732.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-084-milku-susu-uht-stroberi-botol-66202732.webp',
       ),
       const ProductModel(
         id: 'PRD-085',
@@ -1124,7 +1171,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-085-mizone-isotonik-cranberry-52112518.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-085-mizone-isotonik-cranberry-52112518.webp',
       ),
       const ProductModel(
         id: 'PRD-086',
@@ -1135,7 +1182,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-086-mizone-activ-lychee-lemon-52112013.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-086-mizone-activ-lychee-lemon-52112013.webp',
       ),
       const ProductModel(
         id: 'PRD-087',
@@ -1146,7 +1193,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-087-le-minerale-air-mineral-sedang-01600269.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-087-le-minerale-air-mineral-sedang-01600269.webp',
       ),
       const ProductModel(
         id: 'PRD-088',
@@ -1157,7 +1204,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-088-keripik-kentang-mister-potato-origin-04789083.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-088-keripik-kentang-mister-potato-origin-04789083.webp',
       ),
       const ProductModel(
         id: 'PRD-089',
@@ -1168,7 +1215,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-089-richeese-nabati-wafer-keju-75537285.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-089-richeese-nabati-wafer-keju-75537285.webp',
       ),
       const ProductModel(
         id: 'PRD-090',
@@ -1179,7 +1226,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-090-nescafe-cappuccino-kaleng-01288547.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-090-nescafe-cappuccino-kaleng-01288547.webp',
       ),
       const ProductModel(
         id: 'PRD-091',
@@ -1190,7 +1237,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-091-nivea-body-lotion-hijab-fresh-sachet-77018191.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-091-nivea-body-lotion-hijab-fresh-sachet-77018191.webp',
       ),
       const ProductModel(
         id: 'PRD-092',
@@ -1201,7 +1248,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-092-nivea-men-deo-lotion-cool-kick-sache-77018351.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-092-nivea-men-deo-lotion-cool-kick-sache-77018351.webp',
       ),
       const ProductModel(
         id: 'PRD-093',
@@ -1212,7 +1259,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-093-nestle-pure-life-air-mineral-sedang-82206001.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-093-nestle-pure-life-air-mineral-sedang-82206001.webp',
       ),
       const ProductModel(
         id: 'PRD-094',
@@ -1223,7 +1270,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-094-oatside-barista-blend-oat-milk-40600010.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-094-oatside-barista-blend-oat-milk-40600010.webp',
       ),
       const ProductModel(
         id: 'PRD-095',
@@ -1234,7 +1281,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-095-you-c1000-orange-water-botol-09510123.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-095-you-c1000-orange-water-botol-09510123.webp',
       ),
       const ProductModel(
         id: 'PRD-096',
@@ -1245,7 +1292,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-096-pocari-sweat-botol-mini-35563544.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-096-pocari-sweat-botol-mini-35563544.webp',
       ),
       const ProductModel(
         id: 'PRD-097',
@@ -1256,7 +1303,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-097-pocari-sweat-botol-sedang-35563414.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-097-pocari-sweat-botol-sedang-35563414.webp',
       ),
       const ProductModel(
         id: 'PRD-098',
@@ -1267,7 +1314,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-098-pristine-8-6-air-mineral-ph-tinggi-10785540.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-098-pristine-8-6-air-mineral-ph-tinggi-10785540.webp',
       ),
       const ProductModel(
         id: 'PRD-099',
@@ -1278,7 +1325,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-099-teh-pucuk-harum-kotak-01601242.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-099-teh-pucuk-harum-kotak-01601242.webp',
       ),
       const ProductModel(
         id: 'PRD-100',
@@ -1289,7 +1336,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-100-quaker-instant-oatmeal-besar-74802212.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-100-quaker-instant-oatmeal-besar-74802212.webp',
       ),
       const ProductModel(
         id: 'PRD-101',
@@ -1300,7 +1347,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-101-deodoran-roll-on-enchanteur-romantic-56896772.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-101-deodoran-roll-on-enchanteur-romantic-56896772.webp',
       ),
       const ProductModel(
         id: 'PRD-102',
@@ -1311,7 +1358,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-102-sabun-wajah-wardah-c-defense-vit-c-37693721.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-102-sabun-wajah-wardah-c-defense-vit-c-37693721.webp',
       ),
       const ProductModel(
         id: 'PRD-103',
@@ -1322,7 +1369,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-103-biskuit-keju-salcheese-combo-66606395.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-103-biskuit-keju-salcheese-combo-66606395.webp',
       ),
       const ProductModel(
         id: 'PRD-104',
@@ -1333,7 +1380,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-104-gery-saluut-malkist-sweet-cheese-75305034.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-104-gery-saluut-malkist-sweet-cheese-75305034.webp',
       ),
       const ProductModel(
         id: 'PRD-105',
@@ -1344,7 +1391,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-105-minyak-rambut-happy-kemiriku-vit-e-05990745.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-105-minyak-rambut-happy-kemiriku-vit-e-05990745.webp',
       ),
       const ProductModel(
         id: 'PRD-106',
@@ -1355,7 +1402,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-106-cat-rambut-implora-permanent-coklat-40218008.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-106-cat-rambut-implora-permanent-coklat-40218008.webp',
       ),
       const ProductModel(
         id: 'PRD-107',
@@ -1366,7 +1413,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-107-sampo-natur-ekstrak-ginseng-28121405.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-107-sampo-natur-ekstrak-ginseng-28121405.webp',
       ),
       const ProductModel(
         id: 'PRD-108',
@@ -1377,7 +1424,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-108-roma-sari-gandum-biskuit-susu-coklat-01308059.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-108-roma-sari-gandum-biskuit-susu-coklat-01308059.webp',
       ),
       const ProductModel(
         id: 'PRD-109',
@@ -1388,7 +1435,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-109-teh-celup-sariwangi-asli-box-99195649.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-109-teh-celup-sariwangi-asli-box-99195649.webp',
       ),
       const ProductModel(
         id: 'PRD-110',
@@ -1399,7 +1446,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-110-tehbotol-sosro-kotak-original-06000019.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-110-tehbotol-sosro-kotak-original-06000019.webp',
       ),
       const ProductModel(
         id: 'PRD-111',
@@ -1410,7 +1457,7 @@ class ProductController extends ChangeNotifier {
         stock: 16,
         category: 'Makanan & Camilan',
         imagePath:
-            'assets/images/products/prd-111-khong-guan-superco-malkist-coklat-66603431.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-111-khong-guan-superco-malkist-coklat-66603431.webp',
       ),
       const ProductModel(
         id: 'PRD-112',
@@ -1421,7 +1468,7 @@ class ProductController extends ChangeNotifier {
         stock: 18,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-112-buavita-mini-jus-jeruk-09020506.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-112-buavita-mini-jus-jeruk-09020506.webp',
       ),
       const ProductModel(
         id: 'PRD-113',
@@ -1432,7 +1479,7 @@ class ProductController extends ChangeNotifier {
         stock: 20,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-113-ultra-milk-susu-uht-coklat-09010231.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-113-ultra-milk-susu-uht-coklat-09010231.webp',
       ),
       const ProductModel(
         id: 'PRD-114',
@@ -1443,7 +1490,7 @@ class ProductController extends ChangeNotifier {
         stock: 22,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-114-tehbotol-sosro-less-sugar-06858030.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-114-tehbotol-sosro-less-sugar-06858030.webp',
       ),
       const ProductModel(
         id: 'PRD-115',
@@ -1454,7 +1501,7 @@ class ProductController extends ChangeNotifier {
         stock: 25,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-115-teh-celup-cap-poci-vanilla-box-07811113.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-115-teh-celup-cap-poci-vanilla-box-07811113.webp',
       ),
       const ProductModel(
         id: 'PRD-116',
@@ -1465,7 +1512,7 @@ class ProductController extends ChangeNotifier {
         stock: 28,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-116-teh-pucuk-harum-botol-besar-47601382.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-116-teh-pucuk-harum-botol-besar-47601382.webp',
       ),
       const ProductModel(
         id: 'PRD-117',
@@ -1476,7 +1523,7 @@ class ProductController extends ChangeNotifier {
         stock: 30,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-117-teh-pucuk-harum-kotak-less-sugar-01601259.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-117-teh-pucuk-harum-kotak-less-sugar-01601259.webp',
       ),
       const ProductModel(
         id: 'PRD-118',
@@ -1487,7 +1534,7 @@ class ProductController extends ChangeNotifier {
         stock: 3,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-118-ultra-milk-susu-uht-full-cream-09010552.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-118-ultra-milk-susu-uht-full-cream-09010552.webp',
       ),
       const ProductModel(
         id: 'PRD-119',
@@ -1498,7 +1545,7 @@ class ProductController extends ChangeNotifier {
         stock: 5,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-119-ultra-milk-susu-uht-full-cream-09010224.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-119-ultra-milk-susu-uht-full-cream-09010224.webp',
       ),
       const ProductModel(
         id: 'PRD-120',
@@ -1509,7 +1556,7 @@ class ProductController extends ChangeNotifier {
         stock: 6,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-120-ultra-milk-susu-uht-full-cream-besar-09010613.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-120-ultra-milk-susu-uht-full-cream-besar-09010613.webp',
       ),
       const ProductModel(
         id: 'PRD-121',
@@ -1520,7 +1567,7 @@ class ProductController extends ChangeNotifier {
         stock: 8,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-121-ultra-mimi-kids-susu-uht-coklat-09010590.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-121-ultra-mimi-kids-susu-uht-coklat-09010590.webp',
       ),
       const ProductModel(
         id: 'PRD-122',
@@ -1531,7 +1578,7 @@ class ProductController extends ChangeNotifier {
         stock: 10,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-122-ultra-milk-susu-uht-karamel-09011740.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-122-ultra-milk-susu-uht-karamel-09011740.webp',
       ),
       const ProductModel(
         id: 'PRD-123',
@@ -1542,7 +1589,7 @@ class ProductController extends ChangeNotifier {
         stock: 12,
         category: 'Minuman & Susu',
         imagePath:
-            'assets/images/products/prd-123-ultra-milk-susu-uht-stroberi-09010248.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-123-ultra-milk-susu-uht-stroberi-09010248.webp',
       ),
       const ProductModel(
         id: 'PRD-124',
@@ -1553,7 +1600,7 @@ class ProductController extends ChangeNotifier {
         stock: 14,
         category: 'Kebersihan',
         imagePath:
-            'assets/images/products/prd-124-suplemen-ipi-vitamin-b-complex-b12-60119015.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-124-suplemen-ipi-vitamin-b-complex-b12-60119015.webp',
       ),
       const ProductModel(
         id: 'PRD-125',
@@ -1564,7 +1611,7 @@ class ProductController extends ChangeNotifier {
         stock: 15,
         category: 'Sembako',
         imagePath:
-            'assets/images/products/prd-125-meja-makan-wow-spaghetti-bolognese-01526231.webp',
+            'https://r2-tomugo.zenx.my.id/products/prd-125-meja-makan-wow-spaghetti-bolognese-01526231.webp',
       ),
     ]);
   }

@@ -1,9 +1,9 @@
-# Rencana Pengujian Basis Data Terpusat (Test Plan) - Tomugo
+# Rencana Pengujian Basis Data Terpusat (Test Plan) - TOMUGO (Toko Muttoyah Go)
 
-- **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko)
-- **User Story Induk**: `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
+- **Kode Tiket Jira**: `TMG-14` (Unit & Integration Testing - Basis Data Terpusat Toko), `TMG-35` (Testing Stok Atomik), `TMG-41` (Testing Kasir POS)
+- **User Story Induk**: `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
 - **Penanggung Jawab (PIC / QA System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem)
+- **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Passed & Closed)**
 - **Target Basis Data**: PostgreSQL v18 (Driver `github.com/jackc/pgx/v5`)
 
 ---
@@ -26,8 +26,8 @@ Pengujian basis data terpusat bertujuan untuk memastikan seluruh data toko (kata
    - Validasi *connection pool* `pgxpool.Pool` (akuisisi koneksi, konkurensi, idle connection, timeout handling).
    - Validasi atomisitas transaksi kasir: pembuatan struk transaksi + pemotongan stok barang + pencatatan kartu mutasi stok dalam satu blok transaksi database.
    - Validasi rollback transaksi jika terjadi galat (misal saldo tidak cukup atau stok tidak mencukupi) agar tidak timbul data parsial (*orphan records*).
-   - Validasi persistensi data setelah container di-restart (kriteria penerimaan PPL-01 #2).
-   - Validasi isolasi data multi-peran (Owner, Kasir, Pembeli) mengakses relasi yang sama (kriteria penerimaan PPL-01 #3).
+   - Validasi persistensi data setelah container di-restart (kriteria penerimaan TMG-14 #2).
+   - Validasi isolasi data multi-peran (Owner, Kasir, Pembeli) mengakses relasi yang sama (kriteria penerimaan TMG-14 #3).
 
 ### 2.2. Tidak Termasuk dalam Pengujian (Out-of-Scope)
 - Pengujian antarmuka grafis Flutter (diuji tersendiri pada tiket `TMG-18` dan `TMG-23`).
@@ -68,7 +68,7 @@ flowchart TD
 
 ## 5. Kriteria Penerimaan & Definition of Done (DoD) Pengujian
 
-1. **Kelulusan Eksekusi**: Seluruh skenario pengujian kritis (`PPL-01`) berstatus **Pass** (100%).
+1. **Kelulusan Eksekusi**: Seluruh skenario pengujian kritis (`TMG-14`) berstatus **Pass** (100%).
 2. **Zero Inconsistency**: Tidak ada data stok negatif (`stock < 0`) yang berhasil tersimpan di tabel `products`.
 3. **Atomic Consistency**: Jika pembuatan transaksi kasir gagal di tengah jalan, mutasi stok dan item transaksi wajib di-rollback secara utuh.
 4. **Referential Safety**: Penghapusan data induk yang memiliki relasi aktif ditolak (`ON DELETE RESTRICT`) atau dibersihkan sesuai desain (`ON DELETE CASCADE` untuk sesi).
@@ -77,10 +77,10 @@ flowchart TD
 
 ---
 
-## 6. Rencana Pengujian Modul Manajemen & Mutasi Stok (`TMG-35` / `PPL-06, PPL-07`)
+## 6. Rencana Pengujian Modul Manajemen & Mutasi Stok (`TMG-35` / `TMG-35, TMG-33`)
 
 ### 6.1. Deskripsi & Tujuan
-Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data fisik barang dagangan toko kelontong Tomugo. Pengujian memvalidasi bahwa transaksi kasir memotong stok secara real-time dan otomatis (PPL-06), penambahan stok tercatat transparan (PPL-07), invariant stok non-negatif terlindungi dari race condition (bersama TMG-119), dan pembatasan hak akses berbasis peran (RBAC) diterapkan secara ketat.
+Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data fisik barang dagangan toko kelontong Tomugo. Pengujian memvalidasi bahwa transaksi kasir memotong stok secara real-time dan otomatis (TMG-35), penambahan stok tercatat transparan (TMG-33), invariant stok non-negatif terlindungi dari race condition (bersama TMG-119), dan pembatasan hak akses berbasis peran (RBAC) diterapkan secara ketat.
 
 ### 6.2. Komponen Pengujian & Artefak
 1. **Automated Unit Testing (`backend/test/unit/stock_test.go`)**:
@@ -109,3 +109,61 @@ Pengujian modul manajemen stok bertujuan memastikan akurasi dan integritas data 
 - [x] Rincian kasus uji tercatat lengkap di `docs/qa/test-cases.md` (TC-STK-001 s/d TC-STK-008).
 - [x] Unit test dan integration test terkompilasi dan lulus tanpa regresi.
 - [x] Penolakan stok negatif terbukti efektif pada level entitas domain, service, dan skema database.
+
+---
+
+## 7. Rencana Pengujian Gateway Pembayaran Online Duitku (`TMG-64`, `TMG-120` / `TMG-64, TMG-120, TMG-120`)
+
+### 7.1. Deskripsi & Tujuan
+Pengujian modul pembayaran daring bertujuan untuk memastikan transaksi non-tunai (QRIS dinamis & Virtual Account bank nasional) terhubung dengan andal ke Duitku Sandbox, tagihan dapat dibuat dengan data akurat (TMG-64), dan status pembayaran pesanan otomatis terverifikasi via notifikasi webhook aman (TMG-120 / TMG-120) tanpa kerentanan spoofing.
+
+### 7.2. Komponen Pengujian & Artefak
+1. **Automated Unit Testing (`backend/test/unit/payment_duitku_test.go`)**:
+   - Memvalidasi formula kalkulasi MD5 Signature untuk pembuatan invoice Inquiry v2: `MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)`.
+   - Memvalidasi verifikasi MD5 Signature notifikasi webhook callback: `MD5(merchantCode + amount + merchantOrderId + apiKey)`.
+   - Memvalidasi formula status transaksi: `MD5(merchantCode + merchantOrderId + apiKey)`.
+   - Pengujian keamanan anti-tampering (menolak webhook dengan signature palsu atau merchant code tidak sah).
+   - Pengujian idempotensi pemrosesan callback berulang.
+2. **Koleksi Pengujian API Bruno (`docs/api/bruno/Payment (Duitku Sandbox)/`)**:
+   - `01 - Duitku Inquiry First Call (Create Payment Sandbox).bru`
+   - `02 - Duitku Webhook Callback Simulation.bru`
+   - `03 - Duitku Check Payment Status.bru`
+   - `04 - Backend Create Invoice (Inquiry API).bru`
+   - `05 - Backend Check Payment Status.bru`
+   - `06 - Backend Get Payment Methods.bru`
+3. **Matriks Kasus Uji QA (`docs/qa/test-cases.md`)**:
+   - `TC-PAY-001` s/d `TC-PAY-005` seluruhnya berstatus **Pass**.
+
+### 7.3. Kriteria Selesai (Definition of Done) Tiket TMG-64 & TMG-120
+- [x] Klien API Duitku v2 dan handler endpoint callback terintegrasi di backend Gin.
+- [x] Signature MD5 terbukti deterministik dan divalidasi ketat pada setiap notifikasi webhook.
+- [x] Endpoint callback merespons `HTTP 200 "OK"` sesuai kontrak resmi Duitku.
+- [x] Kunci rahasia API Key hanya dikelola via environment variable dan tidak pernah di-commit ke repositori.
+- [x] Seluruh unit test pembayaran lulus 100% pada Go test suite.
+
+---
+
+## 8. Multi-Layer Quality Assurance (QA) Suite & CI/CD Pipeline
+
+Untuk menjamin kualitas perangkat lunak kelas industri (*industry best practices*) tanpa *overengineering*, seluruh lapisan pengujian backend dijalankan secara otomatis:
+
+```mermaid
+flowchart LR
+    A["Unit Tests\n(27 Suites)"] --> B["Integration Tests\n(End-to-End)"]
+    B --> C["Race Detector\n(-race Concurrency)"]
+    C --> D["Vulnerability Scan\n(govulncheck: 0 Vuln)"]
+    D --> E["CI Automation\n(GitHub Actions)"]
+```
+
+### 8.1. Lapisan Pengujian Terotomasi
+1. **Unit Testing (`backend/test/unit/...`)**:
+   - 27 unit test suite mencakup Autentikasi Google OAuth, JWT Claims, RBAC Middleware, Peringatan Stok Menipis Rule-Based, POS Transaksi Kasir, Mutasi Kartu Stok, dan Duitku MD5 Signature.
+2. **Integration Testing (`backend/test/integration/...`)**:
+   - `payment_integration_test.go`: Menguji alur lengkap penerbitan invoice Duitku, penolakan akses unauthenticated, verifikasi webhook signature MD5, penanganan idempotensi callback ganda, penolakan transaksi dengan nominal dipalsukan (*tampered amount*), verifikasi status transaksi, dan enumerasi metode pembayaran.
+   - `transaction_integration_test.go`: Menguji alur transaksi kasir POS, isolasi RBAC (penolakan role pembeli), pengurangan stok otomatis atomik, pencetakan struk nota berdasarkan kode unik transaksi (`TRX-YYYYMMDD-XXXXXX`), penolakan pembayaran kurang, dan penolakan overselling (stok tidak mencukupi).
+3. **Concurrency & Data Race Detection (`go test -race`)**:
+   - Dijalankan di seluruh suite unit & integrasi untuk mendeteksi race condition pada memori dan mutasi stok konkuren. Seluruh pengujian lulus dengan 0 data race.
+4. **Vulnerability Audit (`govulncheck`)**:
+   - Pemindaian kerentanan pustaka pihak ketiga (`pgx/v5`, `x/net`, `x/text`). Semua modul diperbarui ke versi aman terkini dengan hasil `0 vulnerabilities found`.
+5. **CI/CD Continuous Verification (`.github/workflows/ci.yml`)**:
+   - Otomasi GitHub Actions menjalankan `go test -v -race ./...` dan `go vet ./...` pada setiap push dan Pull Request menuju branch `develop`.

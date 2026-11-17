@@ -1,4 +1,4 @@
-// Unit test komprehensif logika transaksi kasir (POS), perhitungan total, kembalian otomatis, dan struk nota (TMG-38, TMG-39, TMG-41 / PPL-09, PPL-10, PPL-11)
+// Unit test komprehensif logika transaksi kasir (POS), perhitungan total, kembalian otomatis, dan struk nota (TMG-38, TMG-39, TMG-41, TMG-43)
 package unit
 
 import (
@@ -18,8 +18,8 @@ import (
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/dto/response"
-	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/handler/http/middleware"
+	v1 "tomugo/backend/internal/handler/http/v1"
 	appErrors "tomugo/backend/internal/pkg/errors"
 	"tomugo/backend/internal/service"
 )
@@ -134,7 +134,48 @@ func (m *mockUserRepoForTx) Update(ctx context.Context, user *entity.User) error
 	return nil
 }
 
-// --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (PPL-09, PPL-10) ---
+func (m *mockUserRepoForTx) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		if u.Role == entity.RoleKasir {
+			list = append(list, u)
+		}
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForTx) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	if m.users == nil {
+		m.users = make(map[uuid.UUID]*entity.User)
+	}
+	cashier.Role = entity.RoleKasir
+	cashier.IsActive = true
+	m.users[cashier.ID] = cashier
+	return cashier, nil
+}
+
+func (m *mockUserRepoForTx) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	if u, exists := m.users[cashier.ID]; exists {
+		u.Name = cashier.Name
+		u.Email = cashier.Email
+		u.Phone = cashier.Phone
+	}
+	return nil
+}
+
+func (m *mockUserRepoForTx) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	if u, exists := m.users[id]; exists {
+		u.IsActive = isActive
+	}
+	return nil
+}
+
+func (m *mockUserRepoForTx) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	delete(m.users, id)
+	return nil
+}
+
+// --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (TMG-38, TMG-39) ---
 
 func TestTransactionDomain_CalculateTotals_Success(t *testing.T) {
 	tx := &entity.Transaction{
@@ -283,7 +324,7 @@ func TestTransactionResponse_FormatRupiah(t *testing.T) {
 	}
 }
 
-// --- Test 3: Transaction Service Logic (PPL-09, PPL-10, PPL-06) ---
+// --- Test 3: Transaction Service Logic (TMG-38, TMG-39, TMG-35) ---
 
 func TestTransactionService_CreateTransaction_Success(t *testing.T) {
 	ctx := context.Background()
@@ -479,7 +520,7 @@ func TestTransactionService_CreateTransaction_InactiveProduct(t *testing.T) {
 	}
 }
 
-// --- Test 4: HTTP Handler & Struk Nota API (PPL-09, PPL-10, PPL-11) ---
+// --- Test 4: HTTP Handler & Struk Nota API (TMG-38, TMG-39, TMG-43) ---
 
 func TestTransactionHTTPHandler_CreateAndGetReceipt(t *testing.T) {
 	gin.SetMode(gin.TestMode)

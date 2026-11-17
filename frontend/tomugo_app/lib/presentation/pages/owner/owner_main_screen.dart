@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/pos_controller.dart';
 import '../profile/profile_page.dart';
 import 'owner_report_page.dart';
 import 'owner_summary_page.dart';
 import 'pos_cashier_page.dart';
 import 'product_list_page.dart';
 import 'widgets/owner_header.dart';
+import 'widgets/receipt_dialog.dart';
 
 /// Shell Navigasi Berbasis Peran TOMUGO V2 (Phase 4, Phase 5, Phase 7)
 /// Owner memiliki tepat 5 tab (Ringkasan, Barang, Pesanan, Laporan, Profil)
@@ -31,6 +34,7 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   @override
   void initState() {
     super.initState();
+    PosController().loadTransactions();
     final role = AuthController().userRole;
     if (role == UserRole.cashier) {
       // Kasir: 3 tab (0: Beranda, 1: Kasir POS, 2: Profil)
@@ -172,22 +176,259 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
     );
   }
 
-  /// Tampilan Pesanan Placeholder
+  /// Tampilan Pesanan & Transaksi Dinamis
   Widget _buildOrdersView() {
+    final pos = PosController();
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Column(
-        children: const [
-          OwnerHeader(
+        children: [
+          const OwnerHeader(
             title: 'Pesanan Masuk',
-            subtitle: 'Daftar pesanan pembeli',
+            subtitle: 'Daftar transaksi kasir & pesanan',
           ),
           Expanded(
-            child: Center(
-              child: Text(
-                'Belum ada pesanan baru hari ini.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
+            child: ListenableBuilder(
+              listenable: pos,
+              builder: (context, _) {
+                final transactions = pos.transactions;
+                if (transactions.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        Icon(Icons.receipt_long_outlined,
+                            size: 56, color: AppColors.border),
+                        SizedBox(height: 12),
+                        Text(
+                          'Belum ada pesanan baru hari ini.',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Transaksi pembayaran POS & online akan muncul di sini.',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final totalOmzet = transactions.fold<int>(
+                    0, (sum, tx) => sum + tx.totalAmount);
+
+                return RefreshIndicator(
+                  onRefresh: () => pos.loadTransactions(),
+                  color: AppColors.primary,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      // Ringkasan Cepat Pesanan
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.payments_outlined,
+                                color: AppColors.primary,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${transactions.length} Transaksi Berhasil',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Total Omzet: ${ProductModel.formatRupiah(totalOmzet)}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Daftar Kartu Pesanan
+                      ...transactions.map((tx) {
+                        final isQris = tx.paymentMethod
+                                .toLowerCase()
+                                .contains('qris') ||
+                            tx.paymentMethod.toLowerCase().contains('online');
+                        final paymentBadge = isQris ? 'QRIS (Duitku)' : 'Tunai';
+
+                        final itemsSummary = tx.items
+                            .map((it) => '${it.product.name} (${it.quantity}x)')
+                            .join(', ');
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => ReceiptDialog.show(context, tx),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        tx.id,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.successLight,
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'Lunas / Selesai',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.successText,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: isQris
+                                              ? const Color(0xFFEFF6FF)
+                                              : AppColors.backgroundLight,
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          paymentBadge,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: isQris
+                                                ? const Color(0xFF2563EB)
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Oleh: ${tx.cashierName}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        '${tx.timestamp.hour.toString().padLeft(2, '0')}:${tx.timestamp.minute.toString().padLeft(2, '0')} WIB',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Divider(
+                                      height: 1, color: AppColors.border),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    itemsSummary.isNotEmpty
+                                        ? itemsSummary
+                                        : 'Belanja Kasir POS',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text(
+                                        'Total Pembayaran',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      Text(
+                                        tx.formattedTotal,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],

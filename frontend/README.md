@@ -1,4 +1,4 @@
-# Panduan & Aturan Main Frontend TOMUGO (Flutter)
+# Panduan & Aturan Main Frontend TOMUGO (Toko Muttoyah Go - Flutter)
 
 Dokumen ini adalah **pedoman resmi dan aturan main baku** untuk seluruh pengembangan antarmuka (frontend) aplikasi mobile TOMUGO berbasis Flutter.
 
@@ -240,7 +240,7 @@ Sesuai hasil revisi autentikasi frontend (TMG-18), alur OTP konvensional telah d
 
 ## 9. Matriks Hak Akses Peran (Role-Based Access Control / RBAC)
 
-Sesuai kriteria penerimaan sprint PPL-02 dan PPL-03, berikut matriks batasan hak akses frontend TOMUGO yang ditegakkan melalui RouteGuard:
+Sesuai kriteria penerimaan sprint TMG-18 dan TMG-19, berikut matriks batasan hak akses frontend TOMUGO yang ditegakkan melalui RouteGuard:
 
 | Fitur / Halaman | Pemilik (Owner) | Kasir (Cashier) | Pembeli (Buyer) | Catatan Keamanan / Privasi |
 | :--- | :---: | :---: | :---: | :--- |
