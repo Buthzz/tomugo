@@ -1,0 +1,27 @@
+meta {
+  name: 03 - Update Cashier (Khusus Owner)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/cashiers/44444444-4444-4444-4444-444444444444
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Zakaria Mujur P. (Kasir POS)",
+    "email": "kasir.toko@tomugo.id",
+    "phone": "081311112222"
+  }
+}

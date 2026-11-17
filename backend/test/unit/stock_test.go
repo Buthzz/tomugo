@@ -1,4 +1,4 @@
-// Unit test komprehensif logika bisnis manajemen stok, pengurangan otomatis, dan mutasi stok (TMG-35 / PPL-06, PPL-07)
+// Unit test komprehensif logika bisnis manajemen stok, pengurangan otomatis, dan mutasi stok (TMG-33, TMG-35)
 package unit
 
 import (
@@ -123,6 +123,9 @@ func (m *mockStockRepository) DeductStockAtomic(ctx context.Context, productID u
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	m.productRepo.mu.Lock()
+	defer m.productRepo.mu.Unlock()
+
 	p, exists := m.productRepo.products[productID]
 	if !exists {
 		return errors.New("produk tidak ditemukan")
@@ -146,6 +149,9 @@ func (m *mockStockRepository) DeductStockAtomic(ctx context.Context, productID u
 func (m *mockStockRepository) AddStockAtomic(ctx context.Context, productID uuid.UUID, quantity int, movement *entity.StockMovement) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	m.productRepo.mu.Lock()
+	defer m.productRepo.mu.Unlock()
 
 	p, exists := m.productRepo.products[productID]
 	if !exists {
@@ -280,7 +286,7 @@ func TestProductStockDomain_IsLowStock(t *testing.T) {
 	}
 
 	if !product.IsLowStock() {
-		t.Error("Diharapkan true jika stock sama dengan min_stock (PPL-08)")
+		t.Error("Diharapkan true jika stock sama dengan min_stock (TMG-36)")
 	}
 
 	product.Stock = 3

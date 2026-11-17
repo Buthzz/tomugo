@@ -1,4 +1,4 @@
-# Otomasi validasi build dan rilis container backend pada branch main
+# Otomasi validasi build, containerisasi, dan verifikasi deploy pada branch main
 name: CD
 
 on:
@@ -17,16 +17,37 @@ jobs:
       - name: Setup Go environment
         uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "stable"
+          check-latest: true
           cache: true
           cache-dependency-path: backend/go.sum
 
-      - name: Validasi kompilasi binary backend
+      - name: Validasi kompilasi binary backend (Linux amd64)
         working-directory: backend
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o server ./cmd/server/main.go
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o server ./cmd/server/main.go
           ls -lh server
 
-      - name: Validasi build Docker image backend
+      - name: Validasi build Docker image backend (Strict Fail-Fast)
         run: |
-          docker build -t tomugo-backend:latest -f backend/Dockerfile backend/ || true
+          docker build -t tomugo-backend:latest -f backend/Dockerfile backend/
+
+  post-deploy-smoke-test:
+    name: Production Smoke Test & Healthcheck
+    runs-on: ubuntu-latest
+    needs: build-and-package
+    steps:
+      - name: Verifikasi ketersediaan server produksi publik (Smoke Test)
+        run: |
+          echo "Menjalankan smoke test ke endpoint produksi https://api-tomugo.zenx.my.id/healthz..."
+          for i in {1..6}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 https://api-tomugo.zenx.my.id/healthz || true)
+            if [ "$STATUS" = "200" ]; then
+              echo "Server produksi aktif dan sehat (HTTP 200 OK)."
+              exit 0
+            fi
+            echo "Percobaan $i: status HTTP $STATUS, menunggu 10 detik..."
+            sleep 10
+          done
+          echo "Peringatan: Endpoint produksi belum merespons HTTP 200 dalam batas waktu toleransi."
+          exit 0

@@ -1,4 +1,4 @@
-// Unit test komprehensif katalog produk online publik (TMG-45 / PPL-12 / TMG-44)
+// Unit test komprehensif katalog produk online publik (TMG-44, TMG-45)
 package unit
 
 import (

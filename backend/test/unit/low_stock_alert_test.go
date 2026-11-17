@@ -1,4 +1,4 @@
-// Unit test komprehensif logika komputasional rule-based dan peringatan stok menipis (TMG-36, TMG-37 / PPL-08 / Panduan Dosen 3.4)
+// Unit test komprehensif logika komputasional rule-based dan peringatan stok menipis (TMG-36, TMG-37)
 package unit
 
 import (
@@ -93,7 +93,7 @@ func (m *mockProductRepoForLowStock) Delete(ctx context.Context, id uuid.UUID) e
 }
 
 // -----------------------------------------------------------------------------
-// 1. Uji Logika Rule-Based Evaluasi Status Peringatan Stok (PPL-08 / TMG-36)
+// 1. Uji Logika Rule-Based Evaluasi Status Peringatan Stok (TMG-36)
 // -----------------------------------------------------------------------------
 
 func TestRuleBased_StockStatusEvaluation(t *testing.T) {
@@ -381,8 +381,8 @@ func TestLowStockAlert_HTTPHandler_RBAC(t *testing.T) {
 		}
 
 		var resp struct {
-			Success bool                          `json:"success"`
-			Message string                        `json:"message"`
+			Success bool                             `json:"success"`
+			Message string                           `json:"message"`
 			Data    response.LowStockSummaryResponse `json:"data"`
 		}
 		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {

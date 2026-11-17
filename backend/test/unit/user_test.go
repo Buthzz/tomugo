@@ -2,18 +2,22 @@
 package unit
 
 import (
+	"context"
 	"testing"
 
+	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/dto/request"
 	pkgResponse "tomugo/backend/internal/pkg/response"
+	"tomugo/backend/internal/service"
 )
 
 func TestCalculatePagination(t *testing.T) {
 	testCases := []struct {
-		name       string
-		page       int
-		limit      int
-		totalItems int64
+		name          string
+		page          int
+		limit         int
+		totalItems    int64
 		expectedPages int
 	}{
 		{"Normal 25 items limit 10", 1, 10, 25, 3},
@@ -38,5 +42,155 @@ func TestUserRoles(t *testing.T) {
 		if string(r) == "" {
 			t.Errorf("role tidak boleh string kosong")
 		}
+	}
+}
+
+type mockUserRepoForUserTest struct {
+	users map[uuid.UUID]*entity.User
+}
+
+func (m *mockUserRepoForUserTest) FindByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
+	if u, ok := m.users[id]; ok {
+		return u, nil
+	}
+	return nil, nil
+}
+
+func (m *mockUserRepoForUserTest) FindByEmail(ctx context.Context, email string) (*entity.User, error) {
+	for _, u := range m.users {
+		if u.Email == email {
+			return u, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockUserRepoForUserTest) FindByGoogleID(ctx context.Context, googleID string) (*entity.User, error) {
+	return nil, nil
+}
+
+func (m *mockUserRepoForUserTest) UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error) {
+	m.users[user.ID] = user
+	return user, nil
+}
+
+func (m *mockUserRepoForUserTest) Update(ctx context.Context, user *entity.User) error {
+	m.users[user.ID] = user
+	return nil
+}
+
+func (m *mockUserRepoForUserTest) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		if u.Role == entity.RoleKasir {
+			list = append(list, u)
+		}
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForUserTest) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	if cashier.ID == uuid.Nil {
+		cashier.ID = uuid.New()
+	}
+	cashier.Role = entity.RoleKasir
+	cashier.IsActive = true
+	m.users[cashier.ID] = cashier
+	return cashier, nil
+}
+
+func (m *mockUserRepoForUserTest) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	m.users[cashier.ID] = cashier
+	return nil
+}
+
+func (m *mockUserRepoForUserTest) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	if u, ok := m.users[id]; ok {
+		u.IsActive = isActive
+	}
+	return nil
+}
+
+func (m *mockUserRepoForUserTest) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	delete(m.users, id)
+	return nil
+}
+
+func TestUserService_UpdateProfilePhone(t *testing.T) {
+	repo := &mockUserRepoForUserTest{users: make(map[uuid.UUID]*entity.User)}
+	userID := uuid.New()
+	repo.users[userID] = &entity.User{
+		ID:    userID,
+		Name:  "Muhammad Fajar",
+		Phone: "081234567890",
+		Role:  entity.RolePemilik,
+	}
+
+	userService := service.NewUserService(repo)
+	newPhone := "089988776655"
+	resp, err := userService.UpdateProfile(context.Background(), userID, request.UpdateProfileRequest{
+		Phone: newPhone,
+	})
+	if err != nil {
+		t.Fatalf("UpdateProfile gagal: %v", err)
+	}
+	if resp.Phone != newPhone {
+		t.Errorf("Nomor HP tidak terupdate: expected %s, got %s", newPhone, resp.Phone)
+	}
+}
+
+func TestUserService_CashierCRUD(t *testing.T) {
+	repo := &mockUserRepoForUserTest{users: make(map[uuid.UUID]*entity.User)}
+	userService := service.NewUserService(repo)
+	ctx := context.Background()
+
+	// 1. Create Cashier
+	createReq := request.CreateCashierRequest{
+		Name:  "Dewi Kasir",
+		Email: "dewi.kasir@tomugo.com",
+		Phone: "081311112222",
+	}
+	created, err := userService.CreateCashier(ctx, createReq)
+	if err != nil {
+		t.Fatalf("CreateCashier gagal: %v", err)
+	}
+	if created.Role != "kasir" {
+		t.Errorf("Role harus kasir, got %s", created.Role)
+	}
+
+	// 2. List Cashiers
+	list, err := userService.ListCashiers(ctx)
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListCashiers gagal atau panjang salah: %d", len(list))
+	}
+
+	// 3. Update Cashier
+	updateReq := request.UpdateCashierRequest{
+		Name:  "Dewi Kasir Toko",
+		Email: "dewi.toko@tomugo.com",
+		Phone: "081399998888",
+	}
+	updated, err := userService.UpdateCashier(ctx, created.ID, updateReq)
+	if err != nil || updated.Name != "Dewi Kasir Toko" {
+		t.Fatalf("UpdateCashier gagal: %v", err)
+	}
+
+	// 4. Set Status Deactivated
+	deactive := false
+	statusResp, err := userService.SetCashierStatus(ctx, created.ID, request.SetCashierStatusRequest{
+		IsActive: &deactive,
+	})
+	if err != nil || statusResp.IsActive {
+		t.Fatalf("SetCashierStatus false gagal")
+	}
+
+	// 5. Delete Cashier
+	err = userService.DeleteCashier(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("DeleteCashier gagal: %v", err)
+	}
+	afterDelete, _ := userService.ListCashiers(ctx)
+	if len(afterDelete) != 0 {
+		t.Errorf("Kasir harus kosong setelah dihapus")
 	}
 }

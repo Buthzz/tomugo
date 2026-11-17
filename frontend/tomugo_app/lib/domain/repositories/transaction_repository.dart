@@ -1,4 +1,4 @@
-// Kontrak repository transaksi kasir POS (PPL-09, PPL-10, PPL-11)
+// Kontrak repository transaksi kasir POS (TMG-38, TMG-39, TMG-43)
 import '../../data/models/cart_item_model.dart';
 import '../../data/models/transaction_model.dart';
 

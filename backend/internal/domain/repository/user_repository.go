@@ -15,4 +15,11 @@ type UserRepository interface {
 	FindByGoogleID(ctx context.Context, googleID string) (*entity.User, error)
 	UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error)
 	Update(ctx context.Context, user *entity.User) error
+
+	// Operasi CRUD Akun Kasir oleh Pemilik Toko
+	FindCashiers(ctx context.Context) ([]*entity.User, error)
+	CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error)
+	UpdateCashier(ctx context.Context, cashier *entity.User) error
+	SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error
+	DeleteCashier(ctx context.Context, id uuid.UUID) error
 }

@@ -104,7 +104,7 @@ CREATE_RESP=$(curl -s -X POST "$BASE_URL/api/v1/products" \
   -d '{
     "name": "Gula Pasir Gulaku 1kg",
     "description": "Gula tebu murni kemasan 1 kg",
-    "image_url": "https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/products/gulaku-1kg.jpg",
+    "image_url": "https://r2-tomugo.zenx.my.id/products/gulaku-1kg.jpg",
     "sell_price": 17500,
     "buy_price": 14500,
     "stock": 35,
@@ -120,7 +120,7 @@ run_test "GET /api/v1/products/:id (Get Detail)" "200" \
 
 # Update Product
 run_test "PUT /api/v1/products/:id (Owner Update)" "200" \
-  "curl -s -X PUT '$BASE_URL/api/v1/products/$PROD_ID' -H 'Authorization: Bearer $OWNER_TOKEN' -H 'Content-Type: application/json' -d '{\"name\":\"Gula Pasir Gulaku Kuning 1kg\",\"description\":\"Gula tebu tebu alami\",\"image_url\":\"https://pub-7c0ffeb5b8b54fb7a7830ebc32f7f752.r2.dev/products/gulaku-1kg.jpg\",\"sell_price\":18000,\"buy_price\":15000,\"stock\":30,\"min_stock\":5,\"unit\":\"kg\",\"is_active\":true}' -o /dev/null -w '%{http_code}'"
+  "curl -s -X PUT '$BASE_URL/api/v1/products/$PROD_ID' -H 'Authorization: Bearer $OWNER_TOKEN' -H 'Content-Type: application/json' -d '{\"name\":\"Gula Pasir Gulaku Kuning 1kg\",\"description\":\"Gula tebu tebu alami\",\"image_url\":\"https://r2-tomugo.zenx.my.id/products/gulaku-1kg.jpg\",\"sell_price\":18000,\"buy_price\":15000,\"stock\":30,\"min_stock\":5,\"unit\":\"kg\",\"is_active\":true}' -o /dev/null -w '%{http_code}'"
 
 # Delete Product
 run_test "DELETE /api/v1/products/:id (Owner Delete)" "200" \

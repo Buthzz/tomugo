@@ -1,19 +1,22 @@
-# Matriks Kasus Uji Sistem (Test Cases) - Tomugo
+# Matriks Kasus Uji Sistem (Test Cases) - TOMUGO (Toko Muttoyah Go)
 
 - **Tiket Terkait**: 
-  - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (PPL-01)
-  - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (PPL-02, PPL-03)
-  - `TMG-35`: Unit & Integration Testing - Manajemen Stok (PPL-06, PPL-07)
-  - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (PPL-18 s.d. PPL-21 / ADR-006)
+  - `TMG-14`: Unit & Integration Testing - Basis Data Terpusat Toko (TMG-14)
+  - `TMG-19`: Unit & Integration Testing - Autentikasi & Manajemen Peran (TMG-18, TMG-19)
+  - `TMG-35`: Unit & Integration Testing - Manajemen Stok (TMG-35, TMG-33)
+  - `TMG-41`: Unit & Integration Testing - Transaksi Kasir POS (TMG-38, TMG-39)
+  - `TMG-47`: Unit & Integration Testing - Katalog Produk Online (TMG-44)
+  - `TMG-111`: Spike Payment Gateway Sandbox Duitku & First Call POC (TMG-64 s.d. TMG-121 / ADR-006)
 - **User Story Induk**: 
-  - `TMG-10` ([PPL-01] Data toko tersimpan terpusat dalam satu basis data)
-  - `TMG-32` ([PPL-06, PPL-07] Stok barang tercatat dan berkurang otomatis)
+  - `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
+  - `TMG-32` ([TMG-35, TMG-33] Stok barang tercatat dan berkurang otomatis)
+  - `TMG-38` ([TMG-38, TMG-39] Transaksi Kasir POS & Kembalian Otomatis)
 - **Penanggung Jawab (PIC / System Analyst QA)**: Aslih Maulana Syadat (`@syadtt`)
-- **Status Siklus Sprint**: Sprint 1 (Fondasi Sistem) & Sprint 2 (Alur Kasir & Stok)
+- **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Passed & Closed)**
 
 ---
 
-## 1. Modul Autentikasi & Otorisasi Peran Pengguna (TMG-19 / PPL-02, PPL-03)
+## 1. Modul Autentikasi & Otorisasi Peran Pengguna (TMG-19 / TMG-18, TMG-19)
 
 ### 1.1. Ringkasan Kasus Uji Auth & RBAC
 
@@ -62,7 +65,7 @@
 
 ---
 
-## 2. Modul Basis Data Terpusat (TMG-14 / PPL-01)
+## 2. Modul Basis Data Terpusat (TMG-14 / TMG-14)
 
 ### 2.1. Ringkasan Kasus Uji Basis Data
 
@@ -150,7 +153,7 @@
 * **Hasil Aktual**: Pass.
 
 #### TC-DB-010: Verifikasi Persistensi Data Setelah Restart Sistem
-* **Tujuan**: Memenuhi Kriteria Penerimaan #2 Story PPL-01 (data tetap ada setelah sistem ditutup dan dibuka kembali).
+* **Tujuan**: Memenuhi Kriteria Penerimaan #2 Story TMG-14 (data tetap ada setelah sistem ditutup dan dibuka kembali).
 * **Pra-kondisi**: Data toko (produk dan riwayat transaksi) telah tersimpan di basis data PostgreSQL.
 * **Langkah Pengujian**:
   1. Catat checksum/jumlah record pada tabel `products`, `transactions`, dan `users`.
@@ -162,16 +165,16 @@
 
 ---
 
-## 3. Modul Manajemen & Mutasi Stok (TMG-35 / PPL-06, PPL-07)
+## 3. Modul Manajemen & Mutasi Stok (TMG-35 / TMG-35, TMG-33)
 
 ### 3.1. Ringkasan Kasus Uji Manajemen Stok
 
 | Kode Kasus Uji | Modul / Skenario | Deskripsi Kasus Uji | Prioritas | Tipe Uji | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC-STK-001** | Pengurangan Stok | Pengurangan kuantitas stok otomatis saat transaksi kasir berhasil (PPL-06) | Highest | Unit / Service | Pass |
+| **TC-STK-001** | Pengurangan Stok | Pengurangan kuantitas stok otomatis saat transaksi kasir berhasil (TMG-35) | Highest | Unit / Service | Pass |
 | **TC-STK-002** | Pencegahan Overselling | Penolakan transaksi saat kuantitas diminta melebihi stok yang ada | Highest | Unit / Domain | Pass |
 | **TC-STK-003** | Constraint Non-Negatif | Invariant stok tidak boleh bernilai negatif (`stock >= 0`) | Highest | Schema / Unit | Pass |
-| **TC-STK-004** | Mutasi Barang Masuk | Penambahan stok (restock) dan pencatatan mutasi tipe `in` (PPL-07) | High | Unit / Service | Pass |
+| **TC-STK-004** | Mutasi Barang Masuk | Penambahan stok (restock) dan pencatatan mutasi tipe `in` (TMG-33) | High | Unit / Service | Pass |
 | **TC-STK-005** | Mutasi Barang Keluar | Pencatatan riwayat mutasi tipe `out` dengan referensi transaksi kasir | Highest | Unit / Integration | Pass |
 | **TC-STK-006** | Penyesuaian Stok Opname | Penyesuaian stok opname dan pencatatan mutasi tipe `adjustment` | High | Unit / Service | Pass |
 | **TC-STK-007** | Integritas Jejak Audit | Kelengkapan atribut audit mutasi (`product_id`, `quantity`, `created_by`) | High | Unit / Schema | Pass |
@@ -179,7 +182,7 @@
 
 ### 3.2. Rincian Kasus Uji Manajemen Stok (Detailed Test Cases)
 
-#### TC-STK-001: Pengurangan Stok Otomatis Saat Transaksi Penjualan Berhasil (PPL-06)
+#### TC-STK-001: Pengurangan Stok Otomatis Saat Transaksi Penjualan Berhasil (TMG-35)
 * **Tujuan**: Memastikan kuantitas stok produk berkurang tepat sejumlah item yang ditransaksikan kasir.
 * **Pra-kondisi**: Produk A memiliki sisa stok 50 unit.
 * **Langkah Pengujian**:
@@ -209,7 +212,7 @@
 * **Hasil yang Diharapkan**: Sistem menolak perubahan dan mengembalikan error `NEGATIVE_STOCK_DISALLOWED`.
 * **Hasil Aktual**: Pass.
 
-#### TC-STK-004: Pencatatan Mutasi Barang Masuk / Restock (PPL-07)
+#### TC-STK-004: Pencatatan Mutasi Barang Masuk / Restock (TMG-33)
 * **Tujuan**: Memastikan penambahan stok dari supplier tercatat dalam mutasi dan menambah jumlah fisik stok.
 * **Pra-kondisi**: Produk C memiliki stok 15 unit.
 * **Langkah Pengujian**:
@@ -236,7 +239,7 @@
 * **Hasil yang Diharapkan**: Stok diperbarui menjadi 18 unit, tercatat mutasi tipe `adjustment` dengan kuantitas selisih 2 unit dan catatan alasan.
 * **Hasil Aktual**: Pass.
 
-#### TC-STK-007: Integritas Jejak Audit Mutasi Stok (PPL-07)
+#### TC-STK-007: Integritas Jejak Audit Mutasi Stok (TMG-33)
 * **Tujuan**: Memastikan seluruh data mutasi memiliki penanggung jawab (`created_by`), waktu pencatatan (`created_at`), dan tipe yang valid.
 * **Pra-kondisi**: Data mutasi stok dibuat.
 * **Langkah Pengujian**:
@@ -256,7 +259,7 @@
 
 ---
 
-## 4. Modul Payment Gateway: Duitku Sandbox (TMG-111 / ADR-006 / PPL-18 s.d. PPL-21)
+## 4. Modul Payment Gateway: Duitku Sandbox (TMG-111 / ADR-006 / TMG-64 s.d. TMG-121)
 
 ### 4.1. Ringkasan Kasus Uji Payment Gateway Sandbox
 
@@ -299,7 +302,7 @@
 
 ---
 
-## 5. Modul Transaksi Kasir POS & Struk Nota (TMG-38, TMG-39, TMG-41 / PPL-09, PPL-10, PPL-11)
+## 5. Modul Transaksi Kasir POS & Struk Nota (TMG-38, TMG-39, TMG-41 / TMG-38, TMG-39, TMG-43)
 
 ### 5.1. Ringkasan Kasus Uji Transaksi Kasir (POS)
 
@@ -314,7 +317,7 @@
 
 ### 5.2. Rincian Kasus Uji Transaksi Kasir (POS)
 
-#### TC-POS-001: Perhitungan Total Belanja dan Kembalian Otomatis (PPL-09, PPL-10)
+#### TC-POS-001: Perhitungan Total Belanja dan Kembalian Otomatis (TMG-38, TMG-39)
 * **Tujuan**: Memastikan kasir dapat memilih beberapa barang, total belanja dihitung otomatis tanpa kalkulator, dan kembalian dihitung secara presisi tanpa error pembulatan pecahan float.
 * **Pra-kondisi**: Minyak Goreng (Rp 18.000, stok 24), Beras Pulen (Rp 72.000, stok 10).
 * **Langkah Pengujian**:
@@ -324,7 +327,7 @@
 * **Hasil yang Diharapkan**: Total belanja = Rp 108.000, kembalian = Rp 2.000, seluruh perhitungan memakai tipe integer Rupiah (`int64`).
 * **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Success`).
 
-#### TC-POS-002: Penolakan Transaksi Uang Kurang (PPL-10)
+#### TC-POS-002: Penolakan Transaksi Uang Kurang (TMG-39)
 * **Tujuan**: Memastikan sistem menolak transaksi secara otomatis jika uang yang diserahkan pelanggan kurang dari total belanja.
 * **Pra-kondisi**: Total belanja Rp 108.000, kasir memasukkan uang diterima Rp 100.000.
 * **Langkah Pengujian**:
@@ -332,7 +335,7 @@
 * **Hasil yang Diharapkan**: HTTP 400 Bad Request, kode error `INSUFFICIENT_PAYMENT`, pesan error `"uang yang diterima kurang dari total belanja"`.
 * **Hasil Aktual**: Pass (`TestTransactionDomain_CalculateTotals_Underpaid_Rejected`).
 
-#### TC-POS-004: Pemotongan Stok Atomik pada Penjualan Kasir (PPL-06 / TMG-119)
+#### TC-POS-004: Pemotongan Stok Atomik pada Penjualan Kasir (TMG-35 / TMG-119)
 * **Tujuan**: Memastikan kuantitas stok produk berkurang otomatis dan tercatat pada mutasi stok saat transaksi kasir berhasil diselesaikan.
 * **Pra-kondisi**: Stok awal produk 20 unit.
 * **Langkah Pengujian**:
@@ -340,7 +343,7 @@
 * **Hasil yang Diharapkan**: Stok produk menjadi 15 unit, tercatat 1 baris mutasi `stock_movements` bertipe `out` dengan referensi `pos_transaction` dan kode transaksi terkait.
 * **Hasil Aktual**: Pass (`TestTransactionService_CreateTransaction_Success`).
 
-#### TC-POS-005: Penerbitan Data Struk Nota Transaksi (PPL-11 / TMG-43)
+#### TC-POS-005: Penerbitan Data Struk Nota Transaksi (TMG-43 / TMG-43)
 * **Tujuan**: Memastikan endpoint struk nota (`GET /api/v1/transactions/:id` dan `/code/:code`) mengembalikan data toko lengkap dan format rupiah yang konsisten.
 * **Hasil yang Diharapkan**: Mengembalikan identitas toko `"TOMUGO"`, alamat toko, nama kasir, daftar item, `formatted_total`, `formatted_paid`, dan `formatted_change`.
 * **Hasil Aktual**: Pass (`TestTransactionHTTPHandler_CreateAndGetReceipt`).

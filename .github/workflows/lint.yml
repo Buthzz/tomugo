@@ -1,4 +1,4 @@
-# Pengecekan kualitas dan format kode (Linting)
+# Pengecekan kualitas, format kode, dan analisis statis
 name: Lint
 
 on:
@@ -6,6 +6,9 @@ on:
     branches:
       - develop
       - main
+  push:
+    branches:
+      - develop
 
 jobs:
   backend-lint:
@@ -21,9 +24,19 @@ jobs:
       - name: Setup Go environment
         uses: actions/setup-go@v5
         with:
-          go-version: "1.23"
+          go-version: "stable"
+          check-latest: true
           cache: true
           cache-dependency-path: backend/go.sum
+
+      - name: Validasi format kode Go (gofmt)
+        run: |
+          UNFORMATTED=$(gofmt -l .)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Error: Berkas berikut belum diformat dengan gofmt:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
 
       - name: Jalankan Go Vet
         run: go vet ./...
@@ -46,6 +59,9 @@ jobs:
 
       - name: Unduh dependensi
         run: flutter pub get
+
+      - name: Validasi format kode Dart (dart format)
+        run: dart format --output=none --set-exit-if-changed .
 
       - name: Jalankan Flutter Analyze
         run: flutter analyze --no-fatal-infos

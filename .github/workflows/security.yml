@@ -1,13 +1,46 @@
-# Pemindaian kerentanan keamanan dependensi secara berkala
+# Pemindaian kerentanan keamanan dan secret scanner otomatis
 name: Security
 
 on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
   schedule:
     - cron: "0 0 * * 0"
   workflow_dispatch:
 
 jobs:
-  backend-security:
+  secret-scan:
+    name: Secret & Credential Scanning (Gitleaks & TruffleHog)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unduh & Pasang Gitleaks Binary
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | sudo tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Jalankan Gitleaks Secret Scanner
+        run: gitleaks git --verbose
+
+      - name: Unduh & Pasang TruffleHog Binary
+        run: |
+          curl -sSL https://github.com/trufflesecurity/trufflehog/releases/download/v3.99.9/trufflehog_3.99.9_linux_amd64.tar.gz | sudo tar -xz -C /usr/local/bin trufflehog
+          trufflehog --version
+
+      - name: Jalankan TruffleHog Secret Scanner (Verified Secrets)
+        run: trufflehog git file://$(pwd) --only-verified --fail
+
+  backend-vulnerability:
     name: Backend Vulnerability Check (Go)
     runs-on: ubuntu-latest
     defaults:
@@ -20,10 +53,13 @@ jobs:
       - name: Setup Go environment
         uses: actions/setup-go@v5
         with:
-          go-version: "1.23"
+          go-version: "stable"
+          check-latest: true
+          cache: true
+          cache-dependency-path: backend/go.sum
 
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
 
-      - name: Jalankan pemindaian kerentanan
+      - name: Jalankan pemindaian kerentanan Go
         run: govulncheck ./...

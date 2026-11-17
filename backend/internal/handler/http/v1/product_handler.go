@@ -2,8 +2,14 @@
 package v1
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -11,21 +17,92 @@ import (
 	"tomugo/backend/internal/domain/usecase"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/handler/http/middleware"
+	"tomugo/backend/internal/infrastructure/storage"
 	appErrors "tomugo/backend/internal/pkg/errors"
+	"tomugo/backend/internal/pkg/imageutil"
 	"tomugo/backend/internal/pkg/response"
 )
 
 // ProductHandler menangani request HTTP terkait produk dan katalog.
 type ProductHandler struct {
 	productUsecase usecase.ProductUsecase
+	storageService storage.StorageService
 }
 
 // NewProductHandler membuat instance ProductHandler baru.
-func NewProductHandler(productUsecase usecase.ProductUsecase) *ProductHandler {
-	return &ProductHandler{productUsecase: productUsecase}
+func NewProductHandler(productUsecase usecase.ProductUsecase, storageService ...storage.StorageService) *ProductHandler {
+	var st storage.StorageService
+	if len(storageService) > 0 {
+		st = storageService[0]
+	}
+	return &ProductHandler{
+		productUsecase: productUsecase,
+		storageService: st,
+	}
 }
 
-// ListCatalog menangani GET /api/v1/catalog (Akses Publik / Tanpa Autentikasi - PPL-12 / TMG-45).
+// SetStorageService menyetel adapter object storage (Cloudflare R2).
+func (h *ProductHandler) SetStorageService(st storage.StorageService) {
+	h.storageService = st
+}
+
+// UploadImage menangani POST /api/v1/products/upload-image (Khusus Owner - TMG-23 / TMG-45).
+// Mengunggah berkas gambar produk, validasi ukuran & ekstensi, dan menyimpan ke Cloudflare R2 bucket.
+func (h *ProductHandler) UploadImage(c *gin.Context) {
+	file, header, err := c.Request.FormFile("image")
+	if err != nil {
+		response.BadRequest(c, "berkas foto produk (field 'image') wajib disertakan", nil)
+		return
+	}
+	defer file.Close()
+
+	if header.Size > 5*1024*1024 {
+		response.BadRequest(c, "ukuran berkas melebihi batas maksimal 5 MB", nil)
+		return
+	}
+
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	if ext != ".webp" && ext != ".png" && ext != ".jpg" && ext != ".jpeg" {
+		response.BadRequest(c, "format gambar hanya mendukung .webp, .png, .jpg, .jpeg", nil)
+		return
+	}
+
+	baseName := strings.TrimSuffix(header.Filename, ext)
+	if baseName == "" {
+		baseName = "product"
+	}
+	cleanName := strings.ToLower(strings.ReplaceAll(baseName, " ", "-"))
+	key := fmt.Sprintf("products/%s-%s.webp", cleanName, uuid.New().String()[:8])
+
+	if h.storageService == nil {
+		response.InternalServerError(c, "layanan penyimpanan Cloudflare R2 belum aktif")
+		return
+	}
+
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		response.BadRequest(c, "gagal membaca berkas gambar produk", err.Error())
+		return
+	}
+
+	webpBytes, err := imageutil.ConvertToWebP(fileBytes)
+	if err != nil {
+		webpBytes = fileBytes
+	}
+
+	imageURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
+	if err != nil {
+		response.InternalServerError(c, "gagal mengunggah foto ke Cloudflare R2")
+		return
+	}
+
+	response.Success(c, http.StatusCreated, "foto produk berhasil diunggah ke Cloudflare R2", gin.H{
+		"image_url": imageURL,
+		"key":       key,
+	})
+}
+
+// ListCatalog menangani GET /api/v1/catalog (Akses Publik / Tanpa Autentikasi - TMG-45 / TMG-45).
 // Menampilkan katalog barang toko kelontong tanpa data rahasia harga beli (buy_price).
 func (h *ProductHandler) ListCatalog(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -56,7 +133,7 @@ func (h *ProductHandler) ListCatalog(c *gin.Context) {
 	response.OK(c, "berhasil mengambil katalog produk", result)
 }
 
-// GetCatalogProduct menangani GET /api/v1/catalog/:id (Akses Publik / Tanpa Autentikasi - PPL-12 / TMG-45).
+// GetCatalogProduct menangani GET /api/v1/catalog/:id (Akses Publik / Tanpa Autentikasi - TMG-45 / TMG-45).
 // Menampilkan detail produk katalog tanpa data rahasia harga beli (buy_price).
 func (h *ProductHandler) GetCatalogProduct(c *gin.Context) {
 	idStr := c.Param("id")
@@ -124,7 +201,7 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 	response.OK(c, "berhasil mengambil daftar produk", result)
 }
 
-// GetLowStockAlerts menangani GET /api/v1/products/low-stock (Khusus Owner - PPL-08 / TMG-36, TMG-37).
+// GetLowStockAlerts menangani GET /api/v1/products/low-stock (Khusus Owner - TMG-37 / TMG-36, TMG-37).
 // Mengembalikan ringkasan produk yang stoknya menipis (stock <= min_stock) untuk peringatan dashboard Owner.
 func (h *ProductHandler) GetLowStockAlerts(c *gin.Context) {
 	summary, err := h.productUsecase.GetLowStockAlerts(c.Request.Context())

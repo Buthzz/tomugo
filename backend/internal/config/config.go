@@ -15,6 +15,8 @@ type Config struct {
 	GoogleOAuth GoogleOAuthConfig
 	R2          R2Config
 	Redis       RedisConfig
+	Duitku      DuitkuConfig
+	Biteship    BiteshipConfig
 }
 
 // AppConfig menyimpan informasi dasar aplikasi.
@@ -50,6 +52,21 @@ type RedisConfig struct {
 	URL string
 }
 
+// DuitkuConfig menyimpan kredensial payment gateway Duitku Sandbox.
+type DuitkuConfig struct {
+	MerchantCode string
+	APIKey       string
+	Env          string
+	CallbackURL  string
+}
+
+// BiteshipConfig menyimpan kredensial kurir logistik Biteship Sandbox.
+type BiteshipConfig struct {
+	APIKey           string
+	Env              string
+	OriginPostalCode string
+}
+
 // Load membaca seluruh environment variable dan menyusun struct Config.
 func Load() *Config {
 	env := os.Getenv("APP_ENV")
@@ -82,6 +99,11 @@ func Load() *Config {
 		redisURL = "redis://localhost:6379"
 	}
 
+	r2PublicURL := os.Getenv("R2_PUBLIC_URL")
+	if r2PublicURL == "" {
+		r2PublicURL = "https://r2-tomugo.zenx.my.id"
+	}
+
 	return &Config{
 		App: AppConfig{
 			Env:  env,
@@ -103,10 +125,21 @@ func Load() *Config {
 			SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
 			BucketName:      os.Getenv("R2_BUCKET_NAME"),
 			Endpoint:        os.Getenv("R2_ENDPOINT"),
-			PublicURL:       os.Getenv("R2_PUBLIC_URL"),
+			PublicURL:       r2PublicURL,
 		},
 		Redis: RedisConfig{
 			URL: redisURL,
+		},
+		Duitku: DuitkuConfig{
+			MerchantCode: os.Getenv("DUITKU_MERCHANT_CODE"),
+			APIKey:       os.Getenv("DUITKU_API_KEY"),
+			Env:          os.Getenv("DUITKU_ENV"),
+			CallbackURL:  os.Getenv("DUITKU_CALLBACK_URL"),
+		},
+		Biteship: BiteshipConfig{
+			APIKey:           os.Getenv("BITESHIP_API_KEY"),
+			Env:              os.Getenv("BITESHIP_ENV"),
+			OriginPostalCode: os.Getenv("BITESHIP_ORIGIN_POSTAL_CODE"),
 		},
 	}
 }

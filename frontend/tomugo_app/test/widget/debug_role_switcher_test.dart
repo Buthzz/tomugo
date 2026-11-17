@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
@@ -24,7 +25,10 @@ class _FakeProdAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthResult> signInWithGoogle({GoogleMockCase? mockCase}) async {
+  Future<AuthResult> signInWithGoogle({
+    GoogleMockCase? mockCase,
+    String? emailOrToken,
+  }) async {
     return const AuthResult(status: AuthStatus.authFailed);
   }
 
@@ -54,6 +58,54 @@ class _FakeProdAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> getCurrentUser() async => null;
+
+  @override
+  Future<AuthUser?> updateProfile(
+          {String? name, String? phoneNumber, String? avatarUrl}) async =>
+      null;
+
+  @override
+  Future<AuthUser?> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async =>
+      null;
+
+  @override
+  Future<List<AuthUser>> getCashiers() async => [];
+
+  @override
+  Future<AuthUser?> createCashier({
+    required String name,
+    required String email,
+    required String phone,
+    String? password,
+  }) async =>
+      null;
+
+  @override
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async =>
+      null;
+
+  @override
+  Future<bool> setCashierStatus({
+    String? id,
+    required String email,
+    required bool isActive,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async =>
+      true;
 }
 
 void main() {
@@ -88,8 +140,8 @@ void main() {
       expect(find.text('Ubah Kasus'), findsNothing);
       expect(find.byType(Radio), findsNothing);
 
-      // Tombol resmi tetap ada
-      expect(find.text('Masuk dengan Email'), findsOneWidget);
+      // Tombol resmi tunggal Masuk dengan Google (Email dinonaktifkan per arahan)
+      expect(find.text('Masuk dengan Email'), findsNothing);
       expect(find.text('Masuk dengan Google'), findsOneWidget);
     });
 
@@ -264,7 +316,7 @@ void main() {
     });
 
     testWidgets(
-        '6. Kasir hanya melihat 3 tab dan ditolak dari route laporan (PPL-02)',
+        '6. Kasir hanya melihat 3 tab dan ditolak dari route laporan (TMG-18)',
         (WidgetTester tester) async {
       configureViewport(tester);
 
@@ -388,6 +440,71 @@ void main() {
       await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
       expect(find.text('Mode Pengujian'), findsNothing);
+    });
+
+    testWidgets(
+        '10. Mode Pengujian mendukung peralihan peran langsung pada AuthRepositoryImpl tanpa logout',
+        (WidgetTester tester) async {
+      configureViewport(tester);
+
+      // Pasang AuthRepositoryImpl dengan fallback aktif
+      final prodRepo = AuthRepositoryImpl();
+      authController.setRepository(prodRepo);
+
+      // Mulai sebagai Owner
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-google-owner-001',
+        email: 'owner@tomugo.com',
+        name: 'Pemilik Toko',
+        role: UserRole.owner,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: AppRouter.generateRoute,
+          home: const Scaffold(
+            body: OwnerHeader(
+              title: 'Dashboard Toko',
+              subtitle: 'Ringkasan operasional',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Buka bottom sheet Mode Uji
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      // Verifikasi komponen aktif
+      expect(find.text('Mode Pengujian'), findsOneWidget);
+      expect(find.text('Uji sebagai Pemilik Toko'), findsOneWidget);
+      expect(find.text('Uji sebagai Kasir'), findsOneWidget);
+      expect(find.text('Uji sebagai Pembeli'), findsOneWidget);
+
+      // Beralih ke Kasir
+      await tester.tap(find.text('Uji sebagai Kasir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(authController.userRole, UserRole.cashier);
+      expect(authController.currentUser?.email, 'kasir@tomugo.com');
+      expect(find.byType(OwnerMainScreen), findsOneWidget);
+
+      // Beralih ke Pembeli dari tampilan kasir
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Uji sebagai Pembeli'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(authController.userRole, UserRole.buyer);
+      expect(authController.currentUser?.email, 'buyer@tomugo.com');
+      expect(find.byType(HomePage), findsOneWidget);
     });
   });
 }

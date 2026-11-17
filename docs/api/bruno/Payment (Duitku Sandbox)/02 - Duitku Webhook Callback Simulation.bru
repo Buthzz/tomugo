@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/payments/duitku/callback
+  url: {{baseUrl}}/api/v1/payments/duitku/callback
   body: formUrlEncoded
   auth: none
 }
@@ -22,7 +22,7 @@ body:form-urlencoded {
   additionalParam: 
   paymentCode: SP
   resultCode: 00
-  merchantUserId: developer@tomugo.com
+  merchantUserId: customer@tomugo.com
   reference: DS1234567890123456
   signature: 6f2219a5e60217c9ba9b28e9d05ee198
 }

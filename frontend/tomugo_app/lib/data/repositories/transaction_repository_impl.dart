@@ -1,4 +1,4 @@
-// Implementasi TransactionRepository untuk integrasi API transaksi kasir (PPL-09, PPL-10, PPL-11)
+// Implementasi TransactionRepository untuk integrasi API transaksi kasir (TMG-38, TMG-39, TMG-43)
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/transaction_repository.dart';

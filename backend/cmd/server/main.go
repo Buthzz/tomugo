@@ -12,10 +12,12 @@ import (
 
 	"github.com/joho/godotenv"
 	"tomugo/backend/internal/config"
-	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/handler/http/middleware"
+	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/infrastructure/database"
 	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
+	"tomugo/backend/internal/infrastructure/payment"
+	"tomugo/backend/internal/infrastructure/storage"
 	"tomugo/backend/internal/pkg/logger"
 	"tomugo/backend/internal/service"
 )
@@ -38,27 +40,49 @@ func main() {
 
 	db, err := database.NewPostgresDB(ctx, &cfg.Database)
 	if err != nil {
-		logger.Warn("peringatan: tidak dapat terhubung ke PostgreSQL pada startup awal", "error", err)
-		// Tetap sediakan db instance dengan pool nil agar health check dapat merespons disconnected
-		db = &database.PostgresDB{Pool: nil}
-	} else {
-		defer db.Close()
+		logger.Warn("peringatan: tidak dapat terhubung ke PostgreSQL pada startup awal (akan memulihkan diri secara otomatis)", "error", err)
+	}
+	defer db.Close()
+
+	// Jika koneksi awal belum terhubung (misal database container masih booting),
+	// jalankan background retry worker agar koneksi dipulihkan segera saat database siap.
+	if db.GetPool() == nil {
+		go func() {
+			ticker := time.NewTicker(5 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					if reconnectErr := db.Reconnect(ctx); reconnectErr == nil {
+						logger.Info("koneksi PostgreSQL berhasil dipulihkan secara otomatis (self-healing)")
+						return
+					}
+				}
+			}
+		}()
 	}
 
 	// 5. Inisialisasi Repository
-	var userRepo = repositoryimpl.NewUserRepository(db.Pool)
-	var authRepo = repositoryimpl.NewAuthRepository(db.Pool)
-	var productRepo = repositoryimpl.NewProductRepository(db.Pool)
-	var stockRepo = repositoryimpl.NewStockRepository(db.Pool)
-	var transactionRepo = repositoryimpl.NewTransactionRepository(db.Pool)
+	var userRepo = repositoryimpl.NewUserRepository(db)
+	var authRepo = repositoryimpl.NewAuthRepository(db)
+	var productRepo = repositoryimpl.NewProductRepository(db)
+	var stockRepo = repositoryimpl.NewStockRepository(db)
+	var transactionRepo = repositoryimpl.NewTransactionRepository(db)
+	var storeRepo = repositoryimpl.NewStoreRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
 	userService := service.NewUserService(userRepo)
+	storeService := service.NewStoreService(storeRepo)
 	productService := service.NewProductService(productRepo)
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
+	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
+	paymentService := service.NewPaymentService(duitkuClient)
+	storageService := storage.NewR2Storage(&cfg.R2)
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
@@ -66,18 +90,22 @@ func main() {
 	healthHandler := v1.NewHealthHandler(db)
 	docsHandler := v1.NewDocsHandler()
 	authHandler := v1.NewAuthHandler(authService)
-	userHandler := v1.NewUserHandler(userService)
-	productHandler := v1.NewProductHandler(productService)
+	userHandler := v1.NewUserHandler(userService, storageService)
+	storeHandler := v1.NewStoreHandler(storeService, storageService)
+	productHandler := v1.NewProductHandler(productService, storageService)
 	stockHandler := v1.NewStockHandler(stockService)
 	transactionHandler := v1.NewTransactionHandler(transactionService)
+	paymentHandler := v1.NewPaymentHandler(paymentService)
 
 	// 8. Daftarkan router
 	router := v1.SetupRouter(v1.RouterConfig{
 		AuthHandler:        authHandler,
 		UserHandler:        userHandler,
+		StoreHandler:       storeHandler,
 		ProductHandler:     productHandler,
 		StockHandler:       stockHandler,
 		TransactionHandler: transactionHandler,
+		PaymentHandler:     paymentHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,
 		AuthMiddleware:     authMiddleware,

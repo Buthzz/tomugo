@@ -1,6 +1,6 @@
-# Tomugo (Toko Kelontong Modern)
+# TOMUGO (Toko Muttoyah Go)
 
-Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan arsitektur backend terpusat berbasis **RESTful API** (Golang) dan **PostgreSQL**, dirancang untuk modernisasi operasional toko (kasir/POS, stok barang, dan pemesanan online).
+TOMUGO (Toko Muttoyah Go) adalah aplikasi manajemen toko sembako modern berbasis **Mobile App** (Flutter) dengan arsitektur backend terpusat berbasis **RESTful API** (Golang) dan **PostgreSQL**, dirancang untuk modernisasi operasional toko (kasir/POS, inventaris stok barang, dan pemesanan online pelanggan desa).
 
 ---
 
@@ -95,7 +95,7 @@ Tomugo adalah aplikasi toko kelontong berbasis **Mobile App** (Flutter) dengan a
   cd backend
   go test -v -count=1 ./...
   ```
-* **Frontend Test Suite (142+ Widget & Unit Tests)**:
+* **Frontend Test Suite (178/178 Widget & Unit Tests Pass)**:
   ```bash
   cd frontend/tomugo_app
   dart format --output=none --set-exit-if-changed lib test
@@ -136,9 +136,13 @@ tomugo/
 ---
 
 ## 📖 Dokumentasi Terkait
-- [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/CONTRIBUTING.md)
-- [Gambaran Umum Sistem](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/system-overview.md)
-- [Architecture Decision Records (ADR)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/architecture/adr.md)
-- [Catatan Sprint 1](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/sprint/sprint-1.md)
-- [Panduan Deployment Arcane & Docker (TMG-100, TMG-107)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/deploy-arcane.md)
-- [Panduan Integrasi Alat (Jira, GitHub, Slack, MCP)](file:///home/mfjrxn/Downloads/UTM/PPL/PROJECT/tomugo/docs/setup/integrations.md)
+- [Spesifikasi Kebutuhan Perangkat Lunak IEEE Std 830-1998 (SRS.md)](./SRS.md)
+- [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](./CONTRIBUTING.md)
+- [Gambaran Umum Sistem](./docs/architecture/system-overview.md)
+- [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
+- [Architecture Decision Records (ADR)](./docs/architecture/adr.md)
+- [Catatan Sprint 1 (100% Selesai)](./docs/sprint/sprint-1.md)
+- [Catatan Sprint 2 (100% Selesai)](./docs/sprint/sprint-2.md)
+- [Matriks Kasus Uji (Test Cases)](./docs/qa/test-cases.md)
+- [Panduan Deployment Arcane & Docker (TMG-100, TMG-107)](./docs/setup/deploy-arcane.md)
+- [Panduan Integrasi Alat (Jira, GitHub, Slack, MCP)](./docs/setup/integrations.md)

@@ -12,11 +12,12 @@ jobs:
   notify-pr:
     name: Notifikasi Pull Request
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && env.SLACK_WEBHOOK_URL != ''
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_PR }}
+    if: github.event_name == 'pull_request'
     steps:
       - name: Kirim notifikasi PR ke Slack
+        if: env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_PR }}
         run: |
           ACTION="${{ github.event.action }}"
           TITLE="${{ github.event.pull_request.title }}"
@@ -38,11 +39,12 @@ jobs:
   notify-deploy:
     name: Notifikasi Rilis Main
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SLACK_WEBHOOK_URL != ''
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Kirim notifikasi rilis main ke Slack
+        if: env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOY }}
         run: |
           COMMIT_MSG="${{ github.event.head_commit.message }}"
           COMMIT_URL="${{ github.event.head_commit.url }}"

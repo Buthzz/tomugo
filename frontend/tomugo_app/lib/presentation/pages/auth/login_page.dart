@@ -1,5 +1,7 @@
 // Halaman Masuk TOMUGO Revisi (Email & Password serta Google Sign-In)
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -14,12 +16,12 @@ import 'widgets/google_sign_in_button.dart';
 /// Halaman Masuk Mobile TOMUGO
 class LoginPage extends StatefulWidget {
   final bool initialShowEmailForm;
-  final GoogleMockCase initialMockCase;
+  final GoogleMockCase? initialMockCase;
 
   const LoginPage({
     super.key,
     this.initialShowEmailForm = false,
-    this.initialMockCase = GoogleMockCase.caseAExistingComplete,
+    this.initialMockCase,
   });
 
   @override
@@ -27,27 +29,30 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final AuthController _authController = AuthController();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId: AppConfig.googleServerClientId,
+  );
+
+  /*
+  // Catatan: Form email & password dinonaktifkan sementara sesuai arahan
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   late bool _showEmailForm;
-
-  final AuthController _authController = AuthController();
   late GoogleMockCase _selectedMockCase;
+  */
 
   @override
   void initState() {
     super.initState();
-    _showEmailForm = widget.initialShowEmailForm;
-    _selectedMockCase = widget.initialMockCase;
     _authController.addListener(_onAuthStateChanged);
   }
 
   @override
   void dispose() {
     _authController.removeListener(_onAuthStateChanged);
-    _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -55,6 +60,7 @@ class _LoginPageState extends State<LoginPage> {
     if (mounted) setState(() {});
   }
 
+  /*
   Future<void> _handleEmailPasswordLogin() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
@@ -91,18 +97,55 @@ class _LoginPageState extends State<LoginPage> {
       _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
     }
   }
+  */
 
   Future<void> _handleGoogleSignIn() async {
+    String? selectedEmail;
+    String? googleIdToken;
+
+    // Jika bukan pengujian otomatis dengan mockCase spesifik, luncurkan dialog akun Google sistem HP
+    if (widget.initialMockCase == null) {
+      try {
+        await _googleSignIn.signOut().catchError((_) => null);
+        final account = await _googleSignIn.signIn();
+        if (account == null) {
+          // Pengguna membatalkan / menutup popup akun Google di HP
+          return;
+        }
+        selectedEmail = account.email;
+        try {
+          final auth = await account.authentication;
+          googleIdToken = auth.idToken;
+        } catch (_) {}
+      } catch (e) {
+        debugPrint('Google Sign-In error: $e');
+        if (!mounted) return;
+        _authController.setErrorMessage(
+          'Tidak dapat memuat akun Google dari perangkat. Periksa koneksi atau Google Play Services.',
+        );
+        return;
+      }
+    }
+
+    // Selalu prioritaskan token resmi atau email terpilih agar mapping peran RBAC akurat
+    final tokenOrEmail = (googleIdToken != null && googleIdToken.isNotEmpty)
+        ? googleIdToken
+        : ((selectedEmail != null && selectedEmail.isNotEmpty)
+            ? selectedEmail
+            : null);
+
     final result = await _authController.signInWithGoogle(
-      mockCase: _selectedMockCase,
+      mockCase: widget.initialMockCase,
+      emailOrToken: tokenOrEmail,
     );
 
     if (!mounted) return;
 
     switch (result.status) {
       case AuthStatus.authenticated:
-        // Case A: Akun Google ada dan profil lengkap
-        _navigateBasedOnRole(result.user?.role ?? UserRole.buyer);
+        // Navigasi murni berdasarkan peran (RBAC) yang dikonfirmasi oleh database backend
+        final targetRole = result.user?.role ?? UserRole.buyer;
+        _navigateBasedOnRole(targetRole);
         break;
 
       case AuthStatus.profileIncomplete:
@@ -137,26 +180,30 @@ class _LoginPageState extends State<LoginPage> {
 
   void _navigateBasedOnRole(UserRole role) {
     if (role == UserRole.owner) {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const OwnerMainScreen(initialIndex: 0),
         ),
+        (route) => false,
       );
     } else if (role == UserRole.cashier) {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const OwnerMainScreen(initialIndex: 1),
         ),
+        (route) => false,
       );
     } else {
-      Navigator.of(context).pushReplacement(
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const BuyerMainScreen(),
         ),
+        (route) => false,
       );
     }
   }
 
+  /*
   void _showForgotPasswordDialog() {
     showDialog(
       context: context,
@@ -200,6 +247,7 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+  */
 
   @override
   Widget build(BuildContext context) {
@@ -234,17 +282,15 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    _showEmailForm
-                        ? 'Masukkan email dan kata sandi akun TOMUGO Anda.'
-                        : 'Pilih cara masuk ke akun TOMUGO',
-                    style: const TextStyle(
+                  const Text(
+                    'Silakan masuk ke akun TOMUGO Anda dengan Google.',
+                    style: TextStyle(
                       fontSize: 14,
                       color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
                   // Feedback Banner (Error / Success)
                   if (errorMessage != null)
@@ -262,6 +308,20 @@ class _LoginPageState extends State<LoginPage> {
                       isError: false,
                       onClose: () => _authController.clearMessages(),
                     ),
+
+                  // 1 Tombol Utama Tunggal: Masuk dengan Google
+                  GoogleSignInButton(
+                    key: const Key('login_with_google_button'),
+                    onPressed: _handleGoogleSignIn,
+                    isLoading: isLoading,
+                    label: 'Masuk dengan Google',
+                  ),
+
+                  /*
+                  // ===================================================================
+                  // CATATAN: Fitur Masuk dengan Email & Password dikomentari sementara
+                  // Sesuai arahan: hanya menggunakan 1 tombol Masuk dengan Google saja.
+                  // ===================================================================
 
                   if (!_showEmailForm) ...[
                     // Tampilan Pilihan Cara Masuk Utama
@@ -517,6 +577,7 @@ class _LoginPageState extends State<LoginPage> {
                       label: 'Masuk dengan Google',
                     ),
                   ],
+                  */
 
                   const SizedBox(height: 32),
                 ],

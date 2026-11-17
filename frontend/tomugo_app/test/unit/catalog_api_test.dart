@@ -60,6 +60,20 @@ class FakeApiClient implements ApiClient {
   }
 
   @override
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    lastEndpoint = endpoint;
+    if (exceptionToThrow != null) {
+      throw exceptionToThrow!;
+    }
+    return responseToReturn ?? {'success': true, 'data': {}};
+  }
+
+  @override
   Future<Map<String, dynamic>> delete(
     String endpoint, {
     Map<String, String>? headers,
@@ -81,6 +95,7 @@ class FakeProductRepository implements ProductRepository {
   @override
   Future<List<ProductModel>> getCatalogProducts({
     String? search,
+    String? category,
     int page = 1,
     int limit = 100,
   }) async {
@@ -92,7 +107,19 @@ class FakeProductRepository implements ProductRepository {
   }
 
   @override
-  Future<ProductModel?> getProductById(String id) async {
+  Future<List<ProductModel>> getProducts({
+    String? search,
+    String? category,
+    int page = 1,
+    int limit = 150,
+    String? token,
+  }) async {
+    return getCatalogProducts(
+        search: search, category: category, page: page, limit: limit);
+  }
+
+  @override
+  Future<ProductModel?> getProductById(String id, {String? token}) async {
     if (shouldThrow) {
       throw const ServerException(message: 'Server error');
     }
@@ -102,6 +129,50 @@ class FakeProductRepository implements ProductRepository {
       return null;
     }
   }
+
+  @override
+  Future<ProductModel> createProduct(ProductModel product,
+      {String? token}) async {
+    productsToReturn.insert(0, product);
+    return product;
+  }
+
+  @override
+  Future<ProductModel> updateProduct(ProductModel product,
+      {String? token}) async {
+    final idx = productsToReturn.indexWhere((p) => p.id == product.id);
+    if (idx != -1) productsToReturn[idx] = product;
+    return product;
+  }
+
+  @override
+  Future<bool> deleteProduct(String id, {String? token}) async {
+    productsToReturn.removeWhere((p) => p.id == id);
+    return true;
+  }
+
+  @override
+  Future<List<ProductModel>> getLowStockAlerts({String? token}) async {
+    return productsToReturn.where((p) => p.isLowStock).toList();
+  }
+
+  @override
+  Future<bool> addStock({
+    required String productId,
+    required int quantity,
+    String? notes,
+    String? token,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> adjustStock({
+    required String productId,
+    required int newStock,
+    String? reason,
+    String? token,
+  }) async =>
+      true;
 }
 
 void main() {

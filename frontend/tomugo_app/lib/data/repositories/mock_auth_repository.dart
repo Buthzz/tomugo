@@ -119,9 +119,51 @@ class MockAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
+    String? emailOrToken,
   }) async {
     // Simulasi interaksi Google Account Picker
     await Future.delayed(const Duration(milliseconds: 350));
+
+    if (emailOrToken != null && emailOrToken.isNotEmpty) {
+      final clean = emailOrToken.toLowerCase();
+      if (clean.contains('owner') || clean.contains('pemilik')) {
+        const user = AuthUser(
+          id: 'usr-google-owner-001',
+          email: 'owner@tomugo.com',
+          name: 'Pemilik Toko',
+          role: UserRole.owner,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return const AuthResult(status: AuthStatus.authenticated, user: user);
+      } else if (clean.contains('kasir') || clean.contains('cashier')) {
+        const user = AuthUser(
+          id: 'usr-google-cashier-001',
+          email: 'kasir@tomugo.com',
+          name: 'Kasir Toko',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return const AuthResult(status: AuthStatus.authenticated, user: user);
+      } else {
+        final emailPart = emailOrToken.contains('@')
+            ? emailOrToken.split('@')[0]
+            : emailOrToken;
+        final user = AuthUser(
+          id: 'usr-google-buyer-001',
+          email: emailOrToken,
+          name: emailPart,
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        );
+        _currentUser = user;
+        return AuthResult(status: AuthStatus.authenticated, user: user);
+      }
+    }
 
     final selectedCase = mockCase ?? _activeMockCase;
 
@@ -372,20 +414,61 @@ class MockAuthRepository implements AuthRepository {
     return _currentUser;
   }
 
+  @override
+  Future<AuthUser?> updateProfile({
+    String? name,
+    String? phoneNumber,
+    String? avatarUrl,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    if (_currentUser == null) return null;
+    final updated = _currentUser!.copyWith(
+      name: name ?? _currentUser!.name,
+      phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+      avatarUrl: avatarUrl ?? _currentUser!.avatarUrl,
+    );
+    _currentUser = updated;
+    final normalized = updated.email.trim().toLowerCase();
+    if (_registeredAccounts.containsKey(normalized)) {
+      _registeredAccounts[normalized] = _MockAccountData(
+        password: _registeredAccounts[normalized]!.password,
+        user: updated,
+      );
+    }
+    return updated;
+  }
+
+  @override
+  Future<AuthUser?> uploadAvatar({
+    required List<int> fileBytes,
+    required String filename,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    final mockUrl =
+        'https://r2-tomugo.zenx.my.id/avatars/${_currentUser?.id ?? "mock"}-${DateTime.now().millisecondsSinceEpoch}.webp';
+    return updateProfile(avatarUrl: mockUrl);
+  }
+
   /// Mendapatkan seluruh akun kasir untuk kebutuhan Owner (Phase 5)
-  List<AuthUser> getCashiers() {
+  List<AuthUser> getCashiersSync() {
     return _registeredAccounts.values
         .map((a) => a.user)
         .where((u) => u.role == UserRole.cashier)
         .toList();
   }
 
+  @override
+  Future<List<AuthUser>> getCashiers() async {
+    return getCashiersSync();
+  }
+
   /// Membuat akun kasir baru oleh Owner (Scenario 9)
+  @override
   Future<AuthUser> createCashier({
     required String name,
     required String email,
     required String phone,
-    required String password,
+    String? password,
   }) async {
     await Future.delayed(const Duration(milliseconds: 250));
     final normalizedEmail = email.trim().toLowerCase();
@@ -401,15 +484,47 @@ class MockAuthRepository implements AuthRepository {
     );
 
     _registeredAccounts[normalizedEmail] = _MockAccountData(
-      password: password,
+      password: password ?? 'password123',
       user: newCashier,
     );
 
     return newCashier;
   }
 
+  /// Memperbarui informasi akun kasir
+  @override
+  Future<AuthUser?> updateCashier({
+    required String id,
+    required String name,
+    required String email,
+    required String phone,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final normalizedEmail = email.trim().toLowerCase();
+    for (final key in _registeredAccounts.keys.toList()) {
+      final account = _registeredAccounts[key]!;
+      if (account.user.id == id ||
+          account.user.email.toLowerCase() == normalizedEmail) {
+        final updatedUser = account.user.copyWith(
+          name: name.trim(),
+          email: normalizedEmail,
+          phoneNumber: phone.trim(),
+        );
+        _registeredAccounts.remove(key);
+        _registeredAccounts[normalizedEmail] = _MockAccountData(
+          password: account.password,
+          user: updatedUser,
+        );
+        return updatedUser;
+      }
+    }
+    return null;
+  }
+
   /// Mengubah status aktif/nonaktif akun kasir oleh Owner (Scenario 10)
+  @override
   Future<bool> setCashierStatus({
+    String? id,
     required String email,
     required bool isActive,
   }) async {
@@ -428,6 +543,18 @@ class MockAuthRepository implements AuthRepository {
       _currentUser = null;
     }
 
+    return true;
+  }
+
+  /// Menghapus akun kasir dari sistem
+  @override
+  Future<bool> deleteCashier({
+    required String id,
+    required String email,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final normalizedEmail = email.trim().toLowerCase();
+    _registeredAccounts.remove(normalizedEmail);
     return true;
   }
 

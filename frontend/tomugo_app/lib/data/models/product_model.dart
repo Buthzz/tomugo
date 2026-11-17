@@ -1,4 +1,4 @@
-/// Model data produk / barang inventaris Tomugo (PPL-05, PPL-12)
+/// Model data produk / barang inventaris Tomugo (TMG-23, TMG-45)
 class ProductModel {
   final String id;
   final String name;
@@ -7,8 +7,8 @@ class ProductModel {
   final int costPrice; // Harga Beli (Khusus Pemilik)
   final int stock; // Stok Tersedia
   final String? iconName; // Identifikasi ikon untuk visualisasi
-  final String category; // Kategori produk untuk pencarian pembeli (PPL-12)
-  final String? imagePath; // Path aset atau URL foto produk (PPL-12 / TMG-44)
+  final String category; // Kategori produk untuk pencarian pembeli (TMG-45)
+  final String? imagePath; // Path aset atau URL foto produk (TMG-45 / TMG-44)
 
   const ProductModel({
     required this.id,

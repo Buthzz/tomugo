@@ -8,7 +8,7 @@ import (
 	"tomugo/backend/internal/domain/entity"
 )
 
-// ProductFilter mewakili kriteria pencarian, filter kategori/stok, peringatan stok, dan paginasi produk (PPL-05, PPL-08, PPL-12).
+// ProductFilter mewakili kriteria pencarian, filter kategori/stok, peringatan stok, dan paginasi produk (TMG-23, TMG-37, TMG-45).
 type ProductFilter struct {
 	Search       string
 	Category     string

@@ -7,6 +7,7 @@ import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
+import '../../widgets/cart_badge_button.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../owner/owner_main_screen.dart';
 import '../profile/profile_page.dart';
@@ -14,7 +15,7 @@ import 'widgets/buyer_product_card.dart';
 import 'widgets/buyer_product_list_card.dart';
 import 'widgets/product_detail_bottom_sheet.dart';
 
-/// Halaman Beranda & Katalog Produk Pembeli (PPL-12 / TMG-44, PPL-03)
+/// Halaman Beranda & Katalog Produk Pembeli (TMG-45 / TMG-44, TMG-15)
 /// Memungkinkan pembeli melihat daftar harga jual dan ketersediaan stok barang dari rumah.
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
@@ -74,12 +75,13 @@ class _HomePageState extends State<HomePage> {
         actions: [
           if (kDebugMode)
             const DebugTestModeButton(iconColor: AppColors.primary),
+          const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
           if (authController.userRole == UserRole.owner ||
               authController.userRole == UserRole.admin)
             IconButton(
               icon:
                   const Icon(Icons.dashboard_rounded, color: AppColors.primary),
-              tooltip: 'Mode Pemilik (PPL-05)',
+              tooltip: 'Mode Pemilik (TMG-23)',
               onPressed: () {
                 RouteGuard.checkAccessOrDeny(
                   context,
@@ -507,7 +509,7 @@ class _HomePageState extends State<HomePage> {
                               crossAxisCount: 2,
                               mainAxisSpacing: 12,
                               crossAxisSpacing: 12,
-                              childAspectRatio: 0.68,
+                              childAspectRatio: 0.62,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {

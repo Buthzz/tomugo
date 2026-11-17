@@ -1,4 +1,4 @@
-// Layanan bisnis transaksi kasir (POS) dan perhitungan otomatis total serta kembalian (PPL-09, PPL-10)
+// Layanan bisnis transaksi kasir (POS) dan perhitungan otomatis total serta kembalian (TMG-38, TMG-39)
 package service
 
 import (
@@ -36,7 +36,7 @@ func NewTransactionService(
 }
 
 // CreateTransaction memproses transaksi kasir: validasi stok, perhitungan total & kembalian (integer Rupiah),
-// pengurangan stok secara atomik, dan penerbitan nota transaksi unik (PPL-09, PPL-10).
+// pengurangan stok secara atomik, dan penerbitan nota transaksi unik (TMG-38, TMG-39).
 func (s *transactionService) CreateTransaction(
 	ctx context.Context,
 	cashierID uuid.UUID,

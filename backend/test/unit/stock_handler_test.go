@@ -1,4 +1,4 @@
-// Unit test endpoint HTTP manajemen dan mutasi stok barang (TMG-33 / PPL-06, PPL-07)
+// Unit test endpoint HTTP manajemen dan mutasi stok barang (TMG-33, TMG-35)
 package unit
 
 import (
@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/dto/response"
-	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/handler/http/middleware"
+	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/service"
 )
 
@@ -100,7 +100,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 	}
 
 	// 1. Uji Tambah Stok (Restock) oleh Owner (200 OK)
-	t.Run("Owner dapat restock barang masuk (PPL-07)", func(t *testing.T) {
+	t.Run("Owner dapat restock barang masuk (TMG-33)", func(t *testing.T) {
 		r := setupStockRouter(entity.RoleOwner, true)
 		payload := map[string]interface{}{
 			"product_id": prod.ID.String(),
@@ -118,7 +118,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
@@ -149,7 +149,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 	})
 
 	// 3. Uji Potong Stok oleh Kasir (200 OK)
-	t.Run("Kasir dapat memotong stok transaksi POS (PPL-06)", func(t *testing.T) {
+	t.Run("Kasir dapat memotong stok transaksi POS (TMG-35)", func(t *testing.T) {
 		r := setupStockRouter(entity.RoleKasir, true)
 		payload := map[string]interface{}{
 			"product_id":     prod.ID.String(),
@@ -168,7 +168,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
@@ -196,7 +196,7 @@ func TestStockHTTPHandler_OperationsAndRBAC(t *testing.T) {
 		}
 
 		var res struct {
-			Success bool                          `json:"success"`
+			Success bool                           `json:"success"`
 			Data    response.StockMovementResponse `json:"data"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &res)
