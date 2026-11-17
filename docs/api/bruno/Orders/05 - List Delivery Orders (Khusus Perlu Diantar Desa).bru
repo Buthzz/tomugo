@@ -1,0 +1,25 @@
+meta {
+  name: 05 - List Delivery Orders (Khusus Perlu Diantar Desa)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/orders/store?delivery_only=true
+  body: none
+  auth: bearer
+}
+
+params:query {
+  delivery_only: true
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isDefined
+}
