@@ -24,30 +24,30 @@ type OrderItemResponse struct {
 
 // OrderResponse merepresentasikan format JSON detail lengkap pesanan online.
 type OrderResponse struct {
-	ID                 uuid.UUID           `json:"id"`
-	OrderNumber        string              `json:"order_number"`
-	BuyerID            uuid.UUID           `json:"buyer_id"`
-	BuyerName          string              `json:"buyer_name,omitempty"`
-	BuyerPhone         string              `json:"buyer_phone,omitempty"`
-	BuyerEmail         string              `json:"buyer_email,omitempty"`
-	Status             string              `json:"status"`
-	StatusLabel        string              `json:"status_label"`
-	DeliveryType       string              `json:"delivery_type"`
-	DeliveryTypeLabel  string              `json:"delivery_type_label"`
-	ShippingAddress    string              `json:"shipping_address"`
-	Subtotal           int64               `json:"subtotal"`
-	ShippingCost       int64               `json:"shipping_cost"`
-	TotalAmount        int64               `json:"total_amount"`
-	FormattedSubtotal  string              `json:"formatted_subtotal"`
-	FormattedShipping  string              `json:"formatted_shipping"`
-	FormattedTotal     string              `json:"formatted_total"`
-	PaymentMethod      string              `json:"payment_method,omitempty"`
-	PaymentRef         string              `json:"payment_ref,omitempty"`
-	Notes              string              `json:"notes,omitempty"`
-	Items              []OrderItemResponse `json:"items"`
-	TotalItems         int                 `json:"total_items"`
-	CreatedAt          time.Time           `json:"created_at"`
-	UpdatedAt          time.Time           `json:"updated_at"`
+	ID                uuid.UUID           `json:"id"`
+	OrderNumber       string              `json:"order_number"`
+	BuyerID           uuid.UUID           `json:"buyer_id"`
+	BuyerName         string              `json:"buyer_name,omitempty"`
+	BuyerPhone        string              `json:"buyer_phone,omitempty"`
+	BuyerEmail        string              `json:"buyer_email,omitempty"`
+	Status            string              `json:"status"`
+	StatusLabel       string              `json:"status_label"`
+	DeliveryType      string              `json:"delivery_type"`
+	DeliveryTypeLabel string              `json:"delivery_type_label"`
+	ShippingAddress   string              `json:"shipping_address"`
+	Subtotal          int64               `json:"subtotal"`
+	ShippingCost      int64               `json:"shipping_cost"`
+	TotalAmount       int64               `json:"total_amount"`
+	FormattedSubtotal string              `json:"formatted_subtotal"`
+	FormattedShipping string              `json:"formatted_shipping"`
+	FormattedTotal    string              `json:"formatted_total"`
+	PaymentMethod     string              `json:"payment_method,omitempty"`
+	PaymentRef        string              `json:"payment_ref,omitempty"`
+	Notes             string              `json:"notes,omitempty"`
+	Items             []OrderItemResponse `json:"items"`
+	TotalItems        int                 `json:"total_items"`
+	CreatedAt         time.Time           `json:"created_at"`
+	UpdatedAt         time.Time           `json:"updated_at"`
 }
 
 // OrderSummaryResponse merepresentasikan format ringkas untuk riwayat belanja pembeli (PPL-14, PPL-15).

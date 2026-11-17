@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/domain/repository"
+	"tomugo/backend/internal/domain/usecase"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/dto/response"
 	v1 "tomugo/backend/internal/handler/http/v1"
@@ -352,6 +353,59 @@ func (m *mockUserRepoForOrder) FindByRole(ctx context.Context, role entity.UserR
 		}
 	}
 	return list, int64(len(list)), nil
+}
+
+func (m *mockUserRepoForOrder) FindByGoogleID(ctx context.Context, googleID string) (*entity.User, error) {
+	return nil, nil
+}
+
+func (m *mockUserRepoForOrder) UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error) {
+	if m.users == nil {
+		m.users = make(map[uuid.UUID]*entity.User)
+	}
+	m.users[user.ID] = user
+	return user, nil
+}
+
+func (m *mockUserRepoForOrder) FindCashiers(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		if u.Role == entity.RoleKasir {
+			list = append(list, u)
+		}
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForOrder) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {
+	if m.users == nil {
+		m.users = make(map[uuid.UUID]*entity.User)
+	}
+	cashier.Role = entity.RoleKasir
+	cashier.IsActive = true
+	m.users[cashier.ID] = cashier
+	return cashier, nil
+}
+
+func (m *mockUserRepoForOrder) UpdateCashier(ctx context.Context, cashier *entity.User) error {
+	if u, exists := m.users[cashier.ID]; exists {
+		u.Name = cashier.Name
+		u.Email = cashier.Email
+		u.Phone = cashier.Phone
+	}
+	return nil
+}
+
+func (m *mockUserRepoForOrder) SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error {
+	if u, exists := m.users[id]; exists {
+		u.IsActive = isActive
+	}
+	return nil
+}
+
+func (m *mockUserRepoForOrder) DeleteCashier(ctx context.Context, id uuid.UUID) error {
+	delete(m.users, id)
+	return nil
 }
 
 // =========================================================================
