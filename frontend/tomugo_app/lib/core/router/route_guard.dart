@@ -17,6 +17,9 @@ class RouteGuard {
     '/owner/products': [UserRole.owner, UserRole.cashier],
     '/owner/products/edit': [UserRole.owner],
 
+    // Rute Pesanan Toko Masuk (Owner dan Kasir berizin - TMG-59)
+    '/store-orders': [UserRole.owner, UserRole.cashier, UserRole.admin],
+
     // Rute Kasir / POS
     '/pos': [UserRole.owner, UserRole.cashier],
 
@@ -24,14 +27,19 @@ class RouteGuard {
     '/profile': [UserRole.owner, UserRole.cashier, UserRole.buyer],
 
     // Rute Pembeli
-    '/buyer/home': [UserRole.buyer, UserRole.owner],
-    '/buyer/cart': [UserRole.buyer, UserRole.owner],
-    '/buyer/orders': [UserRole.buyer, UserRole.owner],
-    '/cart': [UserRole.buyer, UserRole.owner],
-    '/checkout': [UserRole.buyer, UserRole.owner],
-    '/orders': [UserRole.buyer, UserRole.owner],
-    '/order-detail': [UserRole.buyer, UserRole.owner],
-    '/payment-instruction': [UserRole.buyer, UserRole.owner],
+    '/buyer/home': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/buyer/cart': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/buyer/orders': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/cart': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/checkout': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/orders': [UserRole.buyer, UserRole.owner, UserRole.admin],
+    '/order-detail': [
+      UserRole.buyer,
+      UserRole.owner,
+      UserRole.cashier,
+      UserRole.admin
+    ],
+    '/payment-instruction': [UserRole.buyer, UserRole.owner, UserRole.admin],
   };
 
   /// Memeriksa apakah suatu peran diizinkan mengakses rute tertentu

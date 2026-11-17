@@ -164,9 +164,14 @@ class AddressController extends ChangeNotifier {
 
   /// Inisialisasi data awal demo untuk pengalaman pengguna instan
   void _seedDefaultAddresses(String uid) {
-    final userName = _authController.currentUser?.name ?? 'Rina Pembeli';
-    final userPhone =
-        _authController.currentUser?.phoneNumber ?? '0812 9876 5432';
+    final rawName = _authController.currentUser?.name;
+    final userName = (rawName != null && rawName.trim().isNotEmpty)
+        ? rawName.trim()
+        : 'Rina Pembeli';
+    final rawPhone = _authController.currentUser?.phoneNumber;
+    final userPhone = (rawPhone != null && rawPhone.trim().isNotEmpty)
+        ? rawPhone.trim()
+        : '0812 9876 5432';
 
     _userAddresses[uid] = [
       AddressModel(

@@ -5,6 +5,7 @@ import '../models/order_model.dart';
 /// Implementasi repositori pesanan tiruan (Fake / In-Memory Mock)
 /// Digunakan untuk development & automated testing tanpa ketergantungan backend live (TMG-55).
 class FakeOrderRepository implements OrderRepository {
+  static int _orderCounter = 1000;
   final List<OrderModel> _orders = [];
   bool simulateNetworkError = false;
   Duration? simulatedDelay;
@@ -30,6 +31,7 @@ class FakeOrderRepository implements OrderRepository {
     String? paymentMethod,
     String? notes,
     String? idempotencyKey,
+    String? token,
   }) async {
     if (simulatedDelay != null) {
       await Future.delayed(simulatedDelay!);
@@ -44,9 +46,9 @@ class FakeOrderRepository implements OrderRepository {
     }
 
     final now = DateTime.now();
-    final suffix = now.millisecondsSinceEpoch.toString();
-    final orderNumber =
-        'TMG-ORD-${suffix.length > 8 ? suffix.substring(suffix.length - 8) : suffix}';
+    final count = ++_orderCounter;
+    final suffix = '${now.millisecondsSinceEpoch}-$count';
+    final orderNumber = 'TMG-ORD-$count';
 
     final order = OrderModel(
       id: 'ord-$suffix',
@@ -73,7 +75,10 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<List<OrderModel>> getOrders({required String buyerId}) async {
+  Future<List<OrderModel>> getOrders({
+    required String buyerId,
+    String? token,
+  }) async {
     if (simulateNetworkError) {
       throw Exception('Gagal mengambil riwayat pesanan: masalah jaringan.');
     }
@@ -81,7 +86,7 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<OrderModel?> getOrderById(String orderId) async {
+  Future<OrderModel?> getOrderById(String orderId, {String? token}) async {
     if (simulateNetworkError) {
       throw Exception('Gagal mengambil detail pesanan: masalah jaringan.');
     }
@@ -93,9 +98,45 @@ class FakeOrderRepository implements OrderRepository {
   }
 
   @override
+  Future<List<OrderModel>> getStoreOrders({
+    String? status,
+    String? deliveryType,
+    bool? deliveryOnly,
+    String? search,
+    int page = 1,
+    int limit = 20,
+    String? token,
+  }) async {
+    if (simulateNetworkError) {
+      throw Exception('Gagal mengambil daftar pesanan toko: masalah jaringan.');
+    }
+    var list = List<OrderModel>.from(_orders);
+    if (status != null && status.isNotEmpty) {
+      list = list.where((o) => o.status.toDbValue() == status).toList();
+    }
+    if (deliveryType != null && deliveryType.isNotEmpty) {
+      list = list.where((o) => o.deliveryType == deliveryType).toList();
+    }
+    if (deliveryOnly == true) {
+      list = list.where((o) => o.deliveryType == 'store_delivery').toList();
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      final q = search.trim().toLowerCase();
+      list = list
+          .where((o) =>
+              o.orderNumber.toLowerCase().contains(q) ||
+              o.buyerName.toLowerCase().contains(q))
+          .toList();
+    }
+    return list;
+  }
+
+  @override
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
+    String? notes,
+    String? token,
   }) async {
     if (simulateNetworkError) {
       throw Exception('Gagal memperbarui status pesanan: masalah jaringan.');
@@ -119,7 +160,7 @@ class FakeOrderRepository implements OrderRepository {
       status: status,
       paymentMethod: existing.paymentMethod,
       paymentRef: existing.paymentRef,
-      notes: existing.notes,
+      notes: notes ?? existing.notes,
       createdAt: existing.createdAt,
       updatedAt: DateTime.now(),
       isSimulated: existing.isSimulated,

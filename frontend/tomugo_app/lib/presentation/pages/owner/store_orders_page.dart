@@ -1,0 +1,757 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/order_model.dart';
+import '../../controllers/auth_controller.dart';
+import '../../controllers/cart_controller.dart';
+import '../../widgets/order_status_badge.dart';
+import '../orders/order_detail_page.dart';
+import 'widgets/owner_header.dart';
+
+/// Halaman Pengelolaan Pesanan Toko bagi Kasir dan Pemilik Toko (TMG-59 / PPL-16, PPL-17)
+class StoreOrdersPage extends StatefulWidget {
+  final bool showBackButton;
+
+  const StoreOrdersPage({
+    super.key,
+    this.showBackButton = false,
+  });
+
+  @override
+  State<StoreOrdersPage> createState() => _StoreOrdersPageState();
+}
+
+class _StoreOrdersPageState extends State<StoreOrdersPage> {
+  final _cartController = CartController();
+  final _searchController = TextEditingController();
+
+  List<OrderModel> _orders = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+  String _selectedFilter = 'Semua';
+  String _searchQuery = '';
+  bool _isMutatingStatus = false;
+
+  final List<String> _filters = [
+    'Semua',
+    'Perlu Diproses',
+    'Perlu Diantar Desa',
+    'Sedang Diproses',
+    'Siap / Diantar',
+    'Selesai',
+    'Dibatalkan',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrders();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadOrders() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      String? statusParam;
+      bool? deliveryOnlyParam;
+
+      switch (_selectedFilter) {
+        case 'Perlu Diproses':
+          // Frontend will filter for pending_payment or paid
+          break;
+        case 'Perlu Diantar Desa':
+          deliveryOnlyParam = true;
+          break;
+        case 'Sedang Diproses':
+          statusParam = 'processing';
+          break;
+        case 'Siap / Diantar':
+          statusParam = 'shipped';
+          break;
+        case 'Selesai':
+          statusParam = 'delivered';
+          break;
+        case 'Dibatalkan':
+          statusParam = 'cancelled';
+          break;
+        default:
+          break;
+      }
+
+      final orders = await _cartController.getStoreOrders(
+        status: statusParam,
+        deliveryOnly: deliveryOnlyParam,
+        search: _searchQuery.isNotEmpty ? _searchQuery : null,
+      );
+
+      if (mounted) {
+        setState(() {
+          _orders = orders;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceFirst('Exception: ', '');
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  List<OrderModel> get _filteredOrders {
+    var list = _orders;
+
+    if (_selectedFilter == 'Perlu Diproses') {
+      list = list
+          .where((o) =>
+              o.status == OrderStatus.pendingPayment ||
+              o.status == OrderStatus.paid)
+          .toList();
+    } else if (_selectedFilter == 'Perlu Diantar Desa') {
+      list = list.where((o) => o.deliveryType == 'store_delivery').toList();
+    }
+
+    if (_searchQuery.trim().isNotEmpty) {
+      final q = _searchQuery.trim().toLowerCase();
+      list = list
+          .where((o) =>
+              o.orderNumber.toLowerCase().contains(q) ||
+              o.buyerName.toLowerCase().contains(q) ||
+              o.buyerPhone.toLowerCase().contains(q))
+          .toList();
+    }
+
+    return list;
+  }
+
+  Future<void> _confirmAndUpdateStatus({
+    required OrderModel order,
+    required OrderStatus targetStatus,
+    required String actionTitle,
+    required String message,
+  }) async {
+    if (_isMutatingStatus) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(actionTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        content: Text(message, style: const TextStyle(fontSize: 13.5)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal',
+                style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Konfirmasi'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isMutatingStatus = true);
+
+    try {
+      await _cartController.updateOrderStatus(order.id, targetStatus);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Status pesanan ${order.orderNumber} berhasil diperbarui.'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+      await _loadOrders();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Gagal memperbarui status: ${e.toString().replaceFirst('Exception: ', '')}'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isMutatingStatus = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final role = AuthController().userRole;
+    final isCashier = role == UserRole.cashier;
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      body: Column(
+        children: [
+          // Header Toko
+          OwnerHeader(
+            title: 'Pesanan Masuk',
+            subtitle: isCashier
+                ? 'Toko Muttoyah · Manajemen pesanan masuk konsumen'
+                : 'Toko Muttoyah · Pemenuhan & status pesanan online',
+            showBackButton: widget.showBackButton,
+            showSettingsButton: !widget.showBackButton,
+          ),
+
+          // Area Pencarian & Filter Kategori
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              children: [
+                // Input Pencarian
+                TextField(
+                  key: const ValueKey('store_order_search_field'),
+                  controller: _searchController,
+                  onChanged: (val) {
+                    setState(() => _searchQuery = val);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Cari no. pesanan atau nama pembeli...',
+                    hintStyle: const TextStyle(
+                        fontSize: 13, color: AppColors.textSecondary),
+                    prefixIcon: const Icon(Icons.search,
+                        size: 20, color: AppColors.textSecondary),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 12),
+                    filled: true,
+                    fillColor: AppColors.backgroundLight,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Chips Filter Kategori
+                SizedBox(
+                  height: 34,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _filters.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final filter = _filters[index];
+                      final isSelected = _selectedFilter == filter;
+                      return ChoiceChip(
+                        key: ValueKey('store_order_filter_$filter'),
+                        label: Text(
+                          filter,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.w600,
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color:
+                              isSelected ? AppColors.primary : AppColors.border,
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _selectedFilter = filter);
+                            _loadOrders();
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Daftar Pesanan
+          Expanded(
+            child: _buildBody(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.cloud_off_rounded,
+                  size: 54, color: AppColors.textSecondary),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 13.5, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _loadOrders,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Coba Lagi'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final orders = _filteredOrders;
+
+    if (orders.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _loadOrders,
+        color: AppColors.primary,
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 60),
+            Center(
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight.withValues(alpha: 0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.assignment_outlined,
+                      size: 48,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Tidak ada pesanan masuk',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _selectedFilter == 'Semua'
+                        ? 'Pesanan online dari pembeli akan muncul di sini.'
+                        : 'Tidak ada pesanan dengan filter "$_selectedFilter".',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadOrders,
+      color: AppColors.primary,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        itemCount: orders.length,
+        itemBuilder: (context, index) {
+          final order = orders[index];
+          return _buildOrderCard(order);
+        },
+      ),
+    );
+  }
+
+  Widget _buildOrderCard(OrderModel order) {
+    String deliveryBadgeText;
+    IconData deliveryIcon;
+    Color deliveryColor;
+
+    switch (order.deliveryType) {
+      case 'store_delivery':
+        deliveryBadgeText = 'Kurir Toko (Satu Desa)';
+        deliveryIcon = Icons.moped_rounded;
+        deliveryColor = const Color(0xFF0284C7);
+        break;
+      case 'courier':
+        deliveryBadgeText = 'Kurir Ekspedisi';
+        deliveryIcon = Icons.local_shipping_rounded;
+        deliveryColor = const Color(0xFF7C3AED);
+        break;
+      case 'pickup':
+      default:
+        deliveryBadgeText = 'Ambil di Toko';
+        deliveryIcon = Icons.storefront_rounded;
+        deliveryColor = const Color(0xFFD97706);
+        break;
+    }
+
+    return Card(
+      key: ValueKey('store_order_card_${order.id}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => OrderDetailPage(order: order),
+            ),
+          );
+          _loadOrders();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Kartu: No Pesanan & Delivery Type
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.orderNumber,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: deliveryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(deliveryIcon, size: 12, color: deliveryColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          deliveryBadgeText,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: deliveryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
+              // Detail Pembeli
+              Row(
+                children: [
+                  const Icon(Icons.person_outline,
+                      size: 16, color: AppColors.textSecondary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      order.buyerName.isNotEmpty ? order.buyerName : 'Pembeli',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (order.buyerPhone.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '(${order.buyerPhone})',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (order.shippingAddress.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.location_on_outlined,
+                        size: 16, color: AppColors.textSecondary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        order.shippingAddress,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: 8),
+              // Ringkasan Barang
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  order.summaryText,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+              // Footer Kartu: Status Badge & Total
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: OrderStatusBadge(
+                      status: order.status,
+                      deliveryType: order.deliveryType,
+                      isCompact: true,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Total Belanja',
+                        style: TextStyle(
+                            fontSize: 10.5, color: AppColors.textSecondary),
+                      ),
+                      Text(
+                        order.formattedTotalAmount,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              // Tombol Aksi Cepat Sesuai Status
+              _buildQuickActionButtons(order),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionButtons(OrderModel order) {
+    if (order.status == OrderStatus.delivered ||
+        order.status == OrderStatus.cancelled) {
+      return const SizedBox.shrink();
+    }
+
+    Widget actionButton;
+
+    switch (order.status) {
+      case OrderStatus.pendingPayment:
+        actionButton = ElevatedButton.icon(
+          key: ValueKey('quick_confirm_payment_${order.id}'),
+          onPressed: _isMutatingStatus
+              ? null
+              : () => _confirmAndUpdateStatus(
+                    order: order,
+                    targetStatus: OrderStatus.paid,
+                    actionTitle: 'Konfirmasi Pembayaran Diterima',
+                    message:
+                        'Apakah pembayaran untuk pesanan ${order.orderNumber} telah diterima?',
+                  ),
+          icon: const Icon(Icons.payments_rounded, size: 16),
+          label: const Text('Konfirmasi Pembayaran'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF16A34A),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        );
+        break;
+
+      case OrderStatus.paid:
+        actionButton = ElevatedButton.icon(
+          key: ValueKey('quick_process_order_${order.id}'),
+          onPressed: _isMutatingStatus
+              ? null
+              : () => _confirmAndUpdateStatus(
+                    order: order,
+                    targetStatus: OrderStatus.processing,
+                    actionTitle: 'Proses Pesanan',
+                    message:
+                        'Mulai siapkan dan kemas produk untuk pesanan ${order.orderNumber}?',
+                  ),
+          icon: const Icon(Icons.inventory_2_outlined, size: 16),
+          label: const Text('Proses & Kemas'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        );
+        break;
+
+      case OrderStatus.processing:
+        final isPickup = order.deliveryType == 'pickup';
+        actionButton = ElevatedButton.icon(
+          key: ValueKey('quick_ship_order_${order.id}'),
+          onPressed: _isMutatingStatus
+              ? null
+              : () => _confirmAndUpdateStatus(
+                    order: order,
+                    targetStatus: OrderStatus.shipped,
+                    actionTitle:
+                        isPickup ? 'Pesanan Siap Diambil' : 'Kirim Pesanan',
+                    message: isPickup
+                        ? 'Tandai pesanan ${order.orderNumber} telah siap untuk diambil pembeli di toko?'
+                        : 'Serahkan pesanan ${order.orderNumber} ke kurir untuk diantar ke pembeli?',
+                  ),
+          icon: Icon(isPickup ? Icons.storefront_rounded : Icons.moped_rounded,
+              size: 16),
+          label:
+              Text(isPickup ? 'Tandai Siap Diambil' : 'Kirim / Antar Pesanan'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0284C7),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        );
+        break;
+
+      case OrderStatus.shipped:
+        final isPickup = order.deliveryType == 'pickup';
+        actionButton = ElevatedButton.icon(
+          key: ValueKey('quick_complete_order_${order.id}'),
+          onPressed: _isMutatingStatus
+              ? null
+              : () => _confirmAndUpdateStatus(
+                    order: order,
+                    targetStatus: OrderStatus.delivered,
+                    actionTitle: 'Selesaikan Pesanan',
+                    message: isPickup
+                        ? 'Konfirmasi bahwa pembeli telah mengambil pesanan ${order.orderNumber} di toko?'
+                        : 'Konfirmasi bahwa pesanan ${order.orderNumber} telah sampai di tangan pembeli?',
+                  ),
+          icon: const Icon(Icons.check_circle_rounded, size: 16),
+          label: const Text('Selesaikan Pesanan'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF059669),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        );
+        break;
+
+      default:
+        return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SizedBox(
+        width: double.infinity,
+        child: actionButton,
+      ),
+    );
+  }
+}
