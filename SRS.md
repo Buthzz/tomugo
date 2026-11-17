@@ -7,9 +7,9 @@
 > Seluruh kebutuhan fungsional dan non-fungsional pada dokumen ini disusun mengacu pada standar internasional **IEEE Std 830-1998**.
 
 - **Nama Proyek**: TOMUGO (Toko Muttoyah Go)
-- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed)**
-- **Versi Dokumen**: 2.0.0 (Final IEEE 830-1998 Standardized Edition)
-- **Tanggal Rilis Dokumen**: 16 November 2026
+- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed) | Sprint 3 AKTIF (Pemesanan & Pembayaran Daring)**
+- **Versi Dokumen**: 2.1.0 (Sprint 3: Desain Payment Gateway & State Machine Transaksi Online - TMG-63)
+- **Tanggal Rilis Dokumen**: 17 November 2026
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **UI/UX Designer & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
@@ -20,6 +20,7 @@
 
 Dokumen lengkap dapat diakses secara terstruktur pada tautan berikut:
 - 📖 [Dokumen SRS Lengkap (IEEE Std 830-1998)](./docs/architecture/srs.md)
+- 💳 [Desain Teknis Payment Gateway & State Machine (TMG-63)](./docs/architecture/payment-gateway-design.md)
 - 🗄️ [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
 - 🔄 [Alur Data Sistem (DFD)](./docs/architecture/data-flow.md)
 - 📑 [Spesifikasi Kontrak OpenAPI 3.1](./docs/openapi.yaml)
