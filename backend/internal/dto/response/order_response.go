@@ -11,15 +11,15 @@ import (
 
 // OrderItemResponse merepresentasikan format JSON untuk item barang dalam pesanan.
 type OrderItemResponse struct {
-	ID                uuid.UUID `json:"id"`
-	ProductID         uuid.UUID `json:"product_id"`
-	ProductName       string    `json:"product_name"`
-	ProductUnit       string    `json:"product_unit,omitempty"`
-	Quantity          int       `json:"quantity"`
-	UnitPrice         int64     `json:"unit_price"`
-	Subtotal          int64     `json:"subtotal"`
-	FormattedUnitPrice string   `json:"formatted_unit_price"`
-	FormattedSubtotal  string   `json:"formatted_subtotal"`
+	ID                 uuid.UUID `json:"id"`
+	ProductID          uuid.UUID `json:"product_id"`
+	ProductName        string    `json:"product_name"`
+	ProductUnit        string    `json:"product_unit,omitempty"`
+	Quantity           int       `json:"quantity"`
+	UnitPrice          int64     `json:"unit_price"`
+	Subtotal           int64     `json:"subtotal"`
+	FormattedUnitPrice string    `json:"formatted_unit_price"`
+	FormattedSubtotal  string    `json:"formatted_subtotal"`
 }
 
 // OrderResponse merepresentasikan format JSON detail lengkap pesanan online.

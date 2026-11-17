@@ -89,7 +89,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 			)
 		}
 
-		itemSubtotal := prod.SellPrice * int64(it.Quantity)
+		itemSubtotal := int64(prod.SellPrice) * int64(it.Quantity)
 		subtotal += itemSubtotal
 
 		orderItems = append(orderItems, entity.OrderItem{
@@ -99,7 +99,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 			ProductName: prod.Name,
 			ProductUnit: prod.Unit,
 			Quantity:    it.Quantity,
-			UnitPrice:   prod.SellPrice,
+			UnitPrice:   int64(prod.SellPrice),
 			Subtotal:    itemSubtotal,
 		})
 	}
@@ -182,7 +182,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uu
 }
 
 // ListBuyerOrders menyajikan riwayat belanja pembeli terurut dari yang terbaru (PPL-14, PPL-15).
-func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]response.OrderSummaryResponse, *response.MetaPagination, error) {
+func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]response.OrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllByBuyer(ctx, buyerID, filter)
 	if err != nil {
 		return nil, nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil riwayat pesanan pembeli", err)
@@ -198,7 +198,7 @@ func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, f
 }
 
 // ListStoreOrders menyajikan daftar pesanan masuk toko untuk Kasir dan filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17).
-func (s *orderService) ListStoreOrders(ctx context.Context, filter request.StoreOrderFilter) ([]response.StoreOrderSummaryResponse, *response.MetaPagination, error) {
+func (s *orderService) ListStoreOrders(ctx context.Context, filter request.StoreOrderFilter) ([]response.StoreOrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllForStore(ctx, filter)
 	if err != nil {
 		return nil, nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar pesanan toko", err)
