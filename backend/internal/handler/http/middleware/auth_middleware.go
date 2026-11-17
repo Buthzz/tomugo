@@ -109,3 +109,21 @@ func GetUserIDFromContext(c *gin.Context) (uuid.UUID, error) {
 
 	return uuid.Nil, appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "format user id tidak valid")
 }
+
+// GetUserRoleFromContext mengambil UserRole dari context request.
+func GetUserRoleFromContext(c *gin.Context) (entity.UserRole, error) {
+	val, exists := c.Get(ContextKeyUserRole)
+	if !exists {
+		return "", appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "user role tidak ditemukan di konteks")
+	}
+
+	if role, ok := val.(entity.UserRole); ok {
+		return role, nil
+	}
+
+	if roleStr, ok := val.(string); ok {
+		return entity.UserRole(roleStr), nil
+	}
+
+	return "", appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "format user role tidak valid")
+}

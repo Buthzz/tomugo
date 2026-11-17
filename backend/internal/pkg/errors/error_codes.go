@@ -67,3 +67,11 @@ const (
 	ErrCodeInvalidSignature = "INVALID_SIGNATURE"
 	ErrCodePaymentNotFound  = "PAYMENT_NOT_FOUND"
 )
+
+// Kode error pesanan daring dan status (TMG-58, TMG-59)
+const (
+	ErrCodeOrderNotFound          = "ORDER_NOT_FOUND"
+	ErrCodeInvalidOrderStatus     = "INVALID_ORDER_STATUS"
+	ErrCodeOrderAccessForbidden   = "ORDER_ACCESS_FORBIDDEN"
+	ErrCodeInvalidOrderTransition = "INVALID_ORDER_TRANSITION"
+)

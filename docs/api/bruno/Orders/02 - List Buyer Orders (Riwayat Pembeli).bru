@@ -1,0 +1,27 @@
+meta {
+  name: 02 - List Buyer Orders (Riwayat Pembeli)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/orders?page=1&limit=10
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 10
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.items: isDefined
+  res.body.data.pagination: isDefined
+}

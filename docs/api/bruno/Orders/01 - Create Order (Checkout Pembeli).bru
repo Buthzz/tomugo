@@ -1,0 +1,36 @@
+meta {
+  name: 01 - Create Order (Checkout Pembeli)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "product_id": "{{testProductId}}",
+        "quantity": 2
+      }
+    ],
+    "delivery_type": "store_delivery",
+    "shipping_address": "Jl. Raya Telang No. 12 RT 01 RW 02",
+    "notes": "Tolong diantar sebelum maghrib"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.status: eq pending_payment
+  res.body.data.delivery_type: eq store_delivery
+}
