@@ -5,9 +5,9 @@
 ---
 
 - **Nama Proyek**: TOMUGO (Toko Muttoyah Go)
-- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed)**
-- **Versi Dokumen**: 2.0.0 (Final IEEE 830-1998 Standardized Edition)
-- **Tanggal Rilis Dokumen**: 16 November 2026
+- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed) | Sprint 3 AKTIF (Pemesanan & Pembayaran Daring)**
+- **Versi Dokumen**: 2.1.0 (Sprint 3: Desain Payment Gateway & State Machine Transaksi Online - TMG-63)
+- **Tanggal Rilis Dokumen**: 17 November 2026
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
 - **UI/UX Designer & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
@@ -126,6 +126,7 @@ Sistem ini mentransformasi pembukuan konvensional berbasis kertas dan kalkulator
 7. **Rencana & Matriks Kasus Uji Kualitas**: [`docs/qa/test-plan.md`](../qa/test-plan.md) dan [`docs/qa/test-cases.md`](../qa/test-cases.md).
 8. **Dokumentasi Resmi Duitku API v2**: `https://docs.duitku.com`.
 9. **Spesifikasi Bru Markup Language**: `https://docs.usebruno.com/bru-lang/overview`.
+10. **Desain Teknis Payment Gateway & State Machine Transaksi (TMG-63)**: [`docs/architecture/payment-gateway-design.md`](./payment-gateway-design.md).
 
 ### 1.5. Gambaran Umum Dokumen (Document Overview)
 Dokumen ini disusun menjadi empat bab utama:
@@ -424,6 +425,12 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
   - *Output*: Menerima URL halaman pembayaran Duitku Pop, string QRIS dinamis, nomor rekening Virtual Account, dan ID referensi transaksi Duitku.
 - **REQ-PAY-02 (Verifikasi Webhook Callback)**:
   - *Deskripsi*: Endpoint callback `POST /api/v1/payments/duitku/callback` memverifikasi keaslian hash MD5 callback sebelum mengubah status pesanan dari `pending_payment` menjadi `paid`.
+- **REQ-PAY-03 (State Machine Status Pesanan & Pembayaran Daring - TMG-63)**:
+  - *Deskripsi*: Sistem mengelola siklus hidup status pesanan (`pending_payment` $\rightarrow$ `paid` $\rightarrow$ `processing` $\rightarrow$ `shipped` $\rightarrow$ `delivered` / `cancelled`) dengan matriks otorisasi transisi status yang ketat antara Pembeli, Kasir/Owner, dan Sistem (Webhook). Pembeli dilarang mengubah status setelah pesanan dibayar.
+- **REQ-PAY-04 (Aturan Kedaluwarsa, Gagal Bayar & Rollback Stok Atomik - TMG-63)**:
+  - *Deskripsi*: Tagihan pembayaran memiliki masa kedaluwarsa maksimal 30 menit (QRIS) dan 60 menit (Virtual Account). Apabila tagihan kedaluwarsa atau terjadi gagal bayar (`resultCode: "02"/"03"`), pesanan berpindah status ke `cancelled` dan seluruh stok barang dikembalikan ke basis data secara atomik (`stock = stock + qty`) dengan pencatatan audit pada `stock_movements`.
+- **REQ-PAY-05 (Perlindungan Data Sensitif Transaksi / Anti-Data Leakage - TMG-63)**:
+  - *Deskripsi*: Sistem secara mutlak dilarang menyimpan nomor kartu perbankan (PAN), kode keamanan CVV/CVC, OTP, atau PIN konsumen. Server hanya diizinkan menyimpan data referensi non-sensitif (`merchant_order_id`, `payment_ref`, `va_number`, `qr_string`, `amount`, `payment_status`). API key dan kredensial rahasia merchant dilindungi di environment variable dan dilarang terekspos ke respon JSON publik.
 
 #### 3.2.8. Modul Laporan Penjualan & Margin Keuntungan (REQ-REP)
 - **REQ-REP-01 (Rekapitulasi Omzet & Laba Kotor)**:
@@ -517,6 +524,8 @@ Basis data relasional PostgreSQL v18 mengelola **9 tabel inti terpadu**:
 | **REQ-ORD-01** | `TMG-44` | Public Catalog API | `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
 | **REQ-ORD-02** | `TMG-54` | Cart & Checkout Controller| `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
 | **REQ-PAY-01** | `TMG-111`| Duitku Sandbox Gateway | `payment_duitku_test.go`, `payment_integration_test.go`, Spike ADR-006 | **Done** |
+| **REQ-PAY-02** | `TMG-64` | Webhook Callback Handler | `02 - Duitku Webhook Callback Simulation.bru`, `duitku_client.go` | **Done** |
+| **REQ-PAY-03** | `TMG-63` | Desain State Machine & Rollback | `payment-gateway-design.md`, SRS Bab 3.2.7 & Lampiran B.3-B.4 | **Done** |
 | **REQ-DOC-01** | `TMG-30` | Dokumentasi SRS IEEE 830 | `docs/architecture/srs.md`, `SRS.md` | **Done** |
 | **REQ-DOC-02** | `TMG-101`| Scalar Docs & Bruno Bru | `docs_handler.go`, `/docs`, `docs/api/bruno/` | **Done** |
 
@@ -667,6 +676,70 @@ stateDiagram-v2
     CetakStruk --> [*]
     MenungguPembayaran --> TransaksiDibatalkan: Kasir membatalkan keranjang
     TransaksiDibatalkan --> [*]
+```
+
+#### B.3. Diagram Alur Transaksi Payment Gateway Duitku (Sequence Diagram - TMG-63)
+
+Alur terintegrasi registrasi tagihan (*inquiry*), pembayaran QRIS/VA, dan *webhook callback*:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Pembeli
+    participant Flutter as Frontend Flutter App
+    participant Backend as Backend Gin (Go API)
+    participant DB as PostgreSQL DB
+    participant Duitku as Duitku Sandbox Gateway
+
+    Pembeli->>Flutter: Checkout Keranjang Belanja
+    Flutter->>Backend: POST /api/v1/orders (items, alamat, tipe pengantaran)
+    Backend->>DB: Validasi & potong stok atomik (stock >= qty)
+    Backend->>DB: Simpan Order (status: pending_payment)
+    Backend-->>Flutter: 201 Created (Order Detail)
+
+    Pembeli->>Flutter: Pilih Metode Bayar (QRIS / Virtual Account)
+    Flutter->>Backend: POST /api/v1/payments/duitku/inquiry (order_id, method)
+    Backend->>Backend: Hitung MD5 Inquiry Signature
+    Backend->>Duitku: POST /webapi/api/merchant/v2/inquiry
+    Duitku-->>Backend: 200 OK (paymentUrl, vaNumber, qrString, reference)
+    Backend->>DB: Simpan payment_ref, va_number, qr_string
+    Backend-->>Flutter: 200 OK (Invoice Detail)
+    Flutter-->>Pembeli: Tampilkan QRIS / Nomor VA & Batas Bayar
+
+    Pembeli->>Duitku: Membayar Tagihan (Scan QRIS / Transfer VA)
+    Duitku->>Backend: POST /api/v1/payments/duitku/callback
+    Backend->>Backend: Verifikasi MD5 Callback Signature & Idempotensi
+    alt Signature Valid & Status Sukses (resultCode == "00")
+        Backend->>DB: UPDATE orders SET status='paid'
+        Backend->>DB: INSERT stock_movements (audit log: order_paid)
+        Backend-->>Duitku: 200 OK (SUCCESS)
+    else Gagal / Kedaluwarsa (resultCode == "02" / "03")
+        Backend->>DB: UPDATE orders SET status='cancelled'
+        Backend->>DB: Rollback Stok Atomik (+qty) ke tabel products
+        Backend-->>Duitku: 200 OK (SUCCESS)
+    end
+```
+
+#### B.4. Diagram State Machine Siklus Pesanan Daring & Pembayaran (TMG-63)
+
+Siklus hidup pesanan belanja online dan hak akses transisi status:
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending_payment: Pembeli Checkout & Buat Pesanan
+    
+    pending_payment --> paid: Webhook Duitku (resultCode="00")
+    pending_payment --> cancelled: Tagihan Kedaluwarsa / Gagal Bayar (Rollback Stok)
+    pending_payment --> cancelled: Pembeli Membatalkan Sebelum Bayar
+    
+    paid --> processing: Kasir Menerima & Mengemas Barang
+    paid --> cancelled: Kasir Membatalkan (Kejadian Luar Biasa) (Refund Manual)
+    
+    processing --> shipped: Kasir Menyerahkan ke Kurir Desa / Menandai Siap Diambil
+    shipped --> delivered: Pembeli Menerima Barang / Konfirmasi Tiba
+    
+    delivered --> [*]
+    cancelled --> [*]
 ```
 
 ---
