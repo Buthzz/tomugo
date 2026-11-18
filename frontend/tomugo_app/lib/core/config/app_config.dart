@@ -6,13 +6,15 @@ class AppConfig {
   /// Web OAuth Client ID (Server Client ID) untuk verifikasi backend API
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
+    defaultValue:
+        '592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com',
   );
 
   /// Android OAuth Client ID
   static const String googleAndroidClientId = String.fromEnvironment(
     'GOOGLE_ANDROID_CLIENT_ID',
-    defaultValue: '',
+    defaultValue:
+        '592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com',
   );
 
   /// URL dasar API backend lingkungan aktif

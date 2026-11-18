@@ -8,7 +8,36 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ## [Unreleased]
 
+### Added
+- **feat(order)**: Modul Manajemen & Sinkronisasi Pesanan Lintas Peran Pembeli, Kasir & Pemilik Toko (`TMG-54`, `TMG-56`, `TMG-57`, `TMG-59`, `TMG-118`).
+  - **Halaman Pesanan Toko (`StoreOrdersPage`)**: Antarmuka terpusat bagi peran Kasir dan Pemilik untuk memproses pesanan online masuk, dilengkapi pencarian nomor pesanan/nama pembeli, filter kategori (`Semua`, `Perlu Diproses`, `Perlu Diantar Desa`, `Sedang Diproses`, `Siap / Diantar`, `Selesai`, `Dibatalkan`), rincian tipe kurir, serta tombol aksi cepat perubahan status.
+  - **Komponen Lencana Status Pesanan (`OrderStatusBadge`)**: Lencana status terstandarisasi dengan kode warna dan ikon semantik untuk seluruh status pesanan (`pending_payment`, `paid`, `processing`, `shipped`, `delivered`, `cancelled`).
+  - **Komponen Dokumen Transaksi (`OrderInvoiceDialog`)**: Dialog terpadu untuk menampilkan **Faktur Belanja (Invoice)** yang selalu dapat diakses kapan saja dan **Kuitansi Sah (Receipt)** yang hanya berlaku setelah transaksi berstatus lunas (`paid` atau `delivered`).
+  - **Aksi Operasional Kasir pada Detail Pesanan (`OrderDetailPage`)**: Panel aksi khusus kasir/owner untuk konfirmasi pelunasan, proses pengemasan, pengiriman kurir / siap ambil toko, serta pembatalan dengan dialog konfirmasi aman.
+  - **Konfirmasi Penerimaan Pembeli**: Tombol konfirmasi penerimaan barang pada `OrderDetailPage` saat status telah dikirim (`shipped`), memutasi pesanan menjadi selesai (`delivered`).
+  - **Integrasi API Toko**: Menambahkan endpoint `GET /api/v1/orders/store` dan `PATCH /api/v1/orders/store/:id/status` pada `ApiConstants`, `OrderRepository`, `OrderRepositoryImpl`, `FakeOrderRepository`, dan `CartController`.
+  - **Rute Baru & RouteGuard**: Menambahkan rute `/store-orders` dengan perlindungan ketat `RouteGuard` hanya untuk `[UserRole.owner, UserRole.cashier, UserRole.admin]`.
+  - **Aksesibilitas Kasir & Pemilik**: Menambahkan tombol aksi header `"Pesanan"` pada Beranda Kasir (`ProductListPage`) dan Kasir POS (`PosCashierPage`), serta menghubungkan Tab 2 Navigasi Bawah Utama Pemilik (`OwnerMainScreen`) ke `StoreOrdersPage`.
+- **test(order)**: Otomasi pengujian widget lintas peran `test/widget/cross_role_order_test.dart` (`TMG-54`, `TMG-59`).
+  - Menguji alur end-to-end checkout Pembeli -> Masuk ke antrian Kasir -> Konfirmasi Pembayaran Kasir -> Pemrosesan & Pengemasan Kasir -> Pengiriman Kasir -> Pembaruan otomatis di Riwayat Pembeli -> Konfirmasi Selesai oleh Pembeli.
+  - Menguji pemisahan aturan akses Faktur Belanja (selalu terbuka) vs Kuitansi Sah (hanya tampil saat status Lunas).
+  - Menguji filter kategori pesanan toko (Semua, Perlu Diproses, Perlu Diantar Desa).
+  - Menguji perlindungan RBAC `RouteGuard` pada rute `/store-orders`.
+  - Total pengujian Flutter: **185 of 185 tests lulus 100%**.
+
 ### Fixed
+- **fix(buyer)**: Perbaikan navigasi keranjang belanja dan kesiapan checkout produksi pembeli (`TMG-54`, `TMG-56`, `TMG-57`, `TMG-118`).
+  - Mengintegrasikan `onGenerateRoute: AppRouter.generateRoute` pada `MaterialApp` di `lib/main.dart` sehingga seluruh pemanggilan `Navigator.pushNamed(AppRouter.cart)` dari `CartBadgeButton` (AppBar) maupun `ProductDetailBottomSheet` berfungsi mulus dan tidak lagi melempar error generator rute tidak ditemukan.
+  - Menyelaraskan navigasi dari `CartPage` ke `CheckoutPage` menggunakan `AppRouter.checkout` tersentralisasi dengan perlindungan `RouteGuard`.
+  - Memperbaiki penanganan nomor telepon dan nama penerima pada `CheckoutPage` dan `AddressController` saat autentikasi menggunakan akun Google atau pengguna tanpa nomor telepon terdaftar, menjamin form lolos validasi otomatis.
+  - Menambahkan `UserRole.admin` ke dalam daftar peran yang diizinkan untuk seluruh rute pembeli (`/cart`, `/checkout`, `/buyer/home`, `/orders`, `/order-detail`, `/payment-instruction`) pada `RouteGuard`.
+  - **Eliminasi Mock Fallback pada Alur Produksi**: Menghilangkan fallback simulasi otomatis pada `OrderRepositoryImpl` saat live API aktif; jika backend melempar error atau koneksi terputus, keranjang belanja tetap dipertahankan utuh dan pengguna diberikan pesan error transparan dengan opsi coba lagi (Retry CTA).
+  - **Pembersihan Tombol Simulasi Pembayaran**: Mengisolasi tombol "Simulasikan Pembayaran Lunas" pada `PaymentInstructionPage` hanya untuk pengujian simulasi terisolasi (`order.isSimulated == true`), sehingga tidak muncul pada pesanan produksi sesungguhnya.
+  - **Pengecekan Status Nyata**: Mengintegrasikan tombol "Cek Status Pembayaran" langsung ke endpoint backend live `GET /api/v1/orders/:id` dan Duitku status check dengan token autentikasi aktif.
+  - **Penanganan Status Riwayat Pesanan**: Menambahkan state error informatif dan tombol Coba Lagi pada `OrderHistoryPage` jika terjadi gangguan komunikasi dengan server.
+  - Menghubungkan parameter `token: _authController.accessToken` dari `CartController.checkout` ke `OrderRepository.createOrder` tersinkronisasi penuh dengan endpoint resmi backend `POST /api/v1/orders` (`TMG-59` / PR #91).
+  - Memperbaiki tombol empty-state "Mulai Belanja Sekarang" pada `CartPage` agar aman kembali ke `AppRouter.buyerHome` jika tidak ada rute sebelumnya.
+  - Penambahan uji widget integrasi menyeluruh di `test/widget/buyer_cart_checkout_test.dart` mencakup alur lengkap dari `BuyerMainScreen` -> `CartPage` -> `CheckoutPage` -> `PaymentInstructionPage` dengan total **181/181 tests lulus 100%**.
 - **fix(ui)**: Pindahkan kontrol pengujian role mock dari halaman Auth ke header debug kanan atas (`TMG-18` / `TMG-18` / `TMG-19`).
   - Menghilangkan panel accordion "Skenario Pengujian Mock" dari antarmuka login aktif (`LoginPage`), memulihkan tampilan login dua langkah resmi yang bersih dan fokus pengguna tanpa mengorbankan parameter testing `initialMockCase`.
   - Memperkenalkan komponen `DebugTestModeButton` berikon flask (`Icons.science_outlined`) dengan tooltip "Mode Uji" pada sudut kanan atas header shell aplikasi (`OwnerHeader` dan `HomePage.appBar`).

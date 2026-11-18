@@ -6,6 +6,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import 'store_orders_page.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/pos_product_grid_card.dart';
 import 'widgets/pos_product_list_card.dart';
@@ -62,6 +63,30 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
                 showBackButton: widget.showBackButton,
                 onBack: widget.onBack,
+                actionButton: ElevatedButton.icon(
+                  key: const ValueKey('pos_pesanan_masuk_button'),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            const StoreOrdersPage(showBackButton: true),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.assignment_outlined, size: 16),
+                  label: const Text('Pesanan'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primary,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    textStyle: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ),
               ),
 
               // Banner Kasir POS

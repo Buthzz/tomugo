@@ -71,18 +71,15 @@ class OrderRepositoryImpl implements OrderRepository {
 
     try {
       final payload = {
-        'buyer_id': buyerId,
-        'buyer_name': buyerName,
-        'buyer_phone': buyerPhone,
+        'items': items
+            .map((i) => {
+                  'product_id': i.product.id,
+                  'quantity': i.quantity,
+                })
+            .toList(),
         'delivery_type': deliveryType,
         'shipping_address': shippingAddress,
-        'subtotal': subtotal,
-        'shipping_cost': shippingCost,
-        'total_amount': totalAmount,
-        'payment_method': paymentMethod ?? 'qris',
         if (notes != null && notes.isNotEmpty) 'notes': notes,
-        if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
-        'items': items.map((i) => i.toJson()).toList(),
       };
 
       final response = await _apiClient.post(
@@ -100,25 +97,24 @@ class OrderRepositoryImpl implements OrderRepository {
       }
       throw Exception('Format respon pesanan tidak valid.');
     } catch (e) {
-      debugPrint(
-        'OrderRepositoryImpl: Endpoint live /api/v1/orders belum merespons ($e). '
-        'Beralih ke FakeOrderRepository (Simulasi TMG-55).',
-      );
-      // Fallback ke simulasi lokal terisolasi
-      return await _fallbackRepo.createOrder(
-        buyerId: buyerId,
-        buyerName: buyerName,
-        buyerPhone: buyerPhone,
-        deliveryType: deliveryType,
-        shippingAddress: shippingAddress,
-        items: items,
-        subtotal: subtotal,
-        shippingCost: shippingCost,
-        totalAmount: totalAmount,
-        paymentMethod: paymentMethod,
-        notes: notes,
-        idempotencyKey: idempotencyKey,
-      );
+      if (_useFakeOnly) {
+        return await _fallbackRepo.createOrder(
+          buyerId: buyerId,
+          buyerName: buyerName,
+          buyerPhone: buyerPhone,
+          deliveryType: deliveryType,
+          shippingAddress: shippingAddress,
+          items: items,
+          subtotal: subtotal,
+          shippingCost: shippingCost,
+          totalAmount: totalAmount,
+          paymentMethod: paymentMethod,
+          notes: notes,
+          idempotencyKey: idempotencyKey,
+        );
+      }
+      debugPrint('OrderRepositoryImpl.createOrder error: $e');
+      rethrow;
     }
   }
 
@@ -134,30 +130,30 @@ class OrderRepositoryImpl implements OrderRepository {
     try {
       final response = await _apiClient.get(
         ApiConstants.orders,
-        queryParameters: {'buyer_id': buyerId},
         headers: _buildHeaders(token, null),
       );
 
       final data = response['data'] ?? response;
+      List rawList = [];
       if (data is List) {
-        return data
-            .whereType<Map<String, dynamic>>()
-            .map((item) => OrderModel.fromJson(item, const []))
-            .toList();
+        rawList = data;
+      } else if (data is Map<String, dynamic>) {
+        if (data['items'] is List) {
+          rawList = data['items'] as List;
+        } else if (data['data'] is List) {
+          rawList = data['data'] as List;
+        }
       }
-      if (data is Map<String, dynamic> && data['data'] is List) {
-        final list = data['data'] as List;
-        return list
-            .whereType<Map<String, dynamic>>()
-            .map((item) => OrderModel.fromJson(item, const []))
-            .toList();
-      }
-      return await _fallbackRepo.getOrders(buyerId: buyerId);
+      return rawList
+          .whereType<Map<String, dynamic>>()
+          .map((item) => OrderModel.fromJson(item, const []))
+          .toList();
     } catch (e) {
-      debugPrint(
-        'OrderRepositoryImpl: Gagal memuat pesanan dari API ($e). Beralih ke fallback.',
-      );
-      return await _fallbackRepo.getOrders(buyerId: buyerId);
+      debugPrint('OrderRepositoryImpl.getOrders error: $e');
+      if (_useFakeOnly) {
+        return await _fallbackRepo.getOrders(buyerId: buyerId);
+      }
+      rethrow;
     }
   }
 
@@ -180,12 +176,90 @@ class OrderRepositoryImpl implements OrderRepository {
             : data;
         return OrderModel.fromJson(orderData, const []);
       }
-      return await _fallbackRepo.getOrderById(orderId);
+      return null;
     } catch (e) {
-      debugPrint(
-        'OrderRepositoryImpl: Gagal memuat detail pesanan ($e). Beralih ke fallback.',
+      debugPrint('OrderRepositoryImpl.getOrderById error: $e');
+      if (_useFakeOnly) {
+        return await _fallbackRepo.getOrderById(orderId);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<OrderModel>> getStoreOrders({
+    String? status,
+    String? deliveryType,
+    bool? deliveryOnly,
+    String? search,
+    int page = 1,
+    int limit = 20,
+    String? token,
+  }) async {
+    if (_useFakeOnly) {
+      return _fallbackRepo.getStoreOrders(
+        status: status,
+        deliveryType: deliveryType,
+        deliveryOnly: deliveryOnly,
+        search: search,
+        page: page,
+        limit: limit,
       );
-      return await _fallbackRepo.getOrderById(orderId);
+    }
+
+    try {
+      final queryParams = <String, String>{
+        'page': page.toString(),
+        'limit': limit.toString(),
+      };
+      if (status != null && status.isNotEmpty) {
+        queryParams['status'] = status;
+      }
+      if (deliveryType != null && deliveryType.isNotEmpty) {
+        queryParams['delivery_type'] = deliveryType;
+      }
+      if (deliveryOnly != null) {
+        queryParams['delivery_only'] = deliveryOnly ? 'true' : 'false';
+      }
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams['search'] = search.trim();
+      }
+
+      final uri = Uri.parse(ApiConstants.storeOrders)
+          .replace(queryParameters: queryParams);
+      final response = await _apiClient.get(
+        uri.toString(),
+        headers: _buildHeaders(token, null),
+      );
+
+      final data = response['data'] ?? response;
+      List rawList = [];
+      if (data is List) {
+        rawList = data;
+      } else if (data is Map<String, dynamic>) {
+        if (data['items'] is List) {
+          rawList = data['items'] as List;
+        } else if (data['data'] is List) {
+          rawList = data['data'] as List;
+        }
+      }
+      return rawList
+          .whereType<Map<String, dynamic>>()
+          .map((item) => OrderModel.fromJson(item, const []))
+          .toList();
+    } catch (e) {
+      debugPrint('OrderRepositoryImpl.getStoreOrders error: $e');
+      if (_useFakeOnly) {
+        return await _fallbackRepo.getStoreOrders(
+          status: status,
+          deliveryType: deliveryType,
+          deliveryOnly: deliveryOnly,
+          search: search,
+          page: page,
+          limit: limit,
+        );
+      }
+      rethrow;
     }
   }
 
@@ -193,16 +267,28 @@ class OrderRepositoryImpl implements OrderRepository {
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
+    String? notes,
     String? token,
   }) async {
     if (_useFakeOnly) {
-      return _fallbackRepo.updateOrderStatus(orderId: orderId, status: status);
+      return _fallbackRepo.updateOrderStatus(
+        orderId: orderId,
+        status: status,
+        notes: notes,
+      );
     }
 
     try {
-      final response = await _apiClient.put(
-        '${ApiConstants.orders}/$orderId/status',
-        body: {'status': status.toDbValue()},
+      final body = <String, dynamic>{
+        'status': status.toDbValue(),
+      };
+      if (notes != null && notes.trim().isNotEmpty) {
+        body['notes'] = notes.trim();
+      }
+
+      final response = await _apiClient.patch(
+        ApiConstants.storeOrderStatus(orderId),
+        body: body,
         headers: _buildHeaders(token, null),
       );
 
@@ -213,14 +299,17 @@ class OrderRepositoryImpl implements OrderRepository {
             : data;
         return OrderModel.fromJson(orderData, const []);
       }
-      return await _fallbackRepo.updateOrderStatus(
-          orderId: orderId, status: status);
+      return null;
     } catch (e) {
-      debugPrint(
-        'OrderRepositoryImpl: Gagal memperbarui status ke API ($e). Beralih ke fallback.',
-      );
-      return await _fallbackRepo.updateOrderStatus(
-          orderId: orderId, status: status);
+      debugPrint('OrderRepositoryImpl.updateOrderStatus error: $e');
+      if (_useFakeOnly) {
+        return await _fallbackRepo.updateOrderStatus(
+          orderId: orderId,
+          status: status,
+          notes: notes,
+        );
+      }
+      rethrow;
     }
   }
 }

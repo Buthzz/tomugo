@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/pages/splash/splash_page.dart';
 
@@ -18,6 +19,7 @@ class MyApp extends StatelessWidget {
       title: 'TOMUGO - Belanja Dekat dari Rumah',
       theme: AppTheme.lightTheme,
       home: home ?? const SplashPage(),
+      onGenerateRoute: AppRouter.generateRoute,
     );
   }
 }

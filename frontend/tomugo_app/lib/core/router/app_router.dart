@@ -14,6 +14,7 @@ import '../../presentation/pages/owner/owner_cashier_settings_page.dart';
 import '../../presentation/pages/owner/owner_main_screen.dart';
 import '../../presentation/pages/owner/owner_report_page.dart';
 import '../../presentation/pages/owner/pos_cashier_page.dart';
+import '../../presentation/pages/owner/store_orders_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/splash/splash_page.dart';
 import 'route_guard.dart';
@@ -34,6 +35,7 @@ class AppRouter {
   static const String cart = '/cart';
   static const String checkout = '/checkout';
   static const String orders = '/orders';
+  static const String storeOrders = '/store-orders';
   static const String orderDetail = '/order-detail';
   static const String paymentInstruction = '/payment-instruction';
 
@@ -147,6 +149,17 @@ class AppRouter {
             featureName: 'Riwayat Pesanan',
             requiredRoleName: 'Pembeli / Pemilik',
             child: const OrderHistoryPage(),
+          ),
+        );
+
+      case storeOrders:
+        return MaterialPageRoute(
+          builder: (ctx) => RouteGuard.protect(
+            context: ctx,
+            routeKey: '/store-orders',
+            featureName: 'Pesanan Toko',
+            requiredRoleName: 'Kasir / Pemilik Toko',
+            child: const StoreOrdersPage(showBackButton: true),
           ),
         );
 
