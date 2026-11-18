@@ -1,7 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/duitku_invoice_model.dart';
 import '../../../data/models/order_model.dart';
+import '../../../data/repositories/payment_repository_impl.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../orders/order_detail_page.dart';
 
@@ -22,11 +27,40 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
   late OrderModel _currentOrder;
   bool _isCheckingStatus = false;
   bool _isSimulatingPayment = false;
+  DuitkuInvoiceModel? _invoice;
+  bool _isLoadingInvoice = false;
 
   @override
   void initState() {
     super.initState();
     _currentOrder = widget.order;
+    _fetchPaymentInvoice();
+  }
+
+  Future<void> _fetchPaymentInvoice() async {
+    if (_isPaid || _currentOrder.isSimulated) return;
+
+    setState(() => _isLoadingInvoice = true);
+    try {
+      final token = AuthController().accessToken;
+      final invoice = await PaymentRepositoryImpl().createQrisInvoice(
+        orderId: _currentOrder.orderNumber,
+        amount: _currentOrder.totalAmount,
+        customerName: _currentOrder.buyerName,
+        email: 'pelanggan@tomugo.com',
+        productDetails: 'Pesanan #${_currentOrder.orderNumber}',
+        token: token,
+      );
+
+      if (mounted) {
+        setState(() {
+          _invoice = invoice;
+          _isLoadingInvoice = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingInvoice = false);
+    }
   }
 
   bool get _isPaid =>
@@ -56,6 +90,13 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     return '9888 0$cleanPhone';
   }
 
+  String get _displayVaNumber {
+    if (_invoice?.vaNumber != null && _invoice!.vaNumber!.isNotEmpty) {
+      return _invoice!.vaNumber!;
+    }
+    return _vaNumber;
+  }
+
   void _copyToClipboard(String text, String message) {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -73,8 +114,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     await Future.delayed(const Duration(milliseconds: 700));
 
     try {
-      final repo = CartController().orderRepository;
-      final updated = await repo.getOrderById(_currentOrder.id);
+      final updated = await CartController().getOrderById(_currentOrder.id);
 
       if (mounted) {
         setState(() {
@@ -504,9 +544,11 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
-            'NMID: ID1020039281720 • A01',
-            style: TextStyle(
+          Text(
+            _invoice != null && _invoice!.reference.isNotEmpty
+                ? 'Ref Duitku: ${_invoice!.reference}'
+                : 'NMID: ID1020039281720 • A01',
+            style: const TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,
             ),
@@ -567,8 +609,12 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                 child: OutlinedButton.icon(
                   key: const ValueKey('copy_qris_nmid_button'),
                   onPressed: () => _copyToClipboard(
-                    'ID1020039281720',
-                    'NMID Toko Muttoyah disalin ke clipboard!',
+                    _invoice != null && _invoice!.qrString.isNotEmpty
+                        ? _invoice!.qrString
+                        : 'ID1020039281720',
+                    _invoice != null && _invoice!.qrString.isNotEmpty
+                        ? 'Kode bayar QRIS disalin ke clipboard!'
+                        : 'NMID Toko Muttoyah disalin ke clipboard!',
                   ),
                   icon: const Icon(Icons.copy_rounded, size: 16),
                   label: const Text(
@@ -691,7 +737,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _vaNumber,
+                  _displayVaNumber,
                   key: const ValueKey('instruction_va_number_text'),
                   style: const TextStyle(
                     fontSize: 16,
@@ -703,7 +749,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                 ElevatedButton.icon(
                   key: const ValueKey('copy_va_button'),
                   onPressed: () => _copyToClipboard(
-                    _vaNumber.replaceAll(' ', ''),
+                    _displayVaNumber.replaceAll(' ', ''),
                     'Nomor Virtual Account disalin ke clipboard!',
                   ),
                   icon: const Icon(Icons.copy_rounded, size: 14),
@@ -838,44 +884,46 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
           ),
           const SizedBox(height: 10),
 
-          // Tombol Simulasikan Pembayaran Lunas (Khusus Mode Demo)
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const ValueKey('simulate_payment_button'),
-              onPressed:
-                  _isSimulatingPayment ? null : _simulateSuccessfulPayment,
-              icon: _isSimulatingPayment
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFF16A34A),
-                      ),
-                    )
-                  : const Icon(Icons.verified_rounded,
-                      size: 18, color: Color(0xFF16A34A)),
-              label: Text(
-                _isSimulatingPayment
-                    ? 'Memproses Simulasi...'
-                    : 'Simulasikan Pembayaran Lunas (Mode Demo)',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: Color(0xFF16A34A),
+          // Tombol Simulasikan Pembayaran Lunas (Hanya aktif pada mode pengujian simulasi terisolasi di Debug Mode)
+          if (kDebugMode && _currentOrder.isSimulated) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('simulate_payment_button'),
+                onPressed:
+                    _isSimulatingPayment ? null : _simulateSuccessfulPayment,
+                icon: _isSimulatingPayment
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF16A34A),
+                        ),
+                      )
+                    : const Icon(Icons.verified_rounded,
+                        size: 18, color: Color(0xFF16A34A)),
+                label: Text(
+                  _isSimulatingPayment
+                      ? 'Memproses Simulasi...'
+                      : 'Simulasikan Pembayaran Lunas (Mode Demo)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Color(0xFF16A34A),
+                  ),
                 ),
-              ),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                side: const BorderSide(color: Color(0xFF16A34A)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  side: const BorderSide(color: Color(0xFF16A34A)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
         ],
 
         // Tombol Lihat Detail Pesanan
@@ -967,40 +1015,97 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     );
   }
 
-  /// Generator Visual Placeholder QR Code Beresolusi Tinggi
+  /// Generator Visual QR Code Beresolusi Tinggi (Duitku QRIS / Simulasi Pengujian)
   Widget _buildQRGraphic() {
-    return SizedBox(
-      width: 190,
-      height: 190,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(190, 190),
-            painter: _QRPlaceholderPainter(),
-          ),
-          Container(
-            width: 38,
-            height: 38,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.primary, width: 2),
+    // 1. Jika invoice Duitku sudah berhasil di-generate dan memiliki QR string nyata
+    if (_invoice != null && _invoice!.qrString.isNotEmpty) {
+      return SizedBox(
+        width: 190,
+        height: 190,
+        child: QrImageView(
+          data: _invoice!.qrString,
+          version: QrVersions.auto,
+          size: 190,
+          backgroundColor: Colors.white,
+          errorCorrectionLevel: QrErrorCorrectLevel.M,
+        ),
+      );
+    }
+
+    // 2. Jika dalam mode pengujian simulasi terisolasi
+    if (_currentOrder.isSimulated) {
+      return SizedBox(
+        width: 190,
+        height: 190,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(190, 190),
+              painter: _QRPlaceholderPainter(),
             ),
-            child: const Center(
-              child: Text(
-                'TMG',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.primary,
-                  letterSpacing: -0.5,
+            Container(
+              width: 38,
+              height: 38,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.primary, width: 2),
+              ),
+              child: const Center(
+                child: Text(
+                  'TMG',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
+      );
+    }
+
+    // 3. Jika invoice sedang diproses atau belum berhasil dimuat
+    return SizedBox(
+      width: 190,
+      height: 190,
+      child: Center(
+        child: _isLoadingInvoice
+            ? const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(color: AppColors.primary),
+                  SizedBox(height: 12),
+                  Text(
+                    'Membuat invoice Duitku...',
+                    style:
+                        TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.qr_code_2_rounded,
+                      size: 48, color: AppColors.textSecondary),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'QRIS belum aktif di server',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _fetchPaymentInvoice,
+                    child: const Text('Muat Ulang QRIS',
+                        style: TextStyle(fontSize: 11)),
+                  ),
+                ],
+              ),
       ),
     );
   }

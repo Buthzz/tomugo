@@ -83,6 +83,8 @@ class OrderModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isSimulated; // Penanda mode simulasi TMG-55
+  final String? itemSummary; // Ringkasan teks barang dari API store_orders
+  final int? totalItemsCount; // Jumlah item total dari API
 
   const OrderModel({
     required this.id,
@@ -103,13 +105,28 @@ class OrderModel {
     required this.createdAt,
     required this.updatedAt,
     this.isSimulated = false,
+    this.itemSummary,
+    this.totalItemsCount,
   });
 
   String get formattedSubtotal => ProductModel.formatRupiah(subtotal);
   String get formattedShippingCost =>
       shippingCost == 0 ? 'Gratis' : ProductModel.formatRupiah(shippingCost);
   String get formattedTotalAmount => ProductModel.formatRupiah(totalAmount);
-  int get totalQuantity => items.fold(0, (sum, i) => sum + i.quantity);
+  int get totalQuantity => items.isNotEmpty
+      ? items.fold(0, (sum, i) => sum + i.quantity)
+      : (totalItemsCount ?? 0);
+
+  String get summaryText {
+    if (itemSummary != null && itemSummary!.trim().isNotEmpty) {
+      return itemSummary!.trim();
+    }
+    if (items.isNotEmpty) {
+      return items.map((e) => '${e.product.name} (${e.quantity}x)').join(', ');
+    }
+    final qty = totalQuantity;
+    return qty > 0 ? '$qty barang' : 'Pesanan online';
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -129,6 +146,8 @@ class OrderModel {
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
         'is_simulated': isSimulated,
+        'item_summary': itemSummary,
+        'total_items': totalItemsCount,
         'items': items.map((e) => e.toJson()).toList(),
       };
 
@@ -136,6 +155,25 @@ class OrderModel {
     Map<String, dynamic> json,
     List<CartItemModel> items,
   ) {
+    List<CartItemModel> effectiveItems = List.from(items);
+    if (effectiveItems.isEmpty && json['items'] is List) {
+      final rawItems = json['items'] as List;
+      effectiveItems = rawItems.whereType<Map<String, dynamic>>().map((it) {
+        final product = ProductModel(
+          id: it['product_id']?.toString() ?? '',
+          name: it['product_name']?.toString() ?? 'Barang',
+          sellingPrice: (it['unit_price'] as num?)?.toInt() ?? 0,
+          costPrice: (it['cost_price'] as num?)?.toInt() ?? 0,
+          stock: 999,
+          unit: it['product_unit']?.toString() ?? 'pcs',
+        );
+        return CartItemModel(
+          product: product,
+          quantity: (it['quantity'] as num?)?.toInt() ?? 1,
+        );
+      }).toList();
+    }
+
     return OrderModel(
       id: json['id']?.toString() ?? '',
       orderNumber: json['order_number']?.toString() ?? '',
@@ -144,7 +182,7 @@ class OrderModel {
       buyerPhone: json['buyer_phone']?.toString() ?? '',
       deliveryType: json['delivery_type']?.toString() ?? 'pickup',
       shippingAddress: json['shipping_address']?.toString() ?? '',
-      items: items,
+      items: effectiveItems,
       subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
       shippingCost: (json['shipping_cost'] as num?)?.toInt() ?? 0,
       totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
@@ -159,6 +197,8 @@ class OrderModel {
           ? DateTime.tryParse(json['updated_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
       isSimulated: json['is_simulated'] == true,
+      itemSummary: json['item_summary']?.toString(),
+      totalItemsCount: (json['total_items'] as num?)?.toInt(),
     );
   }
 }

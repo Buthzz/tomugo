@@ -10,6 +10,8 @@ import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/cart/cart_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
+import 'package:tomugo_app/presentation/pages/checkout/payment_instruction_page.dart';
+import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 
 void main() {
   group('TMG-57 / TMG-54: Cart & Checkout Widget Test Suite', () {
@@ -174,6 +176,115 @@ void main() {
       expect(find.text('Menunggu Pembayaran'), findsOneWidget);
       expect(find.byKey(const ValueKey('order_status_badge')), findsOneWidget);
       expect(cartController.isEmpty, isTrue);
+    });
+
+    testWidgets(
+        '5. BuyerMainScreen: Tombol keranjang di AppBar membuka CartPage melalui rute resmi /cart (TMG-54)',
+        (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(createTestApp(const BuyerMainScreen()));
+      await tester.pumpAndSettle();
+
+      final cartBtn = find.byKey(const ValueKey('home_cart_badge_btn'));
+      expect(cartBtn, findsOneWidget);
+
+      await tester.tap(cartBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keranjang Belanja'), findsOneWidget);
+      expect(find.byType(CartPage), findsOneWidget);
+    });
+
+    testWidgets(
+        '6. Alur lengkap: Tambah produk di katalog -> CartPage -> CheckoutPage -> Pesanan Menunggu Pembayaran',
+        (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(createTestApp(const BuyerMainScreen()));
+      await tester.pumpAndSettle();
+
+      // Tambah item ke keranjang secara programatik/controller
+      cartController.addToCart(testProduct, quantity: 2);
+      await tester.pumpAndSettle();
+
+      // Badge keranjang harus menunjukkan kuantitas 2
+      expect(find.text('2'), findsWidgets);
+
+      // Buka CartPage melalui AppBar
+      final cartBtn = find.byKey(const ValueKey('home_cart_badge_btn'));
+      await tester.tap(cartBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CartPage), findsOneWidget);
+      expect(find.text('Minyak Goreng Sawit 1L'), findsOneWidget);
+      expect(find.byKey(const ValueKey('proceed_to_checkout_button')),
+          findsOneWidget);
+
+      // Klik Checkout
+      await tester
+          .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CheckoutPage), findsOneWidget);
+      expect(find.text('Konfirmasi Pesanan'), findsOneWidget);
+
+      // Submit pesanan
+      final submitBtn = find.byKey(const ValueKey('submit_order_button'));
+      await tester.ensureVisible(submitBtn);
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pesanan Berhasil Dibuat!'), findsOneWidget);
+      expect(find.text('Menunggu Pembayaran'), findsOneWidget);
+      expect(cartController.isEmpty, isTrue);
+
+      // Klik Instruksi Pembayaran
+      final payBtn =
+          find.byKey(const ValueKey('open_payment_instructions_button'));
+      expect(payBtn, findsOneWidget);
+      await tester.tap(payBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaymentInstructionPage), findsOneWidget);
+      expect(find.text('Instruksi Pembayaran'), findsOneWidget);
+      expect(find.textContaining('Menunggu Pembayaran'), findsWidgets);
+    });
+
+    testWidgets('7. CartPage: Kosongkan keranjang melalui tombol Hapus Semua',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      cartController.addToCart(testProduct, quantity: 3);
+
+      await tester.pumpWidget(createTestApp(const CartPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Semua'), findsOneWidget);
+      await tester.tap(find.text('Hapus Semua'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kosongkan Keranjang?'), findsOneWidget);
+      await tester.tap(find.text('Kosongkan'));
+      await tester.pumpAndSettle();
+
+      expect(cartController.isEmpty, isTrue);
+      expect(find.text('Keranjang Belanja Masih Kosong'), findsOneWidget);
     });
   });
 }
