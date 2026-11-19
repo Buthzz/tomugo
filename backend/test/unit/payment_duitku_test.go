@@ -13,9 +13,12 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"tomugo/backend/internal/config"
+	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/dto/request"
 	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/infrastructure/payment"
@@ -160,7 +163,7 @@ func TestDuitku_PaymentService(t *testing.T) {
 		CallbackURL:  "https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback",
 	}
 	client := payment.NewDuitkuClient(cfg)
-	svc := service.NewPaymentService(client)
+	svc := service.NewPaymentService(client, nil, nil)
 
 	ctx := context.Background()
 
@@ -233,7 +236,7 @@ func TestDuitku_HTTPHandler(t *testing.T) {
 	}
 
 	client := payment.NewDuitkuClient(cfg)
-	svc := service.NewPaymentService(client)
+	svc := service.NewPaymentService(client, nil, nil)
 	handler := v1.NewPaymentHandler(svc)
 
 	r := gin.New()
@@ -336,6 +339,128 @@ func TestDuitku_HTTPHandler(t *testing.T) {
 
 		if w.Code != http.StatusOK {
 			t.Fatalf("ekspektasi status 200 OK, didapat %d: %s", w.Code, w.Body.String())
+		}
+	})
+}
+
+// 5. Pengujian Integrasi Callback dengan Pembaruan Status Pesanan & Atomic Stock Rollback (PPL-20, TMG-62, TMG-120, TMG-63)
+func TestDuitku_CallbackUpdatesOrderStatusAndRollback(t *testing.T) {
+	cfg := &config.DuitkuConfig{
+		MerchantCode: "DS12345",
+		APIKey:       "my-secret-duitku-key",
+		Env:          "sandbox",
+		CallbackURL:  "https://api-tomugo.zenx.my.id/api/v1/payments/duitku/callback",
+	}
+	client := payment.NewDuitkuClient(cfg)
+	orderRepo := newMockOrderRepo()
+	prodRepo := newMockProductRepository()
+	stockRepo := newMockStockRepository(prodRepo)
+	svc := service.NewPaymentService(client, orderRepo, stockRepo)
+
+	ctx := context.Background()
+	productID := uuid.New()
+	prodRepo.products[productID] = &entity.Product{
+		ID:        productID,
+		Name:      "Beras Premium 5kg",
+		Stock:     20,
+		SellPrice: 65000,
+		IsActive:  true,
+	}
+
+	testOrder := &entity.Order{
+		ID:          uuid.New(),
+		OrderNumber: "ORD-20261119-0001",
+		BuyerID:     uuid.New(),
+		Status:      entity.OrderStatusPendingPayment,
+		TotalAmount: 65000,
+		Items: []entity.OrderItem{
+			{
+				ID:        uuid.New(),
+				ProductID: productID,
+				Quantity:  1,
+				UnitPrice: 65000,
+				Subtotal:  65000,
+			},
+		},
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+	_ = orderRepo.Create(ctx, testOrder)
+
+	t.Run("Callback Sukses (ResultCode 00) Otomatis Mengubah Status Pesanan ke Paid", func(t *testing.T) {
+		amountStr := "65000"
+		sig := client.CalculateCallbackSignature(amountStr, testOrder.OrderNumber)
+
+		payload := request.DuitkuCallbackPayload{
+			MerchantCode:    cfg.MerchantCode,
+			Amount:          amountStr,
+			MerchantOrderId: testOrder.OrderNumber,
+			PaymentCode:     "SP",
+			ResultCode:      "00",
+			Signature:       sig,
+			Reference:       "REF-DUITKU-12345",
+		}
+
+		err := svc.ProcessCallback(ctx, payload)
+		if err != nil {
+			t.Fatalf("ProcessCallback gagal: %v", err)
+		}
+
+		updatedOrder, _ := orderRepo.FindByID(ctx, testOrder.ID)
+		if updatedOrder.Status != entity.OrderStatusPaid {
+			t.Fatalf("Ekspektasi status pesanan berubah ke 'paid', didapat: %s", updatedOrder.Status)
+		}
+	})
+
+	t.Run("Callback Gagal/Expired (ResultCode 02) Otomatis Membatalkan Pesanan & Rollback Stok", func(t *testing.T) {
+		failOrder := &entity.Order{
+			ID:          uuid.New(),
+			OrderNumber: "ORD-20261119-0002",
+			BuyerID:     uuid.New(),
+			Status:      entity.OrderStatusPendingPayment,
+			TotalAmount: 65000,
+			Items: []entity.OrderItem{
+				{
+					ID:        uuid.New(),
+					ProductID: productID,
+					Quantity:  3,
+					UnitPrice: 65000,
+					Subtotal:  195000,
+				},
+			},
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		}
+		_ = orderRepo.Create(ctx, failOrder)
+
+		initialStock := prodRepo.products[productID].Stock
+		amountStr := "65000"
+		sig := client.CalculateCallbackSignature(amountStr, failOrder.OrderNumber)
+
+		payload := request.DuitkuCallbackPayload{
+			MerchantCode:    cfg.MerchantCode,
+			Amount:          amountStr,
+			MerchantOrderId: failOrder.OrderNumber,
+			PaymentCode:     "VA",
+			ResultCode:      "02", // Expired
+			Signature:       sig,
+			Reference:       "REF-DUITKU-EXPIRED",
+		}
+
+		err := svc.ProcessCallback(ctx, payload)
+		if err != nil {
+			t.Fatalf("ProcessCallback gagal: %v", err)
+		}
+
+		updatedOrder, _ := orderRepo.FindByID(ctx, failOrder.ID)
+		if updatedOrder.Status != entity.OrderStatusCancelled {
+			t.Fatalf("Ekspektasi status pesanan berubah ke 'cancelled', didapat: %s", updatedOrder.Status)
+		}
+
+		// Verifikasi stok kembali bertambah (initialStock + 3)
+		expectedStock := initialStock + 3
+		if prodRepo.products[productID].Stock != expectedStock {
+			t.Fatalf("Ekspektasi stok bertambah kembali menjadi %d setelah rollback, didapat: %d", expectedStock, prodRepo.products[productID].Stock)
 		}
 	})
 }
