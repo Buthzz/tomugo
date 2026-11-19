@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../controllers/address_controller.dart';
 import '../../controllers/cart_controller.dart';
-import '../checkout/checkout_page.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
 
@@ -119,7 +119,14 @@ class CartPage extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 key: const ValueKey('start_shopping_button'),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    Navigator.of(context)
+                        .pushReplacementNamed(AppRouter.buyerHome);
+                  }
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -324,11 +331,7 @@ class CartPage extends StatelessWidget {
                     child: ElevatedButton(
                       key: const ValueKey('proceed_to_checkout_button'),
                       onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const CheckoutPage(),
-                          ),
-                        );
+                        Navigator.of(context).pushNamed(AppRouter.checkout);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,

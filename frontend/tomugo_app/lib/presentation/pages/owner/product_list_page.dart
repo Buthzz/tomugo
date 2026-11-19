@@ -5,6 +5,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import 'add_product_page.dart';
 import 'edit_product_page.dart';
+import 'store_orders_page.dart';
 import 'widgets/delete_product_dialog.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/owner_product_detail_sheet.dart';
@@ -79,7 +80,30 @@ class _ProductListPageState extends State<ProductListPage> {
                           fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   )
-                : null,
+                : ElevatedButton.icon(
+                    key: const ValueKey('kasir_pesanan_toko_button'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const StoreOrdersPage(showBackButton: true),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.assignment_outlined, size: 16),
+                    label: const Text('Pesanan'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      textStyle: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
           ),
 
           // Area Pencarian & Filter

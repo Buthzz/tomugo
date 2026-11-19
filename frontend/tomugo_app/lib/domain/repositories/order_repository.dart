@@ -17,17 +17,37 @@ abstract class OrderRepository {
     String? paymentMethod,
     String? notes,
     String? idempotencyKey,
+    String? token,
   });
 
   /// Mengambil daftar riwayat pesanan milik pembeli tertentu
-  Future<List<OrderModel>> getOrders({required String buyerId});
+  Future<List<OrderModel>> getOrders({
+    required String buyerId,
+    String? token,
+  });
 
   /// Mengambil detail pesanan berdasarkan ID pesanan
-  Future<OrderModel?> getOrderById(String orderId);
+  Future<OrderModel?> getOrderById(
+    String orderId, {
+    String? token,
+  });
 
-  /// Memperbarui status pesanan (misal saat pembayaran lunas atau simulasi webhook TMG-55)
+  /// Mengambil daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17 / TMG-59)
+  Future<List<OrderModel>> getStoreOrders({
+    String? status,
+    String? deliveryType,
+    bool? deliveryOnly,
+    String? search,
+    int page = 1,
+    int limit = 20,
+    String? token,
+  });
+
+  /// Memperbarui status pesanan oleh Kasir/Owner (PPL-16, PPL-17 / TMG-59)
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
+    String? notes,
+    String? token,
   });
 }

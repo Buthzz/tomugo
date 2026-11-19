@@ -273,11 +273,43 @@ Menerapkan modul pemesanan online konsumen (Sprint 3) berbasis kontrak SRS Bab 3
 3. **Kontrak Status Pesanan & Penomoran Resmi (TMG-54 #3)**:
    - Setiap pesanan checkout baru berstatus resmi **`pending_payment`** dengan representasi label UI wajib: **"Menunggu Pembayaran"**.
    - Nomor pesanan diterbitkan secara unik dengan format standar: `ORD-YYYYMMDD-XXXXXX`.
-4. **Abstraksi Repositori Pesanan**:
-   - `OrderRepository` mendefinisikan kontrak method: `createOrder`, `getCart`, `addToCart`, `updateCartItem`, `removeCartItem`, `clearCart`, `getOrders`, `getOrderById`.
-   - `OrderRepositoryImpl` mengarahkan payload ke backend REST API `POST /api/v1/orders`.
-   - `FakeOrderRepository` menyediakan simulasi in-memory deterministik untuk pengujian unit dan mode development tanpa ketergantungan live server.
-5. **Ketergantungan Backend & Catatan QA (TMG-55 & TMG-57)**:
-   - Frontend dan test suite Flutter telah 100% siap (**178/178 tests PASS**).
-   - Endpoint backend `POST /api/v1/orders` dan `/api/v1/cart` saat ini belum diimplementasikan di handler Go (`TMG-55` / `@hexfjr`). Ketergantungan backend dicatat secara transparan menunggu penyelesaian backend.
-6. **Branch Kerja**: `feature/TMG-56-keranjang-checkout`.
+4. **Abstraksi Repositori Pesanan & Eliminasi Mock pada Jalur Produksi**:
+   - `OrderRepository` mendefinisikan kontrak method: `createOrder`, `getOrders`, `getOrderById`, `updateOrderStatus`.
+   - `OrderRepositoryImpl` terintegrasi langsung dengan backend REST API resmi (`POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/:id`).
+   - **Tanpa Fallback Sukses Palsu**: Ketika berjalan di lingkungan live (`useFakeOnly == false`), kegagalan API melempar error transparan dan keranjang belanja tetap dipertahankan utuh agar pembeli dapat melakukan coba lagi (Retry), tanpa berpura-pura berhasil menggunakan mock.
+   - `FakeOrderRepository` diisolasi secara eksklusif untuk pengujian unit dan widget otomatis.
+5. **Ketergantungan Backend & Catatan QA (TMG-55, TMG-59 & TMG-57)**:
+   - Endpoint backend pemesanan daring (`POST /api/v1/orders`, `GET /api/v1/orders`, `GET /api/v1/orders/:id`, dan `PATCH /api/v1/orders/store/:id/status`) telah resmi diimplementasikan dan di-merge ke `develop` melalui PR #91 (`TMG-59` / `@syadtt`).
+   - Frontend dan test suite Flutter telah 100% siap (**181/181 tests PASS**).
+   - Tombol "Simulasikan Pembayaran Lunas" pada `PaymentInstructionPage` hanya tampil jika pesanan berstatus simulasi uji (`order.isSimulated == true`), sehingga tidak ada tombol manipulasi status pada alur pesanan sesungguhnya di produksi.
+6. **Integritas Rute & Navigasi Pembeli (TMG-54)**:
+   - `MaterialApp` pada `lib/main.dart` wajib meregistrasikan `onGenerateRoute: AppRouter.generateRoute`.
+   - Navigasi AppBar `CartBadgeButton` dan CTA SnackBar katalog mengarah ke rute `/cart`.
+   - Tombol checkout pada `CartPage` mengarah ke rute `/checkout` yang diproteksi `RouteGuard`.
+   - Default nomor telepon dan nama penerima dijamin memiliki nilai aman untuk akun Google / akun tanpa telepon sehingga form checkout dapat diselesaikan tanpa hambatan validasi.
+7. **Branch Kerja**: `fix/TMG-54-buyer-cart-checkout-navigation`.
+
+---
+
+## 14. Standar Sinkronisasi Pesanan Lintas Peran Pembeli, Kasir & Pemilik (TMG-54, TMG-59 & TMG-118)
+
+Menerapkan modul operasional pemrosesan pesanan toko dan sinkronisasi lintas peran:
+
+1. **Prinsip Sumber Data Tunggal (Single Source of Truth)**:
+   - Tidak ada duplikasi sumber data pesanan antara Pembeli dan Kasir. Seluruh data pesanan dialirkan melalui REST API backend TOMUGO (`/api/v1/orders` dan `/api/v1/orders/store`).
+   - Setiap mutasi status oleh Kasir/Owner langsung terrefleksi pada riwayat belanja Pembeli (`OrderHistoryPage` dan `OrderDetailPage`).
+2. **Navigasi Pesanan Toko Kasir & Pemilik**:
+   - **Kasir**: Mengakses pesanan melalui tombol aksi header `"Pesanan"` pada halaman Beranda (`ProductListPage`) dan POS (`PosCashierPage`), membuka `StoreOrdersPage(showBackButton: true)`. Hal ini menjaga kontrak navigasi bawah Kasir tetap tepat 3 tab (`['Beranda', 'Kasir (POS)', 'Profil']`).
+   - **Pemilik (Owner)**: Mengakses pesanan secara langsung melalui Tab 2 Navigasi Bawah Utama (`OwnerMainScreen`).
+3. **Finite State Machine Pesanan Toko**:
+   - `pending_payment` -> Kasir melakukan "Konfirmasi Pembayaran" -> `paid`.
+   - `paid` -> Kasir melakukan "Proses & Kemas" -> `processing`.
+   - `processing` -> Kasir menandai "Kirim Pesanan" (antar desa) / "Siap Diambil" (ambil toko) -> `shipped`.
+   - `shipped` -> Pembeli atau Kasir menandai "Konfirmasi Selesai" -> `delivered` (terminal).
+   - Setiap status sebelum `shipped` dapat dibatalkan (`cancelled`) oleh Kasir/Owner dengan dialog konfirmasi.
+4. **Dokumen Transaksi (Faktur Belanja vs. Kuitansi Sah)**:
+   - **Faktur Belanja (Invoice)**: Selalu dapat diakses sejak pesanan dibuat sebagai bukti rincian tagihan belanja.
+   - **Kuitansi Sah (Receipt)**: Hanya dapat diakses dan berlaku secara sah setelah transaksi berstatus lunas (`paid` atau `delivered`). Menampilkan cap verifikasi sah Toko Muttoyah.
+5. **Jaminan Kualitas & Anti-Regresi**:
+   - Seluruh alur diuji otomatis via `test/widget/cross_role_order_test.dart` (4 skenario komprehensif, 185/185 test suite PASS).
+
