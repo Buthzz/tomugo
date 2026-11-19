@@ -82,7 +82,7 @@ func main() {
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
-	paymentService := service.NewPaymentService(duitkuClient)
+	paymentService := service.NewPaymentService(duitkuClient, orderRepo, stockRepo)
 	storageService := storage.NewR2Storage(&cfg.R2)
 	orderService := service.NewOrderService(orderRepo, productRepo, stockRepo, userRepo)
 
