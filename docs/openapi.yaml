@@ -863,6 +863,209 @@ paths:
               schema:
                 $ref: "#/components/schemas/PaymentMethodsResponseWrapper"
 
+  /api/v1/orders:
+    post:
+      tags:
+        - Orders
+      summary: Buat pesanan belanja online baru (Checkout)
+      description: Pembeli terautentikasi membuat pesanan baru dari keranjang belanja. Stok produk direservasi/dipotong secara atomik (PPL-14).
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Pesanan belanja online berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+    get:
+      tags:
+        - Orders
+      summary: Riwayat belanja pesanan online pembeli
+      description: Mengambil daftar riwayat pesanan milik pembeli yang terautentikasi, terurut dari yang terbaru (PPL-14, PPL-15).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter status pesanan (pending_payment, paid, processing, shipped, delivered, cancelled)
+          schema:
+            type: string
+            enum: [pending_payment, paid, processing, shipped, delivered, cancelled]
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Daftar riwayat pesanan pembeli berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuyerOrdersListResponseWrapper"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/orders/{id}:
+    get:
+      tags:
+        - Orders
+      summary: Detail lengkap pesanan belanja online
+      description: Mengambil informasi detail satu pesanan. Pembeli hanya dapat mengakses pesanan miliknya sendiri (PPL-14 Kriteria 3), sedangkan Kasir dan Pemilik dapat mengakses semua pesanan.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID unik pesanan (UUID)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detail data pesanan berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/orders/store:
+    get:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Daftar pesanan masuk toko & filter pengantaran desa (Khusus Kasir & Owner)
+      description: Mengambil daftar seluruh pesanan toko untuk operasional Kasir dan pengantar desa (cucu pemilik toko). Mendukung filter khusus delivery_only=true untuk menampilkan pesanan yang wajib diantar ke rumah warga satu desa (PPL-16, PPL-17).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter status pesanan
+          schema:
+            type: string
+            enum: [pending_payment, paid, processing, shipped, delivered, cancelled]
+        - name: delivery_type
+          in: query
+          required: false
+          description: Filter metode pengantaran
+          schema:
+            type: string
+            enum: [pickup, store_delivery, courier]
+        - name: delivery_only
+          in: query
+          required: false
+          description: Set true untuk hanya menampilkan pesanan aktif yang perlu diantar kurir toko desa (PPL-17)
+          schema:
+            type: boolean
+            default: false
+        - name: search
+          in: query
+          required: false
+          description: Cari berdasarkan nomor pesanan atau nama pembeli
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Daftar pesanan toko berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreOrdersListResponseWrapper"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/orders/store/{id}/status:
+    patch:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Kasir memproses pesanan dan mutasi status (PPL-16, PPL-17)
+      description: Kasir atau Owner memperbarui status pesanan online (Diproses, Siap Diantar, Selesai, Dibatalkan) sesuai state machine TMG-63. Jika dibatalkan, stok produk dikembalikan secara atomik (Stock Rollback).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID unik pesanan (UUID)
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusRequest"
+      responses:
+        "200":
+          description: Status pesanan berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1746,6 +1949,310 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PaymentMethodItem"
+
+    OrderItemInput:
+      type: object
+      required:
+        - product_id
+        - quantity
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          example: "d290f1ee-6c54-4b01-90e6-d701748f0851"
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - items
+        - delivery_type
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+        delivery_type:
+          type: string
+          enum: [pickup, store_delivery, courier]
+          example: "store_delivery"
+        shipping_address:
+          type: string
+          example: "Jl. Raya Telang No. 15 RT 02 RW 01"
+        notes:
+          type: string
+          example: "Tolong antar sebelum ashar"
+
+    UpdateOrderStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [paid, processing, shipped, delivered, cancelled]
+          example: "processing"
+        notes:
+          type: string
+          example: "Barang sedang dikemas kasir"
+
+    OrderItemDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+          example: "Beras Premium 5kg"
+        product_unit:
+          type: string
+          example: "sak"
+        quantity:
+          type: integer
+          example: 2
+        unit_price:
+          type: integer
+          example: 65000
+        subtotal:
+          type: integer
+          example: 130000
+        formatted_unit_price:
+          type: string
+          example: "Rp 65.000"
+        formatted_subtotal:
+          type: string
+          example: "Rp 130.000"
+
+    OrderDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+          example: "ORD-20261117-0042"
+        buyer_id:
+          type: string
+          format: uuid
+        buyer_name:
+          type: string
+          example: "Budi Santoso"
+        buyer_phone:
+          type: string
+          example: "081234567890"
+        buyer_email:
+          type: string
+          example: "budi@gmail.com"
+        status:
+          type: string
+          example: "paid"
+        status_label:
+          type: string
+          example: "Pembayaran Diterima"
+        delivery_type:
+          type: string
+          example: "store_delivery"
+        delivery_type_label:
+          type: string
+          example: "Antar Kurir Toko (Satu Desa)"
+        shipping_address:
+          type: string
+          example: "Jl. Raya Telang No. 15 RT 02 RW 01"
+        subtotal:
+          type: integer
+          example: 130000
+        shipping_cost:
+          type: integer
+          example: 0
+        total_amount:
+          type: integer
+          example: 130000
+        formatted_subtotal:
+          type: string
+          example: "Rp 130.000"
+        formatted_shipping:
+          type: string
+          example: "Rp 0"
+        formatted_total:
+          type: string
+          example: "Rp 130.000"
+        payment_method:
+          type: string
+          example: "SP"
+        payment_ref:
+          type: string
+          example: "REF-1731855600"
+        notes:
+          type: string
+          example: "Tolong antar sebelum ashar"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemDetail"
+        total_items:
+          type: integer
+          example: 2
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    OrderResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "pesanan belanja berhasil dibuat"
+        data:
+          $ref: "#/components/schemas/OrderDetail"
+
+    BuyerOrderSummaryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+          example: "ORD-20261117-0042"
+        status:
+          type: string
+          example: "paid"
+        status_label:
+          type: string
+          example: "Pembayaran Diterima"
+        delivery_type:
+          type: string
+          example: "store_delivery"
+        delivery_type_label:
+          type: string
+          example: "Antar Kurir Toko (Satu Desa)"
+        total_amount:
+          type: integer
+          example: 130000
+        formatted_total:
+          type: string
+          example: "Rp 130.000"
+        total_items:
+          type: integer
+          example: 2
+        first_item_name:
+          type: string
+          example: "Beras Premium 5kg"
+        item_previews:
+          type: array
+          items:
+            type: string
+          example: ["Beras Premium 5kg (2x)"]
+        created_at:
+          type: string
+          format: date-time
+
+    BuyerOrdersListResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "daftar riwayat pesanan belanja pembeli"
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/BuyerOrderSummaryItem"
+            pagination:
+              $ref: "#/components/schemas/PaginationMeta"
+
+    StoreOrderSummaryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+          example: "ORD-20261117-0042"
+        buyer_id:
+          type: string
+          format: uuid
+        buyer_name:
+          type: string
+          example: "Budi Santoso"
+        buyer_phone:
+          type: string
+          example: "081234567890"
+        status:
+          type: string
+          example: "paid"
+        status_label:
+          type: string
+          example: "Pembayaran Diterima"
+        delivery_type:
+          type: string
+          example: "store_delivery"
+        delivery_type_label:
+          type: string
+          example: "Antar Kurir Toko (Satu Desa)"
+        shipping_address:
+          type: string
+          example: "Jl. Raya Telang No. 15 RT 02 RW 01"
+        total_amount:
+          type: integer
+          example: 130000
+        formatted_total:
+          type: string
+          example: "Rp 130.000"
+        total_items:
+          type: integer
+          example: 2
+        item_summary:
+          type: string
+          example: "Beras Premium 5kg x2"
+        notes:
+          type: string
+          example: "Tolong antar sebelum ashar"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    StoreOrdersListResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "daftar pesanan toko dan pengantaran"
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/StoreOrderSummaryItem"
+            pagination:
+              $ref: "#/components/schemas/PaginationMeta"
 
   responses:
     400BadRequest:

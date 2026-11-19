@@ -1,0 +1,28 @@
+meta {
+  name: 06 - Update Order Status (Kasir Proses & Diantar)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/orders/store/{{testOrderId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cashierToken}}
+}
+
+body:json {
+  {
+    "status": "processing",
+    "notes": "Barang sedang disiapkan dan dikemas oleh kasir toko"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.status: eq processing
+}

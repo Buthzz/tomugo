@@ -23,6 +23,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   final CartController _cartController = CartController();
   List<OrderModel> _orders = [];
   bool _isLoading = true;
+  String? _errorMessage;
   String _activeFilter = 'Semua';
 
   final List<String> _filters = const [
@@ -39,7 +40,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   Future<void> _loadOrders() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final list = await _cartController.getBuyerOrders();
       if (mounted) {
@@ -48,8 +52,13 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
           _isLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
     }
   }
 
@@ -153,24 +162,75 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                 ? const Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   )
-                : RefreshIndicator(
-                    onRefresh: _loadOrders,
-                    color: AppColors.primary,
-                    child: _filteredOrders.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: _filteredOrders.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final order = _filteredOrders[index];
-                              return _buildOrderCard(order);
-                            },
-                          ),
-                  ),
+                : _errorMessage != null
+                    ? _buildErrorState()
+                    : RefreshIndicator(
+                        onRefresh: _loadOrders,
+                        color: AppColors.primary,
+                        child: _filteredOrders.isEmpty
+                            ? _buildEmptyState()
+                            : ListView.separated(
+                                padding: const EdgeInsets.all(16),
+                                itemCount: _filteredOrders.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (context, index) {
+                                  final order = _filteredOrders[index];
+                                  return _buildOrderCard(order);
+                                },
+                              ),
+                      ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 56,
+              color: Color(0xFFEF4444),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Gagal Memuat Pesanan',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _errorMessage ?? 'Terjadi kesalahan saat menghubungi server.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _loadOrders,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Coba Lagi'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -265,12 +325,13 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
 
     return GestureDetector(
       key: ValueKey('order_card_${order.orderNumber}'),
-      onTap: () {
-        Navigator.of(context).push(
+      onTap: () async {
+        await Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => OrderDetailPage(order: order),
           ),
         );
+        _loadOrders();
       },
       child: Container(
         padding: const EdgeInsets.all(14),
