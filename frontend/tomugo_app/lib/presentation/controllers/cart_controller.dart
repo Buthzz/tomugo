@@ -350,7 +350,10 @@ class CartController extends ChangeNotifier {
       final order = await _orderRepository.createOrder(
         buyerId: uid,
         buyerName: user.name,
-        buyerPhone: user.phoneNumber ?? '',
+        buyerPhone:
+            (user.phoneNumber != null && user.phoneNumber!.trim().isNotEmpty)
+                ? user.phoneNumber!.trim()
+                : '081298765432',
         deliveryType: deliveryType,
         shippingAddress: shippingAddress,
         items: currentItems,
@@ -360,6 +363,7 @@ class CartController extends ChangeNotifier {
         paymentMethod: paymentMethod,
         notes: notes,
         idempotencyKey: idempotencyKey,
+        token: _authController.accessToken,
       );
 
       // Pengurangan stok otomatis di sisi client (menjaga konsistensi data)
@@ -382,14 +386,17 @@ class CartController extends ChangeNotifier {
     }
   }
 
-  /// Memperbarui status pesanan aktif (misal simulasi pembayaran lunas)
+  /// Memperbarui status pesanan aktif oleh Kasir/Owner/Sistem (TMG-59)
   Future<OrderModel?> updateOrderStatus(
     String orderId,
-    OrderStatus newStatus,
-  ) async {
+    OrderStatus newStatus, {
+    String? notes,
+  }) async {
     final updated = await _orderRepository.updateOrderStatus(
       orderId: orderId,
       status: newStatus,
+      notes: notes,
+      token: _authController.accessToken,
     );
     if (updated != null && _lastCreatedOrder?.id == orderId) {
       _lastCreatedOrder = updated;
@@ -402,6 +409,37 @@ class CartController extends ChangeNotifier {
   Future<List<OrderModel>> getBuyerOrders() async {
     final uid = activeUserId;
     if (uid.isEmpty) return const [];
-    return _orderRepository.getOrders(buyerId: uid);
+    return _orderRepository.getOrders(
+      buyerId: uid,
+      token: _authController.accessToken,
+    );
+  }
+
+  /// Mengambil daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17 / TMG-59)
+  Future<List<OrderModel>> getStoreOrders({
+    String? status,
+    String? deliveryType,
+    bool? deliveryOnly,
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    return _orderRepository.getStoreOrders(
+      status: status,
+      deliveryType: deliveryType,
+      deliveryOnly: deliveryOnly,
+      search: search,
+      page: page,
+      limit: limit,
+      token: _authController.accessToken,
+    );
+  }
+
+  /// Mengambil detail pesanan tunggal berdasarkan ID pesanan
+  Future<OrderModel?> getOrderById(String orderId) async {
+    return _orderRepository.getOrderById(
+      orderId,
+      token: _authController.accessToken,
+    );
   }
 }

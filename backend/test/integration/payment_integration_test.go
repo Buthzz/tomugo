@@ -60,7 +60,7 @@ func TestPaymentIntegration_InquiryAndCallbackFlow(t *testing.T) {
 
 	tokenService := service.NewTokenService(&cfg.JWT)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
-	paymentService := service.NewPaymentService(duitkuClient)
+	paymentService := service.NewPaymentService(duitkuClient, nil, nil)
 	paymentHandler := v1.NewPaymentHandler(paymentService)
 
 	// Buat router mandiri untuk pengujian integrasi endpoint pembayaran

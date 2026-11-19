@@ -16,6 +16,7 @@ type RouterConfig struct {
 	StockHandler       *StockHandler
 	TransactionHandler *TransactionHandler
 	PaymentHandler     *PaymentHandler
+	OrderHandler       *OrderHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
 	AuthMiddleware     *middleware.AuthMiddleware
@@ -186,6 +187,29 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 			registerPaymentRoutes(v1.Group("/payments/duitku"))
 			registerPaymentRoutes(v1.Group("/payments"))
+		}
+
+		// Online Orders Routes (TMG-58, TMG-59 / PPL-14 s.d. PPL-17)
+		if cfg.OrderHandler != nil {
+			orderGroup := v1.Group("/orders")
+			orderGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			{
+				// Rute khusus kasir/owner didaftarkan sebelum wildcard /:id
+				storeGroup := orderGroup.Group("/store")
+				storeGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
+				{
+					// Daftar pesanan masuk toko & filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17)
+					storeGroup.GET("", cfg.OrderHandler.ListStoreOrders)
+
+					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (PPL-16, PPL-17)
+					storeGroup.PATCH("/:id/status", cfg.OrderHandler.UpdateOrderStatus)
+				}
+
+				// Rute pemesanan dan riwayat belanja milik pembeli (PPL-14, PPL-15)
+				orderGroup.POST("", cfg.OrderHandler.CreateOrder)
+				orderGroup.GET("", cfg.OrderHandler.ListBuyerOrders)
+				orderGroup.GET("/:id", cfg.OrderHandler.GetOrderDetail)
+			}
 		}
 	}
 

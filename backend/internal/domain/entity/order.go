@@ -19,6 +19,79 @@ const (
 	OrderStatusCancelled      OrderStatus = "cancelled"
 )
 
+// StatusLabel mengembalikan label status pesanan dalam Bahasa Indonesia untuk antarmuka pengguna.
+func (s OrderStatus) StatusLabel() string {
+	switch s {
+	case OrderStatusPendingPayment:
+		return "Menunggu Pembayaran"
+	case OrderStatusPaid:
+		return "Pembayaran Diterima"
+	case OrderStatusProcessing:
+		return "Sedang Diproses"
+	case OrderStatusShipped:
+		return "Sedang Diantar"
+	case OrderStatusDelivered:
+		return "Pesanan Selesai"
+	case OrderStatusCancelled:
+		return "Dibatalkan"
+	default:
+		return string(s)
+	}
+}
+
+// CanTransitionTo memvalidasi apakah perpindahan status diizinkan berdasarkan state machine TMG-63 dan peran pengguna.
+func (s OrderStatus) CanTransitionTo(next OrderStatus, role UserRole) bool {
+	// Status yang sama tidak perlu diubah ulang
+	if s == next {
+		return false
+	}
+
+	switch s {
+	case OrderStatusPendingPayment:
+		// Pembeli atau sistem dapat membatalkan sebelum pembayaran
+		if next == OrderStatusCancelled {
+			return true
+		}
+		// Sistem webhook atau Kasir/Owner dapat menandai pembayaran diterima
+		if next == OrderStatusPaid {
+			return true
+		}
+	case OrderStatusPaid:
+		// Kasir atau Owner dapat memproses pesanan
+		if next == OrderStatusProcessing && (role == RoleCashier || role == RoleOwner) {
+			return true
+		}
+		// Kasir atau Owner dapat membatalkan pesanan (force majeure / stok rusak)
+		if next == OrderStatusCancelled && (role == RoleCashier || role == RoleOwner) {
+			return true
+		}
+	case OrderStatusProcessing:
+		// Kasir atau Owner dapat menandai pesanan telah dikirim / siap diantar
+		if next == OrderStatusShipped && (role == RoleCashier || role == RoleOwner) {
+			return true
+		}
+		// Kasir atau Owner dapat membatalkan jika terjadi kendala pengantaran tak terduga
+		if next == OrderStatusCancelled && (role == RoleCashier || role == RoleOwner) {
+			return true
+		}
+	case OrderStatusShipped:
+		// Kasir, Owner, atau Pembeli (konfirmasi penerimaan barang) dapat menyelesaikan pesanan
+		if next == OrderStatusDelivered {
+			return true
+		}
+	case OrderStatusDelivered, OrderStatusCancelled:
+		// Status terminal tidak dapat bertransisi ke status lain manapun
+		return false
+	}
+
+	return false
+}
+
+// IsTerminal menentukan apakah status pesanan berada pada fase akhir (tidak dapat diubah lagi).
+func (s OrderStatus) IsTerminal() bool {
+	return s == OrderStatusDelivered || s == OrderStatusCancelled
+}
+
 // DeliveryType mendefinisikan metode pengambilan atau pengantaran belanja.
 type DeliveryType string
 
@@ -28,12 +101,28 @@ const (
 	DeliveryTypeCourier       DeliveryType = "courier"
 )
 
+// DeliveryTypeLabel mengembalikan label teks metode pengantaran.
+func (d DeliveryType) DeliveryTypeLabel() string {
+	switch d {
+	case DeliveryTypePickup:
+		return "Ambil di Toko"
+	case DeliveryTypeStoreDelivery:
+		return "Antar Kurir Toko (Satu Desa)"
+	case DeliveryTypeCourier:
+		return "Kurir Ekspedisi"
+	default:
+		return string(d)
+	}
+}
+
 // Order merepresentasikan data header pesanan belanja online konsumen.
 type Order struct {
 	ID              uuid.UUID    `json:"id"`
 	OrderNumber     string       `json:"order_number"`
 	BuyerID         uuid.UUID    `json:"buyer_id"`
 	BuyerName       string       `json:"buyer_name,omitempty"`
+	BuyerPhone      string       `json:"buyer_phone,omitempty"`
+	BuyerEmail      string       `json:"buyer_email,omitempty"`
 	Status          OrderStatus  `json:"status"`
 	DeliveryType    DeliveryType `json:"delivery_type"`
 	ShippingAddress string       `json:"shipping_address"`

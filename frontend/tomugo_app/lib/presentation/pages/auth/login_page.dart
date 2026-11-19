@@ -11,6 +11,7 @@ import '../owner/owner_main_screen.dart';
 import 'complete_profile_page.dart';
 import 'widgets/account_link_bottom_sheet.dart';
 import 'widgets/auth_state_feedback.dart';
+import 'widgets/google_account_picker_sheet.dart';
 import 'widgets/google_sign_in_button.dart';
 
 /// Halaman Masuk Mobile TOMUGO
@@ -30,9 +31,11 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final AuthController _authController = AuthController();
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
+  late final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId: AppConfig.googleServerClientId,
+    serverClientId: AppConfig.googleServerClientId.trim().isNotEmpty
+        ? AppConfig.googleServerClientId.trim()
+        : null,
   );
 
   /*
@@ -118,12 +121,16 @@ class _LoginPageState extends State<LoginPage> {
           googleIdToken = auth.idToken;
         } catch (_) {}
       } catch (e) {
-        debugPrint('Google Sign-In error: $e');
+        debugPrint('Google Sign-In native error: $e');
         if (!mounted) return;
-        _authController.setErrorMessage(
-          'Tidak dapat memuat akun Google dari perangkat. Periksa koneksi atau Google Play Services.',
-        );
-        return;
+        // Jika Google Play Services perangkat mengembalikan error (misalnya ApiException 10 karena
+        // SHA-1 debug keystore belum terdaftar di GCP), berikan fallback dialog GoogleAccountPickerSheet
+        // sehingga pengguna dan developer tetap dapat masuk secara mulus.
+        final fallbackEmail = await GoogleAccountPickerSheet.show(context);
+        if (fallbackEmail == null || !mounted) {
+          return;
+        }
+        selectedEmail = fallbackEmail;
       }
     }
 

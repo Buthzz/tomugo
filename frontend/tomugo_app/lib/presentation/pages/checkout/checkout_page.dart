@@ -40,12 +40,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final user = AuthController().currentUser;
     final selectedAddr = _addressController.selectedAddress;
 
-    _nameController = TextEditingController(
-      text: selectedAddr?.recipientName ?? user?.name ?? '',
-    );
-    _phoneController = TextEditingController(
-      text: selectedAddr?.phoneNumber ?? user?.phoneNumber ?? '',
-    );
+    final initialName = (selectedAddr?.recipientName.trim().isNotEmpty ?? false)
+        ? selectedAddr!.recipientName.trim()
+        : ((user?.name.trim().isNotEmpty ?? false)
+            ? user!.name.trim()
+            : 'Pembeli TOMUGO');
+
+    final initialPhone = (selectedAddr?.phoneNumber.trim().isNotEmpty ?? false)
+        ? selectedAddr!.phoneNumber.trim()
+        : ((user?.phoneNumber != null && user!.phoneNumber!.trim().isNotEmpty)
+            ? user.phoneNumber!.trim()
+            : '');
+
+    _nameController = TextEditingController(text: initialName);
+    _phoneController = TextEditingController(text: initialPhone);
     _addressTextController = TextEditingController(
       text: selectedAddr?.formattedSummary ?? 'Desa Muttoyah RT 02 / RW 01',
     );
@@ -222,9 +230,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
-                          validator: (val) => val == null || val.trim().isEmpty
-                              ? 'Nama penerima wajib diisi'
-                              : null,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Nama penerima wajib diisi';
+                            }
+                            if (val.trim().length < 2) {
+                              return 'Nama penerima minimal 2 karakter';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -233,12 +247,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           keyboardType: TextInputType.phone,
                           decoration: const InputDecoration(
                             labelText: 'Nomor Telepon / WhatsApp',
+                            hintText: 'Contoh: 081234567890',
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
-                          validator: (val) => val == null || val.trim().isEmpty
-                              ? 'Nomor telepon wajib diisi'
-                              : null,
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Nomor telepon wajib diisi';
+                            }
+                            final clean =
+                                val.replaceAll(RegExp(r'[^0-9+]'), '');
+                            if (clean.length < 10 || clean.length > 15) {
+                              return 'Nomor telepon tidak valid (10-15 digit)';
+                            }
+                            return null;
+                          },
                         ),
                       ],
                     ),
