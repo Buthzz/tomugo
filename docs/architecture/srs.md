@@ -127,6 +127,7 @@ Sistem ini mentransformasi pembukuan konvensional berbasis kertas dan kalkulator
 8. **Dokumentasi Resmi Duitku API v2**: `https://docs.duitku.com`.
 9. **Spesifikasi Bru Markup Language**: `https://docs.usebruno.com/bru-lang/overview`.
 10. **Desain Teknis Payment Gateway & State Machine Transaksi (TMG-63)**: [`docs/architecture/payment-gateway-design.md`](./payment-gateway-design.md).
+11. **Standar Rekayasa & Integritas Arsitektur (PostgreSQL, Security, Duitku, Biteship, R2)**: [`docs/architecture/ENGINEERING_STANDARDS.md`](./ENGINEERING_STANDARDS.md).
 
 ### 1.5. Gambaran Umum Dokumen (Document Overview)
 Dokumen ini disusun menjadi empat bab utama:
