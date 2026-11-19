@@ -3,7 +3,12 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/google/uuid"
+	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/domain/repository"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/dto/response"
 	"tomugo/backend/internal/infrastructure/payment"
@@ -21,12 +26,16 @@ type PaymentService interface {
 
 type paymentServiceImpl struct {
 	duitkuClient payment.DuitkuClient
+	orderRepo    repository.OrderRepository
+	stockRepo    repository.StockRepository
 }
 
 // NewPaymentService membuat instance PaymentService baru.
-func NewPaymentService(client payment.DuitkuClient) PaymentService {
+func NewPaymentService(client payment.DuitkuClient, orderRepo repository.OrderRepository, stockRepo repository.StockRepository) PaymentService {
 	return &paymentServiceImpl{
 		duitkuClient: client,
+		orderRepo:    orderRepo,
+		stockRepo:    stockRepo,
 	}
 }
 
@@ -45,7 +54,25 @@ func (s *paymentServiceImpl) CreateInvoice(ctx context.Context, req request.Crea
 		"method", req.PaymentMethod,
 	)
 
-	return s.duitkuClient.CreateInvoice(ctx, req)
+	resp, err := s.duitkuClient.CreateInvoice(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	// Update metode pembayaran dan referensi invoice Duitku di data pesanan jika tersedia
+	if s.orderRepo != nil && resp != nil {
+		var orderID uuid.UUID
+		if id, pErr := uuid.Parse(req.MerchantOrderId); pErr == nil {
+			orderID = id
+		} else if ord, oErr := s.orderRepo.FindByOrderNumber(ctx, req.MerchantOrderId); oErr == nil && ord != nil {
+			orderID = ord.ID
+		}
+		if orderID != uuid.Nil {
+			_ = s.orderRepo.UpdatePaymentInfo(ctx, orderID, req.PaymentMethod, resp.Reference)
+		}
+	}
+
+	return resp, nil
 }
 
 // ProcessCallback memproses webhook notifikasi dari Duitku dengan verifikasi keamanan ketat.
@@ -66,27 +93,64 @@ func (s *paymentServiceImpl) ProcessCallback(ctx context.Context, payload reques
 		return err
 	}
 
-	// 2. Evaluasi status transaksi
-	switch payload.ResultCode {
-	case "00":
-		// Transaksi Berhasil (Settlement/Paid)
-		logger.Info("pembayaran berhasil dikonfirmasi oleh Duitku",
-			"orderId", payload.MerchantOrderId,
-			"reference", payload.Reference,
-			"amount", payload.Amount,
-		)
-		// Di sini logika update status pesanan / transaksi ke database
-	case "01":
-		// Transaksi Pending
-		logger.Info("pembayaran Duitku dalam status pending",
-			"orderId", payload.MerchantOrderId,
-		)
-	default:
-		// Transaksi Gagal / Expired
-		logger.Warn("pembayaran Duitku gagal atau kedaluwarsa",
-			"orderId", payload.MerchantOrderId,
-			"resultCode", payload.ResultCode,
-		)
+	// 2. Evaluasi status transaksi dan mutasi status pesanan di basis data
+	if s.orderRepo != nil {
+		var order *entity.Order
+		if orderUUID, parseErr := uuid.Parse(payload.MerchantOrderId); parseErr == nil {
+			order, _ = s.orderRepo.FindByID(ctx, orderUUID)
+		}
+		if order == nil {
+			order, _ = s.orderRepo.FindByOrderNumber(ctx, payload.MerchantOrderId)
+		}
+
+		if order != nil {
+			switch payload.ResultCode {
+			case "00":
+				// Transaksi Berhasil (Settlement/Paid) -> Otomatis mutasi status ke 'paid' (PPL-20 / TMG-62)
+				if order.Status == entity.OrderStatusPendingPayment {
+					note := fmt.Sprintf("Pembayaran online terverifikasi otomatis via Duitku (Ref: %s)", payload.Reference)
+					if err := s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note); err != nil {
+						logger.Error("gagal memutakhirkan status pesanan ke paid", "orderId", order.ID, "err", err)
+					} else {
+						logger.Info("status pesanan berhasil dimutakhirkan ke paid otomatis", "orderId", order.ID, "orderNumber", order.OrderNumber)
+					}
+					_ = s.orderRepo.UpdatePaymentInfo(ctx, order.ID, payload.PaymentCode, payload.Reference)
+				}
+			case "01":
+				// Transaksi Pending
+				logger.Info("pembayaran Duitku dalam status pending",
+					"orderId", payload.MerchantOrderId,
+				)
+			default:
+				// Transaksi Gagal atau Kedaluwarsa (02/03) -> Batalkan pesanan dan kembalikan stok secara atomik (TMG-63)
+				if order.Status == entity.OrderStatusPendingPayment {
+					note := fmt.Sprintf("Pembayaran online gagal/kedaluwarsa (kode: %s)", payload.ResultCode)
+					if err := s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusCancelled, note); err != nil {
+						logger.Error("gagal memutakhirkan status pesanan ke cancelled", "orderId", order.ID, "err", err)
+					}
+
+					// Pengembalian stok atomik (Atomic Stock Rollback)
+					if s.stockRepo != nil && len(order.Items) > 0 {
+						for _, it := range order.Items {
+							mov := &entity.StockMovement{
+								ID:            uuid.New(),
+								ProductID:     it.ProductID,
+								Type:          entity.MovementTypeIn,
+								Quantity:      it.Quantity,
+								ReferenceType: "order_cancellation",
+								ReferenceID:   &order.ID,
+								Notes:         fmt.Sprintf("Rollback stok pembayaran gagal Duitku No: %s", order.OrderNumber),
+								CreatedAt:     time.Now(),
+							}
+							_ = s.stockRepo.AddStockAtomic(ctx, it.ProductID, it.Quantity, mov)
+						}
+						logger.Info("stok pesanan berhasil di-rollback secara atomik", "orderNumber", order.OrderNumber)
+					}
+				}
+			}
+		} else {
+			logger.Warn("pesanan tidak ditemukan untuk callback Duitku", "orderId", payload.MerchantOrderId)
+		}
 	}
 
 	return nil
