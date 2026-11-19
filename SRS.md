@@ -20,6 +20,8 @@
 
 Dokumen lengkap dapat diakses secara terstruktur pada tautan berikut:
 - 📖 [Dokumen SRS Lengkap (IEEE Std 830-1998)](./docs/architecture/srs.md)
+- 🏛️ [Standar Rekayasa & Integritas Arsitektur (Database, Security, Duitku, Biteship, R2)](./docs/architecture/ENGINEERING_STANDARDS.md)
+- ⚖️ [Architecture Decision Records (ADR-001 s.d. ADR-013)](./docs/architecture/adr.md)
 - 💳 [Desain Teknis Payment Gateway & State Machine (TMG-63)](./docs/architecture/payment-gateway-design.md)
 - 🗄️ [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
 - 🔄 [Alur Data Sistem (DFD)](./docs/architecture/data-flow.md)
