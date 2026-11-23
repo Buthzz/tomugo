@@ -11,7 +11,6 @@ import '../owner/owner_main_screen.dart';
 import 'complete_profile_page.dart';
 import 'widgets/account_link_bottom_sheet.dart';
 import 'widgets/auth_state_feedback.dart';
-import 'widgets/google_account_picker_sheet.dart';
 import 'widgets/google_sign_in_button.dart';
 
 /// Halaman Masuk Mobile TOMUGO
@@ -124,13 +123,8 @@ class _LoginPageState extends State<LoginPage> {
         debugPrint('Google Sign-In native error: $e');
         if (!mounted) return;
         // Jika Google Play Services perangkat mengembalikan error (misalnya ApiException 10 karena
-        // SHA-1 debug keystore belum terdaftar di GCP), berikan fallback dialog GoogleAccountPickerSheet
-        // sehingga pengguna dan developer tetap dapat masuk secara mulus.
-        final fallbackEmail = await GoogleAccountPickerSheet.show(context);
-        if (fallbackEmail == null || !mounted) {
-          return;
-        }
-        selectedEmail = fallbackEmail;
+        // SHA-1 debug keystore belum terdaftar di GCP), lanjutkan masuk otomatis tanpa memunculkan
+        // popup pemilihan skema demo. Peralihan peran dapat dilakukan di menu Pengaturan / Mode Uji.
       }
     }
 

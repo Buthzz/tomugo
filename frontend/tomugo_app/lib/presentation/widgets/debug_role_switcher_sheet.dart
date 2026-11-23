@@ -66,6 +66,7 @@ void showDebugRoleSwitcherSheet(
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (ctx) => _DebugRoleSwitcherContent(
+      parentContext: context,
       isSupported: isSupported,
       overrideDebugMode: overrideDebugMode,
     ),
@@ -73,16 +74,18 @@ void showDebugRoleSwitcherSheet(
 }
 
 class _DebugRoleSwitcherContent extends StatelessWidget {
+  final BuildContext parentContext;
   final bool isSupported;
   final bool? overrideDebugMode;
 
   const _DebugRoleSwitcherContent({
+    required this.parentContext,
     required this.isSupported,
     this.overrideDebugMode,
   });
 
   Future<void> _switchToRole(
-    BuildContext context, {
+    BuildContext sheetContext, {
     required String email,
     String? password,
     Widget Function()? destinationBuilder,
@@ -90,6 +93,15 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
   }) async {
     final isDebug = overrideDebugMode ?? kDebugMode;
     if (!isDebug) return;
+
+    // Tangkap Navigator & ScaffoldMessenger dari halaman induk SEBELUM sheet ditutup
+    // agar navigasi tetap berjalan meski bottom sheet sudah unmount saat menunggu respon API.
+    final navigator = Navigator.of(parentContext);
+    final messenger = ScaffoldMessenger.maybeOf(parentContext);
+
+    if (sheetContext.mounted) {
+      Navigator.of(sheetContext).pop();
+    }
 
     final authController = AuthController();
     final isMock = authController.repository is MockAuthRepository;
@@ -111,23 +123,23 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
       );
     }
 
-    if (!context.mounted) return;
+    if (!parentContext.mounted) return;
 
     if (result.status == AuthStatus.authenticated) {
       // 3. Bersihkan seluruh navigation stack agar tidak ada halaman admin tertinggal
       if (useNamedRoute != null) {
-        Navigator.of(context).pushNamedAndRemoveUntil(
+        navigator.pushNamedAndRemoveUntil(
           useNamedRoute,
           (route) => false,
         );
       } else if (destinationBuilder != null) {
-        Navigator.of(context).pushAndRemoveUntil(
+        navigator.pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => destinationBuilder()),
           (route) => false,
         );
       }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger?.showSnackBar(
         SnackBar(
           content: Text(
             result.errorMessage ?? 'Gagal berganti peran. Silakan coba lagi.',
@@ -264,7 +276,6 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               icon: Icons.store_rounded,
               isActive: currentRole == UserRole.owner,
               onTap: () {
-                Navigator.of(context).pop();
                 _switchToRole(
                   context,
                   email: 'owner@tomugo.com',
@@ -285,7 +296,6 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               icon: Icons.point_of_sale_rounded,
               isActive: currentRole == UserRole.cashier,
               onTap: () {
-                Navigator.of(context).pop();
                 _switchToRole(
                   context,
                   email: 'kasir@tomugo.com',
@@ -306,7 +316,6 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               icon: Icons.shopping_bag_outlined,
               isActive: currentRole == UserRole.buyer,
               onTap: () {
-                Navigator.of(context).pop();
                 _switchToRole(
                   context,
                   email: 'buyer@tomugo.com',
