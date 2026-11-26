@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/network/api_client.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
@@ -60,6 +61,9 @@ class _FakeProdAuthRepository implements AuthRepository {
   Future<AuthUser?> getCurrentUser() async => null;
 
   @override
+  Future<AuthUser?> fetchProfile() async => null;
+
+  @override
   Future<AuthUser?> updateProfile(
           {String? name, String? phoneNumber, String? avatarUrl}) async =>
       null;
@@ -106,6 +110,64 @@ class _FakeProdAuthRepository implements AuthRepository {
     required String email,
   }) async =>
       true;
+}
+
+/// Stub ApiClient untuk memverifikasi alur debug role switch melalui AuthRepositoryImpl
+class _StubDebugApiClient implements ApiClient {
+  @override
+  Future<Map<String, dynamic>> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    final map = body as Map<String, dynamic>? ?? {};
+    final token = (map['id_token'] ?? '').toString();
+    final email = token.replaceFirst('mock-google-', '');
+    final role = email.startsWith('owner@')
+        ? 'pemilik'
+        : (email.startsWith('kasir@') ? 'kasir' : 'pembeli');
+    return {
+      'success': true,
+      'data': {
+        'access_token': 'jwt-debug-$role',
+        'refresh_token': 'ref-debug-$role',
+        'user': {
+          'id': 'usr-debug-$role',
+          'email': email,
+          'name': 'Akun Uji $role',
+          'role': role,
+          'is_active': true,
+        },
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(String endpoint,
+          {Map<String, String>? queryParameters,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> put(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> patch(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> delete(String endpoint,
+          {Map<String, String>? headers, Duration? timeout}) async =>
+      {'success': true, 'data': {}};
 }
 
 void main() {
@@ -447,8 +509,8 @@ void main() {
         (WidgetTester tester) async {
       configureViewport(tester);
 
-      // Pasang AuthRepositoryImpl dengan fallback aktif
-      final prodRepo = AuthRepositoryImpl();
+      // Pasang AuthRepositoryImpl dengan backend stub (tanpa fallback offline palsu)
+      final prodRepo = AuthRepositoryImpl(apiClient: _StubDebugApiClient());
       authController.setRepository(prodRepo);
 
       // Mulai sebagai Owner

@@ -25,6 +25,9 @@ class DebugTestModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kReleaseMode) {
+      return const SizedBox.shrink();
+    }
     final isDebug = overrideDebugMode ?? kDebugMode;
     if (!isDebug) {
       return const SizedBox.shrink();
@@ -54,6 +57,7 @@ void showDebugRoleSwitcherSheet(
   BuildContext context, {
   bool? overrideDebugMode,
 }) {
+  if (kReleaseMode) return;
   final isDebug = overrideDebugMode ?? kDebugMode;
   if (!isDebug) return;
 
@@ -91,6 +95,7 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
     Widget Function()? destinationBuilder,
     String? useNamedRoute,
   }) async {
+    if (kReleaseMode) return;
     final isDebug = overrideDebugMode ?? kDebugMode;
     if (!isDebug) return;
 
@@ -104,24 +109,10 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
     }
 
     final authController = AuthController();
-    final isMock = authController.repository is MockAuthRepository;
-
-    AuthResult result;
-    if (isMock) {
-      // 1. Akhiri sesi simulasi sebelumnya secara aman
-      await authController.logout();
-
-      // 2. Bentuk sesi mock baru sesuai akun fixture resmi
-      result = await authController.loginWithEmailPassword(
-        email: email,
-        password: password ?? 'password123',
-      );
-    } else {
-      // Repositori produksi/REST API: Beralih peran via Google Sign-In backend tanpa logout manual
-      result = await authController.signInWithGoogle(
-        emailOrToken: email,
-      );
-    }
+    final result = await authController.debugSwitchRole(
+      email: email,
+      password: password ?? 'password123',
+    );
 
     if (!parentContext.mounted) return;
 

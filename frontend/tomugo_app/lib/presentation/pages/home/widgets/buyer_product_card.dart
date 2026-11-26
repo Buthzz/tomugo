@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/login_gate_bottom_sheet.dart';
+import '../../owner/owner_main_screen.dart';
 import 'product_thumbnail.dart';
 
 /// Kartu Produk Khusus Pembeli (TMG-45 / TMG-44 / TMG-54 / TMG-56)
@@ -290,7 +292,7 @@ class BuyerProductCard extends StatelessWidget {
                             height: 28,
                             child: ElevatedButton.icon(
                               key: ValueKey('add_to_cart_btn_${product.id}'),
-                              onPressed: () {
+                              onPressed: () async {
                                 if (onAddToCart != null) {
                                   onAddToCart!();
                                   return;
@@ -298,23 +300,23 @@ class BuyerProductCard extends StatelessWidget {
 
                                 final auth = AuthController();
                                 if (!auth.isAuthenticated) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text(
-                                        'Silakan masuk terlebih dahulu untuk belanja.',
+                                  final loggedIn = await LoginGateBottomSheet
+                                      .ensureAuthenticated(context);
+                                  if (!loggedIn || !context.mounted) return;
+                                  if (auth.userRole == UserRole.cashier) {
+                                    Navigator.of(context).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (_) => const OwnerMainScreen(
+                                            initialIndex: 1),
                                       ),
-                                      action: SnackBarAction(
-                                        label: 'Masuk',
-                                        onPressed: () => Navigator.of(context)
-                                            .pushNamed(AppRouter.login),
-                                      ),
-                                    ),
-                                  );
-                                  return;
+                                      (route) => false,
+                                    );
+                                    return;
+                                  }
                                 }
 
                                 final res = cart.addToCart(product);
-                                if (!res.isSuccess) {
+                                if (!res.isSuccess && context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(content: Text(res.message)),
                                   );

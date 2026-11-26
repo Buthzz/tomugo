@@ -11,11 +11,13 @@ import 'widgets/auth_state_feedback.dart';
 class CompleteProfilePage extends StatefulWidget {
   final AuthUser? initialUser;
   final String? onboardingToken;
+  final bool returnToCaller;
 
   const CompleteProfilePage({
     super.key,
     this.initialUser,
     this.onboardingToken,
+    this.returnToCaller = false,
   });
 
   @override
@@ -81,6 +83,11 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
     setState(() => _isLoading = false);
 
     if (result.status == AuthStatus.authenticated) {
+      if (widget.returnToCaller) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+
       // Navigasi sesuai peran pengguna yang dipilih
       if (_selectedRole == UserRole.owner) {
         Navigator.of(context).pushAndRemoveUntil(

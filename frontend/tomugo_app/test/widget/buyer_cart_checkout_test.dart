@@ -239,6 +239,12 @@ void main() {
       expect(find.byType(CheckoutPage), findsOneWidget);
       expect(find.text('Konfirmasi Pesanan'), findsOneWidget);
 
+      // Isi alamat pengantaran (karena alamat awal tidak lagi dummy)
+      final addressField = find.byKey(const ValueKey('checkout_address_field'));
+      await tester.ensureVisible(addressField);
+      await tester.enterText(addressField, 'Jl. Melati No. 8 Desa Kamal');
+      await tester.pumpAndSettle();
+
       // Submit pesanan
       final submitBtn = find.byKey(const ValueKey('submit_order_button'));
       await tester.ensureVisible(submitBtn);

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/login_gate_bottom_sheet.dart';
+import '../../owner/owner_main_screen.dart';
 import 'product_thumbnail.dart';
 
 /// Lembar Detail Informasi Barang untuk Pembeli (TMG-45 / TMG-44 / TMG-54)
@@ -349,37 +352,40 @@ class _ProductDetailBottomSheetState extends State<ProductDetailBottomSheet> {
                   Expanded(
                     child: ElevatedButton.icon(
                       key: const ValueKey('add_to_cart_sheet_button'),
-                      onPressed: () {
+                      onPressed: () async {
                         final auth = AuthController();
                         if (!auth.isAuthenticated) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Silakan masuk ke akun Anda untuk belanja.',
+                          final loggedIn =
+                              await LoginGateBottomSheet.ensureAuthenticated(
+                                  context);
+                          if (!loggedIn || !context.mounted) return;
+                          if (auth.userRole == UserRole.cashier) {
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const OwnerMainScreen(initialIndex: 1),
                               ),
-                              action: SnackBarAction(
-                                label: 'Masuk',
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(AppRouter.login),
-                              ),
-                            ),
-                          );
-                          return;
+                              (route) => false,
+                            );
+                            return;
+                          }
                         }
 
                         final res = CartController()
                             .addToCart(product, quantity: _quantity);
-                        Navigator.of(context).pop();
+                        if (!context.mounted) return;
+                        final navigator = Navigator.of(context);
+                        final messenger = ScaffoldMessenger.of(context);
+                        navigator.pop();
 
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(
                             content: Text(res.message),
                             duration: const Duration(seconds: 2),
                             action: SnackBarAction(
                               label: 'Lihat Keranjang',
-                              onPressed: () => Navigator.of(context)
-                                  .pushNamed(AppRouter.cart),
+                              onPressed: () =>
+                                  navigator.pushNamed(AppRouter.cart),
                             ),
                           ),
                         );

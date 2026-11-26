@@ -6,6 +6,7 @@ import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/widgets/google_sign_in_button.dart';
+import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
@@ -26,8 +27,9 @@ void main() {
     });
   }
 
-  // --- Alur Onboarding ke Login ---
-  testWidgets('Memuat OnboardingPage dan navigasi ke LoginPage',
+  // --- Alur Onboarding ke Katalog Publik (Guest) dan Login ---
+  testWidgets(
+      'Memuat OnboardingPage: Lewati & Lihat Katalog ke Katalog Publik, link Masuk ke LoginPage',
       (WidgetTester tester) async {
     configureMobileScreen(tester);
 
@@ -36,6 +38,7 @@ void main() {
 
     expect(find.text('Belanja harian, dekat dari rumah'), findsOneWidget);
     expect(find.text('Mulai'), findsOneWidget);
+    expect(find.text('Lewati'), findsOneWidget);
 
     // Navigasi ke slide 2
     await tester.tap(find.text('Mulai'));
@@ -46,15 +49,28 @@ void main() {
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
 
-    // Di slide terakhir tombol bertuliskan 'Masuk' (bukan 'Daftar')
+    // Di slide terakhir CTA utama mengarah ke Katalog Publik ('Lihat Katalog')
+    // dan tautan 'Sudah punya akun? Masuk' tetap tersedia untuk ke LoginPage
     expect(find.text('Dari toko sekitar, sesuai caramu'), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'Masuk'), findsOneWidget);
+    expect(
+        find.widgetWithText(ElevatedButton, 'Lihat Katalog'), findsOneWidget);
 
-    // Tap tombol Masuk membuka LoginPage
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
+    // Tap link Masuk membuka LoginPage
+    await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginPage), findsOneWidget);
+
+    // Kembali ke Onboarding dan tap Lihat Katalog masuk ke katalog publik sebagai Guest
+    Navigator.of(tester.element(find.byType(LoginPage))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Lihat Katalog'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(BuyerMainScreen), findsOneWidget);
+    expect(AuthController().isGuest, isTrue);
   });
 
   // --- 8 Skenario Wajib Pengujian Widget Auth (TMG-18) ---

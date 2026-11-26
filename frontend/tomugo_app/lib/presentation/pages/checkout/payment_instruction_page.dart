@@ -47,7 +47,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
         orderId: _currentOrder.orderNumber,
         amount: _currentOrder.totalAmount,
         customerName: _currentOrder.buyerName,
-        email: 'pelanggan@tomugo.com',
+        email: AuthController().currentUser?.email ?? '',
         productDetails: 'Pesanan #${_currentOrder.orderNumber}',
         token: token,
       );

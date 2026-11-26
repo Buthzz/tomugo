@@ -315,7 +315,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: const Text(
-                'Mode Demo Simulasi (TMG-55)',
+                'Mode Simulasi',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,

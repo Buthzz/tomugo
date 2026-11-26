@@ -1,7 +1,9 @@
 // Implementasi repository autentikasi resmi TOMUGO terhubung ke backend RESTful API (TMG-17, TMG-18)
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_user_model.dart';
@@ -11,9 +13,6 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthUser? _currentUser;
   String? _accessToken;
   String? _refreshToken;
-
-  // Cache lokal persisten nomor HP, nama, dan foto profil lintas sesi
-  static final Map<String, Map<String, String>> _profileCache = {};
 
   AuthRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
@@ -33,12 +32,144 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
+  /// Parsing ketat data profil user dari respon backend tanpa injeksi nilai dummy
+  AuthUser _parseUserFromMap(
+    Map<String, dynamic> userMap, {
+    String? token,
+  }) {
+    final rawPhone = (userMap['phone'] as String?)?.trim();
+    final rawAvatar = (userMap['avatar_url'] as String?)?.trim();
+    final rawName = (userMap['name'] as String?)?.trim();
+    final rawEmail = (userMap['email'] ?? '').toString().trim();
+
+    return AuthUser(
+      id: (userMap['id'] ?? '').toString(),
+      email: rawEmail,
+      name: (rawName != null && rawName.isNotEmpty) ? rawName : rawEmail,
+      phoneNumber: (rawPhone != null && rawPhone.isNotEmpty) ? rawPhone : null,
+      avatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
+      role: UserRole.fromString(userMap['role'] as String?),
+      isProfileComplete: true,
+      authProvider: AuthProvider.google,
+      token: token ?? _accessToken,
+      isActive: userMap['is_active'] as bool? ?? true,
+    );
+  }
+
+  Future<AuthResult> _authenticateWithBackendToken(String idToken) async {
+    try {
+      final response = await _apiClient.post(
+        ApiConstants.googleLogin,
+        body: {'id_token': idToken},
+      );
+
+      final dynamic data = response['data'];
+      if (data is Map<String, dynamic>) {
+        final userMap = data['user'] as Map<String, dynamic>? ?? {};
+        final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
+
+        final newAccessToken =
+            (data['access_token'] ?? tokenMap['access_token']) as String?;
+        final newRefreshToken =
+            (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
+
+        final user = _parseUserFromMap(userMap, token: newAccessToken);
+        if (user.email.isEmpty) {
+          return const AuthResult(
+            status: AuthStatus.authFailed,
+            errorMessage:
+                'Data akun Google dari server tidak lengkap. Silakan coba lagi.',
+          );
+        }
+
+        _accessToken = newAccessToken;
+        _refreshToken = newRefreshToken;
+        _currentUser = user;
+
+        return AuthResult(
+          status: AuthStatus.authenticated,
+          user: user,
+        );
+      }
+
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Format respon autentikasi tidak dikenali.',
+      );
+    } on ClientException catch (e) {
+      if (e.statusCode == 403) {
+        return AuthResult(
+          status: AuthStatus.accountDisabled,
+          errorMessage: e.message.isNotEmpty
+              ? e.message
+              : 'Akun Anda dinonaktifkan. Hubungi pemilik toko.',
+        );
+      }
+      if (e.statusCode == 401) {
+        return AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage: e.message.isNotEmpty
+              ? e.message
+              : 'Token Google tidak valid atau telah kedaluwarsa. Silakan coba masuk lagi.',
+        );
+      }
+      return AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: e.message.isNotEmpty
+            ? e.message
+            : 'Gagal memverifikasi akun Google. Silakan coba lagi.',
+      );
+    } on NetworkException catch (e) {
+      return AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: e.message.isNotEmpty
+            ? e.message
+            : 'Koneksi jaringan terputus. Periksa internet Anda lalu coba lagi.',
+      );
+    } on ServerException catch (e) {
+      return AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: e.message.isNotEmpty
+            ? e.message
+            : 'Server TOMUGO sedang mengalami kendala. Silakan coba lagi.',
+      );
+    } catch (_) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Gagal masuk dengan Google. Silakan coba lagi.',
+      );
+    }
+  }
+
+  /// Khusus mode uji debug (`kDebugMode`) untuk peralihan peran pengujian melalui backend.
+  /// Dilarang keras berjalan di release build (`kReleaseMode`).
+  Future<AuthResult> debugSwitchRoleWithBackend({
+    required String email,
+  }) async {
+    if (kReleaseMode || !kDebugMode) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Mode pengujian tidak tersedia pada rilis produksi.',
+      );
+    }
+
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Email peran pengujian tidak valid.',
+      );
+    }
+
+    return _authenticateWithBackendToken('mock-google-$cleanEmail');
+  }
+
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
     String? emailOrToken,
   }) async {
-    // Tangani skenario pengujian unit khusus
+    // Tangani skenario pengujian unit khusus (hanya bila mockCase diset eksplisit)
     if (mockCase == GoogleMockCase.caseCancelled) {
       return const AuthResult(
         status: AuthStatus.cancelled,
@@ -50,6 +181,18 @@ class AuthRepositoryImpl implements AuthRepository {
         status: AuthStatus.networkError,
         errorMessage:
             'Koneksi jaringan terputus. Silakan coba beberapa saat lagi.',
+      );
+    }
+    if (mockCase == GoogleMockCase.caseSessionExpired) {
+      return const AuthResult(
+        status: AuthStatus.sessionExpired,
+        errorMessage: 'Sesi Google Anda telah berakhir. Silakan masuk kembali.',
+      );
+    }
+    if (mockCase == GoogleMockCase.caseAuthFailed) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Autentikasi Google ditolak. Silakan coba lagi.',
       );
     }
     if (mockCase == GoogleMockCase.caseBNewUser) {
@@ -69,158 +212,18 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    // Tentukan ID token yang dikirim ke backend API
-    String idToken = 'mock-google-owner';
-    if (emailOrToken != null && emailOrToken.trim().isNotEmpty) {
-      final trimmed = emailOrToken.trim();
-      if (trimmed.startsWith('mock-google-') || trimmed.length > 50) {
-        idToken = trimmed;
-      } else {
-        idToken = 'mock-google-$trimmed';
-      }
-    } else if (mockCase == GoogleMockCase.caseCashierComplete) {
-      idToken = 'mock-google-kasir';
-    } else if (mockCase == GoogleMockCase.caseABuyerComplete) {
-      idToken = 'mock-google-pembeli';
-    }
-
-    try {
-      final response = await _apiClient.post(
-        ApiConstants.googleLogin,
-        body: {'id_token': idToken},
-      );
-
-      final dynamic data = response['data'];
-      if (data is Map<String, dynamic>) {
-        final userMap = data['user'] as Map<String, dynamic>? ?? {};
-        final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
-
-        _accessToken =
-            (data['access_token'] ?? tokenMap['access_token']) as String?;
-        _refreshToken =
-            (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
-
-        final roleStr = userMap['role'] as String?;
-        final userEmail = (userMap['email'] ?? '').toString();
-        final emailKey = userEmail.toLowerCase().trim();
-        final cached = _profileCache[emailKey];
-
-        final resolvedPhone = (userMap['phone'] as String?)?.isNotEmpty == true
-            ? userMap['phone'] as String?
-            : cached?['phone'];
-        final resolvedName =
-            (cached?['name'] != null && cached!['name']!.isNotEmpty)
-                ? cached['name']!
-                : (userMap['name'] ?? 'Pengguna TOMUGO').toString();
-        final resolvedAvatar =
-            (userMap['avatar_url'] as String?)?.isNotEmpty == true
-                ? userMap['avatar_url'] as String?
-                : cached?['avatar_url'];
-
-        final user = AuthUser(
-          id: (userMap['id'] ?? '').toString(),
-          email: userEmail,
-          name: resolvedName,
-          phoneNumber: resolvedPhone,
-          avatarUrl: resolvedAvatar,
-          role: UserRole.fromString(roleStr),
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-          token: _accessToken,
-          isActive: userMap['is_active'] as bool? ?? true,
-        );
-
-        _currentUser = user;
-        _profileCache[emailKey] = {
-          'name': resolvedName,
-          if (resolvedPhone != null) 'phone': resolvedPhone,
-          if (resolvedAvatar != null) 'avatar_url': resolvedAvatar,
-        };
-        return AuthResult(
-          status: AuthStatus.authenticated,
-          user: user,
-        );
-      }
-
+    // Keamanan wajib: jangan pernah membuat token palsu atau default mock-google-owner
+    // ketika Google ID token kosong / gagal diperoleh dari provider.
+    final trimmedToken = emailOrToken?.trim() ?? '';
+    if (trimmedToken.isEmpty) {
       return const AuthResult(
         status: AuthStatus.authFailed,
-        errorMessage: 'Format respon autentikasi tidak dikenali.',
-      );
-    } catch (e) {
-      // Fallback anggun jika backend sedang tidak dapat dijangkau
-      String candidateEmail = (emailOrToken ?? '').trim();
-      if (candidateEmail.split('.').length == 3) {
-        try {
-          final payloadPart = candidateEmail.split('.')[1];
-          final normalized = base64Url.normalize(payloadPart);
-          final decodedStr = utf8.decode(base64Url.decode(normalized));
-          final payloadMap = jsonDecode(decodedStr);
-          if (payloadMap is Map && payloadMap['email'] != null) {
-            candidateEmail = payloadMap['email'].toString();
-          }
-        } catch (_) {}
-      }
-
-      final emailCheck = candidateEmail.toLowerCase().trim();
-      UserRole fallbackRole = UserRole.buyer;
-      String fallbackEmail =
-          candidateEmail.isNotEmpty ? candidateEmail : 'pembeli@tomugo.id';
-      String fallbackName = candidateEmail.contains('@')
-          ? candidateEmail.split('@')[0]
-          : 'Pengguna TOMUGO';
-
-      // Cek apakah akun terdaftar sebagai kasir di cache lokal kasir (_localCashiers)
-      final cashierMatch = _localCashiers.cast<AuthUser?>().firstWhere(
-            (c) => c?.email.toLowerCase() == emailCheck,
-            orElse: () => null,
-          );
-
-      if (mockCase == GoogleMockCase.caseCashierComplete ||
-          cashierMatch != null ||
-          emailCheck.startsWith('kasir@') ||
-          emailCheck.startsWith('cashier@')) {
-        fallbackRole = UserRole.cashier;
-        fallbackEmail = cashierMatch?.email ?? fallbackEmail;
-        fallbackName = cashierMatch?.name ?? 'Kasir Toko';
-      } else if (mockCase == GoogleMockCase.caseAExistingComplete ||
-          emailCheck.startsWith('owner@') ||
-          emailCheck.startsWith('pemilik@')) {
-        fallbackRole = UserRole.owner;
-        fallbackEmail =
-            candidateEmail.isNotEmpty ? candidateEmail : 'owner@tomugo.id';
-        fallbackName = 'Pemilik Toko';
-      } else if (emailCheck.contains('@')) {
-        fallbackRole = UserRole.buyer;
-        fallbackEmail = candidateEmail;
-        fallbackName = candidateEmail.split('@')[0];
-      }
-
-      final emailKey = fallbackEmail.toLowerCase().trim();
-      final cached = _profileCache[emailKey];
-      final resolvedPhone = cached?['phone'];
-      final resolvedName =
-          (cached?['name'] != null && cached!['name']!.isNotEmpty)
-              ? cached['name']!
-              : fallbackName;
-      final resolvedAvatar = cached?['avatar_url'];
-
-      final fallbackUser = AuthUser(
-        id: 'usr-google-${fallbackRole.value}-001',
-        email: fallbackEmail,
-        name: resolvedName,
-        phoneNumber: resolvedPhone,
-        avatarUrl: resolvedAvatar,
-        role: fallbackRole,
-        isProfileComplete: true,
-        authProvider: AuthProvider.google,
-        token: _accessToken ?? 'token_fallback_${fallbackRole.value}',
-      );
-      _currentUser = fallbackUser;
-      return AuthResult(
-        status: AuthStatus.authenticated,
-        user: fallbackUser,
+        errorMessage:
+            'Token autentikasi Google tidak valid atau kosong. Silakan coba masuk kembali.',
       );
     }
+
+    return _authenticateWithBackendToken(trimmedToken);
   }
 
   @override
@@ -265,7 +268,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       if (_accessToken != null && _refreshToken != null) {
         await _apiClient.post(
-          ApiConstants.baseUrl + '/api/v1/auth/logout',
+          '/api/v1/auth/logout',
           body: {'refresh_token': _refreshToken},
           headers: {'Authorization': 'Bearer $_accessToken'},
         );
@@ -281,6 +284,23 @@ class AuthRepositoryImpl implements AuthRepository {
     return _currentUser;
   }
 
+  @override
+  Future<AuthUser?> fetchProfile() async {
+    if (_accessToken == null || _accessToken!.isEmpty) {
+      return _currentUser;
+    }
+
+    final response = await _apiClient.get(
+      '/api/v1/users/me',
+      headers: {'Authorization': 'Bearer $_accessToken'},
+    );
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      _currentUser = _parseUserFromMap(data, token: _accessToken);
+    }
+    return _currentUser;
+  }
+
   // Cache lokal kasir saat offline / fallback
   final List<AuthUser> _localCashiers = [];
 
@@ -291,33 +311,36 @@ class AuthRepositoryImpl implements AuthRepository {
     String? avatarUrl,
   }) async {
     if (_currentUser == null) return null;
+
+    if (_accessToken == null || _accessToken!.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi login tidak valid. Silakan masuk ulang.',
+        statusCode: 401,
+      );
+    }
+
+    final response = await _apiClient.patch(
+      '/api/v1/users/me',
+      body: {
+        if (name != null) 'name': name.trim(),
+        if (phoneNumber != null) 'phone': phoneNumber.trim(),
+        if (avatarUrl != null) 'avatar_url': avatarUrl.trim(),
+      },
+      headers: {'Authorization': 'Bearer $_accessToken'},
+    );
+
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      _currentUser = _parseUserFromMap(data, token: _accessToken);
+      return _currentUser;
+    }
+
     final updated = _currentUser!.copyWith(
       name: name ?? _currentUser!.name,
       phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
       avatarUrl: avatarUrl ?? _currentUser!.avatarUrl,
     );
     _currentUser = updated;
-
-    _profileCache[updated.email.toLowerCase().trim()] = {
-      'name': updated.name,
-      if (updated.phoneNumber != null) 'phone': updated.phoneNumber!,
-      if (updated.avatarUrl != null) 'avatar_url': updated.avatarUrl!,
-    };
-
-    try {
-      if (_accessToken != null) {
-        await _apiClient.patch(
-          '/api/v1/users/me',
-          body: {
-            if (name != null) 'name': name,
-            if (phoneNumber != null) 'phone': phoneNumber,
-            if (avatarUrl != null) 'avatar_url': avatarUrl,
-          },
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-      }
-    } catch (_) {}
-
     return updated;
   }
 

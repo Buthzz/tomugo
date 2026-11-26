@@ -296,6 +296,8 @@ class CartController extends ChangeNotifier {
     int shippingCost = 0,
     String? paymentMethod = 'qris',
     String? notes,
+    String? buyerName,
+    String? buyerPhone,
   }) async {
     _errorMessage = null;
 
@@ -314,6 +316,31 @@ class CartController extends ChangeNotifier {
       _errorMessage = msg;
       notifyListeners();
       throw Exception(msg);
+    }
+
+    final user = _authController.currentUser!;
+    final resolvedName = (buyerName != null && buyerName.trim().isNotEmpty)
+        ? buyerName.trim()
+        : user.name.trim();
+    final resolvedPhone = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
+        ? buyerPhone.trim()
+        : (user.phoneNumber?.trim() ?? '');
+
+    if (deliveryType != 'pickup') {
+      if (shippingAddress.trim().isEmpty) {
+        const msg = 'Alamat pengantaran wajib diisi.';
+        _errorMessage = msg;
+        notifyListeners();
+        throw Exception(msg);
+      }
+      final digits = resolvedPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+      if (digits.length < 10 || digits.length > 15) {
+        const msg =
+            'Nomor HP aktif wajib diisi dengan benar sebelum checkout pengantaran.';
+        _errorMessage = msg;
+        notifyListeners();
+        throw Exception(msg);
+      }
     }
 
     // Validasi ketersediaan stok aktual sebelum submit
@@ -341,7 +368,6 @@ class CartController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final user = _authController.currentUser!;
       final subtotal = currentItems.fold(0, (sum, i) => sum + i.subtotal);
       final total = subtotal + shippingCost;
       final idempotencyKey =
@@ -349,11 +375,8 @@ class CartController extends ChangeNotifier {
 
       final order = await _orderRepository.createOrder(
         buyerId: uid,
-        buyerName: user.name,
-        buyerPhone:
-            (user.phoneNumber != null && user.phoneNumber!.trim().isNotEmpty)
-                ? user.phoneNumber!.trim()
-                : '081298765432',
+        buyerName: resolvedName,
+        buyerPhone: resolvedPhone,
         deliveryType: deliveryType,
         shippingAddress: shippingAddress,
         items: currentItems,

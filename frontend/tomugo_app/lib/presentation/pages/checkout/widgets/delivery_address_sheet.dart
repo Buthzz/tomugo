@@ -224,6 +224,10 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                   child: ElevatedButton(
                     key: const ValueKey('confirm_delivery_selection_btn'),
                     onPressed: () {
+                      if (isDelivery && selectedAddress == null) {
+                        AddressFormSheet.show(context);
+                        return;
+                      }
                       Navigator.of(context).pop();
                     },
                     style: ElevatedButton.styleFrom(
@@ -237,7 +241,9 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                     ),
                     child: Text(
                       isDelivery
-                          ? 'Gunakan Alamat Ini'
+                          ? (selectedAddress != null
+                              ? 'Gunakan Alamat Ini'
+                              : 'Tambah Alamat')
                           : 'Pilih Ambil di Toko (Rp0)',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,

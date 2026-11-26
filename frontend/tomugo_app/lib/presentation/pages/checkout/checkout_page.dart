@@ -42,9 +42,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     final initialName = (selectedAddr?.recipientName.trim().isNotEmpty ?? false)
         ? selectedAddr!.recipientName.trim()
-        : ((user?.name.trim().isNotEmpty ?? false)
-            ? user!.name.trim()
-            : 'Pembeli TOMUGO');
+        : ((user?.name.trim().isNotEmpty ?? false) ? user!.name.trim() : '');
 
     final initialPhone = (selectedAddr?.phoneNumber.trim().isNotEmpty ?? false)
         ? selectedAddr!.phoneNumber.trim()
@@ -55,7 +53,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _nameController = TextEditingController(text: initialName);
     _phoneController = TextEditingController(text: initialPhone);
     _addressTextController = TextEditingController(
-      text: selectedAddr?.formattedSummary ?? 'Desa Muttoyah RT 02 / RW 01',
+      text: selectedAddr?.formattedSummary ?? '',
     );
     _notesController = TextEditingController();
 
@@ -125,6 +123,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         shippingAddress: shippingAddr,
         shippingCost: _shippingCost,
         paymentMethod: _paymentMethod,
+        buyerName: _nameController.text.trim(),
+        buyerPhone: _phoneController.text.trim(),
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
@@ -288,7 +288,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             ),
                           ),
                           subtitle: const Text(
-                            'Khusus radius <= 3 km dalam 1 Desa Muttoyah / Kamal (Q20)',
+                            'Khusus radius <= 3 km dalam 1 Desa Muttoyah / Kamal',
                             style: TextStyle(fontSize: 12),
                           ),
                           contentPadding: EdgeInsets.zero,
@@ -331,12 +331,63 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         ),
                         if (_deliveryType != 'pickup') ...[
                           const SizedBox(height: 8),
+                          if (_addressController.addresses.isEmpty) ...[
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              margin: const EdgeInsets.only(bottom: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F9FD),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFBAE6FD)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.location_off_outlined,
+                                      size: 18, color: AppColors.primary),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'Belum ada alamat tersimpan. Tambahkan alamat atau isi di bawah.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    key: const ValueKey(
+                                        'checkout_add_address_inline_btn'),
+                                    onPressed: () async {
+                                      await DeliveryAddressSheet.show(context);
+                                      if (!mounted) return;
+                                      setState(_syncAddressFromController);
+                                    },
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: const Text(
+                                      'Tambah Alamat',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           TextFormField(
                             key: const ValueKey('checkout_address_field'),
                             controller: _addressTextController,
                             maxLines: 2,
                             decoration: const InputDecoration(
                               labelText: 'Alamat Pengantaran Lengkap',
+                              hintText: 'Masukkan jalan, RT/RW, desa/kecamatan',
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
@@ -690,7 +741,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
-                    '[Mode Simulasi TMG-55]',
+                    'Mode Simulasi',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textSecondary,

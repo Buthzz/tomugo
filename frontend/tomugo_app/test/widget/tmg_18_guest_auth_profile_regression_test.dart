@@ -1,0 +1,745 @@
+// Regression Test Suite Revisi PR TMG-18:
+// Guest Catalog, Login Gate, Google Sign-In Security, Real Profile Data,
+// Empty Address, Clean Privacy Label, dan Release-Safe Debug Switcher.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/auth/google_sign_in_helper.dart';
+import 'package:tomugo_app/core/errors/app_exception.dart';
+import 'package:tomugo_app/core/network/api_client.dart';
+import 'package:tomugo_app/core/router/app_router.dart';
+import 'package:tomugo_app/data/models/address_model.dart';
+import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/models/cart_item_model.dart';
+import 'package:tomugo_app/data/models/order_model.dart';
+import 'package:tomugo_app/data/models/product_model.dart';
+import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
+import 'package:tomugo_app/data/repositories/fake_order_repository.dart';
+import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/presentation/controllers/address_controller.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
+import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
+import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
+import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
+import 'package:tomugo_app/presentation/pages/checkout/payment_instruction_page.dart';
+import 'package:tomugo_app/presentation/pages/checkout/widgets/delivery_address_sheet.dart';
+import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
+import 'package:tomugo_app/presentation/pages/home/home_page.dart';
+import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
+import 'package:tomugo_app/presentation/pages/profile/profile_page.dart';
+import 'package:tomugo_app/presentation/widgets/login_gate_bottom_sheet.dart';
+
+class _MockBackendApiClient implements ApiClient {
+  Map<String, dynamic> profileData;
+  bool simulateExpiredSession = false;
+  bool simulateAuth401 = false;
+  bool simulateNetworkError = false;
+  int patchProfileCalls = 0;
+  int getProfileCalls = 0;
+
+  _MockBackendApiClient({Map<String, dynamic>? initialProfile})
+      : profileData = initialProfile ??
+            {
+              'id': 'usr-google-real-001',
+              'email': 'aslih.po@gmail.com',
+              'name': 'Aslih Maulana',
+              'phone': '',
+              'avatar_url': '',
+              'role': 'pembeli',
+              'is_active': true,
+            };
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    if (simulateNetworkError) {
+      throw const NetworkException(message: 'Koneksi jaringan terputus.');
+    }
+    if (simulateAuth401) {
+      throw const ClientException(
+        message: 'Google ID token tidak sah atau telah kadaluarsa',
+        statusCode: 401,
+      );
+    }
+    return {
+      'success': true,
+      'data': {
+        'access_token': 'real-jwt-access-token',
+        'refresh_token': 'real-jwt-refresh-token',
+        'user': Map<String, dynamic>.from(profileData),
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    getProfileCalls++;
+    if (simulateExpiredSession) {
+      throw const ClientException(message: 'sesi tidak sah', statusCode: 401);
+    }
+    return {
+      'success': true,
+      'data': Map<String, dynamic>.from(profileData),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    patchProfileCalls++;
+    if (simulateExpiredSession) {
+      throw const ClientException(message: 'sesi tidak sah', statusCode: 401);
+    }
+    final map = body as Map<String, dynamic>? ?? {};
+    if (map['name'] != null) profileData['name'] = map['name'];
+    if (map['phone'] != null) profileData['phone'] = map['phone'];
+    if (map['avatar_url'] != null) {
+      profileData['avatar_url'] = map['avatar_url'];
+    }
+    return {
+      'success': true,
+      'data': Map<String, dynamic>.from(profileData),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> put(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> delete(
+    String endpoint, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
+      {'success': true, 'data': {}};
+}
+
+void main() {
+  late AuthController authController;
+  late AddressController addressController;
+  late CartController cartController;
+  late ProductController productController;
+  late FakeOrderRepository fakeOrderRepo;
+
+  const sampleProduct = ProductModel(
+    id: 'PRD-REG-001',
+    name: 'Minyak Goreng Bimoli 1L',
+    unit: '1 liter',
+    sellingPrice: 19000,
+    costPrice: 16000,
+    stock: 15,
+    category: 'Sembako',
+  );
+
+  setUp(() {
+    GoogleSignInHelper.testSignInOverride = null;
+    authController = AuthController(repository: MockAuthRepository());
+    authController.reset();
+
+    productController = ProductController();
+    productController.resetDefaultProducts();
+    productController.addProduct(sampleProduct);
+
+    addressController = AddressController(authController: authController);
+    addressController.clearAll();
+
+    fakeOrderRepo = FakeOrderRepository();
+    cartController = CartController(
+      orderRepository: fakeOrderRepo,
+      productController: productController,
+      authController: authController,
+    );
+    cartController.clearAll();
+  });
+
+  tearDown(() {
+    GoogleSignInHelper.testSignInOverride = null;
+    authController.reset();
+    addressController.clearAll();
+    cartController.clearAll();
+  });
+
+  void configurePhoneViewport(WidgetTester tester) {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+  }
+
+  group('Phase 1 & 2: Guest Catalog & Checkout Login Gate', () {
+    testWidgets(
+      '1-4. Lewati onboarding langsung membuka katalog publik tanpa login; search & filter bekerja sebagai Guest',
+      (tester) async {
+        configurePhoneViewport(tester);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: const OnboardingPage(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tombol Lewati terlihat langsung di Slide 1
+        final skipBtn = find.byKey(const ValueKey('onboarding_skip_button'));
+        expect(skipBtn, findsOneWidget);
+
+        await tester.tap(skipBtn);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // Masuk ke Katalog Publik sebagai Guest tanpa popup Google Login
+        expect(find.byType(BuyerMainScreen), findsOneWidget);
+        expect(find.byType(HomePage), findsOneWidget);
+        expect(find.byType(LoginPage), findsNothing);
+        expect(find.byType(LoginGateBottomSheet), findsNothing);
+        expect(authController.isGuest, isTrue);
+        expect(authController.currentUser, isNull);
+
+        // Search sebagai Guest berfungsi
+        final searchField = find.byType(TextField);
+        expect(searchField, findsOneWidget);
+        await tester.enterText(searchField, 'Minyak Goreng Bimoli');
+        await tester.pump();
+        expect(find.text('Minyak Goreng Bimoli 1L'), findsWidgets);
+
+        // Filter kategori sebagai Guest berfungsi
+        final sembakoChip = find.widgetWithText(FilterChip, 'Sembako');
+        if (sembakoChip.evaluate().isNotEmpty) {
+          await tester.tap(sembakoChip.first);
+          await tester.pump();
+          expect(find.text('Minyak Goreng Bimoli 1L'), findsWidgets);
+        }
+      },
+    );
+
+    testWidgets(
+      '5, 7, 14. Guest menekan Checkout memunculkan Login Gate, batal kembali belanja, login lanjut ke Checkout',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final mockApi = _MockBackendApiClient();
+        authController.setRepository(AuthRepositoryImpl(apiClient: mockApi));
+
+        // Simulasi batal Google Sign-In terlebih dahulu
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.cancelled,
+                  errorMessage: 'Proses masuk dengan Google dibatalkan.',
+                );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    key: const ValueKey('go_checkout_btn'),
+                    onPressed: () =>
+                        Navigator.of(ctx).pushNamed(AppRouter.checkout),
+                    child: const Text('Checkout'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Guest membuka rute /checkout -> Login Gate muncul dengan teks resmi
+        await tester.tap(find.byKey(const ValueKey('go_checkout_btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Masuk untuk Melanjutkan'), findsOneWidget);
+        expect(
+          find.text(
+              'Masuk menggunakan akun Google agar pesanan dan informasi pengiriman dapat tersimpan dengan aman.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('login_gate_google_button')),
+            findsOneWidget);
+        expect(find.text('Kembali Belanja'), findsOneWidget);
+
+        // Login Google dibatalkan -> tetap Guest, tidak crash
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+        expect(authController.isGuest, isTrue);
+        expect(find.textContaining('dibatalkan'), findsOneWidget);
+
+        // Tekan Kembali Belanja -> kembali ke halaman sebelumnya
+        await tester.tap(find.byKey(const ValueKey('login_gate_back_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('go_checkout_btn')), findsOneWidget);
+        expect(authController.isGuest, isTrue);
+
+        // Sekarang login Google berhasil -> otomatis masuk ke CheckoutPage (bukan Home)
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.success,
+                  idToken: 'valid-google-id-token-xyz-1234567890',
+                  email: 'aslih.po@gmail.com',
+                  displayName: 'Aslih Maulana',
+                );
+
+        await tester.tap(find.byKey(const ValueKey('go_checkout_btn')));
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+
+        expect(authController.isAuthenticated, isTrue);
+        expect(authController.currentUser?.email, 'aslih.po@gmail.com');
+        expect(find.byType(CheckoutPage), findsOneWidget);
+        // Login Gate tidak tampil dua kali
+        expect(find.byType(LoginGateBottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '14b. Login Gate dengan status profileIncomplete melewati CompleteProfilePage lalu kembali ke tujuan',
+      (tester) async {
+        configurePhoneViewport(tester);
+        bool? gateResult;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: ElevatedButton(
+                  key: const ValueKey('open_gate'),
+                  onPressed: () async {
+                    gateResult = await LoginGateBottomSheet.show(
+                      ctx,
+                      mockCase: GoogleMockCase.caseBNewUser,
+                    );
+                  },
+                  child: const Text('Buka Gate'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('open_gate')));
+        await tester.pumpAndSettle();
+
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+
+        // Diarahkan ke CompleteProfilePage
+        expect(find.byType(CompleteProfilePage), findsOneWidget);
+
+        // Lengkapi profil
+        await tester.enterText(
+          find.widgetWithText(TextFormField, '812 3456 7890'),
+          '81234567890',
+        );
+        final checkbox = find.byType(Checkbox);
+        await tester.ensureVisible(checkbox);
+        await tester.tap(checkbox);
+        await tester.pumpAndSettle();
+
+        final submit = find.widgetWithText(ElevatedButton, 'Lengkapi Profil');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+
+        // Kembali ke caller dengan gateResult == true (tidak dilempar ke HomePage)
+        expect(gateResult, isTrue);
+        expect(authController.isAuthenticated, isTrue);
+        expect(find.byKey(const ValueKey('open_gate')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '15. Akses langsung ke /payment-instruction sebagai Guest dijaga Login Gate yang sama',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final mockApi = _MockBackendApiClient();
+        authController.setRepository(AuthRepositoryImpl(apiClient: mockApi));
+
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.success,
+                  idToken: 'valid-google-token-payment-test',
+                  email: 'aslih.po@gmail.com',
+                );
+
+        final dummyOrder = OrderModel(
+          id: 'ord-pay-1',
+          orderNumber: 'ORD-20261126-000001',
+          buyerId: 'usr-google-real-001',
+          buyerName: 'Aslih Maulana',
+          buyerPhone: '081234567890',
+          deliveryType: 'pickup',
+          shippingAddress: 'Ambil di Toko',
+          items: const [CartItemModel(product: sampleProduct, quantity: 1)],
+          subtotal: 19000,
+          shippingCost: 0,
+          totalAmount: 19000,
+          status: OrderStatus.pendingPayment,
+          paymentMethod: 'qris',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+          isSimulated: true,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: ElevatedButton(
+                  key: const ValueKey('open_pay_direct'),
+                  onPressed: () => Navigator.of(ctx).pushNamed(
+                    AppRouter.paymentInstruction,
+                    arguments: dummyOrder,
+                  ),
+                  child: const Text('Buka Pembayaran'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('open_pay_direct')));
+        await tester.pumpAndSettle();
+
+        // Login Gate muncul
+        expect(find.text('Masuk untuk Melanjutkan'), findsOneWidget);
+
+        // Login berhasil -> langsung masuk ke PaymentInstructionPage
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PaymentInstructionPage), findsOneWidget);
+        expect(authController.isAuthenticated, isTrue);
+      },
+    );
+  });
+
+  group('Phase 3: Keamanan Google Sign-In (Tanpa Bypass/Dummy)', () {
+    testWidgets(
+      '8. ApiException 10 / error konfigurasi OAuth TIDAK menganggap login berhasil & menampilkan Coba Lagi',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final mockApi = _MockBackendApiClient();
+        authController.setRepository(AuthRepositoryImpl(apiClient: mockApi));
+
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.configurationError,
+                  errorMessage:
+                      'Layanan masuk Google tidak dapat memverifikasi aplikasi ini (kesalahan konfigurasi OAuth/SHA-1).',
+                );
+
+        await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('login_with_google_button')));
+        await tester.pumpAndSettle();
+
+        // WAJIB tetap Guest — tidak ada dummy account atau bypass
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.isGuest, isTrue);
+        expect(authController.currentUser, isNull);
+        expect(find.byType(LoginPage), findsOneWidget);
+        expect(find.textContaining('konfigurasi OAuth/SHA-1'), findsOneWidget);
+        expect(find.byKey(const Key('login_retry_button')), findsOneWidget);
+      },
+    );
+
+    test(
+      '8b. AuthRepositoryImpl menolak token kosong & 401 backend tanpa fallback user palsu',
+      () async {
+        final mockApi = _MockBackendApiClient()..simulateAuth401 = true;
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+
+        final emptyRes = await repo.signInWithGoogle(emailOrToken: '');
+        expect(emptyRes.status, AuthStatus.authFailed);
+        expect(emptyRes.user, isNull);
+        expect(await repo.getCurrentUser(), isNull);
+
+        final rejectedRes =
+            await repo.signInWithGoogle(emailOrToken: 'invalid-google-token');
+        expect(rejectedRes.status, AuthStatus.authFailed);
+        expect(rejectedRes.user, isNull);
+        expect(await repo.getCurrentUser(), isNull);
+      },
+    );
+
+    test(
+      '9. Sesi kedaluwarsa (401 pada refreshProfile) membersihkan sesi pengguna ke Guest',
+      () async {
+        final mockApi = _MockBackendApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(repo);
+
+        final loginRes = await authController.signInWithGoogle(
+          emailOrToken: 'valid-google-token-session-test',
+        );
+        expect(loginRes.status, AuthStatus.authenticated);
+        expect(authController.isAuthenticated, isTrue);
+
+        // Backend mengembalikan 401 (sesi kedaluwarsa)
+        mockApi.simulateExpiredSession = true;
+        await authController.refreshProfile();
+
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.currentUser, isNull);
+        expect(authController.errorMessage, contains('kedaluwarsa'));
+      },
+    );
+  });
+
+  group(
+      'Phase 4, 5, 6 & 7: Profil Nyata, Alamat Kosong, Privasi & Release Safe',
+      () {
+    testWidgets(
+      '10, 11, 13, 18. Profil mengikuti email Google asli, nomor HP kosong tidak jadi dummy, simpan ke backend, dan mode uji hilang di release',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final mockApi = _MockBackendApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(repo);
+
+        await authController.signInWithGoogle(
+          emailOrToken: 'valid-google-token-profile-test',
+        );
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: ProfilePage(
+              showBackButton: false,
+              debugModeOverride: false, // Simulasi release build
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Email sesuai akun Google asli (bukan buyer@tomugo.com)
+        expect(find.text('aslih.po@gmail.com'), findsOneWidget);
+        expect(find.text('buyer@tomugo.com'), findsNothing);
+
+        // Nomor HP belum diisi -> kosong & ada tombol Tambahkan Nomor HP (bukan 0812 9876 5432)
+        expect(find.text('Nomor HP belum ditambahkan'), findsOneWidget);
+        expect(find.text('Tambahkan Nomor HP'), findsOneWidget);
+        expect(find.text('0812 9876 5432'), findsNothing);
+
+        // Status akun tidak mengarang "Terverifikasi"
+        expect(find.text('Aktif & Terverifikasi'), findsNothing);
+
+        // Tidak ada kode Jira di label UI
+        expect(find.text('Ketentuan Layanan & Privasi'), findsOneWidget);
+        expect(find.textContaining('TMG-'), findsNothing);
+
+        // Release mode: Debug Role Switcher TIDAK tampil
+        expect(find.byKey(const ValueKey('profile_debug_role_switcher')),
+            findsNothing);
+        expect(find.text('Ganti Peran Akun (Mode Uji)'), findsNothing);
+
+        // Tambahkan Nomor HP dan verifikasi tersimpan ke backend (PATCH /api/v1/users/me)
+        await tester
+            .tap(find.byKey(const ValueKey('profile_add_phone_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const ValueKey('edit_phone_text_field')),
+          '085612349876',
+        );
+        await tester.tap(find.byKey(const ValueKey('save_phone_button')));
+        await tester.pumpAndSettle();
+
+        expect(mockApi.patchProfileCalls, greaterThanOrEqualTo(1));
+        expect(authController.currentUser?.phoneNumber, '085612349876');
+        expect(find.text('085612349876'), findsOneWidget);
+        expect(find.text('Nomor HP belum ditambahkan'), findsNothing);
+
+        // Muat ulang profil dari backend (GET /api/v1/users/me) -> tetap tersimpan
+        await authController.refreshProfile();
+        expect(mockApi.getProfileCalls, greaterThanOrEqualTo(1));
+        expect(authController.currentUser?.phoneNumber, '085612349876');
+      },
+    );
+
+    testWidgets(
+      '12. Alamat kosong pada pengguna baru menampilkan empty state & Ambil di Toko tidak memaksa alamat',
+      (tester) async {
+        configurePhoneViewport(tester);
+
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-fresh-001',
+          email: 'fresh.buyer@gmail.com',
+          name: 'Pembeli Baru',
+          phoneNumber: '085699887766',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        ));
+
+        expect(addressController.addresses, isEmpty);
+        expect(addressController.selectedAddress, isNull);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: ElevatedButton(
+                  key: const ValueKey('open_addr'),
+                  onPressed: () => DeliveryAddressSheet.show(ctx),
+                  child: const Text('Buka Alamat'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const ValueKey('open_addr')));
+        await tester.pumpAndSettle();
+
+        // Empty state tampil, TIDAK ada alamat Rumah/Kost palsu
+        expect(find.text('Belum Ada Alamat Tersimpan'), findsOneWidget);
+        expect(find.text('Jl. Raya Telang No. 45 RT 02 / RW 01'), findsNothing);
+        expect(find.text('Gang Mawar No. 12 RT 01 / RW 03'), findsNothing);
+        expect(find.byKey(const ValueKey('add_first_address_btn')),
+            findsOneWidget);
+
+        // Tutup sheet, uji Checkout Ambil di Toko berhasil tanpa alamat pengantaran
+        await tester.tap(find.byKey(const ValueKey('delivery_tab_pickup')));
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const ValueKey('confirm_delivery_selection_btn')));
+        await tester.pumpAndSettle();
+        expect(addressController.isPickup, isTrue);
+
+        cartController.addToCart(sampleProduct, quantity: 1);
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: const CheckoutPage(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Field alamat pengantaran tidak ditampilkan untuk Ambil di Toko
+        expect(
+            find.byKey(const ValueKey('checkout_address_field')), findsNothing);
+
+        final submitBtn = find.byKey(const ValueKey('submit_order_button'));
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pesanan Berhasil Dibuat!'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '12b. Checkout pengantaran ditolak bila nomor HP atau alamat belum diisi',
+      (tester) async {
+        configurePhoneViewport(tester);
+
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-nophone-001',
+          email: 'nophone@gmail.com',
+          name: 'User Tanpa HP',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          authProvider: AuthProvider.google,
+        ));
+        cartController.addToCart(sampleProduct, quantity: 1);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: const CheckoutPage(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tidak ada prefill alamat atau nomor HP dummy
+        expect(find.text('Desa Muttoyah RT 02 / RW 01'), findsNothing);
+        expect(find.text('0812 9876 5432'), findsNothing);
+
+        final submitBtn = find.byKey(const ValueKey('submit_order_button'));
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        // Validasi menolak checkout pengantaran tanpa nomor HP & alamat
+        expect(find.text('Nomor telepon wajib diisi'), findsOneWidget);
+        expect(find.text('Alamat pengantaran wajib diisi'), findsOneWidget);
+        expect(find.text('Pesanan Berhasil Dibuat!'), findsNothing);
+      },
+    );
+
+    test(
+      '16. Isolasi akun penuh: profil, alamat, dan keranjang tidak bocor antar akun',
+      () {
+        const userA = AuthUser(
+          id: 'usr-iso-a',
+          email: 'user.a@gmail.com',
+          name: 'User A',
+          phoneNumber: '081111111111',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        );
+        const userB = AuthUser(
+          id: 'usr-iso-b',
+          email: 'user.b@gmail.com',
+          name: 'User B',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        );
+
+        authController.setCurrentUser(userA);
+        cartController.addToCart(sampleProduct, quantity: 2);
+        addressController.addAddress(const AddressModel(
+          id: 'addr-iso-a',
+          userId: 'usr-iso-a',
+          label: 'Rumah',
+          recipientName: 'User A',
+          phoneNumber: '081111111111',
+          fullAddress: 'Jl. Khusus User A No. 1',
+        ));
+
+        expect(cartController.itemCount, 2);
+        expect(addressController.addresses.length, 1);
+
+        // Beralih ke User B -> seluruh data User B bersih (kosong)
+        authController.setCurrentUser(userB);
+        expect(authController.currentUser?.email, 'user.b@gmail.com');
+        expect(authController.currentUser?.phoneNumber, isNull);
+        expect(cartController.isEmpty, isTrue);
+        expect(addressController.addresses, isEmpty);
+      },
+    );
+  });
+}

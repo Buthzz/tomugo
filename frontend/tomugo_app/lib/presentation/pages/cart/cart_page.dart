@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../controllers/address_controller.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../../widgets/login_gate_bottom_sheet.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
 
@@ -62,7 +64,7 @@ class CartPage extends StatelessWidget {
         ],
       ),
       body: AnimatedBuilder(
-        animation: cartController,
+        animation: Listenable.merge([cartController, AuthController()]),
         builder: (context, _) {
           if (cartController.isEmpty) {
             return _buildEmptyCartView(context);
@@ -330,7 +332,11 @@ class CartPage extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton(
                       key: const ValueKey('proceed_to_checkout_button'),
-                      onPressed: () {
+                      onPressed: () async {
+                        final loggedIn =
+                            await LoginGateBottomSheet.ensureAuthenticated(
+                                context);
+                        if (!loggedIn || !context.mounted) return;
                         Navigator.of(context).pushNamed(AppRouter.checkout);
                       },
                       style: ElevatedButton.styleFrom(

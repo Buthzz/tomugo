@@ -415,6 +415,11 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser?> fetchProfile() async {
+    return _currentUser;
+  }
+
+  @override
   Future<AuthUser?> updateProfile({
     String? name,
     String? phoneNumber,

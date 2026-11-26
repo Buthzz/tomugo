@@ -156,11 +156,11 @@ void main() {
         expect(find.text('Bantuan & Layanan Pelanggan'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
+          find.text('Ketentuan Layanan & Privasi'),
           100,
         );
-        expect(
-            find.text('Ketentuan Layanan & Privasi (TMG-15)'), findsOneWidget);
+        expect(find.text('Ketentuan Layanan & Privasi'), findsOneWidget);
+        expect(find.textContaining('TMG-'), findsNothing);
 
         // Pembeli tidak boleh melihat menu Owner atau Kasir di Profil
         expect(find.text('Manajemen Akun Kasir'), findsNothing);
@@ -202,6 +202,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // Buka dialog Bantuan & Layanan
+        await tester.scrollUntilVisible(
+          find.text('Bantuan & Layanan Pelanggan'),
+          100,
+        );
         await tester.tap(find.text('Bantuan & Layanan Pelanggan'));
         await tester.pumpAndSettle();
 
@@ -210,15 +214,16 @@ void main() {
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
 
-        // Buka dialog Kebijakan Privasi (TMG-15)
+        // Buka dialog Ketentuan Layanan & Privasi (tanpa kode Jira)
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
+          find.text('Ketentuan Layanan & Privasi'),
           100,
         );
-        await tester.tap(find.text('Ketentuan Layanan & Privasi (TMG-15)'));
+        await tester.tap(find.text('Ketentuan Layanan & Privasi'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Privasi & Isolasi Data'), findsOneWidget);
+        expect(find.text('Ketentuan Layanan & Privasi'), findsWidgets);
+        expect(find.textContaining('TMG-'), findsNothing);
         expect(
           find.textContaining(
               'Data akun, email, dan nomor HP Anda tersimpan aman'),

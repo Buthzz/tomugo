@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
@@ -12,45 +13,66 @@ import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/widgets/owner_header.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
+import '../../widgets/login_gate_bottom_sheet.dart';
 
 /// Halaman Profil Pengguna TOMUGO Berdasarkan Peran (Phase 6 / Refinement V2)
 /// Mengikuti hierarki visual sederhana (seperti referensi Alfagift dengan identitas TOMUGO).
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   final bool showBackButton;
+  final bool? debugModeOverride;
 
   const ProfilePage({
     super.key,
     this.showBackButton = false,
+    this.debugModeOverride,
   });
 
   @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final AuthController _authController = AuthController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_authController.isAuthenticated) {
+        _authController.refreshProfile();
+      }
+    });
+  }
+
+  bool get _isDebugToolsEnabled =>
+      !kReleaseMode && (widget.debugModeOverride ?? kDebugMode);
+
+  @override
   Widget build(BuildContext context) {
-    final authController = AuthController();
+    final authController = _authController;
 
     return ListenableBuilder(
       listenable: authController,
       builder: (context, _) {
         final user = authController.currentUser;
+        final isAuthenticated = authController.isAuthenticated && user != null;
+
+        if (!isAuthenticated) {
+          return _buildGuestProfileView(context);
+        }
+
         final isOwner = authController.userRole == UserRole.owner ||
             authController.userRole == UserRole.admin;
         final isCashier = authController.userRole == UserRole.cashier;
 
-        final roleLabel = user?.role.label ??
-            (isOwner ? 'Pemilik Toko' : (isCashier ? 'Kasir' : 'Pembeli'));
-        final userName = user?.name ??
-            (isOwner
-                ? 'Ibu Muttayah'
-                : (isCashier ? 'Dewi Kasir' : 'Rina Pembeli'));
-        final userEmail = user?.email ??
-            (isOwner
-                ? 'owner@tomugo.com'
-                : (isCashier ? 'kasir@tomugo.com' : 'buyer@tomugo.com'));
-        final userPhone = user?.phoneNumber ??
-            (isOwner
-                ? '085855731048'
-                : (isCashier ? '0813 1111 2222' : '0812 9876 5432'));
-        final authProviderLabel =
-            user?.authProvider.label ?? 'Email & Kata Sandi';
+        final roleLabel = user.role.label;
+        final userName =
+            user.name.trim().isNotEmpty ? user.name.trim() : user.email;
+        final userEmail = user.email.trim();
+        final rawPhone = user.phoneNumber?.trim() ?? '';
+        final hasPhone = rawPhone.isNotEmpty;
+        final authProviderLabel = user.authProvider.label;
+        final accountStatusLabel = user.isActive ? 'Aktif' : 'Nonaktif';
 
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
@@ -64,7 +86,7 @@ class ProfilePage extends StatelessWidget {
                     : (isCashier
                         ? 'Informasi akun kasir operasional'
                         : 'Informasi akun dan aktivitas belanja'),
-                showBackButton: showBackButton,
+                showBackButton: widget.showBackButton,
                 showSettingsButton: isOwner,
               ),
 
@@ -94,12 +116,12 @@ class ProfilePage extends StatelessWidget {
                                   CircleAvatar(
                                     radius: 34,
                                     backgroundColor: AppColors.primaryLight,
-                                    backgroundImage: (user?.avatarUrl != null &&
-                                            user!.avatarUrl!.isNotEmpty)
+                                    backgroundImage: (user.avatarUrl != null &&
+                                            user.avatarUrl!.isNotEmpty)
                                         ? NetworkImage(user.avatarUrl!)
                                         : null,
-                                    child: (user?.avatarUrl == null ||
-                                            user!.avatarUrl!.isEmpty)
+                                    child: (user.avatarUrl == null ||
+                                            user.avatarUrl!.isEmpty)
                                         ? Text(
                                             userName.isNotEmpty
                                                 ? userName[0].toUpperCase()
@@ -243,6 +265,7 @@ class ProfilePage extends StatelessWidget {
                                       color: AppColors.textSecondary)),
                               subtitle: Text(
                                 userEmail,
+                                key: const ValueKey('profile_email_text'),
                                 style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
@@ -257,32 +280,92 @@ class ProfilePage extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary)),
-                              subtitle: Text(
-                                userPhone,
-                                style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    hasPhone
+                                        ? rawPhone
+                                        : 'Nomor HP belum ditambahkan',
+                                    key: const ValueKey('profile_phone_text'),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: hasPhone
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: hasPhone
+                                          ? AppColors.textPrimary
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  if (!hasPhone) ...[
+                                    const SizedBox(height: 6),
+                                    OutlinedButton.icon(
+                                      key: const ValueKey(
+                                          'profile_add_phone_button'),
+                                      onPressed: () => _showEditPhoneDialog(
+                                        context,
+                                        authController,
+                                        '',
+                                      ),
+                                      icon: const Icon(
+                                        Icons.add_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text(
+                                        'Tambahkan Nomor HP',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.primary,
+                                        side: const BorderSide(
+                                          color: AppColors.primary,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.edit_outlined,
-                                    size: 20, color: AppColors.primary),
-                                tooltip: 'Ubah Nomor HP',
-                                onPressed: () => _showEditPhoneDialog(
-                                    context, authController, userPhone),
-                              ),
+                              trailing: hasPhone
+                                  ? IconButton(
+                                      icon: const Icon(Icons.edit_outlined,
+                                          size: 20, color: AppColors.primary),
+                                      tooltip: 'Ubah Nomor HP',
+                                      onPressed: () => _showEditPhoneDialog(
+                                          context, authController, rawPhone),
+                                    )
+                                  : null,
                             ),
                             const Divider(height: 1, indent: 56, endIndent: 20),
                             ListTile(
-                              leading: const Icon(Icons.verified_user_outlined,
-                                  color: AppColors.success),
+                              leading: Icon(
+                                user.isActive
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.block_rounded,
+                                color: user.isActive
+                                    ? AppColors.success
+                                    : AppColors.danger,
+                              ),
                               title: const Text('Status Akun',
                                   style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary)),
-                              subtitle: const Text(
-                                'Aktif & Terverifikasi',
-                                style: TextStyle(
+                              subtitle: Text(
+                                accountStatusLabel,
+                                key: const ValueKey('profile_status_text'),
+                                style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.textPrimary),
@@ -291,15 +374,19 @@ class ProfilePage extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.successLight,
+                                  color: user.isActive
+                                      ? AppColors.successLight
+                                      : AppColors.dangerLight,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'Aktif',
+                                child: Text(
+                                  accountStatusLabel,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.successText,
+                                    color: user.isActive
+                                        ? AppColors.successText
+                                        : AppColors.danger,
                                   ),
                                 ),
                               ),
@@ -494,13 +581,12 @@ class ProfilePage extends StatelessWidget {
                               ListTile(
                                 leading: const Icon(Icons.shield_outlined,
                                     color: AppColors.success),
-                                title: const Text(
-                                    'Ketentuan Layanan & Privasi (TMG-15)',
+                                title: const Text('Ketentuan Layanan & Privasi',
                                     style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600)),
                                 subtitle: const Text(
-                                    'Isolasi data pembeli & privasi akun',
+                                    'Perlindungan data & privasi akun',
                                     style: TextStyle(
                                         fontSize: 12,
                                         color: AppColors.textSecondary)),
@@ -577,54 +663,57 @@ class ProfilePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
 
-                      // Section: Ganti Peran / Role Akun Cepat Tanpa Logout (Mode Uji)
-                      Material(
-                        color: AppColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: AppColors.primary.withValues(alpha: 0.3),
+                      // Section: Ganti Peran / Role Akun Cepat (Hanya Mode Debug / Pengujian Terotorisasi)
+                      if (_isDebugToolsEnabled) ...[
+                        Material(
+                          key: const ValueKey('profile_debug_role_switcher'),
+                          color: AppColors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                              color: AppColors.primary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: ListTile(
+                            leading: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.swap_horiz_rounded,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
+                            ),
+                            title: const Text(
+                              'Ganti Peran Akun (Mode Uji)',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'Beralih peran pengujian (Khusus Mode Debug)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            trailing: const Icon(
+                              Icons.chevron_right,
+                              color: AppColors.primary,
+                            ),
+                            onTap: () => showDebugRoleSwitcherSheet(
+                              context,
+                              overrideDebugMode: widget.debugModeOverride,
+                            ),
                           ),
                         ),
-                        child: ListTile(
-                          leading: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.swap_horiz_rounded,
-                              color: AppColors.primary,
-                              size: 22,
-                            ),
-                          ),
-                          title: const Text(
-                            'Ganti Peran Akun (Mode Uji)',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: const Text(
-                            'Beralih seketika antara Pemilik Toko, Kasir, atau Pembeli tanpa logout',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: AppColors.primary,
-                          ),
-                          onTap: () => showDebugRoleSwitcherSheet(
-                            context,
-                            overrideDebugMode: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Section 3: Tombol Keluar dari Akun
                       Material(
@@ -665,6 +754,223 @@ class ProfilePage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Tampilan Profil khusus Mode Tamu (Guest) sebelum pengguna masuk menggunakan Google
+  Widget _buildGuestProfileView(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldBackground,
+      body: Column(
+        children: [
+          OwnerHeader(
+            title: 'Profil Pengguna',
+            subtitle: 'Mode Tamu · Jelajahi katalog produk tanpa login',
+            showBackButton: widget.showBackButton,
+            showSettingsButton: false,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Kartu Ajakan Masuk (Guest Mode)
+                  Container(
+                    key: const ValueKey('guest_profile_card'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 28,
+                              backgroundColor: AppColors.primaryLight,
+                              child: const Icon(
+                                Icons.person_outline_rounded,
+                                color: AppColors.primary,
+                                size: 30,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Mode Tamu',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Masuk dengan Google untuk menyimpan pesanan, alamat pengantaran, dan riwayat belanja.',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.textSecondary,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: ElevatedButton.icon(
+                            key: const ValueKey('profile_guest_login_button'),
+                            onPressed: () => LoginGateBottomSheet.show(context),
+                            icon: const Icon(Icons.login_rounded, size: 18),
+                            label: const Text(
+                              'Masuk dengan Google',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'Bantuan & Informasi Toko',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Material(
+                    color: AppColors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.storefront_rounded,
+                              color: AppColors.primary),
+                          title: const Text('Informasi Toko Muttoyah',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Toko Muttoyah · Jl. Raya Kamal No. 12',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary)),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: AppColors.textSecondary),
+                          onTap: () => _showStoreInfoDialog(context),
+                        ),
+                        const Divider(height: 1, indent: 56, endIndent: 20),
+                        ListTile(
+                          leading: const Icon(Icons.support_agent_rounded,
+                              color: AppColors.primary),
+                          title: const Text('Bantuan & Layanan Pelanggan',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Pusat bantuan belanja & kontak toko',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary)),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: AppColors.textSecondary),
+                          onTap: () => _showCustomerHelpDialog(context),
+                        ),
+                        const Divider(height: 1, indent: 56, endIndent: 20),
+                        ListTile(
+                          leading: const Icon(Icons.shield_outlined,
+                              color: AppColors.success),
+                          title: const Text('Ketentuan Layanan & Privasi',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Perlindungan data & privasi akun',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary)),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: AppColors.textSecondary),
+                          onTap: () => _showPrivacyPolicyDialog(context),
+                        ),
+                        const Divider(height: 1, indent: 56, endIndent: 20),
+                        ListTile(
+                          leading: const Icon(Icons.receipt_long_rounded,
+                              color: AppColors.primary),
+                          title: const Text('Pesanan Saya',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Masuk untuk melihat riwayat pesanan',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary)),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: AppColors.textSecondary),
+                          onTap: () async {
+                            final loggedIn =
+                                await LoginGateBottomSheet.ensureAuthenticated(
+                                    context);
+                            if (!loggedIn || !context.mounted) return;
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const OrderHistoryPage(),
+                              ),
+                            );
+                          },
+                        ),
+                        const Divider(height: 1, indent: 56, endIndent: 20),
+                        ListTile(
+                          leading: const Icon(Icons.info_outline_rounded,
+                              color: AppColors.primary),
+                          title: const Text('Tentang Aplikasi & Tim Pengembang',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Profil tim pengembang & versi TOMUGO',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary)),
+                          trailing: const Icon(Icons.chevron_right,
+                              color: AppColors.textSecondary),
+                          onTap: () => _showAboutAppDialog(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -850,35 +1156,47 @@ class ProfilePage extends StatelessWidget {
             Icon(Icons.shield_outlined, color: AppColors.success, size: 24),
             SizedBox(width: 8),
             Expanded(
-              child: Text('Privasi & Isolasi Data',
+              child: Text('Ketentuan Layanan & Privasi',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ),
           ],
         ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Ketentuan Privasi & Isolasi Data (TMG-15):',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text(
-              '1. Data akun, email, dan nomor HP Anda tersimpan aman dan terisolasi.',
-              style: TextStyle(fontSize: 12.5, height: 1.4),
-            ),
-            SizedBox(height: 6),
-            Text(
-              '2. Pengguna atau pembeli lain tidak dapat melihat riwayat belanja maupun data pribadi Anda.',
-              style: TextStyle(fontSize: 12.5, height: 1.4),
-            ),
-            SizedBox(height: 6),
-            Text(
-              '3. Akses fitur manajemen stok, operasional kasir, dan laporan laba dilindungi kontrol RBAC ketat (TMG-15).',
-              style: TextStyle(fontSize: 12.5, height: 1.4),
-            ),
-          ],
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ringkasan Penggunaan Data di TOMUGO:',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text(
+                '1. Data akun, email, dan nomor HP Anda tersimpan aman dan hanya digunakan untuk pemrosesan pesanan di Toko Muttoyah.',
+                style: TextStyle(fontSize: 12.5, height: 1.4),
+              ),
+              SizedBox(height: 6),
+              Text(
+                '2. Pengguna atau pembeli lain tidak dapat melihat riwayat belanja maupun data pribadi Anda.',
+                style: TextStyle(fontSize: 12.5, height: 1.4),
+              ),
+              SizedBox(height: 6),
+              Text(
+                '3. Akses pengelolaan toko, kasir, dan laporan usaha dibatasi sesuai peran akun masing-masing.',
+                style: TextStyle(fontSize: 12.5, height: 1.4),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Catatan: Dokumen lengkap Ketentuan Layanan & Kebijakan Privasi resmi sedang dalam penyusunan final oleh pengelola Toko Muttoyah.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
+                  fontStyle: FontStyle.italic,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           ElevatedButton(
@@ -1204,7 +1522,9 @@ class ProfilePage extends StatelessWidget {
     AuthController authController,
     String currentPhone,
   ) {
+    final messenger = ScaffoldMessenger.of(context);
     final phoneController = TextEditingController(text: currentPhone);
+    final isAdding = currentPhone.trim().isEmpty;
     String? errorText;
 
     showModalBottomSheet(
@@ -1215,7 +1535,7 @@ class ProfilePage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
+        builder: (sheetCtx, setSheetState) => Padding(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
@@ -1229,9 +1549,12 @@ class ProfilePage extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Ubah Nomor HP',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      isAdding ? 'Tambahkan Nomor HP' : 'Ubah Nomor HP',
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -1264,6 +1587,7 @@ class ProfilePage extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               TextField(
+                key: const ValueKey('edit_phone_text_field'),
                 controller: phoneController,
                 keyboardType: TextInputType.phone,
                 autofocus: true,
@@ -1281,11 +1605,15 @@ class ProfilePage extends StatelessWidget {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
+                  key: const ValueKey('save_phone_button'),
                   onPressed: () async {
                     final cleanPhone = phoneController.text.trim();
-                    if (cleanPhone.length < 8) {
+                    final digits =
+                        cleanPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+                    if (digits.length < 10 || digits.length > 15) {
                       setSheetState(() {
-                        errorText = 'Nomor HP minimal harus 8 digit angka.';
+                        errorText =
+                            'Nomor HP tidak valid (harus 10–15 digit angka).';
                       });
                       return;
                     }
@@ -1293,12 +1621,22 @@ class ProfilePage extends StatelessWidget {
                     Navigator.of(ctx).pop();
                     final success =
                         await authController.updatePhoneNumber(cleanPhone);
-                    if (context.mounted && success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    if (success) {
+                      messenger.showSnackBar(
                         SnackBar(
                           content: Text(
                               'Nomor HP berhasil diperbarui menjadi $cleanPhone'),
                           backgroundColor: AppColors.success,
+                        ),
+                      );
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            authController.errorMessage ??
+                                'Gagal menyimpan nomor HP. Silakan coba lagi.',
+                          ),
+                          backgroundColor: AppColors.danger,
                         ),
                       );
                     }
@@ -1325,6 +1663,7 @@ class ProfilePage extends StatelessWidget {
 
   void _showEditNameDialog(
       BuildContext context, AuthController authController) {
+    final messenger = ScaffoldMessenger.of(context);
     final currentName = authController.currentUser?.name ?? '';
     final nameController = TextEditingController(text: currentName);
     String? errorText;
@@ -1337,7 +1676,7 @@ class ProfilePage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
+        builder: (sheetCtx, setSheetState) => Padding(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
@@ -1351,12 +1690,14 @@ class ProfilePage extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Ubah Nama Lengkap',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                  const Expanded(
+                    child: Text(
+                      'Ubah Nama Lengkap',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -1417,12 +1758,22 @@ class ProfilePage extends StatelessWidget {
 
                     Navigator.of(ctx).pop();
                     final success = await authController.updateName(cleanName);
-                    if (context.mounted && success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    if (success) {
+                      messenger.showSnackBar(
                         SnackBar(
                           content: Text(
                               'Nama berhasil diperbarui menjadi "$cleanName"'),
                           backgroundColor: AppColors.success,
+                        ),
+                      );
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            authController.errorMessage ??
+                                'Gagal menyimpan nama. Silakan coba lagi.',
+                          ),
+                          backgroundColor: AppColors.danger,
                         ),
                       );
                     }
@@ -1489,12 +1840,14 @@ class ProfilePage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Ubah Foto Profil',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                    const Expanded(
+                      child: Text(
+                        'Ubah Foto Profil',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                     IconButton(

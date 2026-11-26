@@ -1,5 +1,8 @@
 // Controller autentikasi in-memory untuk TOMUGO
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../core/auth/google_sign_in_helper.dart';
+import '../../core/errors/app_exception.dart';
 import '../../data/models/auth_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
@@ -38,6 +41,7 @@ class AuthController extends ChangeNotifier {
 
   bool get isAuthenticated =>
       _currentUser != null && _currentUser!.isProfileComplete;
+  bool get isGuest => !isAuthenticated;
   UserRole? get userRole => _currentUser?.role;
 
   /// Update repository (berguna untuk testing / mock switching)
@@ -227,8 +231,123 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Melaksanakan alur lengkap Google Sign-In native -> verifikasi token ke backend.
+  /// Jika gagal atau dibatalkan, sesi pengguna tetap dipertahankan sebagai Guest (null).
+  Future<AuthResult> signInWithNativeGoogle({
+    GoogleMockCase? mockCase,
+  }) async {
+    if (mockCase != null) {
+      return signInWithGoogle(mockCase: mockCase);
+    }
+
+    _setLoading(true);
+    _clearMessages();
+
+    final outcome = await GoogleSignInHelper.signIn();
+    if (!outcome.isSuccess) {
+      final AuthStatus mappedStatus;
+      switch (outcome.status) {
+        case GoogleSignInOutcomeStatus.cancelled:
+          mappedStatus = AuthStatus.cancelled;
+          break;
+        case GoogleSignInOutcomeStatus.networkError:
+          mappedStatus = AuthStatus.networkError;
+          break;
+        case GoogleSignInOutcomeStatus.configurationError:
+        case GoogleSignInOutcomeStatus.failed:
+        case GoogleSignInOutcomeStatus.success:
+          mappedStatus = AuthStatus.authFailed;
+          break;
+      }
+
+      final failedResult = AuthResult(
+        status: mappedStatus,
+        errorMessage: outcome.errorMessage ??
+            'Gagal masuk dengan akun Google. Silakan coba lagi.',
+      );
+      _lastResult = failedResult;
+      _errorMessage = failedResult.errorMessage;
+      _setLoading(false);
+      return failedResult;
+    }
+
+    return signInWithGoogle(emailOrToken: outcome.idToken);
+  }
+
+  /// Khusus mode uji debug (`kDebugMode`) untuk peralihan peran pengujian.
+  /// Tidak pernah aktif pada rilis produksi (`kReleaseMode`).
+  Future<AuthResult> debugSwitchRole({
+    required String email,
+    String password = 'password123',
+  }) async {
+    if (kReleaseMode || !kDebugMode) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Mode pengujian tidak tersedia pada rilis produksi.',
+      );
+    }
+
+    if (_repository is MockAuthRepository) {
+      await logout();
+      return loginWithEmailPassword(email: email, password: password);
+    }
+
+    if (_repository is AuthRepositoryImpl) {
+      _setLoading(true);
+      _clearMessages();
+      final result = await (_repository as AuthRepositoryImpl)
+          .debugSwitchRoleWithBackend(email: email);
+      _lastResult = result;
+      if (result.status == AuthStatus.authenticated) {
+        _currentUser = result.user;
+        _successMessage = 'Berhasil beralih peran uji.';
+      } else {
+        _errorMessage = result.errorMessage ?? 'Gagal beralih peran pengujian.';
+      }
+      _setLoading(false);
+      return result;
+    }
+
+    return const AuthResult(
+      status: AuthStatus.authFailed,
+      errorMessage: 'Repositori aktif tidak mendukung mode pengujian.',
+    );
+  }
+
+  /// Memuat ulang profil terbaru dari backend dan mendeteksi sesi kedaluwarsa (401)
+  Future<AuthUser?> refreshProfile() async {
+    if (!isAuthenticated) return null;
+    try {
+      final freshUser = await _repository.fetchProfile();
+      if (freshUser != null) {
+        _currentUser = freshUser;
+        notifyListeners();
+      }
+      return freshUser;
+    } on ClientException catch (e) {
+      if (e.statusCode == 401) {
+        _currentUser = null;
+        _pendingGoogleUser = null;
+        _onboardingToken = null;
+        _errorMessage =
+            'Sesi Anda telah kedaluwarsa. Silakan masuk kembali dengan Google.';
+        _lastResult = AuthResult(
+          status: AuthStatus.sessionExpired,
+          errorMessage: _errorMessage,
+        );
+        notifyListeners();
+      }
+      return null;
+    } catch (_) {
+      return _currentUser;
+    }
+  }
+
   /// Keluar dari sesi
   Future<void> logout() async {
+    if (_repository is! MockAuthRepository) {
+      unawaited(GoogleSignInHelper.signOutQuietly());
+    }
     await _repository.logout();
     _currentUser = null;
     _pendingGoogleUser = null;
@@ -275,6 +394,7 @@ class AuthController extends ChangeNotifier {
   /// Memperbarui nomor HP profil pengguna aktif (CRUD Profil)
   Future<bool> updatePhoneNumber(String newPhone) async {
     _setLoading(true);
+    _clearMessages();
     try {
       final updated = await _repository.updateProfile(phoneNumber: newPhone);
       if (updated != null) {
@@ -284,6 +404,16 @@ class AuthController extends ChangeNotifier {
         notifyListeners();
         return true;
       }
+      _errorMessage = 'Gagal memperbarui nomor HP.';
+    } on ClientException catch (e) {
+      if (e.statusCode == 401) {
+        _currentUser = null;
+        _errorMessage = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+      } else {
+        _errorMessage = e.message;
+      }
+    } on AppException catch (e) {
+      _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Gagal memperbarui nomor HP: $e';
     }
@@ -295,6 +425,7 @@ class AuthController extends ChangeNotifier {
   /// Memperbarui nama profil pengguna aktif (CRUD Profil)
   Future<bool> updateName(String newName) async {
     _setLoading(true);
+    _clearMessages();
     try {
       final updated = await _repository.updateProfile(name: newName);
       if (updated != null) {
@@ -304,6 +435,16 @@ class AuthController extends ChangeNotifier {
         notifyListeners();
         return true;
       }
+      _errorMessage = 'Gagal memperbarui nama.';
+    } on ClientException catch (e) {
+      if (e.statusCode == 401) {
+        _currentUser = null;
+        _errorMessage = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+      } else {
+        _errorMessage = e.message;
+      }
+    } on AppException catch (e) {
+      _errorMessage = e.message;
     } catch (e) {
       _errorMessage = 'Gagal memperbarui nama: $e';
     }

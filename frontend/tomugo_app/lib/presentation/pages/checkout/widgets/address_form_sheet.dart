@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/address_model.dart';
 import '../../../controllers/address_controller.dart';
+import '../../../controllers/auth_controller.dart';
 
 /// Modal Bottom Sheet Formulir Tambah dan Ubah Alamat Pengiriman (TMG-118 Frames 08C & 08D)
 class AddressFormSheet extends StatefulWidget {
@@ -51,14 +52,18 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
   void initState() {
     super.initState();
     final item = widget.addressToEdit;
+    final user = AuthController().currentUser;
     _selectedLabel = item?.label ?? 'Rumah';
-    _recipientNameController =
-        TextEditingController(text: item?.recipientName ?? '');
-    _phoneController = TextEditingController(text: item?.phoneNumber ?? '');
+    _recipientNameController = TextEditingController(
+      text: item?.recipientName ?? (user?.name.trim() ?? ''),
+    );
+    _phoneController = TextEditingController(
+      text: item?.phoneNumber ?? (user?.phoneNumber?.trim() ?? ''),
+    );
     _fullAddressController =
         TextEditingController(text: item?.fullAddress ?? '');
     _districtController = TextEditingController(
-      text: item?.district ?? 'Desa Kamal, Bangkalan',
+      text: item?.district ?? '',
     );
     _benchmarkController = TextEditingController(text: item?.benchmark ?? '');
     _isDefault = item?.isDefault ?? false;
