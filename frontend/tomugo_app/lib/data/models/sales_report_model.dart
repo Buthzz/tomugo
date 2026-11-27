@@ -94,6 +94,12 @@ class SalesReportSummary {
     return '$totalTransactions transaksi POS selesai';
   }
 
+  /// Status transaksi kasir POS yang sah diakui sebagai penjualan selesai.
+  static bool isRevenueRecognizedTransactionStatus(String status) {
+    final normalized = status.trim().toLowerCase();
+    return normalized.isEmpty || normalized == 'completed';
+  }
+
   /// Status pesanan online yang sah diakui sebagai penjualan selesai/dibayar.
   static bool isRevenueRecognizedOrderStatus(OrderStatus status) {
     return status == OrderStatus.paid ||
@@ -183,8 +189,9 @@ class SalesReportSummary {
       dailyCost[day] = (dailyCost[day] ?? 0) + itemsCost;
     }
 
-    // 1. Agregasi Transaksi POS Kasir
+    // 1. Agregasi Transaksi POS Kasir (abaikan transaksi pending/dibatalkan)
     for (final tx in transactions) {
+      if (!isRevenueRecognizedTransactionStatus(tx.status)) continue;
       final day = normalizeDate(tx.timestamp);
       if (day.isBefore(effectiveStart) || day.isAfter(effectiveEnd)) {
         continue;

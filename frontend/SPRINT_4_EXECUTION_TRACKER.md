@@ -11,9 +11,9 @@
 | :--- | :--- | :--- |
 | **Repository** | `hexfjr/tomugo` | Remote default origin |
 | **Base Branch PR** | `develop` (`origin/develop` @ `fda4666`) | Merge base PR |
-| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Branch konsolidasi lokal (`TMG-18`, `TMG-88`, `TMG-75`, `TMG-76`, `TMG-135`) |
-| **Parent Commit Sebelum TMG-135** | `e76555e` (`test(checkout): validate shipping and delivery cost flows [TMG-76]`) | Ahead dari `origin/develop` (`fda4666`) & `origin/fix/TMG-18-relokasi-mockup-login-settings` (`faf7f55`) |
-| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `0fb3d18` -> `51173d7` -> `e76555e` -> `TMG-135`) |
+| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Branch konsolidasi lokal (`TMG-18`, `TMG-88`, `TMG-75`, `TMG-76`, `TMG-135`, `TMG-82`) |
+| **Parent Commit Sebelum TMG-82** | `efbd55e` (`feat(products): implement gallery picker and R2 image upload [TMG-135]`) | Ahead dari `origin/develop` (`fda4666`) & `origin/fix/TMG-18-relokasi-mockup-login-settings` (`faf7f55`) |
+| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `0fb3d18` -> `51173d7` -> `e76555e` -> `efbd55e` -> `TMG-82`) |
 | **Commit Terlapor Sebelumnya** | `84e5a20` | Parent langsung dari `faf7f55` |
 | **Diff vs `origin/develop...HEAD`** | `88 files changed, 14105 insertions(+), 2727 deletions(-)` | Terdiri atas kode Flutter (`lib/`), test (`test/`), pubspec, `frontend/` docs, dan `docs/` |
 | **Worktree** | 1 worktree aktif di root repo (`f99300c`) | Tidak ada detached/secondary worktree |
@@ -29,7 +29,7 @@
 | **TMG-135** | Upload Foto Produk dari Galeri Android & Cloudflare R2 (`POST /api/v1/products/upload-image`) | **Tersedia** (`docs/ui-ux/specs-tmg-135-product-gallery-upload.md`, `backend/internal/handler/http/v1/router.go` L117, `product_handler.go` L49–103, `ADR-012`) | **Hardening, Audit `9d06411`, & Test Suite (`286/286` PASS) selesai; belum di-push; Live R2 upload Owner di AVD `BLOCKED` (butuh sesi OAuth Owner / backend `TMG-134` live, unauthenticated probe `401`)** |
 | **TMG-75** *(Parent: `TMG-73`, Dep: `TMG-74`)* | Opsi Pengiriman (`Diantar` / `Ambil di Toko`), Alamat & Kode Pos, Ongkos Kirim, Estimasi, State Loading/Error/Retry/Unreachable & Breakdown Total Checkout | **Parsial + Kontrak Backend Aktual** (`PPL-21..23` belum di-export ke repo; patuh pada `order_service.go`, live `GET /api/v1/store`, `shipping-rates-spike.md` `TMG-112`, `ADR-007`/`009`/`011`, `SRS` Q20 `TMG-113`, `specs-tmg-118-*`) | **Implementasi Frontend Selesai (`TMG-75`) — `261/261` tests passed; `TMG-74` Live Rates (`POST /api/v1/shipping/rates`) `BLOCKED` (`HTTP 404`); belum di-push** |
 | **TMG-76** *(Parent: `TMG-73`)* | Unit Testing, Widget Testing, Mocked & Live Integration Testing Alur Ongkir & Checkout + Matriks Evidence | **Berdasarkan Implementasi `TMG-75` & Kontrak Backend** (unit/widget/mocked HTTP + live probe non-transaksional) | **Unit (`11`), Widget (`5` + `7` smoke `TMG-75`), & Mocked Integration (`2`) PASS (`279/279` total); Live Integration Transaksional `BLOCKED` (`localhost:8080` offline, dilarang transaksi produksi, `TMG-74` `404`) — JANGAN tandai Jira Done; belum di-push** |
-| **TMG-82** | *(Judul & deskripsi tiket tidak ditemukan di repositori; `#82` pada git log adalah PR docs link)* | **TIDAK TERSEDIA** (0 kecocokan `TMG-82` di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
+| **TMG-82** *(Parent: `TMG-79`, Dep: `TMG-80`, `TMG-81`)* | Sales & Profit Report Testing (Pendapatan, HPP, Laba, Periode, Status, Paginasi, Grafik, & RBAC) | **Parsial (`SRS REQ-REP-01`, `specs-owner-sales-analytics.md`, `router.go` L108/157/202)**; file export Jira resmi **`PPL-26` & `PPL-27` TIDAK TERSEDIA di repo** | **Unit (`8`), Widget Grafik (`4`), & Mocked Staging Parity + RBAC (`2`) PASS (`300/300` total) — JANGAN tandai Jira Done: live staging parity & `GET /api/v1/reports/sales` (`TMG-80`) `BLOCKED` (`HTTP 404` / no live Owner OAuth) dan export AC resmi `PPL-26`/`PPL-27` belum tersedia; belum di-push** |
 | **TMG-88** | Buyer UX & Guided Tour: Guest Katalog -> Keranjang Lokal -> Checkout Login Gate, Profil/Alamat Kosong, SnackBar Keranjang, & Role-Based Guided Tour | **Tersedia dari PO Slack & Spec Sprint 4** (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) | Prompt 02A (`30af70c`) & Prompt 02B (`254/254` tests + Android Guest Tour/SnackBar smoke) selesai di lokal; **belum di-push**; live tour role login Google OAuth terblokir Play Store/SHA-1 di AVD |
 | **TMG-130** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-132** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
@@ -84,8 +84,20 @@
   1. `ShippingOptionModel.fromJson` hanya mengecek `rawCost < 0`, padahal di Dart `double.nan < 0` bernilai `false` dan `double.nan.toInt()` / `double.infinity.toInt()` melempar `UnsupportedError` alih-alih `FormatException`. Ditambahkan `!rawCost.isFinite`.
   2. `ShippingCalculationResult.fromJson` belum memvalidasi top-level `shipping_cost < 0` / non-finite dan belum mengangkat pesan `json['message']` ketika `json['success'] == false`. Diperbaiki secara minimal dengan `FormatException`.
 
-### E. `TMG-82`, `TMG-130`, `TMG-132`
-- **Acceptance Criteria resmi belum tersedia.** Dilarang mengarang AC sebelum ringkasan, deskripsi, subtask, dan link API dari Jira Cloud (`https://raflikhiyanuran.atlassian.net`) dilampirkan atau diakses melalui MCP/CLI yang terautentikasi.
+### E. `TMG-82` (Sales & Profit Report Testing — Parent `TMG-79`, Dep `TMG-80` & `TMG-81`) & Tiket Lain (`TMG-130`, `TMG-132`)
+- **Ketersediaan Dokumen AC:** Deskripsi/AC Jira resmi `PPL-26` dan `PPL-27` tidak ditemukan dalam repositori. Audit & pengujian didasarkan pada kontrak aktual backend (`transaction_response.go`, `order_response.go`, `router.go`), `SRS REQ-REP-01`, dan `docs/ui-ux/specs-owner-sales-analytics.md` (`feat/owner-sales-analytics-charts` @ `c347dfa` yang sudah terintegrasi di `HEAD` tanpa menimpa desain grafik Rafli).
+- **Perbaikan Bug Minimal Terverifikasi Saat Audit (`TMG-82`):**
+  1. `TransactionModel` (`lib/data/models/transaction_model.dart`) sebelumnya tidak mem-parsing `status` (`completed`/`pending`/`cancelled` di `transaction_response.go` L33) sehingga `SalesReportSummary.aggregate` menghitung transaksi POS batal/pending sebagai pendapatan. Ditambahkan `status` + filter `SalesReportSummary.isRevenueRecognizedTransactionStatus`.
+  2. `SalesReportRepositoryImpl` (`lib/data/repositories/sales_report_repository_impl.dart`):
+     - `_hydrateInPeriodOrders` sebelumnya menelan error detail `/orders/:id` tanpa menambah `skippedDetailCount`, sehingga HPP yang gagal dimuat terlihat utuh; kini ditandai ke `skippedDetailCount` -> `isTruncated = true`.
+     - `_fetchPaged` kini membaca metadata server `total`/`pagination.total_items`/`total_pages` agar paginasi dengan limit < 100 tetap terdeteksi parsial jika masih ada sisa data, tanpa menaikkan batas klien (`_maxPages = 5`, `_maxProductPages = 10`, `_maxOrderDetailFetches = 40`).
+  3. `OwnerReportPage` (`lib/presentation/pages/owner/owner_report_page.dart` L580): `Row` pada `kpi_gross_profit` (`Laba kotor` + `Margin`) memicu **`RenderFlex overflowed by 165 pixels on the right`** pada layar `320x568` `textScale 1.5`; diganti ke `Wrap` agar responsif tanpa overflow.
+- **Temuan Security Backend Read-Only (`backend/`, Tidak Dimodifikasi):** Probe live `GET https://api-tomugo.zenx.my.id/api/v1/products?page=1&limit=2` tanpa token mengembalikan `HTTP 200` lengkap dengan field **`"buy_price": 2600`** (`router.go` L108 tidak memiliki middleware `RequireAuth`/filter peran Owner pada `buy_price`).
+- **Cakupan Suite `TMG-82` (`14` test baru, semua PASS):**
+  - `test/unit/tmg_82_sales_report_unit_test.dart` (`8` test): fixture independen Pendapatan (`Rp386.000`), HPP (`Rp349.500`), Laba (`Rp36.500`), 6 transaksi, pengecualian ongkir/batal/pending/luar periode, skenario rugi (`-Rp4.000`), pembulatan `Rp0`/`Rp1,6rb`/`Rp1,6jt`, data kosong, filter preset, batas `_maxPages=5` (`500` entri), `>150` & `>1000` produk, batas `limit < 100`, batas `_maxOrderDetailFetches=40` (`45` pesanan + detail timeout).
+  - `test/widget/tmg_82_sales_report_widget_test.dart` (`4` test): konsistensi `LineChart` spots / `BarChart` rods / `TopProductsBarChartCard` dengan KPI, tooltip tanggal & nominal, preset periode + loading/empty/error+retry/banner `Data parsial`, serta bebas overflow di `320x568` (`textScale 1.5`) & `412x915`.
+  - `test/integration/tmg_82_sales_report_integration_test.dart` (`2` test): mocked staging HTTP DTO parity (`Rp63.000` revenue, `Rp53.000` COGS, `Rp10.000` profit, `Margin 15.9%`) & RBAC fail-closed Guest/Pembeli/Kasir.
+- **Tiket `TMG-130` & `TMG-132`:** Acceptance Criteria resmi belum tersedia; dilarang mengarang AC sebelum diekspor dari Jira Cloud.
 
 ### F. Aturan Proyek & Definition of Done Umum (`CONTRIBUTING.md`, `definition-of-done.md`, `ENGINEERING_STANDARDS.md`)
 - Conventional Commits Bahasa Indonesia + referensi `TMG-<id>` (`<type>(<scope>): <deskripsi> (TMG-<id>)`).
@@ -158,11 +170,18 @@
 - **Backend Dependency (`TMG-74` — `BLOCKED`):** Endpoint `POST /api/v1/shipping/rates` & webhook Biteship belum tersedia pada `backend/internal/handler/http/v1/router.go` dan mengembalikan **`HTTP 404`** pada server `https://api-tomugo.zenx.my.id/api/v1/shipping/rates`. Frontend (`TMG-75`) tetap patuh kontrak `POST /api/v1/orders` (`order_service.go`) & `GET /api/v1/store` dan menyertakan adapter `ShippingRepositoryImpl` yang tinggal diaktifkan saat `TMG-74` siap.
 - **Backend Dependency Lainnya:** Agregasi laporan, presigned R2, atau verifikasi pembayaran fallback harus disediakan backend Go (`@Buthzz`) di `router.go` & server `api-tomugo.zenx.my.id`.
 
-### Status Testing Saat Ini (Observasi Langsung `TMG-18`, `TMG-88`, `TMG-75`, `TMG-76`, & `TMG-135`)
-- `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 181 files (0 changed)`, exit `0`).
+### Status Testing Saat Ini (Observasi Langsung `TMG-18`, `TMG-88`, `TMG-75`, `TMG-76`, `TMG-135`, & `TMG-82`)
+- `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 184 files (0 changed)`, exit `0`).
 - `dart format --output=none --set-exit-if-changed .` (perintah CI `lint.yml`): **EXIT 1 secara lokal di Windows** karena `PathNotFoundException` saat memindai folder hasil build Android lokal (`.\build\flutter_plugin_android_lifecycle\.transforms\...`), bukan dari source `lib`/`test` (di CI Linux folder `build/` belum ada pada checkout bersih).
 - `flutter analyze --no-fatal-infos`: **PASS** (`No issues found!`, exit `0`).
-- `flutter test -r compact`: **PASS (`286/286` test passed, `0` failed, `0` skipped — termasuk unit test `TMG-135` pada `test/unit/product_image_upload_test.dart` & widget test `test/widget/product_gallery_upload_test.dart` covering pilih galeri/recovery `retrieveLostData`, cancel, file & MIME invalid, > 5 MB, preview, upload sukses/gagal, presigned URL expired, replace, simulasi restart, reload produk, tampil di katalog Pembeli, blokir Guest/Pembeli/Kasir, & `320x568` `textScale 1.5`)**.
+- `flutter test -r compact`: **PASS (`300/300` test passed, `0` failed, `0` skipped — termasuk `14` test baru `TMG-82` pada `tmg_82_sales_report_unit_test.dart`, `tmg_82_sales_report_widget_test.dart`, & `tmg_82_sales_report_integration_test.dart`)**.
+- **Live Environment Non-Transactional Integration Probe (`TMG-76` & `TMG-82`):**
+  - `http://localhost:8080/health` (Local/Staging): **TIMEOUT / tidak aktif** (`NO_LOCAL_BACKEND`).
+  - `https://api-tomugo.zenx.my.id/api/v1/reports/sales` (`TMG-80`): **`HTTP 404 Not Found`** (belum tersedia di `router.go`).
+  - `https://api-tomugo.zenx.my.id/api/v1/transactions` & `/api/v1/orders/store` (tanpa sesi Owner): **`HTTP 401 Unauthorized`**.
+  - `https://api-tomugo.zenx.my.id/api/v1/products?page=1&limit=2`: **`HTTP 200 OK`** (**Catatan keamanan backend:** field `buy_price` masih terekspos pada respons tanpa `RequireAuth()`).
+  - Paritas angka laporan live terhadap staging & upload/laporan live di Android: **`BLOCKED`** (`TMG-80` `404`, `localhost:8080` offline, dan tidak ada sesi Google OAuth Owner di CLI/AVD).
+  - Android AVD RBAC check (`emulator-5554`): `tmg82_android_01_guest_mode_uji.png` membuktikan `Mode Pengujian` nonaktif pada build produksi dan portal Tamu tidak memiliki tab/akses Laporan/HPP.
 - **Live Environment Non-Transactional Integration Probe (`TMG-76`):**
   - `http://localhost:8080/health` (Local/Staging): **TIMEOUT / tidak aktif** (`NO_LOCAL_BACKEND`).
   - `https://api-tomugo.zenx.my.id/health`: **`HTTP 200 OK`** (`database: connected`, `service: tomugo-backend`, `status: ok`).
@@ -231,7 +250,8 @@
 11. `0fb3d18` — `feat(frontend): integrate role-based guided tour and UI fixes [TMG-88]`
 12. `51173d7` — `feat(checkout): implement shipping options and delivery cost [TMG-75]`
 13. `e76555e` — `test(checkout): validate shipping and delivery cost flows [TMG-76]`
-14. *(commit `TMG-135` pada `HEAD` lokal)* — `feat(products): implement gallery picker and R2 image upload [TMG-135]`
+14. `efbd55e` — `feat(products): implement gallery picker and R2 image upload [TMG-135]`
+15. *(commit `TMG-82` pada `HEAD` lokal)* — `test(reports): validate sales, profit and report integration [TMG-82]`
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:
@@ -245,7 +265,7 @@ Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-f
 
 ## 7. Blockers Utama
 
-1. **[P0 — Ticket Visibility, TMG-74 & Live Integration Blocker (`TMG-76`)]** Detail Jira resmi `PPL-21..23`, `TMG-82`, `TMG-130`, `TMG-132` belum tersedia; **`TMG-74` (`POST /api/v1/shipping/rates`) masih `BLOCKED` (`HTTP 404`)**, dan **live transactional checkout integration (`TMG-76`) masih `BLOCKED`** (`localhost:8080` offline, larangan transaksi produksi, absen token Google OAuth AVD/CLI). **Jangan menandai Jira `TMG-76` Done** sebelum live staging integration selesai.
+1. **[P0 — Ticket Visibility, TMG-74 / TMG-80 & Live Integration Blockers (`TMG-76` & `TMG-82`)]** Detail Jira resmi `PPL-21..23`, `PPL-26..27`, `TMG-82`, `TMG-130`, `TMG-132` belum tersedia; **`TMG-74` (`POST /api/v1/shipping/rates`) & `TMG-80` (`GET /api/v1/reports/sales`) masih `BLOCKED` (`HTTP 404`)**, dan **live staging parity/integration (`TMG-76`, `TMG-82`) masih `BLOCKED`** (`localhost:8080` offline, larangan transaksi produksi, absen token Google OAuth AVD/CLI). Selain itu ditemukan gap backend `GET /api/v1/products` mengembalikan `buy_price` tanpa `RequireAuth()`. **Jangan menandai Jira `TMG-76` atau `TMG-82` Done** sebelum verifikasi live staging & AC resmi terpenuhi.
 2. **[P0 — GitHub PR Visibility & Push Sync]** CLI `gh` belum terautentikasi sehingga status PR existing (`fix/TMG-18-relokasi-mockup-login-settings` -> `develop`) belum terverifikasi otomatis; branch lokal masih `ahead` terhadap `origin` (`faf7f55`) dan sengaja **belum di-push** menunggu instruksi tahap berikutnya.
 3. **[P1 — Live Google OAuth Device Verification (`TMG-18`, `TMG-88`, & `TMG-135`)]** Belum ada eksekusi login Google OAuth nyata (`POST /api/v1/auth/google`), tour live Pembeli/Kasir/Owner setelah login, maupun upload foto galeri Owner R2 nyata pada perangkat Android dengan Play Services + SHA-1 keystore terdaftar.
 4. **[P1 — Jira Sync Automation Coverage]** `.github/workflows/jira.yml` memindai `PR_BRANCH`, `PR_TITLE`, dan `PR_BODY`; saat PR diperbarui untuk mencakup tiket Sprint 4, judul/body PR harus mencantumkan seluruh kode `TMG-*` agar status Jira tersinkronisasi.

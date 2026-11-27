@@ -129,6 +129,9 @@ class SalesReportRepositoryImpl implements SalesReportRepository {
   }) async {
     final all = <T>[];
     bool hitCap = false;
+    int? serverTotalItems;
+    int? serverTotalPages;
+    int lastFetchedPage = 0;
 
     for (int page = 1; page <= maxPages; page++) {
       final response = await _apiClient.get(
@@ -143,16 +146,73 @@ class SalesReportRepositoryImpl implements SalesReportRepository {
       final items =
           _extractList(response).map(fromJson).toList(growable: false);
       all.addAll(items);
+      lastFetchedPage = page;
 
-      if (items.length < _pageSize) {
+      final meta = _extractPaginationMeta(response);
+      serverTotalItems ??= meta.totalItems;
+      serverTotalPages ??= meta.totalPages;
+
+      if (items.isEmpty) {
         break;
       }
+
+      final reachedServerTotal =
+          (serverTotalItems != null && all.length >= serverTotalItems) ||
+              (serverTotalPages != null && page >= serverTotalPages);
+      if (reachedServerTotal) {
+        break;
+      }
+
+      final hasKnownRemaining =
+          (serverTotalItems != null && all.length < serverTotalItems) ||
+              (serverTotalPages != null && page < serverTotalPages);
+      if (!hasKnownRemaining && items.length < _pageSize) {
+        break;
+      }
+
       if (page == maxPages) {
-        hitCap = true;
+        final confirmedComplete =
+            (serverTotalItems != null && all.length >= serverTotalItems) ||
+                (serverTotalPages != null && page >= serverTotalPages);
+        if (!confirmedComplete) {
+          hitCap = true;
+        }
       }
     }
 
+    if ((serverTotalItems != null && all.length < serverTotalItems) ||
+        (serverTotalPages != null && lastFetchedPage < serverTotalPages)) {
+      hitCap = true;
+    }
+
     return _PagedResult<T>(all, hitPageCap: hitCap);
+  }
+
+  ({int? totalItems, int? totalPages}) _extractPaginationMeta(
+    Map<String, dynamic> response,
+  ) {
+    final dynamic data = response['data'];
+    final dynamic rawPagination =
+        (data is Map<String, dynamic> ? data['pagination'] : null) ??
+            response['pagination'] ??
+            response['meta'];
+
+    int? totalItems;
+    int? totalPages;
+
+    if (rawPagination is Map<String, dynamic>) {
+      totalItems = (rawPagination['total_items'] as num?)?.toInt() ??
+          (rawPagination['total'] as num?)?.toInt();
+      totalPages = (rawPagination['total_pages'] as num?)?.toInt();
+    }
+
+    if (totalItems == null && data is Map<String, dynamic>) {
+      totalItems = (data['total_items'] as num?)?.toInt() ??
+          (data['total'] as num?)?.toInt();
+    }
+    totalItems ??= (response['total'] as num?)?.toInt();
+
+    return (totalItems: totalItems, totalPages: totalPages);
   }
 
   Future<_PagedResult<TransactionModel>> _fetchAllTransactions(
@@ -223,8 +283,10 @@ class SalesReportRepositoryImpl implements SalesReportRepository {
               output.add(OrderModel.fromJson(payload, const []));
               continue;
             }
+            skippedDetailCount++;
           } catch (_) {
-            // Jika detail pesanan tertentu gagal dihidrasi, tetap sertakan total pesanan
+            // Tandai sebagai data parsial bila rincian item pesanan gagal dimuat agar HPP tidak diklaim utuh
+            skippedDetailCount++;
           }
         } else {
           skippedDetailCount++;
