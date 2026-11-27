@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/cart_feedback_snackbar.dart';
 import '../../../widgets/login_gate_bottom_sheet.dart';
 import '../../owner/owner_main_screen.dart';
 import 'product_thumbnail.dart';
@@ -375,20 +375,15 @@ class _ProductDetailBottomSheetState extends State<ProductDetailBottomSheet> {
                             .addToCart(product, quantity: _quantity);
                         if (!context.mounted) return;
                         final navigator = Navigator.of(context);
-                        final messenger = ScaffoldMessenger.of(context);
+                        if (res.isSuccess) {
+                          CartFeedbackSnackBar.showAddedToCart(context);
+                        } else {
+                          CartFeedbackSnackBar.showError(
+                            context,
+                            res.message,
+                          );
+                        }
                         navigator.pop();
-
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(res.message),
-                            duration: const Duration(seconds: 2),
-                            action: SnackBarAction(
-                              label: 'Lihat Keranjang',
-                              onPressed: () =>
-                                  navigator.pushNamed(AppRouter.cart),
-                            ),
-                          ),
-                        );
                       },
                       icon:
                           const Icon(Icons.add_shopping_cart_rounded, size: 18),

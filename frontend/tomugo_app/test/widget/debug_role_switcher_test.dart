@@ -8,6 +8,7 @@ import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
@@ -176,6 +177,7 @@ void main() {
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   void configureViewport(WidgetTester tester,

@@ -6,6 +6,7 @@ import '../../data/models/auth_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../controllers/auth_controller.dart';
+import '../controllers/guided_tour_controller.dart';
 import '../pages/owner/owner_main_screen.dart';
 
 /// Tombol pintasan Mode Uji di pojok kanan atas header.
@@ -104,12 +105,13 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
     // agar navigasi tetap berjalan meski bottom sheet sudah unmount saat menunggu respon API.
     final navigator = Navigator.of(parentContext);
     final messenger = ScaffoldMessenger.maybeOf(parentContext);
+    final authController = AuthController();
+    GuidedTourController().stopActiveSession();
 
     if (sheetContext.mounted) {
       Navigator.of(sheetContext).pop();
     }
 
-    final authController = AuthController();
     final result = await authController.debugSwitchRole(
       email: email,
       password: password ?? 'password123',

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/guided_tour_scope.dart';
 import 'store_orders_page.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/pos_product_grid_card.dart';
@@ -63,34 +65,41 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
                 showBackButton: widget.showBackButton,
                 onBack: widget.onBack,
-                actionButton: ElevatedButton.icon(
-                  key: const ValueKey('pos_pesanan_masuk_button'),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            const StoreOrdersPage(showBackButton: true),
+                actionButton: KeyedSubtree(
+                  key: GuidedTourScope.keyOf(
+                    context,
+                    TourTargetId.posStoreOrdersButton,
+                  ),
+                  child: ElevatedButton.icon(
+                    key: const ValueKey('pos_pesanan_masuk_button'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const StoreOrdersPage(showBackButton: true),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.assignment_outlined, size: 16),
+                    label: const Text('Pesanan'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.assignment_outlined, size: 16),
-                  label: const Text('Pesanan'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primary,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      textStyle: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    textStyle: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
               ),
 
               // Banner Kasir POS
               Container(
+                key: GuidedTourScope.keyOf(context, TourTargetId.posBanner),
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -116,6 +125,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
 
               // Bar Pencarian Barang
               Container(
+                key: GuidedTourScope.keyOf(context, TourTargetId.posSearchBar),
                 color: Colors.white,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -209,63 +219,71 @@ class _PosCashierPageState extends State<PosCashierPage> {
 
               // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
               Expanded(
-                child: filteredProducts.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Barang tidak ditemukan',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    : _isGridView
-                        ? GridView.builder(
-                            key: const ValueKey('pos_product_grid_view'),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              mainAxisExtent: 236,
-                            ),
-                            itemCount: filteredProducts.length,
-                            itemBuilder: (context, index) {
-                              final product = filteredProducts[index];
-                              final cartItem = _posController.cartItems
-                                  .where(
-                                      (item) => item.product.id == product.id)
-                                  .firstOrNull;
-                              final qtyInCart = cartItem?.quantity ?? 0;
-                              return PosProductGridCard(
-                                product: product,
-                                quantityInCart: qtyInCart,
-                                onAddToCart: () =>
-                                    _posController.addToCart(product),
-                                onUpdateQuantity: (delta) => _posController
-                                    .updateQuantity(product.id, delta),
-                              );
-                            },
-                          )
-                        : ListView.builder(
-                            key: const ValueKey('pos_product_list_view'),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                            itemCount: filteredProducts.length,
-                            itemBuilder: (context, index) {
-                              final product = filteredProducts[index];
-                              final cartItem = _posController.cartItems
-                                  .where(
-                                      (item) => item.product.id == product.id)
-                                  .firstOrNull;
-                              final qtyInCart = cartItem?.quantity ?? 0;
-                              return PosProductListCard(
-                                product: product,
-                                quantityInCart: qtyInCart,
-                                onAddToCart: () =>
-                                    _posController.addToCart(product),
-                                onUpdateQuantity: (delta) => _posController
-                                    .updateQuantity(product.id, delta),
-                              );
-                            },
+                child: KeyedSubtree(
+                  key: GuidedTourScope.keyOf(
+                    context,
+                    TourTargetId.posProductArea,
+                  ),
+                  child: filteredProducts.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Barang tidak ditemukan',
+                            style: TextStyle(color: AppColors.textSecondary),
                           ),
+                        )
+                      : _isGridView
+                          ? GridView.builder(
+                              key: const ValueKey('pos_product_grid_view'),
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                mainAxisExtent: 236,
+                              ),
+                              itemCount: filteredProducts.length,
+                              itemBuilder: (context, index) {
+                                final product = filteredProducts[index];
+                                final cartItem = _posController.cartItems
+                                    .where(
+                                        (item) => item.product.id == product.id)
+                                    .firstOrNull;
+                                final qtyInCart = cartItem?.quantity ?? 0;
+                                return PosProductGridCard(
+                                  product: product,
+                                  quantityInCart: qtyInCart,
+                                  onAddToCart: () =>
+                                      _posController.addToCart(product),
+                                  onUpdateQuantity: (delta) => _posController
+                                      .updateQuantity(product.id, delta),
+                                );
+                              },
+                            )
+                          : ListView.builder(
+                              key: const ValueKey('pos_product_list_view'),
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                              itemCount: filteredProducts.length,
+                              itemBuilder: (context, index) {
+                                final product = filteredProducts[index];
+                                final cartItem = _posController.cartItems
+                                    .where(
+                                        (item) => item.product.id == product.id)
+                                    .firstOrNull;
+                                final qtyInCart = cartItem?.quantity ?? 0;
+                                return PosProductListCard(
+                                  product: product,
+                                  quantityInCart: qtyInCart,
+                                  onAddToCart: () =>
+                                      _posController.addToCart(product),
+                                  onUpdateQuantity: (delta) => _posController
+                                      .updateQuantity(product.id, delta),
+                                );
+                              },
+                            ),
+                ),
               ),
             ],
           ),
@@ -287,6 +305,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
     }
 
     return Container(
+      key: GuidedTourScope.keyOf(context, TourTargetId.posCartBar),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_cashier_settings_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
@@ -15,6 +16,7 @@ void main() {
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   Widget buildTestApp(Widget home) {

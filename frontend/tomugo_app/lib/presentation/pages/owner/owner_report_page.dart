@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/guided_tour_model.dart';
+import '../../widgets/guided_tour_scope.dart';
 import 'widgets/owner_header.dart';
 
 class OwnerReportPage extends StatelessWidget {
@@ -65,10 +67,16 @@ class OwnerReportPage extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Card 1: Pendapatan Penjualan
-                  _buildStatCard(
-                    title: 'Pendapatan penjualan',
-                    amount: 'Rp530.000',
-                    subtitle: '10 transaksi selesai',
+                  KeyedSubtree(
+                    key: GuidedTourScope.keyOf(
+                      context,
+                      TourTargetId.ownerReportSection,
+                    ),
+                    child: _buildStatCard(
+                      title: 'Pendapatan penjualan',
+                      amount: 'Rp530.000',
+                      subtitle: '10 transaksi selesai',
+                    ),
                   ),
                   const SizedBox(height: 14),
 

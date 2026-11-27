@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/order_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/order_status_badge.dart';
 import '../orders/order_detail_page.dart';
 import 'widgets/owner_header.dart';
@@ -225,6 +227,10 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
           // Area Pencarian & Filter Kategori
           Container(
+            key: GuidedTourScope.keyOf(
+              context,
+              TourTargetId.ownerOrdersSection,
+            ),
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(

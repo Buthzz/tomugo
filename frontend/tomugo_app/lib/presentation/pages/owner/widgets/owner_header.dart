@@ -16,6 +16,7 @@ class OwnerHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final bool showSettingsButton;
   final VoidCallback? onSettings;
+  final Key? settingsButtonKey;
 
   const OwnerHeader({
     super.key,
@@ -26,6 +27,7 @@ class OwnerHeader extends StatelessWidget {
     this.onBack,
     this.showSettingsButton = true,
     this.onSettings,
+    this.settingsButtonKey,
   });
 
   @override
@@ -76,6 +78,7 @@ class OwnerHeader extends StatelessWidget {
                   isOwnerOrAdmin &&
                   title != 'Pengaturan') ...[
                 IconButton(
+                  key: settingsButtonKey,
                   tooltip: 'Pengaturan',
                   icon: const Icon(Icons.settings_outlined,
                       color: Colors.white, size: 22),

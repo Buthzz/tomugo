@@ -20,6 +20,7 @@ import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/address_controller.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
@@ -160,6 +161,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AuthLocalDataSource().disableAndResetForTesting();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
     GoogleSignInHelper.testSignInOverride = null;
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
@@ -182,6 +184,7 @@ void main() {
 
   tearDown(() {
     AuthLocalDataSource().disableAndResetForTesting();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
     GoogleSignInHelper.testSignInOverride = null;
     authController.reset();
     addressController.clearAll();

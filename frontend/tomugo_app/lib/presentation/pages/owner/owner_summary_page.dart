@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/guided_tour_scope.dart';
 import 'pos_cashier_page.dart';
 import 'widgets/owner_header.dart';
 
@@ -32,9 +34,13 @@ class OwnerSummaryPage extends StatelessWidget {
           body: Column(
             children: [
               // Header Ringkasan
-              const OwnerHeader(
+              OwnerHeader(
                 title: 'Selamat pagi, Ibu Muttayah',
                 subtitle: 'Ringkasan toko hari ini',
+                settingsButtonKey: GuidedTourScope.keyOf(
+                  context,
+                  TourTargetId.ownerSettingsButton,
+                ),
               ),
 
               // Konten Ringkasan
@@ -75,6 +81,10 @@ class OwnerSummaryPage extends StatelessWidget {
 
                       // Kartu Penjualan Hari Ini (Dinamis dari PosController)
                       Container(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.ownerSummarySalesCard,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(16),

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
+import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/cart_badge_button.dart';
+import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../owner/owner_main_screen.dart';
 import '../profile/profile_page.dart';
@@ -20,11 +22,13 @@ import 'widgets/product_detail_bottom_sheet.dart';
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
   final bool showBottomNavInside;
+  final bool embedInShell;
 
   const HomePage({
     super.key,
     this.onNavigateToProfile,
     this.showBottomNavInside = false,
+    this.embedInShell = false,
   });
 
   @override
@@ -68,16 +72,19 @@ class _HomePageState extends State<HomePage> {
 
     return ListenableBuilder(
       listenable: authController,
-      builder: (context, _) => Scaffold(
-        backgroundColor: AppColors.scaffoldBackground,
-        appBar: AppBar(
+      builder: (context, _) {
+        final appBar = AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
           title: const TomugoLogo(height: 30),
           actions: [
             if (kDebugMode)
               const DebugTestModeButton(iconColor: AppColors.primary),
-            const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
+            KeyedSubtree(
+              key: GuidedTourScope.keyOf(context, TourTargetId.buyerCartBadge),
+              child:
+                  const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
+            ),
             if (authController.userRole == UserRole.owner ||
                 authController.userRole == UserRole.admin)
               IconButton(
@@ -118,8 +125,9 @@ class _HomePageState extends State<HomePage> {
               },
             ),
           ],
-        ),
-        body: RefreshIndicator(
+        );
+
+        final body = RefreshIndicator(
           color: AppColors.primary,
           onRefresh: () =>
               _productController.fetchCatalogProducts(forceRefresh: true),
@@ -242,6 +250,10 @@ class _HomePageState extends State<HomePage> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.buyerSearchBar,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
@@ -284,6 +296,10 @@ class _HomePageState extends State<HomePage> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14, bottom: 8),
                       child: SizedBox(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.buyerCategoryChips,
+                        ),
                         height: 38,
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -331,6 +347,10 @@ class _HomePageState extends State<HomePage> {
                   // 4. Header Daftar Produk, Jumlah Hasil & Toggle Grid/List
                   SliverToBoxAdapter(
                     child: Padding(
+                      key: GuidedTourScope.keyOf(
+                        context,
+                        TourTargetId.buyerCatalogSection,
+                      ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -520,10 +540,20 @@ class _HomePageState extends State<HomePage> {
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) {
                                   final product = products[index];
-                                  return BuyerProductCard(
+                                  final card = BuyerProductCard(
                                     product: product,
                                     onTap: () => _openProductDetail(product),
                                   );
+                                  if (index == 0) {
+                                    return KeyedSubtree(
+                                      key: GuidedTourScope.keyOf(
+                                        context,
+                                        TourTargetId.buyerFirstProductAction,
+                                      ),
+                                      child: card,
+                                    );
+                                  }
+                                  return card;
                                 },
                                 childCount: products.length,
                               ),
@@ -533,10 +563,20 @@ class _HomePageState extends State<HomePage> {
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) {
                                   final product = products[index];
-                                  return BuyerProductListCard(
+                                  final card = BuyerProductListCard(
                                     product: product,
                                     onTap: () => _openProductDetail(product),
                                   );
+                                  if (index == 0) {
+                                    return KeyedSubtree(
+                                      key: GuidedTourScope.keyOf(
+                                        context,
+                                        TourTargetId.buyerFirstProductAction,
+                                      ),
+                                      child: card,
+                                    );
+                                  }
+                                  return card;
                                 },
                                 childCount: products.length,
                               ),
@@ -579,8 +619,26 @@ class _HomePageState extends State<HomePage> {
               );
             },
           ),
-        ),
-      ),
+        );
+
+        if (widget.embedInShell) {
+          return ColoredBox(
+            color: AppColors.scaffoldBackground,
+            child: Column(
+              children: [
+                appBar,
+                Expanded(child: body),
+              ],
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: AppColors.scaffoldBackground,
+          appBar: appBar,
+          body: body,
+        );
+      },
     );
   }
 

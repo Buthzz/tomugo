@@ -72,7 +72,7 @@ class OwnerProductGridCard extends StatelessWidget {
             children: [
               // Wadah Thumbnail Produk & Badge Status
               Container(
-                height: 96,
+                height: 82,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: product.hasImage
@@ -208,56 +208,73 @@ class OwnerProductGridCard extends StatelessWidget {
                       // Tombol Ubah & Hapus untuk Owner
                       if (isOwner) ...[
                         const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: onEdit,
-                                style: OutlinedButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 24),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(
-                                      color: AppColors.primary, width: 0.8),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Ubah',
-                                  style: TextStyle(
+                        SizedBox(
+                          height: 24,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: onEdit,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 24),
+                                    maximumSize:
+                                        const Size(double.infinity, 24),
+                                    visualDensity: VisualDensity.compact,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    textStyle: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.primary),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: onDelete,
-                                style: OutlinedButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 24),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(
-                                      color: AppColors.danger, width: 0.8),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    side: const BorderSide(
+                                        color: AppColors.primary, width: 0.8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Ubah',
+                                    style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Hapus',
-                                  style: TextStyle(
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: onDelete,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 24),
+                                    maximumSize:
+                                        const Size(double.infinity, 24),
+                                    visualDensity: VisualDensity.compact,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    textStyle: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.danger),
+                                    ),
+                                    side: const BorderSide(
+                                        color: AppColors.danger, width: 0.8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Hapus',
+                                    style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.danger),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ],

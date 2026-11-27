@@ -4,6 +4,7 @@ import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/cart_feedback_snackbar.dart';
 import '../../../widgets/login_gate_bottom_sheet.dart';
 import '../../owner/owner_main_screen.dart';
 import 'product_thumbnail.dart';
@@ -259,15 +260,9 @@ class BuyerProductCard extends StatelessWidget {
                                       final ok =
                                           cart.incrementQuantity(product.id);
                                       if (!ok) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Maksimal stok tercapai (${product.stock} ${product.unit}).',
-                                            ),
-                                            duration:
-                                                const Duration(seconds: 1),
-                                          ),
+                                        CartFeedbackSnackBar.showError(
+                                          context,
+                                          'Maksimal stok tercapai (${product.stock} ${product.unit}).',
                                         );
                                       }
                                     },
@@ -316,9 +311,13 @@ class BuyerProductCard extends StatelessWidget {
                                 }
 
                                 final res = cart.addToCart(product);
-                                if (!res.isSuccess && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(res.message)),
+                                if (!context.mounted) return;
+                                if (res.isSuccess) {
+                                  CartFeedbackSnackBar.showAddedToCart(context);
+                                } else {
+                                  CartFeedbackSnackBar.showError(
+                                    context,
+                                    res.message,
                                   );
                                 }
                               },

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/guided_tour_scope.dart';
 import 'add_product_page.dart';
 import 'edit_product_page.dart';
 import 'store_orders_page.dart';
@@ -58,6 +60,10 @@ class _ProductListPageState extends State<ProductListPage> {
                 : 'Toko Muttayah · Cek stok & harga barang',
             actionButton: isOwner
                 ? ElevatedButton.icon(
+                    key: GuidedTourScope.keyOf(
+                      context,
+                      TourTargetId.ownerAddProductButton,
+                    ),
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -113,6 +119,12 @@ class _ProductListPageState extends State<ProductListPage> {
               children: [
                 // Input Pencarian
                 TextField(
+                  key: !isOwner
+                      ? GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.cashierCatalogSearch,
+                        )
+                      : null,
                   controller: _searchController,
                   onChanged: (val) => _controller.setSearchQuery(val),
                   decoration: InputDecoration(
@@ -135,6 +147,12 @@ class _ProductListPageState extends State<ProductListPage> {
 
                 // Filter Kategori Stok
                 SingleChildScrollView(
+                  key: isOwner
+                      ? GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.ownerStockFilters,
+                        )
+                      : null,
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
