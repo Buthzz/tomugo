@@ -69,7 +69,7 @@ class ShippingOptionModel {
           ].join(' ').trim();
 
     final rawCost = (json['cost'] as num?) ?? (json['price'] as num?);
-    if (rawCost == null || rawCost < 0) {
+    if (rawCost == null || !rawCost.isFinite || rawCost < 0) {
       throw const FormatException('Tarif pengiriman server tidak valid.');
     }
 
@@ -167,6 +167,15 @@ class ShippingCalculationResult {
     String? preferredOptionId,
     String? preferredDeliveryType,
   }) {
+    if (json['success'] == false) {
+      final serverMsg = json['message']?.toString().trim();
+      throw FormatException(
+        (serverMsg != null && serverMsg.isNotEmpty)
+            ? serverMsg
+            : 'Gagal memuat tarif pengiriman dari server.',
+      );
+    }
+
     final data = json['data'] is Map<String, dynamic>
         ? json['data'] as Map<String, dynamic>
         : json;
@@ -224,9 +233,18 @@ class ShippingCalculationResult {
       );
     }
 
-    final serverCost = (data['shipping_cost'] as num?)?.toInt() ?? chosen.cost;
-    final serverDiscount = (data['discount'] as num?)?.toInt() ?? 0;
-    final serverOtherFee = (data['other_fee'] as num?)?.toInt() ?? 0;
+    final rawServerCost = data['shipping_cost'] as num?;
+    if (rawServerCost != null &&
+        (!rawServerCost.isFinite || rawServerCost < 0)) {
+      throw const FormatException('Ongkos kirim server tidak valid.');
+    }
+    final serverCost = rawServerCost?.toInt() ?? chosen.cost;
+    final rawDiscount = data['discount'] as num?;
+    final rawOtherFee = data['other_fee'] as num?;
+    final serverDiscount =
+        (rawDiscount != null && rawDiscount.isFinite) ? rawDiscount.toInt() : 0;
+    final serverOtherFee =
+        (rawOtherFee != null && rawOtherFee.isFinite) ? rawOtherFee.toInt() : 0;
 
     return ShippingCalculationResult(
       status: ShippingCalculationStatus.ready,

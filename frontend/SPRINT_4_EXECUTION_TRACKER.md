@@ -11,9 +11,9 @@
 | :--- | :--- | :--- |
 | **Repository** | `hexfjr/tomugo` | Remote default origin |
 | **Base Branch PR** | `develop` (`origin/develop` @ `fda4666`) | Merge base PR |
-| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Branch konsolidasi lokal (`TMG-18`, `TMG-88`, `TMG-135`, `TMG-75`) |
-| **Parent Commit Sebelum TMG-75** | `0fb3d18` (`feat(frontend): integrate role-based guided tour and UI fixes [TMG-88]`) | Ahead dari `origin/develop` (`fda4666`) & `origin/fix/TMG-18-relokasi-mockup-login-settings` (`faf7f55`) |
-| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `0fb3d18` -> `TMG-75`) |
+| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Branch konsolidasi lokal (`TMG-18`, `TMG-88`, `TMG-135`, `TMG-75`, `TMG-76`) |
+| **Parent Commit Sebelum TMG-76** | `51173d7` (`feat(checkout): implement shipping options and delivery cost [TMG-75]`) | Ahead dari `origin/develop` (`fda4666`) & `origin/fix/TMG-18-relokasi-mockup-login-settings` (`faf7f55`) |
+| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `0fb3d18` -> `51173d7` -> `TMG-76`) |
 | **Commit Terlapor Sebelumnya** | `84e5a20` | Parent langsung dari `faf7f55` |
 | **Diff vs `origin/develop...HEAD`** | `88 files changed, 14105 insertions(+), 2727 deletions(-)` | Terdiri atas kode Flutter (`lib/`), test (`test/`), pubspec, `frontend/` docs, dan `docs/` |
 | **Worktree** | 1 worktree aktif di root repo (`f99300c`) | Tidak ada detached/secondary worktree |
@@ -28,7 +28,7 @@
 | **TMG-18** *(Existing PR)* | Frontend Auth (Only Google OAuth), Guest Catalog, Real Profile Data & Login Gate | **Tersedia** (`docs/architecture/srs.md` `REQ-AUTH-01`, `docs/ui-ux/figma-links.md`, `frontend/FRONTEND_STATE_OF_TRUTH.md`, `docs/qa/test-cases.md` `TC-AUTH-001..008`) | Kode & regression suite selesai di `HEAD`; **belum di-push** (`faf7f55`..`f99300c`); **Live OAuth Android masih BLOCKED di AVD** |
 | **TMG-135** | Upload Foto Produk dari Galeri Android & Cloudflare R2 (`POST /api/v1/products/upload-image`) | **Tersedia** (`docs/ui-ux/specs-tmg-135-product-gallery-upload.md`, `backend/internal/handler/http/v1/router.go` L117, `product_handler.go` L49–103) | Kode UI/Repo/Controller & unit/widget tests terintegrasi (`0154343`); **belum di-push**; **Live upload R2 butuh sesi login Owner**; belum tertulis di `docs/openapi.yaml` |
 | **TMG-75** *(Parent: `TMG-73`, Dep: `TMG-74`)* | Opsi Pengiriman (`Diantar` / `Ambil di Toko`), Alamat & Kode Pos, Ongkos Kirim, Estimasi, State Loading/Error/Retry/Unreachable & Breakdown Total Checkout | **Parsial + Kontrak Backend Aktual** (`PPL-21..23` belum di-export ke repo; patuh pada `order_service.go`, live `GET /api/v1/store`, `shipping-rates-spike.md` `TMG-112`, `ADR-007`/`009`/`011`, `SRS` Q20 `TMG-113`, `specs-tmg-118-*`) | **Implementasi Frontend Selesai (`TMG-75`) — `261/261` tests passed; `TMG-74` Live Rates (`POST /api/v1/shipping/rates`) `BLOCKED` (`HTTP 404`); belum di-push** |
-| **TMG-76** | *(Suite test pengiriman lanjutan — belum dikerjakan pada scope TMG-75)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history; Jira Cloud tidak dapat diakses) | **Belum dimulai** (di luar scope implementasi TMG-75) |
+| **TMG-76** *(Parent: `TMG-73`)* | Unit Testing, Widget Testing, Mocked & Live Integration Testing Alur Ongkir & Checkout + Matriks Evidence | **Berdasarkan Implementasi `TMG-75` & Kontrak Backend** (unit/widget/mocked HTTP + live probe non-transaksional) | **Unit (`11`), Widget (`5` + `7` smoke `TMG-75`), & Mocked Integration (`2`) PASS (`279/279` total); Live Integration Transaksional `BLOCKED` (`localhost:8080` offline, dilarang transaksi produksi, `TMG-74` `404`) — JANGAN tandai Jira Done; belum di-push** |
 | **TMG-82** | *(Judul & deskripsi tiket tidak ditemukan di repositori; `#82` pada git log adalah PR docs link)* | **TIDAK TERSEDIA** (0 kecocokan `TMG-82` di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-88** | Buyer UX & Guided Tour: Guest Katalog -> Keranjang Lokal -> Checkout Login Gate, Profil/Alamat Kosong, SnackBar Keranjang, & Role-Based Guided Tour | **Tersedia dari PO Slack & Spec Sprint 4** (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) | Prompt 02A (`30af70c`) & Prompt 02B (`254/254` tests + Android Guest Tour/SnackBar smoke) selesai di lokal; **belum di-push**; live tour role login Google OAuth terblokir Play Store/SHA-1 di AVD |
 | **TMG-130** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
@@ -72,10 +72,20 @@
 - Rincian pembayaran konsisten (`Subtotal Belanja`, `Ongkos Kirim`, `Diskon` opsional, `Biaya Lainnya` opsional, `Total Pembayaran`) serta proteksi `LoginGateBottomSheet` jika Guest mengakses `CheckoutPage` langsung.
 - `TMG-74` (`POST /api/v1/shipping/rates`) berstatus **`BLOCKED`**: diverifikasi langsung mengembalikan `HTTP 404` pada `https://api-tomugo.zenx.my.id/api/v1/shipping/rates` dan belum ada di `backend/internal/handler/http/v1/router.go`.
 
-### D. `TMG-76`, `TMG-82`, `TMG-130`, `TMG-132`
-- **Acceptance Criteria resmi belum tersedia.** Dilarang mengarang AC sebelum ringkasan, deskripsi, subtask, dan link API dari Jira Cloud (`https://raflikhiyanuran.atlassian.net`) dilampirkan atau diakses melalui MCP/CLI yang terautentikasi (`TMG-76` penuh tidak ditulis dalam scope `TMG-75`).
+### D. `TMG-76` (Shipping Unit, Widget & Integration Testing + Evidence Matrix — Parent `TMG-73`)
+- **Unit Testing** (`test/unit/tmg_76_shipping_unit_test.dart` — 11 skenario): parsing metode pengiriman, parsing ongkos kirim/diskon/biaya lain, kalkulasi subtotal (`2*68500 + 34000 = 171000`) & total (`182000`) independen + clamp `0`, Delivery/Pickup state, alamat valid/tidak valid + kode pos 5 digit, ongkir invalid (`< 0`, `NaN`, `Infinity`, hilang), response kosong / `options: []` / `success: false`, HTTP timeout (`NetworkException`), API error `404`/`503` (tidak pernah Rp0 gratis), pergantian alamat & metode pengiriman, dan race condition request (`_latestRequestId`).
+- **Widget Testing** (`test/widget/tmg_76_shipping_widget_test.dart` — 5 skenario komplementer ke `tmg_75_shipping_checkout_smoke_test.dart`): pilihan Delivery + ganti kurir, Pickup info toko real + `shippingAddress == ''`, empty address + Tambah alamat (+ validasi kode pos 5 digit) + recalculate ongkir, loading indicator + disabled submit + error + retry + breakdown pembayaran + validasi tombol checkout, dan Login Gate Guest -> Google Login -> Checkout.
+- **Integration Testing** (`test/integration/tmg_76_shipping_integration_test.dart` — 2 skenario HTTP E2E):
+  - *Mocked Staging/Test Integration* (`HttpApiClient` + `http/testing.dart` `MockClient`): alur penuh `Login -> Katalog -> Keranjang -> Checkout -> Pilih alamat -> Metode pengiriman -> Ongkir -> Konfirmasi`, inspeksi JSON payload (`Authorization`, `X-Idempotency-Key`, `delivery_type`, `shipping_address`, `courier_code`, `rate_quote_id`), response API `201`, UI, dan total independen.
+  - *Live Integration Non-Transaksional*: `GET /health` (`200`), `GET /api/v1/store` (`200`), `GET /api/v1/catalog` (`200`), `POST /api/v1/shipping/rates` (`404`); **`POST /api/v1/orders` live `BLOCKED`** karena tidak ada server staging aktif (`http://localhost:8080/health` timeout), aturan melarang transaksi/pembayaran di produksi (`https://api-tomugo.zenx.my.id`), absennya token Google OAuth AVD/CLI, serta endpoint `TMG-74` yang mengembalikan `404`.
+- **Root Cause Perbaikan Minimal Selama Audit (`lib/data/models/shipping_option_model.dart`):**
+  1. `ShippingOptionModel.fromJson` hanya mengecek `rawCost < 0`, padahal di Dart `double.nan < 0` bernilai `false` dan `double.nan.toInt()` / `double.infinity.toInt()` melempar `UnsupportedError` alih-alih `FormatException`. Ditambahkan `!rawCost.isFinite`.
+  2. `ShippingCalculationResult.fromJson` belum memvalidasi top-level `shipping_cost < 0` / non-finite dan belum mengangkat pesan `json['message']` ketika `json['success'] == false`. Diperbaiki secara minimal dengan `FormatException`.
 
-### E. Aturan Proyek & Definition of Done Umum (`CONTRIBUTING.md`, `definition-of-done.md`, `ENGINEERING_STANDARDS.md`)
+### E. `TMG-82`, `TMG-130`, `TMG-132`
+- **Acceptance Criteria resmi belum tersedia.** Dilarang mengarang AC sebelum ringkasan, deskripsi, subtask, dan link API dari Jira Cloud (`https://raflikhiyanuran.atlassian.net`) dilampirkan atau diakses melalui MCP/CLI yang terautentikasi.
+
+### F. Aturan Proyek & Definition of Done Umum (`CONTRIBUTING.md`, `definition-of-done.md`, `ENGINEERING_STANDARDS.md`)
 - Conventional Commits Bahasa Indonesia + referensi `TMG-<id>` (`<type>(<scope>): <deskripsi> (TMG-<id>)`).
 - Satu PR aktif ke `develop` (dilarang membuat PR duplikat untuk pekerjaan satu kesatuan; hindari menyentuh `backend/` atau `/docs/sprint/` kecuali disetujui Codeowner terkait).
 - Judul & deskripsi PR wajib mencantumkan seluruh kode `TMG-<id>` yang diselesaikan karena `.github/workflows/jira.yml` mengekstrak `TMG-[0-9]+` dari `PR_BRANCH`, `PR_TITLE`, dan `PR_BODY`.
@@ -85,7 +95,7 @@
 
 ## 4. Peta Implementasi: Sudah Ada vs Belum Ada
 
-### Sudah Ada di `HEAD` (`0fb3d18` + `TMG-75`)
+### Sudah Ada di `HEAD` (`51173d7` + `TMG-76`)
 - **Auth, Guest Catalog, Persistensi & RBAC (`TMG-18`, `TMG-15`, `TMG-44`):**
   - `lib/core/auth/google_sign_in_helper.dart`
   - `lib/core/router/app_router.dart` & `lib/core/router/route_guard.dart`
@@ -116,10 +126,11 @@
   - Config & Model: `lib/core/config/app_config.dart` (`enableDynamicShippingRates`), `lib/core/constants/api_constants.dart` (`store`, `shippingRates`), `lib/data/models/shipping_option_model.dart`, `address_model.dart` (`postalCode`), `order_model.dart` (`discount`, `otherFee`, `courierName`, `courierService`, `estimatedDelivery`).
   - Domain & Repository: `lib/domain/repositories/shipping_repository.dart`, `order_repository.dart`; `lib/data/repositories/shipping_repository_impl.dart`, `order_repository_impl.dart`, `fake_order_repository.dart`, `store_repository_impl.dart`.
   - Controller & UI: `lib/presentation/controllers/shipping_checkout_controller.dart`, `cart_controller.dart`, `store_controller.dart`; `lib/presentation/pages/checkout/checkout_page.dart`, `widgets/delivery_address_sheet.dart`, `widgets/address_form_sheet.dart`, `cart/cart_page.dart`, `orders/order_detail_page.dart`.
-  - Smoke Test: `test/widget/tmg_75_shipping_checkout_smoke_test.dart` (7 skenario Delivery/Address switch, Pickup info toko real + `shippingAddress == ''`, validasi alamat kosong, API error + Retry tanpa `Rp0` gratis, Unreachable area + fallback Pickup, anti-stale `_latestRequestId`, Guest Login Gate guard).
+  - Smoke Test (`TMG-75`): `test/widget/tmg_75_shipping_checkout_smoke_test.dart` (7 skenario smoke Checkout & Shipping).
+  - Test Suite Lengkap (`TMG-76`): `test/unit/tmg_76_shipping_unit_test.dart` (11 unit test), `test/widget/tmg_76_shipping_widget_test.dart` (5 widget test), `test/integration/tmg_76_shipping_integration_test.dart` (2 mocked HTTP E2E integration test) + hardening validasi `NaN`/`Infinity`/`shipping_cost < 0` di `shipping_option_model.dart`.
 
 ### Belum Ada / Masih Gap
-1. **Seluruh implementasi & verifikasi AC spesifik untuk `TMG-76`, `TMG-82`, `TMG-130`, `TMG-132`**, serta file export Jira **`PPL-21`, `PPL-22`, `PPL-23`** (belum tersedia di repositori maupun Git history; untuk `TMG-75`, perilaku ditambatkan langsung pada kontrak aktual backend Go & ADR/SRS yang ada).
+1. **Export AC Jira Resmi & Tiket Tersisa (`TMG-82`, `TMG-130`, `TMG-132`, serta file export Jira `PPL-21..23`):** untuk `TMG-75`/`TMG-76`, implementasi & suite unit/widget/mocked-integration berdasar kontrak aktual backend Go & ADR/SRS, sedangkan live integration transaksional masih `BLOCKED`.
 2. **`TMG-74` Backend Endpoint Pengiriman Dinamis (`POST /api/v1/shipping/rates`) — `BLOCKED`:**
    - Diverifikasi langsung pada `backend/internal/handler/http/v1/router.go` & `POST https://api-tomugo.zenx.my.id/api/v1/shipping/rates` -> **`HTTP 404 Not Found`**.
    - Client memakai `ShippingRepositoryImpl` berbasis aturan aktual backend `order_service.go` (`store_delivery` Rp0, `courier` Rp10.000, `pickup` Rp0) + real `GET /api/v1/store`, dan siap mengaktifkan endpoint dinamis melalui flag `--dart-define=ENABLE_DYNAMIC_SHIPPING_RATES=true` begitu `TMG-74` rilis.
@@ -145,11 +156,44 @@
 - **Backend Dependency (`TMG-74` — `BLOCKED`):** Endpoint `POST /api/v1/shipping/rates` & webhook Biteship belum tersedia pada `backend/internal/handler/http/v1/router.go` dan mengembalikan **`HTTP 404`** pada server `https://api-tomugo.zenx.my.id/api/v1/shipping/rates`. Frontend (`TMG-75`) tetap patuh kontrak `POST /api/v1/orders` (`order_service.go`) & `GET /api/v1/store` dan menyertakan adapter `ShippingRepositoryImpl` yang tinggal diaktifkan saat `TMG-74` siap.
 - **Backend Dependency Lainnya:** Agregasi laporan, presigned R2, atau verifikasi pembayaran fallback harus disediakan backend Go (`@Buthzz`) di `router.go` & server `api-tomugo.zenx.my.id`.
 
-### Status Testing Saat Ini (Observasi Langsung `TMG-18`, `TMG-88 Prompt 02A–02B`, & `TMG-75`)
-- `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 178 files (0 changed)`, exit `0`).
+### Status Testing Saat Ini (Observasi Langsung `TMG-18`, `TMG-88`, `TMG-75`, & `TMG-76`)
+- `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 181 files (0 changed)`, exit `0`).
 - `dart format --output=none --set-exit-if-changed .` (perintah CI `lint.yml`): **EXIT 1 secara lokal di Windows** karena `PathNotFoundException` saat memindai folder hasil build Android lokal (`.\build\flutter_plugin_android_lifecycle\.transforms\...`), bukan dari source `lib`/`test` (di CI Linux folder `build/` belum ada pada checkout bersih).
 - `flutter analyze --no-fatal-infos`: **PASS** (`No issues found!`, exit `0`).
-- `flutter test -r compact`: **PASS** (`261/261` test passed, `0` failed, `0` skipped — mencakup unit/widget/integration `TMG-18`, `TMG-88`, & `7` smoke test `TMG-75` di `test/widget/tmg_75_shipping_checkout_smoke_test.dart`, serta `12` skenario `test/widget/role_based_guided_tour_test.dart`).
+- `flutter test -r compact`: **PASS (`279/279` test passed, `0` failed, `0` skipped — terbagi: `11` unit test `tmg_76_shipping_unit_test.dart`, `5` widget test `tmg_76_shipping_widget_test.dart`, `7` smoke test `tmg_75_shipping_checkout_smoke_test.dart`, `2` mocked HTTP E2E integration test `tmg_76_shipping_integration_test.dart`, serta `254` regression test `TMG-18`/`TMG-88`/`TMG-135`/`TMG-54..59`/Owner analytics)**.
+- **Live Environment Non-Transactional Integration Probe (`TMG-76`):**
+  - `http://localhost:8080/health` (Local/Staging): **TIMEOUT / tidak aktif** (`NO_LOCAL_BACKEND`).
+  - `https://api-tomugo.zenx.my.id/health`: **`HTTP 200 OK`** (`database: connected`, `service: tomugo-backend`, `status: ok`).
+  - `https://api-tomugo.zenx.my.id/api/v1/store`: **`HTTP 200 OK`** (`TOMUGO (Toko Muttoyah Go)`, `Jl. Wijaya Kusuma, Ds.Canditunggal`).
+  - `https://api-tomugo.zenx.my.id/api/v1/catalog?page=1&limit=2`: **`HTTP 200 OK`** (`len=1036`).
+  - `https://api-tomugo.zenx.my.id/api/v1/shipping/rates`: **`HTTP 404 Not Found`** (`TMG-74` belum rilis).
+  - Transaksi checkout live ke produksi: **TIDAK DIJALANKAN (`BLOCKED`)** — dilarang membuat order/pembayaran di produksi, server staging tidak tersedia, Google OAuth live token terblokir di CLI/AVD, dan `POST /api/v1/shipping/rates` mengembalikan `404`.
+
+### Matriks Evidence Pengujian `TMG-76`
+
+| Test ID | Requirement | Expected | Actual | Evidence | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `U-01` | Unit: Parsing metode pengiriman (`courier_name`, `service`, fallback `price`/`title`) | Field `deliveryType`, `title`, `courierCode`, `rateQuoteId`, `duration`, `cost` ter-parse akurat | Sesuai ekspektasi (`JNE REG`, `Rp14.500`, `BEST` `Rp0`) | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-02` | Unit: Parsing ongkos kirim, diskon, biaya lain & `OrderModel` metadata | `shippingCost: 14500`, `discount: 5000`, `otherFee: 1500`, `total: 182000` | Sesuai ekspektasi pada `ShippingCalculationResult` & `OrderModel` | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-03` | Unit: Aturan backend default `order_service.go` (`TMG-74` non-aktif) | `store_delivery: 0`, `courier: 10000`, `pickup: 0` + info toko live | Sesuai ekspektasi dengan `usesFallbackBackendOrderRule == true` | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-04` | Unit: Subtotal & total independen (`2*68500+34000=171000`) & clamp minimum `0` | Belum siap -> `null`; siap -> `182000`; diskon melebihi -> `0` | `calculateTotal` mengembalikan `null`, `182000`, dan `0` | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-05` | Unit: Payload checkout Delivery vs Pickup (`shippingAddress` & metadata) | Delivery mengirim alamat + `courier_code`; Pickup memaksa `shipping_address: ''` | Payload HTTP `POST /api/v1/orders` & total `182000` cocok | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-06` | Unit: Alamat valid/tidak valid, Pickup state & penolakan alamat/HP kosong | `postalCode` opsional 5 digit bersih; alamat kosong -> `needsAddress`, checkout gagal | Status `needsAddress` + exception pada `CartController.checkout` | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-07` | Unit: Ongkir invalid (`-500`, `NaN`, `Infinity`, hilang, `shipping_cost < 0`) | Throw `FormatException`, controller -> `error` & `shippingCost == null` | Seluruh input invalid ditolak (fix `isFinite` diterapkan) | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-08` | Unit: Response kosong `{}`, `options: []`, `success: false` | `{}` & `success: false` -> `error`; `options: []` -> `unreachable`, ongkir `null` | Controller berstatus `error`/`unreachable` tanpa ongkir Rp0 palsu | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-09` | Unit: HTTP timeout (`NetworkException`) & API error `404`/`503` | Error bersih, status `error`, `shippingCost == null`, `canProceedCheckout == false` | `NetworkException` & status `error` terverifikasi | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-10` | Unit: Pergantian alamat & metode pengiriman | Request & ongkir terhitung ulang (`0 -> 14500 -> 26000 -> pickup 0`) | Semua nilai & payload `destination_postal_code` akurat | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `U-11` | Unit: Race condition (delivery lambat & error usang vs request baru/pickup) | Response/error lama diabaikan oleh sequence guard `_latestRequestId` | Hasil request terbaru menang (`11000` dan `pickup 0`) | `test/unit/tmg_76_shipping_unit_test.dart` (PASS) | **PASS** |
+| `W-01` | Widget: Pilihan Delivery, ganti kurir & rincian pembayaran (`Rp182.000` -> `Rp193.500`) | Subtotal `Rp171.000`, Ongkir, Diskon `-Rp5.000`, Biaya Lain `Rp1.500`, Total terupdate | Semua teks rincian & pergantian kurir cocok independen | `test/widget/tmg_76_shipping_widget_test.dart` (PASS) | **PASS** |
+| `W-02` | Widget: Pilihan Pickup info toko real & checkout tanpa alamat (`''`) | Field alamat tersembunyi, kartu toko server tampil, order `shippingAddress == ''` | Kartu `TOMUGO (Toko Muttoyah Go)` tampil & order valid | `test/widget/tmg_76_shipping_widget_test.dart` (PASS) | **PASS** |
+| `W-03` | Widget: Empty address, tambah alamat baru (+ validasi kode pos) & kalkulasi | Kode pos `6916` ditolak, `69162` tersimpan & ongkir terhitung `Rp180.000` | Validasi form & recalculation `destination_postal_code` bekerja | `test/widget/tmg_76_shipping_widget_test.dart` (PASS) | **PASS** |
+| `W-04` | Widget: Loading ongkir, error + retry, & validasi tombol checkout | Disabled saat loading/error; enabled saat ready; total tidak jadi Rp0 | Indikator loading, error card, retry & state tombol akurat | `test/widget/tmg_76_shipping_widget_test.dart` (PASS) | **PASS** |
+| `W-05` | Widget: Login Gate (Cart -> Gate -> Google Sign-In -> Checkout) & akses langsung | Guest tertahan Login Gate dan lanjut otomatis ke Checkout pasca-login | `login_gate_title` tampil lalu bertransisi ke `CheckoutPage` | `test/widget/tmg_76_shipping_widget_test.dart` & `tmg_75` Test 7 (PASS) | **PASS** |
+| `M-01` | Mocked Integration: Login -> Katalog -> Keranjang -> Checkout -> Alamat -> Courier -> Konfirmasi | E2E lewat `LoginPage` -> `BuyerMainScreen` -> `CartPage` -> `CheckoutPage` -> `POST /api/v1/orders` | Header Auth/Idempotency, payload alamat+courier, `ORD-INT-201`, & total `Rp147.000` cocok | `test/integration/tmg_76_shipping_integration_test.dart` (PASS) | **PASS** |
+| `M-02` | Mocked Integration: Tarif dinamis `POST /api/v1/shipping/rates`, ganti kurir & order payload | `JNE OKE` (`Rp151.500`) -> `JNE YES` (`Rp161.500`), payload `courier_code` & `rate_quote_id` cocok | Request rate & order HTTP `201` + UI total `Rp161.500` akurat | `test/integration/tmg_76_shipping_integration_test.dart` (PASS) | **PASS** |
+| `L-01` | Live Probe Non-Transaksional (`GET /health`, `/api/v1/store`, `/api/v1/catalog`) | Server merespons data toko & katalog valid tanpa transaksi order | `HTTP 200` pada `/health`, `/api/v1/store`, & `/api/v1/catalog` | PowerShell HTTP probe & `emulator-5554` (`tmg75_android_02..03`) | **PASS** |
+| `L-02` | Live Route Probe `POST /api/v1/shipping/rates` (`TMG-74`) | Endpoint mengembalikan tarif atau status belum tersedia secara jujur | Mengembalikan **`HTTP 404 Not Found`** (belum ada di `router.go`) | PowerShell HTTP probe `POST /api/v1/shipping/rates` | **BLOCKED** |
+| `L-03` | Live Integration Transaksional E2E (`Login -> Checkout -> Order Confirmation` di Staging) | Alur penuh pada server staging tanpa menyentuh transaksi produksi | `localhost:8080` offline/timeout, server publik adalah produksi (dilarang transaksi), OAuth live terblokir AVD, & `TMG-74` `404` | Probe `localhost:8080` + aturan no-prod-tx + hasil `M-01..M-02` | **BLOCKED** |
 - **Android Smoke Test Debug APK (`tomugo_pixel` / `emulator-5554`, `1080x2400`):**
   - `TMG-75`: Verifikasi HTTP live `GET /api/v1/store` -> `TOMUGO (Toko Muttoyah Go)`, `Jl. Wijaya Kusuma, Ds.Canditunggal`, `07:00 - 21:00 WIB`, `081234567890`; `POST /api/v1/shipping/rates` -> **`HTTP 404` (`TMG-74` BLOCKED)**. Pada debug APK di `emulator-5554`: Guest `Lewati` Onboarding & Guided Tour -> `+ Keranjang` -> `CartPage` -> `Ganti` -> tab `Ambil di Toko` menampilkan info toko real tersinkron dari server dengan biaya `Gratis (Rp0)` (`tmg75_android_02_pickup_store_sheet.png`) -> `Pilih Ambil di Toko (Rp0)` memperbarui banner `CartPage` menjadi `TOMUGO (Toko Muttoyah Go) • Jl. Wijaya Kusuma, ...` (`tmg75_android_03_cart_pickup_selected.png`) -> ketuk `Checkout (1)` memicu `LoginGateBottomSheet` (`tmg75_android_04_checkout_login_gate.png`) -> `Tambah Alamat Baru` menampilkan form alamat dengan field opsional `Kode Pos (Opsional)` tanpa placeholder dummy (`tmg75_android_05_address_form.png`). Pengujian live `CheckoutPage` pasca-login masih terblokir OAuth Google AVD (ditutup oleh 7 skenario widget/unit smoke test pada `tmg_75_shipping_checkout_smoke_test.dart`).
 - **Android Smoke Test Debug APK (`tomugo_pixel` / `emulator-5554`, `1080x2400`):**
@@ -182,7 +226,8 @@
 9. `904cf63` — `fix(auth): enforce secure Google sign-in and RBAC [TMG-18]`
 10. `30af70c` — `fix(buyer): resolve guest, profile, address and snackbar issues [TMG-88]`
 11. `0fb3d18` — `feat(frontend): integrate role-based guided tour and UI fixes [TMG-88]`
-12. *(commit `TMG-75` pada `HEAD` lokal)* — `feat(checkout): implement shipping options and delivery cost [TMG-75]`
+12. `51173d7` — `feat(checkout): implement shipping options and delivery cost [TMG-75]`
+13. *(commit `TMG-76` pada `HEAD` lokal)* — `test(checkout): validate shipping and delivery cost flows [TMG-76]`
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:
@@ -196,7 +241,7 @@ Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-f
 
 ## 7. Blockers Utama
 
-1. **[P0 — Ticket Visibility & TMG-74 Dependency Blocker]** Detail, judul, deskripsi, dan Acceptance Criteria resmi untuk `PPL-21..23`, `TMG-76`, `TMG-82`, `TMG-130`, `TMG-132` belum tersedia di repositori maupun alat lokal; **`TMG-74` (`POST /api/v1/shipping/rates`) masih `BLOCKED` (`HTTP 404` pada `api-tomugo.zenx.my.id` & `router.go`)**.
+1. **[P0 — Ticket Visibility, TMG-74 & Live Integration Blocker (`TMG-76`)]** Detail Jira resmi `PPL-21..23`, `TMG-82`, `TMG-130`, `TMG-132` belum tersedia; **`TMG-74` (`POST /api/v1/shipping/rates`) masih `BLOCKED` (`HTTP 404`)**, dan **live transactional checkout integration (`TMG-76`) masih `BLOCKED`** (`localhost:8080` offline, larangan transaksi produksi, absen token Google OAuth AVD/CLI). **Jangan menandai Jira `TMG-76` Done** sebelum live staging integration selesai.
 2. **[P0 — GitHub PR Visibility & Push Sync]** CLI `gh` belum terautentikasi sehingga status PR existing (`fix/TMG-18-relokasi-mockup-login-settings` -> `develop`) belum terverifikasi otomatis; branch lokal masih `ahead` terhadap `origin` (`faf7f55`) dan sengaja **belum di-push** menunggu instruksi tahap berikutnya.
 3. **[P1 — Live Google OAuth Device Verification (`TMG-18`, `TMG-88`, & `TMG-135`)]** Belum ada eksekusi login Google OAuth nyata (`POST /api/v1/auth/google`), tour live Pembeli/Kasir/Owner setelah login, maupun upload foto galeri Owner R2 nyata pada perangkat Android dengan Play Services + SHA-1 keystore terdaftar.
 4. **[P1 — Jira Sync Automation Coverage]** `.github/workflows/jira.yml` memindai `PR_BRANCH`, `PR_TITLE`, dan `PR_BODY`; saat PR diperbarui untuk mencakup tiket Sprint 4, judul/body PR harus mencantumkan seluruh kode `TMG-*` agar status Jira tersinkronisasi.
