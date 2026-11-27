@@ -5,13 +5,19 @@ import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../auth/access_denied_page.dart';
+import '../home/widgets/product_thumbnail.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/product_image_picker_field.dart';
 
 class AddProductPage extends StatefulWidget {
   final GalleryImagePickerCallback? galleryPicker;
+  final LostGalleryImageRetriever? lostImageRetriever;
 
-  const AddProductPage({super.key, this.galleryPicker});
+  const AddProductPage({
+    super.key,
+    this.galleryPicker,
+    this.lostImageRetriever,
+  });
 
   @override
   State<AddProductPage> createState() => _AddProductPageState();
@@ -60,6 +66,18 @@ class _AddProductPageState extends State<AddProductPage> {
     }
     if (_uploadedGalleryUrl != null && _uploadedGalleryUrl!.isNotEmpty) {
       return _uploadedGalleryUrl;
+    }
+
+    final validationError = ProductThumbnail.validateImageBytes(
+      bytes: _pendingGalleryImage!.bytes,
+      filename: _pendingGalleryImage!.filename,
+      mimeType: _pendingGalleryImage!.mimeType,
+    );
+    if (validationError != null) {
+      setState(() {
+        _uploadError = validationError;
+      });
+      return null;
     }
 
     setState(() {
@@ -248,6 +266,7 @@ class _AddProductPageState extends State<AddProductPage> {
                         pendingGalleryImage: _pendingGalleryImage,
                         productName: _nameController.text.trim(),
                         galleryPicker: widget.galleryPicker,
+                        lostImageRetriever: widget.lostImageRetriever,
                         isUploading: _isUploadingImage,
                         uploadProgress: _uploadProgress,
                         uploadError: _uploadError,
@@ -463,6 +482,7 @@ class _AddProductPageState extends State<AddProductPage> {
                                     : (_isSaving
                                         ? 'Menyimpan...'
                                         : 'Simpan barang'),
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ),

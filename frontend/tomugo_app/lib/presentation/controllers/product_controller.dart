@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/router/route_guard.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository_impl.dart';
 import '../../domain/repositories/product_repository.dart';
@@ -120,13 +122,22 @@ class ProductController extends ChangeNotifier {
   }
 
   /// Mengunggah foto produk dari galeri ke backend API & Cloudflare R2 (TMG-135).
-  /// Tidak pernah mengembalikan URL palsu; melempar error jika backend menolak atau offline.
+  /// Dilindungi guard RBAC fail-closed (hanya Pemilik Toko) dan tidak pernah membuat URL palsu.
   Future<String> uploadProductImage({
     required Uint8List fileBytes,
     required String filename,
     void Function(double progress)? onProgress,
   }) async {
-    final token = AuthController().accessToken;
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/products/add')) {
+      throw const ClientException(
+        message: 'Hanya Pemilik Toko yang diizinkan mengunggah foto produk.',
+        statusCode: 403,
+      );
+    }
+
+    final token = auth.accessToken;
     return _repository.uploadProductImage(
       fileBytes: fileBytes,
       filename: filename,

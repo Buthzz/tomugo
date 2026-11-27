@@ -12,8 +12,11 @@ import 'package:tomugo_app/domain/repositories/product_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
+import 'package:tomugo_app/presentation/pages/home/widgets/buyer_product_card.dart';
 import 'package:tomugo_app/presentation/pages/owner/add_product_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/edit_product_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/product_list_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/widgets/owner_product_detail_sheet.dart';
 import 'package:tomugo_app/presentation/pages/owner/widgets/product_image_picker_field.dart';
 
 /// 1x1 piksel PNG valid agar Image.memory terdekode tanpa error pada test widget.
@@ -479,6 +482,300 @@ void main() {
         final ok = await ProductController().deleteProduct(existing.id);
         expect(ok, isFalse);
         expect(ProductController().getProductById(existing.id), isNotNull);
+      },
+    );
+
+    testWidgets(
+      '5. Android cancel picker, MIME invalid, file > 5 MB, normalisasi filename tanpa ekstensi, dan activity recovery (retrieveLostData)',
+      (WidgetTester tester) async {
+        PickedProductImage? nextPicked;
+        var cancelTestDone = false;
+
+        await tester.pumpWidget(
+          buildApp(
+            AddProductPage(
+              galleryPicker: () async => cancelTestDone ? nextPicked : null,
+              lostImageRetriever: () async => PickedProductImage(
+                bytes: kTestPngBytes,
+                filename: 'recovered_android_uri_123',
+                sizeBytes: kTestPngBytes.length,
+                mimeType: 'image/png',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Pemulihan activity Android otomatis memulihkan pratinjau foto & menormalisasi nama file
+        expect(find.byKey(const ValueKey('product_preview_bytes_PREVIEW')),
+            findsOneWidget);
+        expect(find.textContaining('recovered_android_uri_123.png'),
+            findsOneWidget);
+
+        // Batalkan pemilih galeri (null) -> foto hasil recovery tetap aman, tanpa error
+        await tester.tap(find.byKey(const ValueKey('btn_pick_gallery_image')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('product_preview_bytes_PREVIEW')),
+            findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('image_validation_error')), findsNothing);
+
+        // File invalid MIME type meskipun berekstensi .jpg ditolak
+        cancelTestDone = true;
+        nextPicked = PickedProductImage(
+          bytes: kTestPngBytes,
+          filename: 'dokumen_menyamar.jpg',
+          sizeBytes: kTestPngBytes.length,
+          mimeType: 'application/pdf',
+        );
+        await tester.tap(find.byKey(const ValueKey('btn_pick_gallery_image')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('image_validation_error')),
+            findsOneWidget);
+        expect(find.textContaining('Tipe MIME berkas tidak didukung'),
+            findsOneWidget);
+
+        // File terlalu besar (> 5 MB) ditolak
+        final oversizedBytes = Uint8List(5 * 1024 * 1024 + 64);
+        oversizedBytes.setRange(0, kTestPngBytes.length, kTestPngBytes);
+        nextPicked = PickedProductImage(
+          bytes: oversizedBytes,
+          filename: 'foto_jumbo.png',
+          sizeBytes: oversizedBytes.length,
+          mimeType: 'image/png',
+        );
+        await tester.tap(find.byKey(const ValueKey('btn_pick_gallery_image')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('image_validation_error')),
+            findsOneWidget);
+        expect(find.textContaining('melebihi batas maksimal 5 MB'),
+            findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '6. Replace gambar, presigned URL expired + retry, foto persisten setelah restart dan tampil di katalog Pembeli, serta Pembeli/Guest terblokir',
+      (WidgetTester tester) async {
+        final existing = ProductController().getProductById('PRD-006')!;
+        fakeRepo.stored[existing.id] = existing;
+
+        int pickStep = 0;
+        await tester.pumpWidget(
+          buildApp(
+            EditProductPage(
+              product: existing,
+              galleryPicker: () async {
+                pickStep++;
+                return PickedProductImage(
+                  bytes: kTestPngBytes,
+                  filename: pickStep == 1 ? 'foto_lama.png' : 'foto_ganti.png',
+                  sizeBytes: kTestPngBytes.length,
+                  mimeType: 'image/png',
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Pilih foto pertama lalu replace dengan foto kedua
+        await tester.tap(find.byKey(const ValueKey('btn_pick_gallery_image')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('foto_lama.png'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('btn_pick_gallery_image')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('foto_ganti.png'), findsOneWidget);
+
+        // Server menolak dengan error Presigned URL kedaluwarsa (HTTP 410)
+        fakeRepo.uploadErrorToThrow = const ClientException(
+          message:
+              'Tautan presigned unggah foto sudah kedaluwarsa. Silakan ulangi permintaan unggah.',
+          statusCode: 410,
+        );
+
+        final saveBtn = find.text('Simpan perubahan');
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        expect(
+            find.byKey(const ValueKey('image_upload_error')), findsOneWidget);
+        expect(find.textContaining('kedaluwarsa'), findsWidgets);
+        expect(find.text('Perubahan tersimpan'), findsNothing);
+        expect(fakeRepo.updateCallCount, equals(0));
+
+        // Pulihkan backend -> retry -> simpan -> R2 URL baru tersimpan di backend
+        fakeRepo.uploadErrorToThrow = null;
+        fakeRepo.nextUploadedUrl =
+            'https://r2-tomugo.zenx.my.id/products/prd-006-replaced-r2.webp';
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Perubahan tersimpan'), findsOneWidget);
+        expect(
+          fakeRepo.stored['PRD-006']?.imagePath,
+          equals(
+              'https://r2-tomugo.zenx.my.id/products/prd-006-replaced-r2.webp'),
+        );
+
+        // Simulasi Pembeli & Guest terblokir dari halaman upload serta melihat foto R2 pada katalog Pembeli
+        AuthController().setCurrentUser(
+          const AuthUser(
+            id: 'usr-buyer-deny',
+            email: 'buyer@tomugo.com',
+            name: 'Pembeli',
+            role: UserRole.buyer,
+            isProfileComplete: true,
+            token: 'buyer-jwt',
+          ),
+        );
+
+        await tester.pumpWidget(buildApp(const AddProductPage()));
+        await tester.pumpAndSettle();
+        expect(find.byType(AccessDeniedPage), findsOneWidget);
+
+        // Simulasi restart ProductController untuk memuat katalog dari backend & tampil di BuyerProductCard
+        ProductController().resetDefaultProducts();
+        await ProductController().fetchCatalogProducts(forceRefresh: true);
+        final buyerProduct = ProductController().getProductById('PRD-006')!;
+        expect(
+          buyerProduct.imagePath,
+          equals(
+              'https://r2-tomugo.zenx.my.id/products/prd-006-replaced-r2.webp'),
+        );
+
+        await tester.pumpWidget(
+          buildApp(
+            Scaffold(
+              body: SizedBox(
+                width: 220,
+                height: 290,
+                child: BuyerProductCard(
+                  product: buyerProduct,
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final catalogImgFinder =
+            find.byKey(const ValueKey('product_image_PRD-006'));
+        expect(catalogImgFinder, findsOneWidget);
+        final catalogImg = tester.widget<Image>(catalogImgFinder);
+        final resizeProvider = catalogImg.image as ResizeImage;
+        final networkProvider = resizeProvider.imageProvider as NetworkImage;
+        expect(
+          networkProvider.url,
+          equals(
+              'https://r2-tomugo.zenx.my.id/products/prd-006-replaced-r2.webp'),
+        );
+        expect(find.text('Harga beli'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '7. Layar sangat sempit (320x568, textScale 1.5) aman dari RenderFlex overflow pada Add/Edit, Picker galeri + error, Detail, dan ProductListPage',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final existing = ProductController().getProductById('PRD-006')!;
+
+        Widget wrapNarrow(Widget child) {
+          return MaterialApp(
+            theme: AppTheme.lightTheme,
+            builder: (ctx, c) => MediaQuery(
+              data: MediaQuery.of(ctx).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: c ?? const SizedBox.shrink(),
+            ),
+            home: child,
+          );
+        }
+
+        // 7a. AddProductPage dengan pending foto galeri + error validasi/upload pada 320x568 @ 1.5x
+        fakeRepo.uploadErrorToThrow = const ServerException(
+          message: 'Server gagal unggah pada layar sempit',
+          statusCode: 500,
+        );
+        await tester.pumpWidget(
+          wrapNarrow(
+            AddProductPage(
+              galleryPicker: () async => PickedProductImage(
+                bytes: kTestPngBytes,
+                filename:
+                    'nama_foto_produk_sangat_panjang_untuk_layar_kecil.png',
+                sizeBytes: kTestPngBytes.length,
+                mimeType: 'image/png',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final pickGalleryBtn =
+            find.byKey(const ValueKey('btn_pick_gallery_image'));
+        await tester.ensureVisible(pickGalleryBtn);
+        await tester.tap(pickGalleryBtn);
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        const values = ['Teh Celup Melati', '1 kotak', '9000', '7000', '8'];
+        for (int i = 0; i < values.length; i++) {
+          await tester.ensureVisible(fields.at(i));
+          await tester.enterText(fields.at(i), values[i]);
+        }
+        final saveBtn = find.text('Simpan barang');
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+        expect(
+            find.byKey(const ValueKey('image_upload_error')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Harga beli'), findsOneWidget);
+
+        // 7b. EditProductPage pada 320x568 @ 1.5x
+        await tester.pumpWidget(wrapNarrow(EditProductPage(product: existing)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Harga beli'), findsOneWidget);
+
+        // 7c. OwnerProductDetailSheet pada 320x568 @ 1.5x
+        await tester.pumpWidget(
+          wrapNarrow(
+            Scaffold(
+              body: OwnerProductDetailSheet(
+                product: existing,
+                onEdit: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // 7d. ProductListPage Grid & List pada 320x568 @ 1.5x
+        await tester.pumpWidget(wrapNarrow(const ProductListPage()));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        if (find
+            .byKey(const ValueKey('view_mode_list'))
+            .evaluate()
+            .isNotEmpty) {
+          await tester.tap(find.byKey(const ValueKey('view_mode_list')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
       },
     );
   });

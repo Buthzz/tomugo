@@ -239,13 +239,48 @@ class ProductRepositoryImpl implements ProductRepository {
         }
       }
 
-      final serverMessage = decoded['message']?.toString().trim();
+      final serverMessage = _extractUploadErrorMessage(response.body, decoded);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final dynamic data = decoded['data'];
-        final rawUrl = data is Map<String, dynamic>
-            ? data['image_url']?.toString().trim()
-            : decoded['image_url']?.toString().trim();
+        final Map<String, dynamic> dataMap =
+            data is Map<String, dynamic> ? data : decoded;
+        final rawPresignedUrl =
+            (dataMap['presigned_url'] ?? dataMap['upload_url'])
+                ?.toString()
+                .trim();
+        final rawUrl = dataMap['image_url']?.toString().trim();
+
+        if (rawPresignedUrl != null && rawPresignedUrl.isNotEmpty) {
+          final presignedUri = Uri.tryParse(rawPresignedUrl);
+          if (presignedUri == null ||
+              !ProductThumbnail.isValidNetworkImageUrl(rawPresignedUrl)) {
+            throw const ServerException(
+              message:
+                  'Server mengembalikan presigned URL unggah yang tidak valid.',
+              statusCode: 500,
+            );
+          }
+
+          DateTime? expiresAt;
+          final rawExpiresAt = dataMap['expires_at']?.toString().trim();
+          if (rawExpiresAt != null && rawExpiresAt.isNotEmpty) {
+            expiresAt = DateTime.tryParse(rawExpiresAt);
+          }
+
+          final resolvedImageUrl =
+              (rawUrl != null && rawUrl.isNotEmpty) ? rawUrl : '';
+          return await uploadToPresignedUrl(
+            presignedUrl: presignedUri,
+            fileBytes: fileBytes,
+            filename: cleanFilename,
+            publicImageUrl: resolvedImageUrl,
+            expiresAt: expiresAt,
+            onProgress: (putProgress) {
+              onProgress?.call(0.50 + (putProgress * 0.50));
+            },
+          );
+        }
 
         if (rawUrl == null ||
             rawUrl.isEmpty ||
@@ -267,6 +302,15 @@ class ProductRepositoryImpl implements ProductRepository {
               ? serverMessage
               : 'Sesi masuk berakhir. Silakan login ulang sebagai Pemilik Toko.',
           statusCode: 401,
+        );
+      }
+
+      if (_isExpiredUrlResponse(
+          response.statusCode, response.body, serverMessage)) {
+        throw ClientException(
+          message:
+              'Tautan unggah foto telah kedaluwarsa. Silakan ulangi permintaan unggah foto.',
+          statusCode: response.statusCode,
         );
       }
 
@@ -315,6 +359,213 @@ class ProductRepositoryImpl implements ProductRepository {
         message: 'Gagal memproses unggah foto produk: $e',
       );
     }
+  }
+
+  /// Mengunggah biner gambar langsung ke Cloudflare R2 menggunakan presigned PUT URL (ADR-012 / TMG-135).
+  /// Memvalidasi masa berlaku URL terlebih dahulu dan menolak respons kedaluwarsa secara jujur.
+  Future<String> uploadToPresignedUrl({
+    required Uri presignedUrl,
+    required Uint8List fileBytes,
+    required String filename,
+    required String publicImageUrl,
+    String? contentType,
+    DateTime? expiresAt,
+    DateTime? now,
+    void Function(double progress)? onProgress,
+  }) async {
+    final cleanFilename = _sanitizeFilename(filename);
+    final resolvedMime =
+        contentType ?? _inferMimeType(cleanFilename, fileBytes);
+    final validationError = ProductThumbnail.validateImageBytes(
+      bytes: fileBytes,
+      filename: cleanFilename,
+      mimeType: resolvedMime,
+    );
+    if (validationError != null) {
+      throw ClientException(message: validationError, statusCode: 400);
+    }
+
+    final currentTime = (now ?? DateTime.now()).toUtc();
+    final effectiveExpiry =
+        expiresAt?.toUtc() ?? _parsePresignedExpiry(presignedUrl);
+    if (effectiveExpiry != null && !currentTime.isBefore(effectiveExpiry)) {
+      throw const ClientException(
+        message:
+            'Tautan presigned unggah foto sudah kedaluwarsa. Silakan minta ulang tautan unggah dan coba lagi.',
+        statusCode: 410,
+      );
+    }
+
+    final request = http.StreamedRequest('PUT', presignedUrl)
+      ..headers['Content-Type'] = resolvedMime
+      ..contentLength = fileBytes.length;
+
+    const chunkSize = 16 * 1024;
+    final sendFuture = _httpClient.send(request).timeout(
+          const Duration(seconds: 30),
+        );
+
+    int sentBytes = 0;
+    while (sentBytes < fileBytes.length) {
+      final end = (sentBytes + chunkSize < fileBytes.length)
+          ? sentBytes + chunkSize
+          : fileBytes.length;
+      request.sink.add(fileBytes.sublist(sentBytes, end));
+      sentBytes = end;
+      if (fileBytes.isNotEmpty) {
+        onProgress?.call((sentBytes / fileBytes.length) * 0.90);
+      }
+    }
+    await request.sink.close();
+
+    try {
+      final streamedResponse = await sendFuture;
+      final response = await http.Response.fromStream(streamedResponse)
+          .timeout(const Duration(seconds: 15));
+
+      Map<String, dynamic> decoded = {};
+      if (response.body.trim().isNotEmpty) {
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map<String, dynamic>) {
+            decoded = parsed;
+          }
+        } catch (_) {
+          // Body dapat berupa XML S3/R2 saat signature ditolak
+        }
+      }
+
+      final serverMessage = _extractUploadErrorMessage(response.body, decoded);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (!ProductThumbnail.isValidNetworkImageUrl(publicImageUrl)) {
+          throw const ServerException(
+            message:
+                'Referensi URL publik gambar tidak valid setelah unggah presigned URL.',
+            statusCode: 500,
+          );
+        }
+        onProgress?.call(1.0);
+        return publicImageUrl.trim();
+      }
+
+      if (_isExpiredUrlResponse(
+          response.statusCode, response.body, serverMessage)) {
+        throw ClientException(
+          message:
+              'Tautan presigned unggah foto telah kedaluwarsa di penyimpanan R2. Silakan coba unggah ulang.',
+          statusCode: response.statusCode,
+        );
+      }
+
+      if (response.statusCode >= 400 && response.statusCode < 500) {
+        throw ClientException(
+          message: (serverMessage != null && serverMessage.isNotEmpty)
+              ? serverMessage
+              : 'Unggah ke Cloudflare R2 ditolak (HTTP ${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      }
+
+      throw ServerException(
+        message: (serverMessage != null && serverMessage.isNotEmpty)
+            ? serverMessage
+            : 'Gagal mengunggah berkas ke Cloudflare R2 (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    } on AppException {
+      rethrow;
+    } on TimeoutException {
+      throw const NetworkException(
+        message:
+            'Waktu unggah presigned URL ke Cloudflare R2 habis. Periksa koneksi lalu coba lagi.',
+      );
+    } on SocketException catch (e) {
+      throw NetworkException(
+        message:
+            'Koneksi terputus saat mengunggah ke Cloudflare R2. (${e.message})',
+      );
+    } on http.ClientException catch (e) {
+      throw NetworkException(
+        message: 'Gagal terhubung ke Cloudflare R2: ${e.message}',
+      );
+    }
+  }
+
+  String _inferMimeType(String filename, Uint8List bytes) {
+    final lower = filename.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (bytes.length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 && bytes[0] == 0x52 && bytes[8] == 0x57) {
+      return 'image/webp';
+    }
+    return 'image/jpeg';
+  }
+
+  DateTime? _parsePresignedExpiry(Uri uri) {
+    final amzDate =
+        uri.queryParameters['X-Amz-Date'] ?? uri.queryParameters['x-amz-date'];
+    final amzExpiresRaw = uri.queryParameters['X-Amz-Expires'] ??
+        uri.queryParameters['x-amz-expires'];
+    if (amzDate == null || amzExpiresRaw == null) return null;
+    final expiresSeconds = int.tryParse(amzExpiresRaw.trim());
+    if (expiresSeconds == null) return null;
+
+    // Format ISO8601 basic AWS/R2 SigV4: YYYYMMDDTHHMMSSZ
+    final match = RegExp(
+      r'^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$',
+    ).firstMatch(amzDate.trim());
+    if (match == null) return null;
+
+    final issuedAt = DateTime.utc(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!),
+      int.parse(match.group(4)!),
+      int.parse(match.group(5)!),
+      int.parse(match.group(6)!),
+    );
+    return issuedAt.add(Duration(seconds: expiresSeconds));
+  }
+
+  String? _extractUploadErrorMessage(
+    String rawBody,
+    Map<String, dynamic> decoded,
+  ) {
+    final jsonMsg = (decoded['message'] ?? decoded['error'])?.toString().trim();
+    if (jsonMsg != null && jsonMsg.isNotEmpty) return jsonMsg;
+
+    final xmlMessage =
+        RegExp(r'<Message>([^<]+)</Message>', caseSensitive: false)
+            .firstMatch(rawBody)
+            ?.group(1)
+            ?.trim();
+    if (xmlMessage != null && xmlMessage.isNotEmpty) return xmlMessage;
+
+    final xmlCode = RegExp(r'<Code>([^<]+)</Code>', caseSensitive: false)
+        .firstMatch(rawBody)
+        ?.group(1)
+        ?.trim();
+    if (xmlCode != null && xmlCode.isNotEmpty) return xmlCode;
+    return null;
+  }
+
+  bool _isExpiredUrlResponse(
+    int statusCode,
+    String rawBody,
+    String? serverMessage,
+  ) {
+    if (statusCode == 410) return true;
+    final combined = '${serverMessage ?? ''} $rawBody'.toLowerCase();
+    return combined.contains('request has expired') ||
+        combined.contains('presigned') && combined.contains('expir') ||
+        combined.contains('expiredtoken') ||
+        combined.contains('kedaluwarsa') ||
+        combined.contains('x-amz-expires');
   }
 
   Stream<List<int>> _chunkedBytes(

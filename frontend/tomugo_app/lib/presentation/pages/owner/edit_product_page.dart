@@ -5,17 +5,20 @@ import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../auth/access_denied_page.dart';
+import '../home/widgets/product_thumbnail.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/product_image_picker_field.dart';
 
 class EditProductPage extends StatefulWidget {
   final ProductModel product;
   final GalleryImagePickerCallback? galleryPicker;
+  final LostGalleryImageRetriever? lostImageRetriever;
 
   const EditProductPage({
     super.key,
     required this.product,
     this.galleryPicker,
+    this.lostImageRetriever,
   });
 
   @override
@@ -107,6 +110,19 @@ class _EditProductPageState extends State<EditProductPage> {
     }
     if (_uploadedGalleryUrl != null && _uploadedGalleryUrl!.isNotEmpty) {
       return _uploadedGalleryUrl;
+    }
+
+    final validationError = ProductThumbnail.validateImageBytes(
+      bytes: _pendingGalleryImage!.bytes,
+      filename: _pendingGalleryImage!.filename,
+      mimeType: _pendingGalleryImage!.mimeType,
+    );
+    if (validationError != null) {
+      setState(() {
+        _uploadError = validationError;
+        _isSaved = false;
+      });
+      return null;
     }
 
     setState(() {
@@ -351,6 +367,7 @@ class _EditProductPageState extends State<EditProductPage> {
                             productName: _nameController.text.trim(),
                             category: _currentProduct.category,
                             galleryPicker: widget.galleryPicker,
+                            lostImageRetriever: widget.lostImageRetriever,
                             isUploading: _isUploadingImage,
                             uploadProgress: _uploadProgress,
                             uploadError: _uploadError,
@@ -554,6 +571,7 @@ class _EditProductPageState extends State<EditProductPage> {
                                         : (_isSaving
                                             ? 'Menyimpan...'
                                             : 'Simpan perubahan'),
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ),

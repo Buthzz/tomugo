@@ -13,6 +13,18 @@ import '../../../../data/models/product_model.dart';
 ///   tanpa pernah menampilkan broken-image mentah saat aset gagal dimuat atau kosong.
 class ProductThumbnail extends StatelessWidget {
   static const int maxUploadSizeBytes = 5 * 1024 * 1024; // 5 MB sesuai backend
+  static const Set<String> allowedExtensions = {
+    '.webp',
+    '.png',
+    '.jpg',
+    '.jpeg',
+  };
+  static const Set<String> allowedMimeTypes = {
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+  };
 
   final ProductModel product;
   final Uint8List? previewBytes;
@@ -150,7 +162,6 @@ class ProductThumbnail extends StatelessWidget {
     }
 
     final withoutQuery = raw.split('?').first.toLowerCase();
-    const allowedExtensions = ['.webp', '.png', '.jpg', '.jpeg'];
     final hasValidExtension =
         allowedExtensions.any((ext) => withoutQuery.endsWith(ext));
     if (!hasValidExtension) {
@@ -170,12 +181,60 @@ class ProductThumbnail extends StatelessWidget {
     return null;
   }
 
-  /// Validasi lengkap berkas foto dari galeri (nama/ekstensi, ukuran, dan magic bytes header gambar).
+  /// Validasi MIME type berkas gambar yang dilaporkan sistem/pemilih galeri Android.
+  static String? validateMimeType(String? mimeType) {
+    if (mimeType == null || mimeType.trim().isEmpty) return null;
+    final normalized = mimeType.split(';').first.trim().toLowerCase();
+    if (!allowedMimeTypes.contains(normalized)) {
+      return 'Tipe MIME berkas tidak didukung ($normalized). Gunakan image/jpeg, image/png, atau image/webp.';
+    }
+    return null;
+  }
+
+  /// Menormalisasi nama file dari Android Photo Picker apabila tidak menyertakan ekstensi
+  /// sambil tetap mempertahankan ekstensi eksplisit yang tidak valid agar ditolak validator.
+  static String normalizeImageFilename({
+    required String filename,
+    String? mimeType,
+    Uint8List? bytes,
+  }) {
+    final cleaned = filename.replaceAll('\\', '/').split('/').last.trim();
+    final baseName = cleaned.isEmpty ? 'produk_galeri' : cleaned;
+    final withoutQuery = baseName.split('?').first.toLowerCase();
+    if (allowedExtensions.any((ext) => withoutQuery.endsWith(ext))) {
+      return baseName;
+    }
+
+    // Pertahankan ekstensi eksplisit yang ditolak (mis. .pdf, .exe, .gif) agar tidak disamarkan
+    if (withoutQuery.contains('.')) {
+      return baseName;
+    }
+
+    final normalizedMime = mimeType?.split(';').first.trim().toLowerCase();
+    if (normalizedMime == 'image/png') return '$baseName.png';
+    if (normalizedMime == 'image/webp') return '$baseName.webp';
+    if (normalizedMime == 'image/jpeg' || normalizedMime == 'image/jpg') {
+      return '$baseName.jpg';
+    }
+
+    if (bytes != null) {
+      if (_isPngSignature(bytes)) return '$baseName.png';
+      if (_isWebpSignature(bytes)) return '$baseName.webp';
+      if (_isJpegSignature(bytes)) return '$baseName.jpg';
+    }
+    return '$baseName.jpg';
+  }
+
+  /// Validasi lengkap berkas foto dari galeri (MIME type, nama/ekstensi, ukuran, dan magic bytes header gambar).
   static String? validateImageBytes({
     required Uint8List bytes,
     required String filename,
+    String? mimeType,
     int maxSizeBytes = maxUploadSizeBytes,
   }) {
+    final mimeError = validateMimeType(mimeType);
+    if (mimeError != null) return mimeError;
+
     final fileError = validateImageFile(
       fileNameOrPath: filename,
       fileSizeBytes: bytes.length,
@@ -189,17 +248,15 @@ class ProductThumbnail extends StatelessWidget {
     return null;
   }
 
-  /// Memeriksa signature header biner JPEG, PNG, atau WebP agar file palsu tertolak sebelum upload.
-  static bool _hasSupportedImageSignature(Uint8List bytes) {
-    // JPEG: FF D8 FF
-    if (bytes.length >= 3 &&
+  static bool _isJpegSignature(Uint8List bytes) {
+    return bytes.length >= 3 &&
         bytes[0] == 0xFF &&
         bytes[1] == 0xD8 &&
-        bytes[2] == 0xFF) {
-      return true;
-    }
-    // PNG: 89 50 4E 47 0D 0A 1A 0A
-    if (bytes.length >= 8 &&
+        bytes[2] == 0xFF;
+  }
+
+  static bool _isPngSignature(Uint8List bytes) {
+    return bytes.length >= 8 &&
         bytes[0] == 0x89 &&
         bytes[1] == 0x50 &&
         bytes[2] == 0x4E &&
@@ -207,11 +264,11 @@ class ProductThumbnail extends StatelessWidget {
         bytes[4] == 0x0D &&
         bytes[5] == 0x0A &&
         bytes[6] == 0x1A &&
-        bytes[7] == 0x0A) {
-      return true;
-    }
-    // WebP: "RIFF" .... "WEBP"
-    if (bytes.length >= 12 &&
+        bytes[7] == 0x0A;
+  }
+
+  static bool _isWebpSignature(Uint8List bytes) {
+    return bytes.length >= 12 &&
         bytes[0] == 0x52 &&
         bytes[1] == 0x49 &&
         bytes[2] == 0x46 &&
@@ -219,10 +276,14 @@ class ProductThumbnail extends StatelessWidget {
         bytes[8] == 0x57 &&
         bytes[9] == 0x45 &&
         bytes[10] == 0x42 &&
-        bytes[11] == 0x50) {
-      return true;
-    }
-    return false;
+        bytes[11] == 0x50;
+  }
+
+  /// Memeriksa signature header biner JPEG, PNG, atau WebP agar file palsu tertolak sebelum upload.
+  static bool _hasSupportedImageSignature(Uint8List bytes) {
+    return _isJpegSignature(bytes) ||
+        _isPngSignature(bytes) ||
+        _isWebpSignature(bytes);
   }
 
   /// Format ukuran berkas agar ramah dibaca pengguna (mis. 420 KB, 1.8 MB).

@@ -7,7 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tomugo_app/core/constants/api_constants.dart';
 import 'package:tomugo_app/core/errors/app_exception.dart';
+import 'package:tomugo_app/core/network/api_client.dart';
+import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/models/product_model.dart';
+import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/data/repositories/product_repository_impl.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/home/widgets/product_thumbnail.dart';
 
 /// 1x1 piksel PNG valid untuk pengujian dekode & validasi header biner.
@@ -105,6 +111,51 @@ void main() {
           filename: 'palsu.jpg',
         ),
         contains('Isi berkas bukan gambar valid'),
+      );
+      expect(
+        ProductThumbnail.validateImageBytes(
+          bytes: kValidPngBytes,
+          filename: 'produk.png',
+          mimeType: 'application/pdf',
+        ),
+        contains('Tipe MIME berkas tidak didukung'),
+      );
+      expect(
+        ProductThumbnail.validateImageBytes(
+          bytes: kValidJpegBytes,
+          filename: 'animasi.jpg',
+          mimeType: 'image/gif',
+        ),
+        contains('Tipe MIME berkas tidak didukung'),
+      );
+      expect(
+        ProductThumbnail.validateImageBytes(
+          bytes: kValidWebpBytes,
+          filename: 'foto.webp',
+          mimeType: 'image/webp; charset=utf-8',
+        ),
+        isNull,
+      );
+    });
+
+    test(
+        'menormalisasi nama file Android tanpa ekstensi berdasarkan MIME/signature tanpa menyamarkan ekstensi terlarang',
+        () {
+      expect(
+        ProductThumbnail.normalizeImageFilename(
+          filename: 'image_picker_1024',
+          mimeType: 'image/png',
+          bytes: kValidPngBytes,
+        ),
+        equals('image_picker_1024.png'),
+      );
+      expect(
+        ProductThumbnail.normalizeImageFilename(
+          filename: 'dokumen.pdf',
+          mimeType: 'image/png',
+          bytes: kValidPngBytes,
+        ),
+        equals('dokumen.pdf'),
       );
     });
   });
@@ -271,6 +322,296 @@ void main() {
         ),
         throwsA(isA<NetworkException>()),
       );
+    });
+  });
+
+  group('TMG-135 Presigned URL, Expired URL Rejection & RBAC / Restart Flow',
+      () {
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      AuthController().setRepository(MockAuthRepository());
+      AuthController().reset();
+      ProductController().resetDefaultProducts();
+    });
+
+    test(
+        'mendukung alur presigned_url PUT ke Cloudflare R2 bila backend mengembalikan presigned_url',
+        () async {
+      String? putAuthHeader;
+      String? putContentType;
+      Uri? putTargetUri;
+
+      final client = MockClient((http.Request request) async {
+        if (request.method == 'POST' &&
+            request.url.path == ApiConstants.productUploadImage) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'presigned_url':
+                    'https://r2-upload.example.com/bucket/prd.webp?X-Amz-Expires=600',
+                'image_url':
+                    'https://r2-tomugo.zenx.my.id/products/prd-presigned.webp',
+                'expires_at': DateTime.now()
+                    .toUtc()
+                    .add(const Duration(minutes: 10))
+                    .toIso8601String(),
+              },
+            }),
+            201,
+          );
+        }
+        if (request.method == 'PUT') {
+          putTargetUri = request.url;
+          putAuthHeader = request.headers['Authorization'];
+          putContentType = request.headers['Content-Type'];
+          return http.Response('', 200);
+        }
+        return http.Response('unexpected', 500);
+      });
+
+      final repo = ProductRepositoryImpl(httpClient: client);
+      final url = await repo.uploadProductImage(
+        fileBytes: kValidWebpBytes,
+        filename: 'prd.webp',
+        token: 'owner-token',
+      );
+
+      expect(url,
+          equals('https://r2-tomugo.zenx.my.id/products/prd-presigned.webp'));
+      expect(putTargetUri?.host, equals('r2-upload.example.com'));
+      expect(putAuthHeader, isNull);
+      expect(putContentType, equals('image/webp'));
+    });
+
+    test(
+        'menolak presigned URL yang sudah kedaluwarsa (client-side expiry, SigV4 X-Amz-Expires, HTTP 410, dan R2 403 XML expired) tanpa URL palsu',
+        () async {
+      int networkCalls = 0;
+      final repo = ProductRepositoryImpl(
+        httpClient: MockClient((request) async {
+          networkCalls++;
+          if (request.method == 'PUT') {
+            return http.Response(
+              '<Error><Code>AccessDenied</Code><Message>Request has expired</Message></Error>',
+              403,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'success': false,
+              'message': 'presigned upload url expired',
+            }),
+            410,
+          );
+        }),
+      );
+
+      // 1. Client-side expiredAt check sebelum request
+      await expectLater(
+        () => repo.uploadToPresignedUrl(
+          presignedUrl:
+              Uri.parse('https://r2-upload.example.com/bucket/a.webp'),
+          fileBytes: kValidWebpBytes,
+          filename: 'a.webp',
+          publicImageUrl: 'https://r2-tomugo.zenx.my.id/products/a.webp',
+          expiresAt:
+              DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+        ),
+        throwsA(
+          isA<ClientException>()
+              .having((e) => e.statusCode, 'statusCode', 410)
+              .having((e) => e.message, 'message', contains('kedaluwarsa')),
+        ),
+      );
+      expect(networkCalls, equals(0));
+
+      // 2. SigV4 X-Amz-Date + X-Amz-Expires check sebelum request
+      await expectLater(
+        () => repo.uploadToPresignedUrl(
+          presignedUrl: Uri.parse(
+            'https://r2-upload.example.com/bucket/a.webp?X-Amz-Date=20250101T000000Z&X-Amz-Expires=600',
+          ),
+          fileBytes: kValidWebpBytes,
+          filename: 'a.webp',
+          publicImageUrl: 'https://r2-tomugo.zenx.my.id/products/a.webp',
+          now: DateTime.utc(2025, 1, 1, 0, 15),
+        ),
+        throwsA(
+          isA<ClientException>().having((e) => e.statusCode, 'statusCode', 410),
+        ),
+      );
+      expect(networkCalls, equals(0));
+
+      // 3. Server R2 menolak 403 XML Request has expired
+      await expectLater(
+        () => repo.uploadToPresignedUrl(
+          presignedUrl:
+              Uri.parse('https://r2-upload.example.com/bucket/a.webp'),
+          fileBytes: kValidWebpBytes,
+          filename: 'a.webp',
+          publicImageUrl: 'https://r2-tomugo.zenx.my.id/products/a.webp',
+          expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+        ),
+        throwsA(
+          isA<ClientException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.message, 'message', contains('kedaluwarsa')),
+        ),
+      );
+      expect(networkCalls, equals(1));
+
+      // 4. Backend endpoint mengembalikan 410 Gone
+      await expectLater(
+        () => repo.uploadProductImage(
+          fileBytes: kValidPngBytes,
+          filename: 'a.png',
+          token: 'owner-token',
+        ),
+        throwsA(
+          isA<ClientException>()
+              .having((e) => e.statusCode, 'statusCode', 410)
+              .having((e) => e.message, 'message', contains('kedaluwarsa')),
+        ),
+      );
+    });
+
+    test(
+        'ProductController.uploadProductImage memblokir Guest, Pembeli, dan Kasir secara fail-closed namun mengizinkan Pemilik Toko',
+        () async {
+      final serverStore = <ProductModel>[];
+      final mockHttp = MockClient((request) async {
+        if (request.url.path == ApiConstants.productUploadImage) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'image_url':
+                    'https://r2-tomugo.zenx.my.id/products/owner-saved.webp',
+              },
+            }),
+            201,
+          );
+        }
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': serverStore
+                  .map((p) => {
+                        'id': p.id,
+                        'name': p.name,
+                        'unit': p.unit,
+                        'sell_price': p.sellingPrice,
+                        'stock': p.stock,
+                        'category': p.category,
+                        'image_url': p.imagePath,
+                      })
+                  .toList(),
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+      final repo = ProductRepositoryImpl(
+        apiClient: HttpApiClient(client: mockHttp),
+        httpClient: mockHttp,
+      );
+      ProductController().setRepository(repo);
+
+      // Guest ditolak
+      AuthController().reset();
+      await expectLater(
+        () => ProductController().uploadProductImage(
+          fileBytes: kValidPngBytes,
+          filename: 'x.png',
+        ),
+        throwsA(
+          isA<ClientException>().having((e) => e.statusCode, 'statusCode', 403),
+        ),
+      );
+
+      // Pembeli (meski punya token) ditolak
+      AuthController().setCurrentUser(
+        const AuthUser(
+          id: 'buyer-1',
+          email: 'buyer@tomugo.com',
+          name: 'Pembeli',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          token: 'buyer-jwt',
+        ),
+      );
+      await expectLater(
+        () => ProductController().uploadProductImage(
+          fileBytes: kValidPngBytes,
+          filename: 'x.png',
+        ),
+        throwsA(
+          isA<ClientException>().having((e) => e.statusCode, 'statusCode', 403),
+        ),
+      );
+
+      // Kasir (meski punya token) ditolak
+      AuthController().setCurrentUser(
+        const AuthUser(
+          id: 'cashier-1',
+          email: 'kasir@tomugo.com',
+          name: 'Kasir',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+          token: 'cashier-jwt',
+        ),
+      );
+      await expectLater(
+        () => ProductController().uploadProductImage(
+          fileBytes: kValidPngBytes,
+          filename: 'x.png',
+        ),
+        throwsA(
+          isA<ClientException>().having((e) => e.statusCode, 'statusCode', 403),
+        ),
+      );
+
+      // Owner diizinkan & simulasi restart aplikasi memuat foto R2 tersimpan
+      AuthController().setCurrentUser(
+        const AuthUser(
+          id: 'owner-1',
+          email: 'owner@tomugo.com',
+          name: 'Owner',
+          role: UserRole.owner,
+          isProfileComplete: true,
+          token: 'owner-jwt',
+        ),
+      );
+      final uploadedUrl = await ProductController().uploadProductImage(
+        fileBytes: kValidPngBytes,
+        filename: 'x.png',
+      );
+      expect(uploadedUrl,
+          equals('https://r2-tomugo.zenx.my.id/products/owner-saved.webp'));
+
+      serverStore.add(
+        ProductModel(
+          id: 'PRD-RESTART-1',
+          name: 'Gula Aren Organik',
+          unit: '500 g',
+          sellingPrice: 22000,
+          costPrice: 17000,
+          stock: 10,
+          category: 'Sembako',
+          imagePath: uploadedUrl,
+        ),
+      );
+
+      // Simulasi aplikasi dibuka ulang sebagai Pembeli / Guest -> katalog memuat image_url R2 dari server
+      AuthController().reset();
+      ProductController().resetDefaultProducts();
+      await ProductController().fetchCatalogProducts(forceRefresh: true);
+      final fetched = ProductController().getProductById('PRD-RESTART-1');
+      expect(fetched, isNotNull);
+      expect(fetched!.imagePath, equals(uploadedUrl));
     });
   });
 }
