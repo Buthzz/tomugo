@@ -604,7 +604,10 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       });
                     },
                     icon: const Icon(Icons.money_rounded, size: 18),
-                    label: const Text('Tunai'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Tunai', maxLines: 1),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedPaymentMethod == 'cash'
                           ? AppColors.primary
@@ -617,7 +620,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             ? AppColors.primary
                             : AppColors.border,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 12),
                     ),
                   ),
                 ),
@@ -634,7 +638,10 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       }
                     },
                     icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                    label: const Text('QRIS (Duitku)'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('QRIS (Duitku)', maxLines: 1),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedPaymentMethod == 'qris'
                           ? AppColors.primary
@@ -647,7 +654,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             ? AppColors.primary
                             : AppColors.border,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 12),
                     ),
                   ),
                 ),
@@ -743,25 +751,30 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isSufficient ? 'Kembalian' : 'Uang Kurang',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: isSufficient
-                            ? AppColors.successText
-                            : AppColors.danger,
+                    Expanded(
+                      child: Text(
+                        isSufficient ? 'Kembalian' : 'Uang Kurang',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: isSufficient
+                              ? AppColors.successText
+                              : AppColors.danger,
+                        ),
                       ),
                     ),
-                    Text(
-                      ProductModel.formatRupiah(
-                          isSufficient ? change : -change),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: isSufficient
-                            ? AppColors.successText
-                            : AppColors.danger,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        ProductModel.formatRupiah(
+                            isSufficient ? change : -change),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: isSufficient
+                              ? AppColors.successText
+                              : AppColors.danger,
+                        ),
                       ),
                     ),
                   ],
@@ -912,16 +925,18 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                                   : Colors.amber.shade800,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              _payment.isPaid
-                                  ? 'TERBAYAR (LUNAS)'
-                                  : 'Menunggu Pembayaran',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _payment.isPaid
-                                    ? AppColors.successText
-                                    : Colors.amber.shade900,
+                            Flexible(
+                              child: Text(
+                                _payment.isPaid
+                                    ? 'TERBAYAR (LUNAS)'
+                                    : 'Menunggu Pembayaran',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: _payment.isPaid
+                                      ? AppColors.successText
+                                      : Colors.amber.shade900,
+                                ),
                               ),
                             ),
                           ],
@@ -966,6 +981,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                           _payment.isLoading
                               ? 'Memeriksa...'
                               : 'Cek Status Pembayaran (Duitku)',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 12),
                         ),
                         style: OutlinedButton.styleFrom(
