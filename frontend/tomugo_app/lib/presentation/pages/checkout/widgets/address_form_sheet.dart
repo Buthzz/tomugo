@@ -37,6 +37,7 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
   late final TextEditingController _phoneController;
   late final TextEditingController _fullAddressController;
   late final TextEditingController _districtController;
+  late final TextEditingController _postalCodeController;
   late final TextEditingController _benchmarkController;
   late bool _isDefault;
 
@@ -65,6 +66,9 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
     _districtController = TextEditingController(
       text: item?.district ?? '',
     );
+    _postalCodeController = TextEditingController(
+      text: item?.postalCode ?? '',
+    );
     _benchmarkController = TextEditingController(text: item?.benchmark ?? '');
     _isDefault = item?.isDefault ?? false;
   }
@@ -75,6 +79,7 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
     _phoneController.dispose();
     _fullAddressController.dispose();
     _districtController.dispose();
+    _postalCodeController.dispose();
     _benchmarkController.dispose();
     super.dispose();
   }
@@ -95,6 +100,9 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
       phoneNumber: _phoneController.text.trim(),
       fullAddress: _fullAddressController.text.trim(),
       district: _districtController.text.trim(),
+      postalCode: _postalCodeController.text.trim().isEmpty
+          ? null
+          : _postalCodeController.text.trim(),
       benchmark: _benchmarkController.text.trim().isEmpty
           ? null
           : _benchmarkController.text.trim(),
@@ -335,6 +343,28 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
                           validator: (v) => v == null || v.trim().isEmpty
                               ? 'Desa / Kecamatan wajib diisi'
                               : null,
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Kode Pos (Opsional - ditempatkan setelah district untuk jaga urutan field regresi)
+                        TextFormField(
+                          key: const ValueKey('address_postal_code_field'),
+                          controller: _postalCodeController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Kode Pos (Opsional)',
+                            hintText: 'Contoh: 69162',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (v) {
+                            final trimmed = v?.trim() ?? '';
+                            if (trimmed.isEmpty) return null;
+                            if (!RegExp(r'^\d{5}$').hasMatch(trimmed)) {
+                              return 'Kode pos harus 5 digit angka';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 12),
 

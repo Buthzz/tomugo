@@ -3,8 +3,10 @@ import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/order_model.dart';
+import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../../controllers/store_controller.dart';
 import '../auth/access_denied_page.dart';
 import '../checkout/payment_instruction_page.dart';
 import '../home/widgets/product_thumbnail.dart';
@@ -379,23 +381,52 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           ),
           const Divider(height: 18),
           if (isPickup) ...[
-            const Text(
-              'Ambil Sendiri di Toko Muttoyah',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Jam Operasional: 07.00 - 21.00 WIB (Setiap Hari)',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Builder(
+              builder: (context) {
+                final storeCtrl = StoreController();
+                final store = storeCtrl.store;
+                final useLiveStore = storeCtrl.hasSyncedFromServer &&
+                    store.name.trim().isNotEmpty;
+                final storeName =
+                    useLiveStore ? store.name.trim() : 'Toko Muttoyah';
+                final storeAddress = useLiveStore &&
+                        store.address.trim().isNotEmpty
+                    ? store.address.trim()
+                    : 'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura';
+                final storeHours =
+                    useLiveStore && store.operatingHours.trim().isNotEmpty
+                        ? store.operatingHours.trim()
+                        : '07.00 - 21.00 WIB (Setiap Hari)';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ambil Sendiri di $storeName',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      storeAddress,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Jam Operasional: $storeHours',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ] else ...[
             Text(
@@ -569,7 +600,26 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           const SizedBox(height: 6),
           _buildRow('Subtotal Belanja', _order.formattedSubtotal),
           const SizedBox(height: 6),
-          _buildRow('Ongkos Kirim', _order.formattedShippingCost),
+          _buildRow(
+            _order.courierName != null && _order.courierName!.trim().isNotEmpty
+                ? 'Ongkos Kirim (${_order.courierName!.trim()})'
+                : 'Ongkos Kirim',
+            _order.formattedShippingCost,
+          ),
+          if (_order.discount > 0) ...[
+            const SizedBox(height: 6),
+            _buildRow(
+              'Diskon',
+              '-${ProductModel.formatRupiah(_order.discount)}',
+            ),
+          ],
+          if (_order.otherFee > 0) ...[
+            const SizedBox(height: 6),
+            _buildRow(
+              'Biaya Lainnya',
+              ProductModel.formatRupiah(_order.otherFee),
+            ),
+          ],
           const Divider(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

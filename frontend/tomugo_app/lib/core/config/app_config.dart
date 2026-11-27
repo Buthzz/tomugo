@@ -22,4 +22,11 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'https://api-tomugo.zenx.my.id',
   );
+
+  /// Flag integrasi endpoint tarif pengiriman dinamis TMG-74.
+  /// Secara default false karena `/api/v1/shipping/rates` belum tersedia di router backend (HTTP 404).
+  static const bool enableDynamicShippingRates = bool.fromEnvironment(
+    'ENABLE_DYNAMIC_SHIPPING_RATES',
+    defaultValue: false,
+  );
 }

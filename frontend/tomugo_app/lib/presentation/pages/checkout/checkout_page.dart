@@ -1,18 +1,30 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/order_model.dart';
+import '../../../data/models/product_model.dart';
+import '../../../data/models/shipping_option_model.dart';
 import '../../controllers/address_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../../controllers/shipping_checkout_controller.dart';
+import '../../controllers/store_controller.dart';
+import '../../widgets/login_gate_bottom_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
 import '../orders/order_history_page.dart';
 import 'payment_instruction_page.dart';
 import 'widgets/delivery_address_sheet.dart';
 import 'widgets/payment_method_selector.dart';
 
-/// Halaman Checkout Pemesanan Online TOMUGO (TMG-54 / TMG-56)
+/// Halaman Checkout Pemesanan Online TOMUGO (TMG-54 / TMG-56 / TMG-75)
 class CheckoutPage extends StatefulWidget {
-  const CheckoutPage({super.key});
+  final ShippingCheckoutController? shippingController;
+  final StoreController? storeController;
+
+  const CheckoutPage({
+    super.key,
+    this.shippingController,
+    this.storeController,
+  });
 
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
@@ -21,6 +33,11 @@ class CheckoutPage extends StatefulWidget {
 class _CheckoutPageState extends State<CheckoutPage> {
   final _formKey = GlobalKey<FormState>();
   final AddressController _addressController = AddressController();
+  final AuthController _authController = AuthController();
+  final CartController _cartController = CartController();
+  late final StoreController _storeController;
+  late final ShippingCheckoutController _shippingController;
+  late final bool _ownsShippingController;
 
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
@@ -30,14 +47,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String _deliveryType =
       'store_delivery'; // 'pickup', 'store_delivery', 'courier'
   String _paymentMethod = 'qris'; // 'qris', 'va_bca', 'va_mandiri', etc.
-  int _shippingCost = 0;
   bool _isSubmitting = false;
   OrderModel? _completedOrder;
 
   @override
   void initState() {
     super.initState();
-    final user = AuthController().currentUser;
+    _storeController = widget.storeController ?? StoreController();
+    _ownsShippingController = widget.shippingController == null;
+    final initialType = _addressController.isPickup
+        ? 'pickup'
+        : (widget.shippingController?.selectedDeliveryType ?? 'store_delivery');
+    _deliveryType = initialType;
+    _shippingController = widget.shippingController ??
+        ShippingCheckoutController(initialDeliveryType: initialType);
+
+    final user = _authController.currentUser;
     final selectedAddr = _addressController.selectedAddress;
 
     final initialName = (selectedAddr?.recipientName.trim().isNotEmpty ?? false)
@@ -57,11 +82,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
     _notesController = TextEditingController();
 
-    // Sesuaikan metode pengantaran dari AddressController jika Ambil di Toko aktif
-    if (_addressController.isPickup) {
-      _deliveryType = 'pickup';
-      _shippingCost = 0;
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _refreshShipping();
+      }
+    });
   }
 
   @override
@@ -70,24 +95,59 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _phoneController.dispose();
     _addressTextController.dispose();
     _notesController.dispose();
+    if (_ownsShippingController) {
+      _shippingController.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _refreshShipping({
+    String? preferredDeliveryType,
+    String? preferredOptionId,
+  }) async {
+    final targetType = preferredDeliveryType ?? _deliveryType;
+    await _shippingController.refreshShipping(
+      items: _cartController.items,
+      address: _addressController.selectedAddress,
+      destinationAddressText: _addressTextController.text.trim(),
+      preferredDeliveryType: targetType,
+      preferredOptionId: preferredOptionId,
+      token: _authController.accessToken,
+    );
+    if (!mounted) return;
+    if (_shippingController.selectedDeliveryType != _deliveryType) {
+      setState(() {
+        _deliveryType = _shippingController.selectedDeliveryType;
+      });
+    }
   }
 
   void _onDeliveryTypeChanged(String? val) {
     if (val == null) return;
     setState(() {
       _deliveryType = val;
-      if (val == 'courier') {
-        _shippingCost = 10000;
-        _addressController.setDeliveryMethod(DeliveryMethod.delivery);
-      } else if (val == 'pickup') {
-        _shippingCost = 0;
+      if (val == 'pickup') {
         _addressController.setDeliveryMethod(DeliveryMethod.pickup);
       } else {
-        _shippingCost = 0; // Store Delivery gratis (Q20)
         _addressController.setDeliveryMethod(DeliveryMethod.delivery);
       }
     });
+    _refreshShipping(
+      preferredDeliveryType: val,
+      preferredOptionId: val,
+    );
+  }
+
+  void _onSelectShippingOption(ShippingOptionModel option) {
+    setState(() {
+      _deliveryType = option.deliveryType;
+      if (option.deliveryType == 'pickup') {
+        _addressController.setDeliveryMethod(DeliveryMethod.pickup);
+      } else {
+        _addressController.setDeliveryMethod(DeliveryMethod.delivery);
+      }
+    });
+    _shippingController.selectDeliveryOption(option);
   }
 
   void _syncAddressFromController() {
@@ -96,32 +156,75 @@ class _CheckoutPageState extends State<CheckoutPage> {
       _nameController.text = selectedAddr.recipientName;
       _phoneController.text = selectedAddr.phoneNumber;
       _addressTextController.text = selectedAddr.formattedSummary;
+    } else if (_nameController.text.trim().isEmpty ||
+        _phoneController.text.trim().isEmpty) {
+      final user = _authController.currentUser;
+      if (_nameController.text.trim().isEmpty &&
+          (user?.name.trim().isNotEmpty ?? false)) {
+        _nameController.text = user!.name.trim();
+      }
+      if (_phoneController.text.trim().isEmpty &&
+          (user?.phoneNumber?.trim().isNotEmpty ?? false)) {
+        _phoneController.text = user!.phoneNumber!.trim();
+      }
     }
+
     if (_addressController.isPickup) {
       _deliveryType = 'pickup';
-      _shippingCost = 0;
     } else if (_deliveryType == 'pickup') {
       _deliveryType = 'store_delivery';
-      _shippingCost = 0;
     }
+    _refreshShipping(preferredDeliveryType: _deliveryType);
+  }
+
+  Future<void> _openLoginGate() async {
+    final loggedIn = await LoginGateBottomSheet.ensureAuthenticated(context);
+    if (!mounted || !loggedIn) return;
+    setState(_syncAddressFromController);
   }
 
   Future<void> _processCheckout() async {
     if (_isSubmitting) return; // Mencegah duplicate submission (Guard)
     if (!_formKey.currentState!.validate()) return;
 
+    if (!_authController.isAuthenticated) {
+      final loggedIn = await LoginGateBottomSheet.ensureAuthenticated(context);
+      if (!mounted || !loggedIn) return;
+      setState(_syncAddressFromController);
+    }
+
+    if (!_shippingController.canProceedCheckout ||
+        _shippingController.shippingCost == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _shippingController.errorMessage ??
+                  _shippingController.unavailableReason ??
+                  'Ongkos kirim belum valid. Silakan periksa metode pengiriman atau muat ulang tarif.',
+            ),
+            backgroundColor: const Color(0xFFC62828),
+          ),
+        );
+      }
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
-      final cartController = CartController();
-      final shippingAddr = _deliveryType == 'pickup'
-          ? 'Ambil Langsung di Toko Muttoyah (Jl. Raya Kamal No. 15)'
-          : _addressTextController.text.trim();
+      final shippingAddr =
+          _deliveryType == 'pickup' ? '' : _addressTextController.text.trim();
+      final selectedOption = _shippingController.selectedOption;
 
-      final order = await cartController.checkout(
+      final order = await _cartController.checkout(
         deliveryType: _deliveryType,
         shippingAddress: shippingAddr,
-        shippingCost: _shippingCost,
+        shippingCost: _shippingController.shippingCost!,
+        discount: _shippingController.discount,
+        otherFee: _shippingController.otherFee,
+        courierCode: selectedOption?.courierCode,
+        rateQuoteId: selectedOption?.rateQuoteId,
         paymentMethod: _paymentMethod,
         buyerName: _nameController.text.trim(),
         buyerPhone: _phoneController.text.trim(),
@@ -156,11 +259,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return _buildSuccessOrderView(context, _completedOrder!);
     }
 
-    final cartController = CartController();
-    final items = cartController.items;
-    final subtotal = cartController.totalAmount;
-    final total = subtotal + _shippingCost;
-
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
@@ -183,8 +281,51 @@ class _CheckoutPageState extends State<CheckoutPage> {
         ),
       ),
       body: ListenableBuilder(
-        listenable: _addressController,
+        listenable: Listenable.merge([
+          _addressController,
+          _shippingController,
+          _storeController,
+          _authController,
+          _cartController,
+        ]),
         builder: (context, _) {
+          final items = _cartController.items;
+          final subtotal = _cartController.totalAmount;
+          final calculatedTotal = _shippingController.calculateTotal(subtotal);
+          final shippingStatus = _shippingController.status;
+          final isGuest = !_authController.isAuthenticated;
+
+          final resolvedStore = (_shippingController.result.storeInfo != null &&
+                  _shippingController.result.storeInfo!.name.trim().isNotEmpty)
+              ? _shippingController.result.storeInfo!
+              : _storeController.store;
+          final hasLiveStore = (_shippingController.result.storeInfo != null &&
+                  _shippingController.result.storeInfo!.name
+                      .trim()
+                      .isNotEmpty) ||
+              _storeController.hasSyncedFromServer;
+          final pickupStoreName =
+              hasLiveStore && resolvedStore.name.trim().isNotEmpty
+                  ? resolvedStore.name.trim()
+                  : 'Toko Muttoyah';
+          final pickupStoreAddress =
+              hasLiveStore && resolvedStore.address.trim().isNotEmpty
+                  ? resolvedStore.address.trim()
+                  : 'Jl. Raya Kamal No. 15, Bangkalan';
+          final pickupStoreHours =
+              hasLiveStore && resolvedStore.operatingHours.trim().isNotEmpty
+                  ? resolvedStore.operatingHours.trim()
+                  : '07.00 - 21.00 WIB';
+          final pickupStorePhone =
+              hasLiveStore && resolvedStore.phone.trim().isNotEmpty
+                  ? resolvedStore.phone.trim()
+                  : '0858-5573-1048';
+
+          final canPressSubmit = !_isSubmitting &&
+              shippingStatus != ShippingCalculationStatus.loading &&
+              shippingStatus != ShippingCalculationStatus.error &&
+              shippingStatus != ShippingCalculationStatus.unreachable;
+
           return Form(
             key: _formKey,
             child: SingleChildScrollView(
@@ -192,6 +333,45 @@ class _CheckoutPageState extends State<CheckoutPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isGuest) ...[
+                    Container(
+                      key: const ValueKey('checkout_guest_gate_banner'),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFDBA74)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_outline_rounded,
+                              color: Color(0xFFC2410C), size: 20),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Masuk dengan akun Google Anda untuk menyelesaikan pemesanan.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF9A3412),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            key: const ValueKey('checkout_login_gate_btn'),
+                            onPressed: _openLoginGate,
+                            child: const Text(
+                              'Masuk',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   // Section 1: Informasi Penerima & Alamat
                   _buildSectionCard(
                     title: 'Informasi Penerima',
@@ -200,9 +380,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       key: const ValueKey('checkout_change_address_btn'),
                       onPressed: () async {
                         await DeliveryAddressSheet.show(context);
-                        setState(() {
-                          _syncAddressFromController();
-                        });
+                        if (!mounted) return;
+                        setState(_syncAddressFromController);
                       },
                       icon: const Icon(Icons.edit_location_alt_outlined,
                           size: 16, color: AppColors.primary),
@@ -268,69 +447,141 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Section 2: Metode Pengambilan / Pengantaran
+                  // Section 2: Metode Pengambilan / Pengiriman
                   _buildSectionCard(
                     title: 'Metode Pengambilan / Pengiriman',
                     icon: Icons.local_shipping_outlined,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        RadioListTile<String>(
-                          key: const ValueKey('delivery_option_store_delivery'),
-                          value: 'store_delivery',
-                          groupValue: _deliveryType,
-                          onChanged: _onDeliveryTypeChanged,
-                          title: const Text(
-                            'Antar Kurir Toko (Gratis)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
-                            ),
+                        // Selector Mode Utama: Diantar vs Ambil di Toko
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          subtitle: const Text(
-                            'Khusus radius <= 3 km dalam 1 Desa Muttoyah / Kamal',
-                            style: TextStyle(fontSize: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  key: const ValueKey('checkout_mode_delivery'),
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () {
+                                    if (_deliveryType == 'pickup') {
+                                      _onDeliveryTypeChanged('store_delivery');
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8, horizontal: 6),
+                                    decoration: BoxDecoration(
+                                      color: _deliveryType != 'pickup'
+                                          ? Colors.white
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.delivery_dining_rounded,
+                                          size: 16,
+                                          color: _deliveryType != 'pickup'
+                                              ? AppColors.primary
+                                              : AppColors.textSecondary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Diantar',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: _deliveryType != 'pickup'
+                                                  ? AppColors.primary
+                                                  : AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: InkWell(
+                                  key: const ValueKey('checkout_mode_pickup'),
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => _onDeliveryTypeChanged('pickup'),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 8, horizontal: 6),
+                                    decoration: BoxDecoration(
+                                      color: _deliveryType == 'pickup'
+                                          ? Colors.white
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.storefront_rounded,
+                                          size: 16,
+                                          color: _deliveryType == 'pickup'
+                                              ? AppColors.primary
+                                              : AppColors.textSecondary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Ambil di Toko',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: _deliveryType == 'pickup'
+                                                  ? AppColors.primary
+                                                  : AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          contentPadding: EdgeInsets.zero,
                         ),
+                        const SizedBox(height: 10),
+
+                        // Opsi Pickup tetap tersedia agar perpindahan cepat & regresi key terjaga
                         RadioListTile<String>(
                           key: const ValueKey('delivery_option_pickup'),
                           value: 'pickup',
                           groupValue: _deliveryType,
                           onChanged: _onDeliveryTypeChanged,
-                          title: const Text(
-                            'Ambil Sendiri di Toko Muttoyah',
-                            style: TextStyle(
+                          title: Text(
+                            'Ambil Sendiri di $pickupStoreName',
+                            style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13.5,
                             ),
                           ),
                           subtitle: const Text(
-                            'Siap diambil 15 menit setelah konfirmasi (Rp0)',
+                            'Siap diambil ± 15 menit setelah konfirmasi (Rp0)',
                             style: TextStyle(fontSize: 12),
                           ),
                           contentPadding: EdgeInsets.zero,
                         ),
-                        RadioListTile<String>(
-                          key: const ValueKey('delivery_option_courier'),
-                          value: 'courier',
-                          groupValue: _deliveryType,
-                          onChanged: _onDeliveryTypeChanged,
-                          title: const Text(
-                            'Ekspedisi Reguler (Biteship Testing)',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          subtitle: const Text(
-                            'Untuk luar desa / luar kota (+ Rp10.000)',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                          contentPadding: EdgeInsets.zero,
-                        ),
+
                         if (_deliveryType != 'pickup') ...[
-                          const SizedBox(height: 8),
+                          const Divider(height: 16),
                           if (_addressController.addresses.isEmpty) ...[
                             Container(
                               padding: const EdgeInsets.all(10),
@@ -385,6 +636,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             key: const ValueKey('checkout_address_field'),
                             controller: _addressTextController,
                             maxLines: 2,
+                            onChanged: (_) => _refreshShipping(),
                             decoration: const InputDecoration(
                               labelText: 'Alamat Pengantaran Lengkap',
                               hintText: 'Masukkan jalan, RT/RW, desa/kecamatan',
@@ -396,33 +648,386 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                     ? 'Alamat pengantaran wajib diisi'
                                     : null,
                           ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0F9FD),
-                              borderRadius: BorderRadius.circular(10),
-                              border:
-                                  Border.all(color: const Color(0xFFBAE6FD)),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(Icons.storefront_rounded,
-                                    color: AppColors.primary, size: 20),
-                                SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Alamat Pengambilan: Toko Muttoyah, Jl. Raya Kamal No. 15, Bangkalan (07.00 - 21.00 WIB)',
+                          const SizedBox(height: 12),
+
+                          // Status Kalkulasi Tarif / Opsi Pengiriman
+                          if (shippingStatus ==
+                              ShippingCalculationStatus.loading) ...[
+                            Container(
+                              key: const ValueKey('shipping_loading_indicator'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LinearProgressIndicator(minHeight: 3),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Menghitung opsi & ongkos kirim untuk alamat tujuan...',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
+                          ] else if (shippingStatus ==
+                              ShippingCalculationStatus.error) ...[
+                            Container(
+                              key: const ValueKey('shipping_error_card'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFFCA5A5)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.error_outline_rounded,
+                                          size: 18, color: Color(0xFFDC2626)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _shippingController.errorMessage ??
+                                              'Gagal memuat tarif pengiriman. Ongkos kirim tidak dapat dihitung otomatis.',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Color(0xFF991B1B),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      ElevatedButton.icon(
+                                        key: const ValueKey(
+                                            'shipping_retry_button'),
+                                        onPressed: () => _refreshShipping(),
+                                        icon: const Icon(Icons.refresh_rounded,
+                                            size: 16),
+                                        label: const Text('Coba Lagi'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              const Color(0xFFDC2626),
+                                          foregroundColor: Colors.white,
+                                          visualDensity: VisualDensity.compact,
+                                          elevation: 0,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      TextButton(
+                                        onPressed: () =>
+                                            _onDeliveryTypeChanged('pickup'),
+                                        child: const Text('Ambil di Toko'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else if (shippingStatus ==
+                              ShippingCalculationStatus.unreachable) ...[
+                            Container(
+                              key: const ValueKey('shipping_unreachable_card'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFBEB),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFFCD34D)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                          Icons.location_disabled_rounded,
+                                          size: 18,
+                                          color: Color(0xFFB45309)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _shippingController
+                                                  .unavailableReason ??
+                                              'Area pengantaran berada di luar jangkauan layanan pengiriman.',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Color(0xFF92400E),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      OutlinedButton.icon(
+                                        key: const ValueKey(
+                                            'switch_to_pickup_from_unreachable_btn'),
+                                        onPressed: () =>
+                                            _onDeliveryTypeChanged('pickup'),
+                                        icon: const Icon(
+                                            Icons.storefront_rounded,
+                                            size: 16),
+                                        label: const Text('Ambil di Toko'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () async {
+                                          await DeliveryAddressSheet.show(
+                                              context);
+                                          if (!mounted) return;
+                                          setState(_syncAddressFromController);
+                                        },
+                                        child: const Text('Ganti Alamat'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else ...[
+                            if (shippingStatus ==
+                                    ShippingCalculationStatus.needsAddress ||
+                                shippingStatus ==
+                                    ShippingCalculationStatus.initial) ...[
+                              Container(
+                                key: const ValueKey(
+                                    'shipping_needs_address_card'),
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: const Text(
+                                  'Pilih atau isi alamat pengantaran terlebih dahulu untuk menghitung ongkos kirim.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (_shippingController.availableOptions.isNotEmpty)
+                              for (final opt
+                                  in _shippingController.availableOptions)
+                                RadioListTile<String>(
+                                  key: ValueKey('delivery_option_${opt.id}'),
+                                  value: opt.id,
+                                  groupValue:
+                                      _shippingController.selectedOption?.id ??
+                                          _deliveryType,
+                                  onChanged: (_) =>
+                                      _onSelectShippingOption(opt),
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          opt.title,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        opt.formattedShortCost,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: opt.cost == 0
+                                              ? const Color(0xFF16A34A)
+                                              : AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  subtitle: Text(
+                                    [
+                                      if (opt.estimatedDuration != null &&
+                                          opt.estimatedDuration!
+                                              .trim()
+                                              .isNotEmpty)
+                                        opt.estimatedDuration!.trim(),
+                                      if (opt.coverageNote != null &&
+                                          opt.coverageNote!.trim().isNotEmpty)
+                                        opt.coverageNote!.trim(),
+                                    ].join(' • '),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  contentPadding: EdgeInsets.zero,
+                                )
+                            else ...[
+                              RadioListTile<String>(
+                                key: const ValueKey(
+                                    'delivery_option_store_delivery'),
+                                value: 'store_delivery',
+                                groupValue: _deliveryType,
+                                onChanged: _onDeliveryTypeChanged,
+                                title: const Text(
+                                  'Antar Kurir Toko',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                subtitle: const Text(
+                                  'Khusus radius <= 3 km dalam 1 Desa (hitung setelah alamat diisi)',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              RadioListTile<String>(
+                                key: const ValueKey('delivery_option_courier'),
+                                value: 'courier',
+                                groupValue: _deliveryType,
+                                onChanged: _onDeliveryTypeChanged,
+                                title: const Text(
+                                  'Ekspedisi Reguler',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                subtitle: const Text(
+                                  'Untuk luar desa / luar kota (hitung setelah alamat diisi)',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ],
+                            if (_shippingController
+                                    .usesFallbackBackendOrderRule &&
+                                shippingStatus ==
+                                    ShippingCalculationStatus.ready) ...[
+                              const SizedBox(height: 6),
+                              Container(
+                                key: const ValueKey(
+                                    'shipping_backend_rule_info'),
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0F9FD),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'Tarif mengikuti aturan toko saat ini (Kurir Toko gratis dalam 1 desa / radius <= 3 km, Ekspedisi Reguler Rp10.000 luar desa).',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ] else ...[
+                          const Divider(height: 16),
+                          if (shippingStatus == ShippingCalculationStatus.error)
+                            Container(
+                              key: const ValueKey('shipping_error_card'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFFCA5A5)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _shippingController.errorMessage ??
+                                        'Gagal memuat informasi pengambilan toko.',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF991B1B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ElevatedButton.icon(
+                                    key:
+                                        const ValueKey('shipping_retry_button'),
+                                    onPressed: () => _refreshShipping(
+                                        preferredDeliveryType: 'pickup'),
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 16),
+                                    label: const Text('Coba Lagi'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            Container(
+                              key: const ValueKey('checkout_pickup_store_card'),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F9FD),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFBAE6FD)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.storefront_rounded,
+                                          color: AppColors.primary, size: 20),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          pickupStoreName,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Gratis (Rp0)',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF16A34A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Lokasi: $pickupStoreAddress',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Jam Operasional: $pickupStoreHours • Telp: $pickupStorePhone',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                         ],
                       ],
                     ),
@@ -445,7 +1050,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   // Section 4: Ringkasan Item Pesanan
                   _buildSectionCard(
                     title:
-                        'Ringkasan Belanja (${cartController.itemCount} Barang)',
+                        'Ringkasan Belanja (${_cartController.itemCount} Barang)',
                     icon: Icons.shopping_bag_outlined,
                     child: Column(
                       children: [
@@ -505,25 +1110,46 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Section 5: Rincian Biaya
+                  // Section 5: Rincian Pembayaran
                   _buildSectionCard(
                     title: 'Rincian Pembayaran',
                     icon: Icons.receipt_long_outlined,
                     child: Column(
                       children: [
                         _buildCostRow('Subtotal Belanja',
-                            cartController.formattedTotalAmount),
+                            _cartController.formattedTotalAmount),
                         const SizedBox(height: 6),
                         _buildCostRow(
                           'Ongkos Kirim',
-                          _shippingCost == 0 ? 'Gratis' : 'Rp10.000',
+                          _shippingController.formattedShippingCostSummary,
+                          valueKey:
+                              const ValueKey('checkout_shipping_cost_text'),
                         ),
+                        if (_shippingController.discount > 0) ...[
+                          const SizedBox(height: 6),
+                          _buildCostRow(
+                            'Diskon',
+                            '-${ProductModel.formatRupiah(_shippingController.discount)}',
+                            valueKey: const ValueKey('checkout_discount_text'),
+                          ),
+                        ],
+                        if (_shippingController.otherFee > 0) ...[
+                          const SizedBox(height: 6),
+                          _buildCostRow(
+                            'Biaya Lainnya',
+                            ProductModel.formatRupiah(
+                                _shippingController.otherFee),
+                            valueKey: const ValueKey('checkout_other_fee_text'),
+                          ),
+                        ],
                         const Divider(height: 16),
                         _buildCostRow(
                           'Total Pembayaran',
-                          cartController.items.isEmpty
+                          items.isEmpty
                               ? 'Rp0'
-                              : 'Rp${_formatInt(total)}',
+                              : (calculatedTotal == null
+                                  ? 'Belum tersedia'
+                                  : 'Rp${_formatInt(calculatedTotal)}'),
                           isTotal: true,
                         ),
                       ],
@@ -536,7 +1162,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       key: const ValueKey('submit_order_button'),
-                      onPressed: _isSubmitting ? null : _processCheckout,
+                      onPressed: canPressSubmit ? _processCheckout : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -617,11 +1243,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
-  Widget _buildCostRow(String label, String value, {bool isTotal = false}) {
+  Widget _buildCostRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+    Key? valueKey,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          flex: 2,
           child: Text(
             label,
             style: TextStyle(
@@ -632,13 +1265,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          value,
-          key: isTotal ? const ValueKey('checkout_total_text') : null,
-          style: TextStyle(
-            fontSize: isTotal ? 16 : 13,
-            fontWeight: FontWeight.bold,
-            color: isTotal ? AppColors.primary : AppColors.textPrimary,
+        Expanded(
+          flex: 3,
+          child: Text(
+            value,
+            key: valueKey ??
+                (isTotal ? const ValueKey('checkout_total_text') : null),
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: isTotal ? 16 : 13,
+              fontWeight: FontWeight.bold,
+              color: isTotal ? AppColors.primary : AppColors.textPrimary,
+            ),
           ),
         ),
       ],
@@ -752,7 +1390,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ],
               const SizedBox(height: 20),
 
-              // Rincian Tagihan
+              // Rincian Tagihan (konsisten dengan respon server)
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -760,25 +1398,113 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Total Pembayaran:',
-                        style: TextStyle(
-                            fontSize: 13, color: AppColors.textSecondary),
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text('Subtotal',
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppColors.textSecondary)),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(order.formattedSubtotal,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      order.formattedTotalAmount,
-                      key: const ValueKey('order_success_total'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text('Ongkos Kirim',
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppColors.textSecondary)),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(order.formattedShippingCost,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
+                    ),
+                    if (order.discount > 0) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text('Diskon',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.textSecondary)),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                                '-${ProductModel.formatRupiah(order.discount)}',
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ],
                       ),
+                    ],
+                    if (order.otherFee > 0) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text('Biaya Lainnya',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppColors.textSecondary)),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                                ProductModel.formatRupiah(order.otherFee),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const Divider(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Total Pembayaran:',
+                            style: TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          order.formattedTotalAmount,
+                          key: const ValueKey('order_success_total'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

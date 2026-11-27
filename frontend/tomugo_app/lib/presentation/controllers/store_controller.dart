@@ -25,13 +25,20 @@ class StoreController extends ChangeNotifier {
   StoreModel get store => _store;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  bool get hasSyncedFromServer => _repository is StoreRepositoryImpl
+      ? (_repository as StoreRepositoryImpl).hasSyncedFromServer
+      : _errorMessage == null && _store.id.isNotEmpty;
 
   Future<StoreModel> loadStoreInfo() async {
     _isLoading = true;
     try {
       final info = await _repository.getStoreInfo();
       _store = info;
-      _errorMessage = null;
+      if (_repository is StoreRepositoryImpl) {
+        _errorMessage = (_repository as StoreRepositoryImpl).lastErrorMessage;
+      } else {
+        _errorMessage = null;
+      }
     } catch (e) {
       _errorMessage = 'Gagal memuat informasi toko: $e';
     } finally {

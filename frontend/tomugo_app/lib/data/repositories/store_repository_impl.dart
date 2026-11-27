@@ -6,11 +6,15 @@ import '../models/store_model.dart';
 class StoreRepositoryImpl implements StoreRepository {
   final ApiClient _apiClient;
   StoreModel _cachedStore = const StoreModel();
+  bool _hasSyncedFromServer = false;
+  String? _lastErrorMessage;
 
   StoreRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
 
   StoreModel get cachedStore => _cachedStore;
+  bool get hasSyncedFromServer => _hasSyncedFromServer;
+  String? get lastErrorMessage => _lastErrorMessage;
 
   @override
   Future<StoreModel> getStoreInfo() async {
@@ -19,9 +23,14 @@ class StoreRepositoryImpl implements StoreRepository {
       final dynamic data = response['data'];
       if (data is Map<String, dynamic>) {
         _cachedStore = StoreModel.fromJson(data);
+        _hasSyncedFromServer = true;
+        _lastErrorMessage = null;
         return _cachedStore;
       }
-    } catch (_) {}
+      _lastErrorMessage = 'Format informasi toko dari server tidak valid.';
+    } catch (e) {
+      _lastErrorMessage = e.toString().replaceFirst('Exception: ', '');
+    }
     return _cachedStore;
   }
 

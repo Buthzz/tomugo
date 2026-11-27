@@ -429,11 +429,15 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54)
+  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54 / TMG-75)
   Future<OrderModel> checkout({
     required String deliveryType, // 'pickup', 'store_delivery', 'courier'
     required String shippingAddress,
     int shippingCost = 0,
+    int discount = 0,
+    int otherFee = 0,
+    String? courierCode,
+    String? rateQuoteId,
     String? paymentMethod = 'qris',
     String? notes,
     String? buyerName,
@@ -519,7 +523,8 @@ class CartController extends ChangeNotifier {
 
     try {
       final subtotal = currentItems.fold(0, (sum, i) => sum + i.subtotal);
-      final total = subtotal + shippingCost;
+      final rawTotal = subtotal - discount + otherFee + shippingCost;
+      final total = rawTotal < 0 ? 0 : rawTotal;
       final idempotencyKey =
           'idemp-$uid-${DateTime.now().millisecondsSinceEpoch}';
 
@@ -533,6 +538,10 @@ class CartController extends ChangeNotifier {
         subtotal: subtotal,
         shippingCost: shippingCost,
         totalAmount: total,
+        discount: discount,
+        otherFee: otherFee,
+        courierCode: courierCode,
+        rateQuoteId: rateQuoteId,
         paymentMethod: paymentMethod,
         notes: notes,
         idempotencyKey: idempotencyKey,
