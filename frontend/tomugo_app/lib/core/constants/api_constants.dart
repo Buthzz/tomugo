@@ -19,8 +19,9 @@ class ApiConstants {
   static const String refreshToken = '/api/v1/auth/refresh';
   static const String me = '/api/v1/auth/me';
 
-  // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-33, TMG-37)
+  // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-37, TMG-135)
   static const String products = '/api/v1/products';
+  static const String productUploadImage = '/api/v1/products/upload-image';
   static const String lowStockAlerts = '/api/v1/products/low-stock';
   static const String stockAdd = '/api/v1/stocks/add';
   static const String stockDeduct = '/api/v1/stocks/deduct';

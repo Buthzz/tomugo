@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/errors/app_exception.dart';
@@ -60,6 +61,20 @@ class MockWidgetProductRepository implements ProductRepository {
     final idx = products.indexWhere((p) => p.id == product.id);
     if (idx != -1) products[idx] = product;
     return product;
+  }
+
+  @override
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    String? token,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (throwError) {
+      throw const NetworkException(message: 'Koneksi ke server terputus.');
+    }
+    onProgress?.call(1.0);
+    return 'https://r2-tomugo.zenx.my.id/products/$filename';
   }
 
   @override

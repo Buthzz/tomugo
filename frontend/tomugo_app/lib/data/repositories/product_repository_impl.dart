@@ -1,14 +1,30 @@
-// Implementasi ProductRepository untuk integrasi API katalog & manajemen produk (TMG-23, TMG-37, TMG-45 / TMG-23, TMG-46)
+// Implementasi ProductRepository untuk integrasi API katalog & manajemen produk (TMG-23, TMG-37, TMG-45, TMG-46, TMG-135)
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
 import '../../core/constants/api_constants.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/product_repository.dart';
+import '../../presentation/pages/home/widgets/product_thumbnail.dart';
 import '../models/product_model.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
   final ApiClient _apiClient;
+  final http.Client _httpClient;
+  final String _baseUrl;
 
-  ProductRepositoryImpl({ApiClient? apiClient})
-      : _apiClient = apiClient ?? HttpApiClient();
+  ProductRepositoryImpl({
+    ApiClient? apiClient,
+    http.Client? httpClient,
+    String baseUrl = ApiConstants.baseUrl,
+  })  : _apiClient = apiClient ?? HttpApiClient(baseUrl: baseUrl),
+        _httpClient = httpClient ?? http.Client(),
+        _baseUrl = baseUrl;
 
   Map<String, String> _buildHeaders(String? token) {
     final headers = <String, String>{};
@@ -148,6 +164,179 @@ class ProductRepositoryImpl implements ProductRepository {
       return ProductModel.fromJson(data);
     }
     throw Exception('Format respon pembaruan produk tidak valid.');
+  }
+
+  @override
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    String? token,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (token == null || token.trim().isEmpty) {
+      throw const ClientException(
+        message:
+            'Sesi Pemilik Toko diperlukan untuk mengunggah foto produk. Silakan masuk terlebih dahulu.',
+        statusCode: 401,
+      );
+    }
+
+    final cleanFilename = _sanitizeFilename(filename);
+    final validationError = ProductThumbnail.validateImageBytes(
+      bytes: fileBytes,
+      filename: cleanFilename,
+    );
+    if (validationError != null) {
+      throw ClientException(message: validationError, statusCode: 400);
+    }
+
+    onProgress?.call(0.05);
+
+    final uri = Uri.parse('$_baseUrl${ApiConstants.productUploadImage}');
+    final request = http.MultipartRequest('POST', uri)
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ${token.trim()}',
+      });
+
+    final totalBytes = fileBytes.length;
+    const chunkSize = 16 * 1024;
+    final byteStream = http.ByteStream(_chunkedBytes(
+      fileBytes,
+      chunkSize: chunkSize,
+      onChunkSent: (sentBytes) {
+        if (totalBytes > 0) {
+          final ratio = sentBytes / totalBytes;
+          onProgress?.call(0.05 + (ratio * 0.85));
+        }
+      },
+    ));
+
+    request.files.add(
+      http.MultipartFile(
+        'image',
+        byteStream,
+        totalBytes,
+        filename: cleanFilename,
+      ),
+    );
+
+    try {
+      final streamedResponse =
+          await _httpClient.send(request).timeout(const Duration(seconds: 30));
+      final response = await http.Response.fromStream(streamedResponse)
+          .timeout(const Duration(seconds: 15));
+
+      Map<String, dynamic> decoded = {};
+      if (response.body.trim().isNotEmpty) {
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map<String, dynamic>) {
+            decoded = parsed;
+          }
+        } catch (_) {
+          // Biarkan decoded kosong untuk ditangani oleh pengecekan status/payload
+        }
+      }
+
+      final serverMessage = decoded['message']?.toString().trim();
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final dynamic data = decoded['data'];
+        final rawUrl = data is Map<String, dynamic>
+            ? data['image_url']?.toString().trim()
+            : decoded['image_url']?.toString().trim();
+
+        if (rawUrl == null ||
+            rawUrl.isEmpty ||
+            !ProductThumbnail.isValidNetworkImageUrl(rawUrl)) {
+          throw const ServerException(
+            message:
+                'Respon server tidak menyertakan URL foto produk yang valid.',
+            statusCode: 500,
+          );
+        }
+
+        onProgress?.call(1.0);
+        return rawUrl;
+      }
+
+      if (response.statusCode == 401) {
+        throw ClientException(
+          message: (serverMessage != null && serverMessage.isNotEmpty)
+              ? serverMessage
+              : 'Sesi masuk berakhir. Silakan login ulang sebagai Pemilik Toko.',
+          statusCode: 401,
+        );
+      }
+
+      if (response.statusCode == 403) {
+        throw ClientException(
+          message: (serverMessage != null && serverMessage.isNotEmpty)
+              ? serverMessage
+              : 'Hanya Pemilik Toko yang diizinkan mengunggah foto produk.',
+          statusCode: 403,
+        );
+      }
+
+      if (response.statusCode >= 400 && response.statusCode < 500) {
+        throw ClientException(
+          message: (serverMessage != null && serverMessage.isNotEmpty)
+              ? serverMessage
+              : 'Foto produk ditolak oleh server (HTTP ${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      }
+
+      throw ServerException(
+        message: (serverMessage != null && serverMessage.isNotEmpty)
+            ? serverMessage
+            : 'Server gagal mengunggah foto ke Cloudflare R2 (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    } on AppException {
+      rethrow;
+    } on TimeoutException {
+      throw const NetworkException(
+        message:
+            'Waktu unggah foto habis. Periksa koneksi internet lalu coba lagi.',
+      );
+    } on SocketException catch (e) {
+      throw NetworkException(
+        message:
+            'Koneksi jaringan terputus saat mengunggah foto produk. (${e.message})',
+      );
+    } on http.ClientException catch (e) {
+      throw NetworkException(
+        message: 'Gagal terhubung ke server unggah foto: ${e.message}',
+      );
+    } catch (e) {
+      throw ServerException(
+        message: 'Gagal memproses unggah foto produk: $e',
+      );
+    }
+  }
+
+  Stream<List<int>> _chunkedBytes(
+    Uint8List data, {
+    required int chunkSize,
+    required void Function(int sentBytes) onChunkSent,
+  }) async* {
+    int offset = 0;
+    while (offset < data.length) {
+      final end =
+          (offset + chunkSize < data.length) ? offset + chunkSize : data.length;
+      final chunk = data.sublist(offset, end);
+      offset = end;
+      onChunkSent(offset);
+      yield chunk;
+    }
+  }
+
+  String _sanitizeFilename(String rawFilename) {
+    final normalized = rawFilename.replaceAll('\\', '/').split('/').last.trim();
+    if (normalized.isEmpty) return 'product.jpg';
+    return normalized;
   }
 
   @override

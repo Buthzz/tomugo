@@ -119,56 +119,123 @@ class ProductController extends ChangeNotifier {
     }
   }
 
-  /// Tambah barang baru terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> addProduct(ProductModel product) async {
-    _products.insert(0, product);
-    notifyListeners();
-
-    try {
-      final token = AuthController().accessToken;
-      final created = await _repository.createProduct(product, token: token);
-      final index = _products.indexWhere((p) => p.id == product.id);
-      if (index != -1) {
-        _products[index] = created;
-        notifyListeners();
-      }
-    } catch (e) {
-      debugPrint('Gagal menambahkan produk ke backend API: $e');
-    }
+  /// Mengunggah foto produk dari galeri ke backend API & Cloudflare R2 (TMG-135).
+  /// Tidak pernah mengembalikan URL palsu; melempar error jika backend menolak atau offline.
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    void Function(double progress)? onProgress,
+  }) async {
+    final token = AuthController().accessToken;
+    return _repository.uploadProductImage(
+      fileBytes: fileBytes,
+      filename: filename,
+      token: token,
+      onProgress: onProgress,
+    );
   }
 
-  /// Ubah data barang terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> updateProduct(ProductModel updatedProduct) async {
-    final index = _products.indexWhere((p) => p.id == updatedProduct.id);
-    if (index != -1) {
-      _products[index] = updatedProduct;
+  /// Menyegarkan detail satu produk dari backend API agar data terbaru (termasuk image_url) selalu sinkron.
+  Future<ProductModel?> refreshProductById(String id) async {
+    final token = AuthController().accessToken;
+    final remote = await _repository.getProductById(id, token: token);
+    if (remote != null) {
+      final idx = _products.indexWhere((p) => p.id == id);
+      if (idx != -1) {
+        _products[idx] = remote;
+      } else {
+        _products.insert(0, remote);
+      }
       notifyListeners();
     }
+    return remote;
+  }
 
-    try {
-      final token = AuthController().accessToken;
+  /// Tambah barang baru terhubung langsung ke backend RESTful API (TMG-23, TMG-135).
+  /// Jika sesi autentikasi aktif atau `requireRemoteSuccess == true`, kegagalan backend
+  /// dilempar ke pemanggil agar UI tidak pernah mengklaim simpan sukses saat server menolak.
+  Future<ProductModel> addProduct(
+    ProductModel product, {
+    bool requireRemoteSuccess = false,
+  }) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+
+    if (hasSession || requireRemoteSuccess) {
+      final created = await _repository.createProduct(product, token: token);
+      _products.removeWhere((p) => p.id == product.id || p.id == created.id);
+      _products.insert(0, created);
+      _isFromApi = true;
+      notifyListeners();
+      return created;
+    }
+
+    _products.insert(0, product);
+    notifyListeners();
+    return product;
+  }
+
+  /// Ubah data barang terhubung langsung ke backend RESTful API (TMG-23, TMG-135).
+  /// Jika sesi autentikasi aktif atau `requireRemoteSuccess == true`, kegagalan backend
+  /// dilempar ke pemanggil agar UI tidak pernah mengklaim simpan sukses saat server menolak.
+  Future<ProductModel> updateProduct(
+    ProductModel updatedProduct, {
+    bool requireRemoteSuccess = false,
+  }) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+
+    if (hasSession || requireRemoteSuccess) {
       final updated =
           await _repository.updateProduct(updatedProduct, token: token);
       final idx = _products.indexWhere((p) => p.id == updatedProduct.id);
       if (idx != -1) {
         _products[idx] = updated;
-        notifyListeners();
+      } else {
+        _products.insert(0, updated);
       }
-    } catch (e) {
-      debugPrint('Gagal memperbarui produk ke backend API: $e');
+      _isFromApi = true;
+      notifyListeners();
+      return updated;
     }
+
+    final index = _products.indexWhere((p) => p.id == updatedProduct.id);
+    if (index != -1) {
+      _products[index] = updatedProduct;
+      notifyListeners();
+    }
+    return updatedProduct;
   }
 
-  /// Hapus barang terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> deleteProduct(String id) async {
-    _products.removeWhere((p) => p.id == id);
+  /// Hapus barang terhubung langsung ke backend RESTful API (TMG-23).
+  /// Jika sesi autentikasi aktif dan server menolak penghapusan, item dipulihkan kembali.
+  Future<bool> deleteProduct(String id) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+    final idx = _products.indexWhere((p) => p.id == id);
+    final removedProduct = idx != -1 ? _products.removeAt(idx) : null;
     notifyListeners();
 
     try {
-      final token = AuthController().accessToken;
-      await _repository.deleteProduct(id, token: token);
+      final deletedRemote = await _repository.deleteProduct(id, token: token);
+      if (hasSession && !deletedRemote) {
+        if (removedProduct != null) {
+          _products.insert(idx.clamp(0, _products.length), removedProduct);
+          notifyListeners();
+        }
+        return false;
+      }
+      return true;
     } catch (e) {
       debugPrint('Gagal menghapus produk dari backend API: $e');
+      if (hasSession) {
+        if (removedProduct != null) {
+          _products.insert(idx.clamp(0, _products.length), removedProduct);
+          notifyListeners();
+        }
+        return false;
+      }
+      return true;
     }
   }
 

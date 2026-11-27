@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/guided_tour_model.dart';
+import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
@@ -270,36 +271,11 @@ class _ProductListPageState extends State<ProductListPage> {
                               OwnerProductDetailSheet.show(
                                 context,
                                 product: product,
-                                onEdit: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          EditProductPage(product: product),
-                                    ),
-                                  );
-                                },
+                                onEdit: () => _openEditProduct(product),
                               );
                             },
-                            onEdit: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      EditProductPage(product: product),
-                                ),
-                              );
-                            },
-                            onDelete: () {
-                              DeleteProductDialog.show(context, product, () {
-                                _controller.deleteProduct(product.id);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor: AppColors.danger,
-                                    content: Text(
-                                        'Barang "${product.name}" berhasil dihapus'),
-                                  ),
-                                );
-                              });
-                            },
+                            onEdit: () => _openEditProduct(product),
+                            onDelete: () => _confirmDeleteProduct(product),
                           );
                         },
                       )
@@ -315,36 +291,11 @@ class _ProductListPageState extends State<ProductListPage> {
                               OwnerProductDetailSheet.show(
                                 context,
                                 product: product,
-                                onEdit: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          EditProductPage(product: product),
-                                    ),
-                                  );
-                                },
+                                onEdit: () => _openEditProduct(product),
                               );
                             },
-                            onEdit: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      EditProductPage(product: product),
-                                ),
-                              );
-                            },
-                            onDelete: () {
-                              DeleteProductDialog.show(context, product, () {
-                                _controller.deleteProduct(product.id);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor: AppColors.danger,
-                                    content: Text(
-                                        'Barang "${product.name}" berhasil dihapus'),
-                                  ),
-                                );
-                              });
-                            },
+                            onEdit: () => _openEditProduct(product),
+                            onDelete: () => _confirmDeleteProduct(product),
                           );
                         },
                       ),
@@ -352,6 +303,32 @@ class _ProductListPageState extends State<ProductListPage> {
         ],
       ),
     );
+  }
+
+  void _openEditProduct(ProductModel product) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EditProductPage(product: product),
+      ),
+    );
+  }
+
+  void _confirmDeleteProduct(ProductModel product) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    DeleteProductDialog.show(context, product, () async {
+      final success = await _controller.deleteProduct(product.id);
+      if (!mounted) return;
+      messenger?.showSnackBar(
+        SnackBar(
+          backgroundColor: success ? AppColors.danger : AppColors.warning,
+          content: Text(
+            success
+                ? 'Barang "${product.name}" berhasil dihapus'
+                : 'Gagal menghapus barang "${product.name}" dari server.',
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildFilterChip({

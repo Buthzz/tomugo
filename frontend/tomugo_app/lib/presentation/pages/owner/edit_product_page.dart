@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../auth/access_denied_page.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/product_image_picker_field.dart';
 
 class EditProductPage extends StatefulWidget {
   final ProductModel product;
+  final GalleryImagePickerCallback? galleryPicker;
 
-  const EditProductPage({super.key, required this.product});
+  const EditProductPage({
+    super.key,
+    required this.product,
+    this.galleryPicker,
+  });
 
   @override
   State<EditProductPage> createState() => _EditProductPageState();
@@ -25,21 +33,48 @@ class _EditProductPageState extends State<EditProductPage> {
   bool _isSaved = false;
   late ProductModel _currentProduct;
   String? _selectedImagePath;
+  PickedProductImage? _pendingGalleryImage;
+  String? _uploadedGalleryUrl;
+  bool _isUploadingImage = false;
+  double? _uploadProgress;
+  String? _uploadError;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _currentProduct = widget.product;
-    _selectedImagePath = widget.product.imagePath;
-    _nameController = TextEditingController(text: widget.product.name);
-    _unitController = TextEditingController(text: widget.product.unit);
+    final latestLocal =
+        ProductController().getProductById(widget.product.id) ?? widget.product;
+    _currentProduct = latestLocal;
+    _selectedImagePath = latestLocal.imagePath;
+    _nameController = TextEditingController(text: latestLocal.name);
+    _unitController = TextEditingController(text: latestLocal.unit);
     _sellingPriceController =
-        TextEditingController(text: widget.product.sellingPrice.toString());
+        TextEditingController(text: latestLocal.sellingPrice.toString());
     _costPriceController =
-        TextEditingController(text: widget.product.costPrice.toString());
+        TextEditingController(text: latestLocal.costPrice.toString());
     _stockController =
-        TextEditingController(text: widget.product.stock.toString());
+        TextEditingController(text: latestLocal.stock.toString());
     _nameController.addListener(_onNameChanged);
+
+    // Sinkronisasi ulang dari backend saat halaman dibuka kembali agar foto tersimpan muncul dari server
+    _refreshFromBackendIfAuthenticated();
+  }
+
+  Future<void> _refreshFromBackendIfAuthenticated() async {
+    final token = AuthController().accessToken;
+    if (token == null || token.trim().isEmpty) return;
+
+    final remote =
+        await ProductController().refreshProductById(widget.product.id);
+    if (!mounted || remote == null) return;
+    // Jangan menimpa pilihan galeri yang sedang dipilih pengguna
+    if (_pendingGalleryImage != null || _isUploadingImage || _isSaving) return;
+
+    setState(() {
+      _currentProduct = remote;
+      _selectedImagePath = remote.imagePath;
+    });
   }
 
   void _onNameChanged() {
@@ -57,8 +92,82 @@ class _EditProductPageState extends State<EditProductPage> {
     super.dispose();
   }
 
-  void _saveChanges() {
+  Future<String?> _ensureGalleryImageUploaded() async {
+    if (_pendingGalleryImage == null) {
+      return _selectedImagePath;
+    }
+    if (_uploadedGalleryUrl != null && _uploadedGalleryUrl!.isNotEmpty) {
+      return _uploadedGalleryUrl;
+    }
+
+    setState(() {
+      _isUploadingImage = true;
+      _uploadProgress = 0.05;
+      _uploadError = null;
+      _isSaved = false;
+    });
+
+    try {
+      final imageUrl = await ProductController().uploadProductImage(
+        fileBytes: _pendingGalleryImage!.bytes,
+        filename: _pendingGalleryImage!.filename,
+        onProgress: (progress) {
+          if (!mounted) return;
+          setState(() {
+            _uploadProgress = progress;
+          });
+        },
+      );
+
+      if (!mounted) return null;
+      setState(() {
+        _uploadedGalleryUrl = imageUrl;
+        _selectedImagePath = imageUrl;
+        _isUploadingImage = false;
+        _uploadProgress = 1.0;
+        _uploadError = null;
+      });
+      return imageUrl;
+    } catch (e) {
+      if (!mounted) return null;
+      final errMessage = e.toString().replaceFirst('Exception: ', '');
+      setState(() {
+        _isUploadingImage = false;
+        _uploadProgress = null;
+        _uploadError = 'Gagal mengunggah foto: $errMessage';
+        _isSaved = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.danger,
+          content: Text('Upload foto gagal: $errMessage'),
+        ),
+      );
+      return null;
+    }
+  }
+
+  Future<void> _saveChanges() async {
+    if (_isSaving || _isUploadingImage) return;
     if (!_formKey.currentState!.validate()) return;
+
+    final hadGalleryUpload = _pendingGalleryImage != null;
+    String? finalImagePath = _selectedImagePath;
+
+    if (hadGalleryUpload) {
+      final uploadedUrl = await _ensureGalleryImageUploaded();
+      if (uploadedUrl == null) {
+        // Jangan pernah menampilkan banner sukses bila upload ditolak server
+        return;
+      }
+      finalImagePath = uploadedUrl;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isSaving = true;
+      _isSaved = false;
+    });
 
     final name = _nameController.text.trim();
     final unit = _unitController.text.trim();
@@ -78,28 +187,62 @@ class _EditProductPageState extends State<EditProductPage> {
       sellingPrice: sellingPrice,
       costPrice: costPrice,
       stock: stock,
-      imagePath: _selectedImagePath,
-      clearImagePath: _selectedImagePath == null,
+      imagePath: finalImagePath,
+      clearImagePath: finalImagePath == null,
     );
 
-    ProductController().updateProduct(updated);
+    try {
+      final saved = await ProductController().updateProduct(
+        updated,
+        requireRemoteSuccess: hadGalleryUpload,
+      );
 
-    setState(() {
-      _currentProduct = updated;
-      _isSaved = true;
-    });
+      if (!mounted) return;
+      setState(() {
+        _currentProduct = saved;
+        _selectedImagePath = saved.imagePath;
+        _pendingGalleryImage = null;
+        _uploadedGalleryUrl = null;
+        _uploadError = null;
+        _uploadProgress = null;
+        _isSaving = false;
+        _isSaved = true;
+      });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: AppColors.success,
-        content: Text('Perubahan data barang berhasil disimpan!'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: AppColors.success,
+          content: Text('Perubahan data barang berhasil disimpan!'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final errMessage = e.toString().replaceFirst('Exception: ', '');
+      setState(() {
+        _isSaving = false;
+        _isSaved = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.danger,
+          content: Text('Gagal menyimpan perubahan ke server: $errMessage'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!RouteGuard.canManageCashiers(AuthController().userRole)) {
+      return const AccessDeniedPage(
+        featureName: 'Ubah Data Barang',
+        requiredRole: 'Pemilik Toko',
+      );
+    }
+
+    final isBusy = _isUploadingImage || _isSaving;
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Column(
@@ -109,7 +252,7 @@ class _EditProductPageState extends State<EditProductPage> {
             title: 'Ubah barang',
             subtitle: 'Barang & Stok / Data barang',
             showBackButton: true,
-            onBack: () => Navigator.of(context).pop(),
+            onBack: isBusy ? null : () => Navigator.of(context).pop(),
           ),
 
           // Konten Form
@@ -187,16 +330,38 @@ class _EditProductPageState extends State<EditProductPage> {
                           ),
                           const SizedBox(height: 20),
 
-                          // Foto Barang Lama & Preview Penggantian Foto
+                          // Foto Barang Lama & Preview Penggantian Foto / Galeri (TMG-23, TMG-135)
                           ProductImagePickerField(
                             selectedImagePath: _selectedImagePath,
-                            initialImagePath: widget.product.imagePath,
+                            initialImagePath: _currentProduct.imagePath ??
+                                widget.product.imagePath,
+                            pendingGalleryImage: _pendingGalleryImage,
                             productId: _currentProduct.id,
                             productName: _nameController.text.trim(),
                             category: _currentProduct.category,
+                            galleryPicker: widget.galleryPicker,
+                            isUploading: _isUploadingImage,
+                            uploadProgress: _uploadProgress,
+                            uploadError: _uploadError,
+                            onRetryUpload: _pendingGalleryImage == null
+                                ? null
+                                : _ensureGalleryImageUploaded,
                             onImageChanged: (newPath) {
                               setState(() {
                                 _selectedImagePath = newPath;
+                                _pendingGalleryImage = null;
+                                _uploadedGalleryUrl = null;
+                                _uploadError = null;
+                                _uploadProgress = null;
+                              });
+                            },
+                            onGalleryImageSelected: (picked) {
+                              setState(() {
+                                _pendingGalleryImage = picked;
+                                _uploadedGalleryUrl = null;
+                                _uploadError = null;
+                                _uploadProgress = null;
+                                _isSaved = false;
                               });
                             },
                           ),
@@ -273,14 +438,16 @@ class _EditProductPageState extends State<EditProductPage> {
                           const SizedBox(height: 18),
 
                           // Harga Beli + Badge Khusus Pemilik
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               const Text(
                                 'Harga beli',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w600, fontSize: 14),
                               ),
-                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 2),
@@ -348,7 +515,9 @@ class _EditProductPageState extends State<EditProductPage> {
                             children: [
                               Expanded(
                                 child: OutlinedButton(
-                                  onPressed: () => Navigator.of(context).pop(),
+                                  onPressed: isBusy
+                                      ? null
+                                      : () => Navigator.of(context).pop(),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: AppColors.textSecondary,
                                     side: const BorderSide(
@@ -362,13 +531,19 @@ class _EditProductPageState extends State<EditProductPage> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: ElevatedButton(
-                                  onPressed: _saveChanges,
+                                  onPressed: isBusy ? null : _saveChanges,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 14),
                                   ),
-                                  child: const Text('Simpan perubahan'),
+                                  child: Text(
+                                    _isUploadingImage
+                                        ? 'Mengunggah foto...'
+                                        : (_isSaving
+                                            ? 'Menyimpan...'
+                                            : 'Simpan perubahan'),
+                                  ),
                                 ),
                               ),
                             ],

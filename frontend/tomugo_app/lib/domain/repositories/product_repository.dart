@@ -1,4 +1,6 @@
-// Kontrak interface repositori produk untuk lapisan Domain TOMUGO (TMG-23, TMG-33, TMG-33, TMG-37, TMG-45)
+// Kontrak interface repositori produk untuk lapisan Domain TOMUGO (TMG-23, TMG-33, TMG-37, TMG-45, TMG-135)
+import 'dart:typed_data';
+
 import '../../data/models/product_model.dart';
 
 /// Kontrak repositori produk untuk membaca dan mengelola katalog dan inventaris
@@ -28,6 +30,15 @@ abstract class ProductRepository {
 
   /// Memperbarui data produk ke backend (Khusus Owner)
   Future<ProductModel> updateProduct(ProductModel product, {String? token});
+
+  /// Mengunggah foto produk ke backend API & Cloudflare R2 (Khusus Owner - TMG-135)
+  /// Mengembalikan URL publik R2 yang dikembalikan oleh server.
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    String? token,
+    void Function(double progress)? onProgress,
+  });
 
   /// Menghapus produk dari backend (Khusus Owner)
   Future<bool> deleteProduct(String id, {String? token});
