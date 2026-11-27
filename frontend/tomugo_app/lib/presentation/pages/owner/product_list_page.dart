@@ -62,256 +62,267 @@ class _ProductListPageState extends State<ProductListPage> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Column(
-        children: [
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
           // Header Barang & Stok dengan Tombol "+ Tambah" (Khusus Owner)
-          OwnerHeader(
-            title: isOwner ? 'Barang & Stok' : 'Katalog Toko',
-            subtitle: isOwner
-                ? 'Toko Muttayah · Data barang'
-                : 'Toko Muttayah · Cek stok & harga barang',
-            actionButton: isOwner
-                ? ElevatedButton.icon(
-                    key: GuidedTourScope.keyOf(
-                      context,
-                      TourTargetId.ownerAddProductButton,
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const AddProductPage()),
-                      );
-                    },
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Tambah'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+          SliverToBoxAdapter(
+            child: OwnerHeader(
+              title: isOwner ? 'Barang & Stok' : 'Katalog Toko',
+              subtitle: isOwner
+                  ? 'Toko Muttayah · Data barang'
+                  : 'Toko Muttayah · Cek stok & harga barang',
+              actionButton: isOwner
+                  ? ElevatedButton.icon(
+                      key: GuidedTourScope.keyOf(
+                        context,
+                        TourTargetId.ownerAddProductButton,
                       ),
-                      textStyle: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                  )
-                : ElevatedButton.icon(
-                    key: const ValueKey('kasir_pesanan_toko_button'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const StoreOrdersPage(showBackButton: true),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const AddProductPage()),
+                        );
+                      },
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Tambah'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.assignment_outlined, size: 16),
-                    label: const Text('Pesanan'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                       ),
-                      textStyle: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13),
+                    )
+                  : ElevatedButton.icon(
+                      key: const ValueKey('kasir_pesanan_toko_button'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const StoreOrdersPage(showBackButton: true),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.assignment_outlined, size: 16),
+                      label: const Text('Pesanan'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
                     ),
-                  ),
+            ),
           ),
 
           // Area Pencarian & Filter
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Input Pencarian
-                TextField(
-                  key: !isOwner
-                      ? GuidedTourScope.keyOf(
-                          context,
-                          TourTargetId.cashierCatalogSearch,
-                        )
-                      : null,
-                  controller: _searchController,
-                  onChanged: (val) => _controller.setSearchQuery(val),
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama barang...',
-                    prefixIcon: const Icon(Icons.search,
-                        color: AppColors.textSecondary, size: 22),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              _controller.clearSearch();
-                            },
+          SliverToBoxAdapter(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Input Pencarian
+                  TextField(
+                    key: !isOwner
+                        ? GuidedTourScope.keyOf(
+                            context,
+                            TourTargetId.cashierCatalogSearch,
                           )
                         : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    controller: _searchController,
+                    onChanged: (val) => _controller.setSearchQuery(val),
+                    decoration: InputDecoration(
+                      hintText: 'Cari nama barang...',
+                      prefixIcon: const Icon(Icons.search,
+                          color: AppColors.textSecondary, size: 22),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                _controller.clearSearch();
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
-                // Filter Kategori Stok
-                SingleChildScrollView(
-                  key: isOwner
-                      ? GuidedTourScope.keyOf(
-                          context,
-                          TourTargetId.ownerStockFilters,
-                        )
-                      : null,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip(
-                        label: 'Semua (${_controller.totalProductCount})',
-                        filter: ProductStockFilter.all,
-                        activeBg: AppColors.primary.withValues(alpha: 0.12),
-                        activeText: AppColors.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Menipis ≤ 5 (${_controller.lowStockCount})',
-                        filter: ProductStockFilter.lowStock,
-                        activeBg: AppColors.warningLight,
-                        activeText: AppColors.warningText,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Habis (${_controller.outOfStockCount})',
-                        filter: ProductStockFilter.outOfStock,
-                        activeBg: AppColors.dangerLight,
-                        activeText: AppColors.dangerText,
-                      ),
-                    ],
+                  // Filter Kategori Stok
+                  SingleChildScrollView(
+                    key: isOwner
+                        ? GuidedTourScope.keyOf(
+                            context,
+                            TourTargetId.ownerStockFilters,
+                          )
+                        : null,
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildFilterChip(
+                          label: 'Semua (${_controller.totalProductCount})',
+                          filter: ProductStockFilter.all,
+                          activeBg: AppColors.primary.withValues(alpha: 0.12),
+                          activeText: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(
+                          label: 'Menipis ≤ 5 (${_controller.lowStockCount})',
+                          filter: ProductStockFilter.lowStock,
+                          activeBg: AppColors.warningLight,
+                          activeText: AppColors.warningText,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(
+                          label: 'Habis (${_controller.outOfStockCount})',
+                          filter: ProductStockFilter.outOfStock,
+                          activeBg: AppColors.dangerLight,
+                          activeText: AppColors.dangerText,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Batas stok menipis: 5 barang atau kurang.',
-                  style:
-                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Batas stok menipis: 5 barang atau kurang.',
+                    style:
+                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ),
 
           // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang${isOwner ? ' · Harga beli hanya pemilik' : ''}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Menampilkan ${products.length} dari ${_controller.totalProductCount} barang${isOwner ? ' · Harga beli hanya pemilik' : ''}',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // Toggle Grid / List View Organizer (TMG-23 / TMG-117)
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.border),
+                  const SizedBox(width: 8),
+                  // Toggle Grid / List View Organizer (TMG-23 / TMG-117)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          key: const ValueKey('view_mode_grid'),
+                          icon: const Icon(Icons.grid_view_rounded, size: 18),
+                          color: _isGridView
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                          tooltip: 'Tampilan Grid (2 kolom)',
+                          padding: const EdgeInsets.all(6),
+                          constraints: const BoxConstraints(),
+                          onPressed: () {
+                            if (!_isGridView)
+                              setState(() => _isGridView = true);
+                          },
+                        ),
+                        Container(
+                            width: 1, height: 18, color: AppColors.border),
+                        IconButton(
+                          key: const ValueKey('view_mode_list'),
+                          icon: const Icon(Icons.view_list_rounded, size: 20),
+                          color: !_isGridView
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                          tooltip: 'Tampilan Daftar (List)',
+                          padding: const EdgeInsets.all(6),
+                          constraints: const BoxConstraints(),
+                          onPressed: () {
+                            if (_isGridView)
+                              setState(() => _isGridView = false);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        key: const ValueKey('view_mode_grid'),
-                        icon: const Icon(Icons.grid_view_rounded, size: 18),
-                        color: _isGridView
-                            ? AppColors.primary
-                            : AppColors.textMuted,
-                        tooltip: 'Tampilan Grid (2 kolom)',
-                        padding: const EdgeInsets.all(6),
-                        constraints: const BoxConstraints(),
-                        onPressed: () {
-                          if (!_isGridView) setState(() => _isGridView = true);
-                        },
-                      ),
-                      Container(width: 1, height: 18, color: AppColors.border),
-                      IconButton(
-                        key: const ValueKey('view_mode_list'),
-                        icon: const Icon(Icons.view_list_rounded, size: 20),
-                        color: !_isGridView
-                            ? AppColors.primary
-                            : AppColors.textMuted,
-                        tooltip: 'Tampilan Daftar (List)',
-                        padding: const EdgeInsets.all(6),
-                        constraints: const BoxConstraints(),
-                        onPressed: () {
-                          if (_isGridView) setState(() => _isGridView = false);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-
-          // Daftar Produk / Grid Produk / State Kosong
-          Expanded(
-            child: products.isEmpty
-                ? _buildEmptyState()
-                : _isGridView
-                    ? GridView.builder(
-                        key: const ValueKey('owner_product_grid_view'),
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: 245,
-                        ),
-                        itemCount: products.length,
-                        itemBuilder: (context, index) {
-                          final product = products[index];
-                          return OwnerProductGridCard(
-                            product: product,
-                            onTap: () {
-                              OwnerProductDetailSheet.show(
-                                context,
-                                product: product,
-                                onEdit: () => _openEditProduct(product),
-                              );
-                            },
-                            onEdit: () => _openEditProduct(product),
-                            onDelete: () => _confirmDeleteProduct(product),
-                          );
-                        },
-                      )
-                    : ListView.builder(
-                        key: const ValueKey('owner_product_list_view'),
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                        itemCount: products.length,
-                        itemBuilder: (context, index) {
-                          final product = products[index];
-                          return ProductCard(
-                            product: product,
-                            onTap: () {
-                              OwnerProductDetailSheet.show(
-                                context,
-                                product: product,
-                                onEdit: () => _openEditProduct(product),
-                              );
-                            },
-                            onEdit: () => _openEditProduct(product),
-                            onDelete: () => _confirmDeleteProduct(product),
-                          );
-                        },
-                      ),
-          ),
         ],
+
+        // Daftar Produk / Grid Produk / State Kosong
+        body: products.isEmpty
+            ? SingleChildScrollView(child: _buildEmptyState())
+            : _isGridView
+                ? GridView.builder(
+                    key: const ValueKey('owner_product_grid_view'),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 245 +
+                          ((MediaQuery.textScalerOf(context).scale(14.0) /
+                                          14.0 -
+                                      1.0)
+                                  .clamp(0.0, 2.0) *
+                              110.0),
+                    ),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return OwnerProductGridCard(
+                        product: product,
+                        onTap: () {
+                          OwnerProductDetailSheet.show(
+                            context,
+                            product: product,
+                            onEdit: () => _openEditProduct(product),
+                          );
+                        },
+                        onEdit: () => _openEditProduct(product),
+                        onDelete: () => _confirmDeleteProduct(product),
+                      );
+                    },
+                  )
+                : ListView.builder(
+                    key: const ValueKey('owner_product_list_view'),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return ProductCard(
+                        product: product,
+                        onTap: () {
+                          OwnerProductDetailSheet.show(
+                            context,
+                            product: product,
+                            onEdit: () => _openEditProduct(product),
+                          );
+                        },
+                        onEdit: () => _openEditProduct(product),
+                        onDelete: () => _confirmDeleteProduct(product),
+                      );
+                    },
+                  ),
       ),
     );
   }

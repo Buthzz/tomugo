@@ -79,6 +79,7 @@ void main() {
     Widget home, {
     bool disableAnimations = false,
     double textScale = 1.0,
+    EdgeInsets padding = EdgeInsets.zero,
   }) {
     return MaterialApp(
       theme: AppTheme.lightTheme,
@@ -91,6 +92,7 @@ void main() {
           data: media.copyWith(
             disableAnimations: disableAnimations,
             textScaler: TextScaler.linear(textScale),
+            padding: padding,
           ),
           child: child ?? const SizedBox.shrink(),
         );
@@ -582,6 +584,150 @@ void main() {
 
         expect(tourController.isActive, isTrue);
         expect(tourController.activeRole, TourRole.guest);
+      },
+    );
+
+    testWidgets(
+      '11. Owner dapat membuka kembali Panduan Penggunaan dari halaman Pengaturan (OwnerCashierSettingsPage)',
+      (tester) async {
+        configureViewport(tester);
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-owner-settings-replay',
+          email: 'owner@tomugo.com',
+          name: 'Ibu Muttoyah',
+          role: UserRole.owner,
+          isProfileComplete: true,
+        ));
+
+        await tester
+            .pumpWidget(buildApp(const OwnerMainScreen(initialIndex: 0)));
+        await tester.pumpAndSettle();
+        expect(tourController.isActive, isTrue);
+
+        // Lewati tour awal
+        await tester.tap(find.byKey(const ValueKey('guided_tour_skip_button')));
+        await tester.pumpAndSettle();
+        expect(tourController.isActive, isFalse);
+
+        // Buka Pengaturan Owner via tombol ikon Pengaturan
+        await tester.tap(find.byTooltip('Pengaturan').first);
+        await tester.pumpAndSettle();
+
+        final settingsReplayTile =
+            find.byKey(const ValueKey('settings_guided_tour_tile'));
+        await tester.ensureVisible(settingsReplayTile);
+        await tester.tap(settingsReplayTile);
+        await tester.pumpAndSettle();
+
+        expect(tourController.isActive, isTrue);
+        expect(tourController.activeRole, TourRole.owner);
+        expect(find.text('Langkah 1 dari 6'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '12. Layar sempit (320x568), SafeArea notch/nav, font scaling 1.5x & navigasi Lanjut/Kembali bebas overflow di semua role',
+      (tester) async {
+        configureViewport(tester, size: const Size(320, 568));
+
+        // 1. Uji Buyer + SafeArea + textScale 1.5x + Lanjut -> Kembali
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-buyer-scale15',
+          email: 'scale15@gmail.com',
+          name: 'Pembeli Scale',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        ));
+
+        await tester.pumpWidget(
+          buildApp(
+            const BuyerMainScreen(),
+            textScale: 1.5,
+            padding: const EdgeInsets.only(top: 32, bottom: 24),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tourController.isActive, isTrue);
+
+        // Lanjut ke langkah 2 lalu Kembali ke langkah 1 (memastikan tombol side-by-side 1.5x aman)
+        await tester.tap(find.byKey(const ValueKey('guided_tour_next_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('guided_tour_back_button')),
+            findsOneWidget);
+
+        final card2 =
+            find.byKey(const ValueKey('guided_tour_card_buyer_category'));
+        final rect2 = tester.getRect(card2);
+        expect(rect2.left, greaterThanOrEqualTo(0));
+        expect(rect2.right, lessThanOrEqualTo(320));
+        expect(rect2.top, greaterThanOrEqualTo(0));
+        expect(rect2.bottom, lessThanOrEqualTo(568));
+
+        await tester.tap(find.byKey(const ValueKey('guided_tour_back_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Langkah 1 dari 7'), findsOneWidget);
+
+        // 2. Uji Kasir + SafeArea + textScale 1.5x
+        tourController.stopActiveSession();
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-cashier-scale15',
+          email: 'kasir@tomugo.com',
+          name: 'Kasir Scale',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+        ));
+        await tester.pumpWidget(
+          buildApp(
+            const OwnerMainScreen(initialIndex: 1),
+            textScale: 1.5,
+            padding: const EdgeInsets.only(top: 32, bottom: 24),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tourController.activeRole, TourRole.cashier);
+
+        await tester.tap(find.byKey(const ValueKey('guided_tour_next_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const ValueKey('guided_tour_back_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // 3. Uji Owner + SafeArea + textScale 1.5x + Lanjut -> Kembali
+        tourController.stopActiveSession();
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-owner-scale15',
+          email: 'owner.scale15@tomugo.com',
+          name: 'Owner Scale',
+          role: UserRole.owner,
+          isProfileComplete: true,
+        ));
+        await tester.pumpWidget(
+          buildApp(
+            const OwnerMainScreen(
+              key: ValueKey('owner_scale15_shell'),
+              initialIndex: 0,
+            ),
+            textScale: 1.5,
+            padding: const EdgeInsets.only(top: 32, bottom: 24),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tourController.activeRole, TourRole.owner);
+
+        await tester.tap(find.byKey(const ValueKey('guided_tour_next_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byKey(const ValueKey('guided_tour_back_button')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
       },
     );
   });

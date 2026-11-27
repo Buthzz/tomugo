@@ -11,8 +11,8 @@
 | :--- | :--- | :--- |
 | **Repository** | `hexfjr/tomugo` | Remote default origin |
 | **Base Branch PR** | `develop` (`origin/develop` @ `fda4666`) | Merge base PR |
-| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Clean working tree sebelum tracker dibuat |
-| **Commit HEAD Lokal** | `904cf63` -> `TMG-88` in progress | Ahead `9+` commits dari `origin/develop` (`fda4666`) |
+| **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Branch konsolidasi lokal (`TMG-18`, `TMG-88`, `TMG-135`) |
+| **Commit Sebelum Commit 02B** | `30af70c` (`TMG-88 Prompt 02A`) -> dilanjutkan commit `TMG-88 Prompt 02B` | Ahead dari `origin/develop` (`fda4666`) & `origin/fix/TMG-18-relokasi-mockup-login-settings` (`faf7f55`) |
 | **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `904cf63`+) |
 | **Commit Terlapor Sebelumnya** | `84e5a20` | Parent langsung dari `faf7f55` |
 | **Diff vs `origin/develop...HEAD`** | `88 files changed, 14105 insertions(+), 2727 deletions(-)` | Terdiri atas kode Flutter (`lib/`), test (`test/`), pubspec, `frontend/` docs, dan `docs/` |
@@ -30,7 +30,7 @@
 | **TMG-75** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history; Jira Cloud tidak dapat diakses dari environment lokal) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-76** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history; Jira Cloud tidak dapat diakses) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-82** | *(Judul & deskripsi tiket tidak ditemukan di repositori; `#82` pada git log adalah PR docs link)* | **TIDAK TERSEDIA** (0 kecocokan `TMG-82` di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
-| **TMG-88** | Buyer UX & Guided Tour: Guest Katalog -> Keranjang Lokal -> Checkout Login Gate, Profil/Alamat Kosong, SnackBar Keranjang, & Role-Based Guided Tour | **Tersedia dari PO Slack & Spec Sprint 4** (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) | Prompt 02A selesai (`252/252` tests + emulator live); berlanjut ke audit & uji regresi Guided Tour (Prompt 02B) |
+| **TMG-88** | Buyer UX & Guided Tour: Guest Katalog -> Keranjang Lokal -> Checkout Login Gate, Profil/Alamat Kosong, SnackBar Keranjang, & Role-Based Guided Tour | **Tersedia dari PO Slack & Spec Sprint 4** (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) | Prompt 02A (`30af70c`) & Prompt 02B (`254/254` tests + Android Guest Tour/SnackBar smoke) selesai di lokal; **belum di-push**; live tour role login Google OAuth terblokir Play Store/SHA-1 di AVD |
 | **TMG-130** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-132** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 
@@ -128,14 +128,15 @@
 - **Android Google Sign-In Live (`TMG-18`):** Membutuhkan perangkat Android dengan Google Play Services / akun Google aktif serta kecocokan SHA-1 keystore (debug/release) di Google Cloud Console agar OAuth `POST /api/v1/auth/google` dapat diuji end-to-end tanpa error `ApiException: 10` / SHA-1.
 - **Backend Dependency:** Jika ada tiket Sprint 4 yang menyentuh Biteship ongkir, agregasi laporan, presigned R2, atau verifikasi pembayaran fallback, backend Go (`@Buthzz`) harus menyediakannya di `router.go` & server `api-tomugo.zenx.my.id`.
 
-### Status Testing Saat Ini (Observasi Langsung `TMG-18` & `TMG-88 Prompt 02A`)
+### Status Testing Saat Ini (Observasi Langsung `TMG-18` & `TMG-88 Prompt 02A–02B`)
 - `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 173 files (0 changed)`, exit `0`).
 - `dart format --output=none --set-exit-if-changed .` (perintah CI `lint.yml`): **EXIT 1 secara lokal di Windows** karena `PathNotFoundException` saat memindai folder hasil build Android lokal (`.\build\flutter_plugin_android_lifecycle\.transforms\...`), bukan dari source `lib`/`test` (di CI Linux folder `build/` belum ada pada checkout bersih).
 - `flutter analyze --no-fatal-infos`: **PASS** (`No issues found!`, exit `0`).
-- `flutter test -r compact`: **PASS** (`252` test passed, `0` failed, `0` skipped — termasuk unit/widget/integration `TMG-18` & `TMG-88` Prompt 02A).
+- `flutter test -r compact`: **PASS** (`254` test passed, `0` failed, `0` skipped — mencakup unit/widget/integration `TMG-18` & `TMG-88` Prompt 02A–02B, termasuk 12 skenario `test/widget/role_based_guided_tour_test.dart`: Guest, Pembeli, Kasir, Owner, buka ulang dari `Profil` & `Pengaturan` Owner, serta responsivitas layar sempit `320x568` + `SafeArea` + skala font `1.5x` dengan tombol aksi tetap terlihat tanpa overflow).
 - **Android Smoke Test Debug APK (`tomugo_pixel` / `emulator-5554`, `1080x2400`):**
   - `TMG-18`: Onboarding -> `Lewati` -> Katalog Guest (`121` barang live) -> native Google `MinuteMaidActivity` -> Cancel tetap mempertahankan status Guest (`Proses masuk dengan Google dibatalkan.`). Login Google end-to-end dengan token live **BLOCKED** di AVD karena `PlayStore.enabled = no`, tidak ada akun Google di AVD, serta belum ada `google-services.json` / registrasi SHA-1 debug GCP (`14:CE:5C:7F:CB:DC:E1:8A:F1:44:42:5C:E5:36:50:64:8D:84:8D:0A`).
-  - `TMG-88 (Prompt 02A)`: Before -> After terverifikasi di emulator: Guest `+ Keranjang` -> keranjang lokal terisi (`badge 1`) + `CartFeedbackSnackBar` melayang di atas `BottomNavigationBar` -> `CartPage` -> `Checkout` memicu `LoginGateBottomSheet` -> batal kembali belanja -> `DeliveryAddressSheet` menampilkan empty state `Belum Ada Alamat Tersimpan` tanpa alamat dummy.
+  - `TMG-88 (Prompt 02A)`: Guest `+ Keranjang` -> keranjang lokal terisi (`badge 1`) + `CartFeedbackSnackBar` melayang di atas `BottomNavigationBar` -> `CartPage` -> `Checkout` memicu `LoginGateBottomSheet` -> batal kembali belanja -> `DeliveryAddressSheet` menampilkan empty state `Belum Ada Alamat Tersimpan` tanpa alamat dummy.
+  - `TMG-88 (Prompt 02B)`: Setelah `pm clear id.tomugo.app`, Onboarding `Lewati` -> Guest Guided Tour auto-start (`Langkah 1 dari 3`) -> `Lanjut` (`Langkah 2 dari 3`) -> `Kembali` (`Langkah 1 dari 3`) -> `Lanjut` -> `Lanjut` (`Langkah 3 dari 3`) -> `Selesai`; ketuk `+ Keranjang` menampilkan `CartFeedbackSnackBar` (`Barang ditambahkan ke keranjang` + `Lihat Keranjang` utuh tanpa elipsis di `[0,1998][1080,2187]` tepat di atas `BottomNavigationBar` `[0,2197][1080,2330]`, hilang otomatis dalam 3 detik); tab `Profil` -> `Panduan Penggunaan` membuka ulang Guest Guided Tour (`Langkah 1 dari 3`). Sheet `Mode Pengujian` pada build repositori produksi mengonfirmasi mode mock nonaktif (`Mode mock tidak tersedia pada lingkungan ini. Sesi berjalan dengan repositori produksi.`). Live Android tour role Pembeli, Kasir, dan Owner terblokir oleh absennya sesi Google OAuth di AVD (sudah diverifikasi melalui 12 skenario widget & integration test).
 
 ### Konflik Kontrak & Gap Backend (`TMG-18` & `TMG-88`)
 1. **Keranjang Lokal Guest (`CartController`):** Backend (`router.go`) tidak menyediakan endpoint `/api/v1/cart`; seluruh pesanan baru dikirim saat `POST /api/v1/orders` (`RequireAuth()`). Dengan demikian alur `Guest -> Katalog -> Keranjang (lokal __guest_local__) -> Checkout -> Login Gate -> Google Sign-In -> Lanjut Checkout` berjalan penuh tanpa mengirim request privat apa pun saat Guest.
@@ -150,7 +151,7 @@
 
 ## 6. Commit Mapping & Status Integrasi Branch Lokal
 
-### Commit pada Branch Aktif (`origin/develop` `fda4666` .. `HEAD` `f99300c`)
+### Commit pada Branch Aktif (`origin/develop` `fda4666` .. `HEAD` lokal)
 1. `84e5a20` — `fix(auth): hapus popup pilih skema google agar otomatis masuk dan perbaiki navigasi ganti peran [TMG-18]` *(commit terlapor sebelumnya)*
 2. `faf7f55` — `fix(auth): tambah akses katalog tamu, login gate checkout, dan data profil nyata [TMG-18]` *(posisi `origin/fix/TMG-18-relokasi-mockup-login-settings` & tag `backup/pre-consolidation-tmg18`)*
 3. `4f31f7d` — `fix(auth): tambah persistensi lokal, hapus stub produksi, dan tegakkan rbac fail-closed (TMG-18)` *(lokal, belum push)*
@@ -160,11 +161,12 @@
 7. `10ba84f` — `test(integration): ganti placeholder dengan alur end-to-end autentikasi, keranjang, checkout, persistensi, dan RBAC`
 8. `f99300c` — `docs(frontend,qa): perbarui state of truth, changelog, readme, dan laporan QA konsolidasi`
 9. `904cf63` — `fix(auth): enforce secure Google sign-in and RBAC [TMG-18]`
-10. *(berikutnya)* — `fix(buyer): resolve guest, profile, address and snackbar issues [TMG-88]`
+10. `30af70c` — `fix(buyer): resolve guest, profile, address and snackbar issues [TMG-88]`
+11. *(berikutnya)* — `feat(frontend): integrate role-based guided tour and UI fixes [TMG-88]`
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:
-- `feat/buyer-ux-snackbar-guided-tour` (`a735b46`, `35` file berubah vs `fda4666`): 13 file identik, 22 file telah disesuaikan/disempurnakan di `HEAD` (integrasi Auth/Report/UX).
+- `feat/buyer-ux-snackbar-guided-tour` (`a735b46`, `35` file berubah vs `fda4666`): 13 file identik, 22 file telah disesuaikan/disempurnakan di `HEAD` (integrasi Auth/Report/UX/Guided Tour + Pengaturan + skala font `1.5x`).
 - `feature/TMG-135-gallery-product-image-upload` (`9d06411`, `13` file berubah vs `fda4666`): 7 file identik, 6 file telah disempurnakan di `HEAD` (overflow fix & UI integration).
 - `feat/owner-sales-analytics-charts` (`c347dfa`, `11` file berubah vs `fda4666`): 4 file identik, 7 file telah disempurnakan di `HEAD` (pagination warning, `fl_chart`, UI report).
 
@@ -174,8 +176,8 @@ Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-f
 
 ## 7. Blockers Utama
 
-1. **[P0 — Ticket Visibility Blocker]** Detail, judul, deskripsi, dan Acceptance Criteria untuk 6 tiket Sprint 4 (`TMG-75`, `TMG-76`, `TMG-82`, `TMG-88`, `TMG-130`, `TMG-132`) belum tersedia di repositori maupun alat lokal yang terhubung.
-2. **[P0 — GitHub PR Visibility & Push Sync]** CLI `gh` belum terautentikasi sehingga status PR existing (`fix/TMG-18-relokasi-mockup-login-settings` -> `develop`) belum terverifikasi otomatis; branch lokal juga masih `ahead 6` dari `origin` (`faf7f55` -> `f99300c`).
-3. **[P1 — Live Google OAuth Device Verification (`TMG-18` & `TMG-135`)]** Belum ada bukti eksekusi login Google OAuth nyata (`POST /api/v1/auth/google`) maupun upload foto galeri Owner R2 nyata pada perangkat Android dengan Play Services + SHA-1 keystore terdaftar.
+1. **[P0 — Ticket Visibility Blocker]** Detail, judul, deskripsi, dan Acceptance Criteria untuk 5 tiket Sprint 4 lainnya (`TMG-75`, `TMG-76`, `TMG-82`, `TMG-130`, `TMG-132`) belum tersedia di repositori maupun alat lokal yang terhubung; `TMG-88` diselesaikan berdasarkan feedback PO dan `docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`.
+2. **[P0 — GitHub PR Visibility & Push Sync]** CLI `gh` belum terautentikasi sehingga status PR existing (`fix/TMG-18-relokasi-mockup-login-settings` -> `develop`) belum terverifikasi otomatis; branch lokal masih `ahead` terhadap `origin` (`faf7f55`) dan sengaja **belum di-push** menunggu instruksi tahap berikutnya.
+3. **[P1 — Live Google OAuth Device Verification (`TMG-18`, `TMG-88`, & `TMG-135`)]** Belum ada eksekusi login Google OAuth nyata (`POST /api/v1/auth/google`), tour live Pembeli/Kasir/Owner setelah login, maupun upload foto galeri Owner R2 nyata pada perangkat Android dengan Play Services + SHA-1 keystore terdaftar.
 4. **[P1 — Jira Sync Automation Coverage]** `.github/workflows/jira.yml` memindai `PR_BRANCH`, `PR_TITLE`, dan `PR_BODY`; saat PR diperbarui untuk mencakup tiket Sprint 4, judul/body PR harus mencantumkan seluruh kode `TMG-*` agar status Jira tersinkronisasi.
 5. **[P2 — Backend & Docs Alignment]** Belum adanya endpoint `/api/v1/shipping/rates` (Biteship `TMG-112`) dan `/api/v1/reports/sales` di `router.go`, serta ketidaksinkronan antara `docs/openapi.yaml`, `backend/docs/openapi.yaml`, dan `SRS.md` akar vs `docs/architecture/srs.md`.

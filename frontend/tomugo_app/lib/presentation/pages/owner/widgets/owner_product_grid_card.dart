@@ -169,6 +169,8 @@ class OwnerProductGridCard extends StatelessWidget {
                       // Harga Jual
                       const Text(
                         'Harga jual',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 9,
                           color: AppColors.textSecondary,
@@ -176,6 +178,8 @@ class OwnerProductGridCard extends StatelessWidget {
                       ),
                       Text(
                         product.formattedSellingPrice,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
@@ -188,6 +192,8 @@ class OwnerProductGridCard extends StatelessWidget {
                         const SizedBox(height: 1),
                         const Text(
                           'Harga beli (pemilik)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 9,
                             color: AppColors.textSecondary,
@@ -216,7 +222,8 @@ class OwnerProductGridCard extends StatelessWidget {
                                 child: OutlinedButton(
                                   onPressed: onEdit,
                                   style: OutlinedButton.styleFrom(
-                                    padding: EdgeInsets.zero,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
                                     minimumSize: const Size(0, 24),
                                     maximumSize:
                                         const Size(double.infinity, 24),
@@ -233,12 +240,16 @@ class OwnerProductGridCard extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Ubah',
-                                    style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.primary),
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Ubah',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -247,7 +258,8 @@ class OwnerProductGridCard extends StatelessWidget {
                                 child: OutlinedButton(
                                   onPressed: onDelete,
                                   style: OutlinedButton.styleFrom(
-                                    padding: EdgeInsets.zero,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
                                     minimumSize: const Size(0, 24),
                                     maximumSize:
                                         const Size(double.infinity, 24),
@@ -264,12 +276,16 @@ class OwnerProductGridCard extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Hapus',
-                                    style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.danger),
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Hapus',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.danger),
+                                    ),
                                   ),
                                 ),
                               ),

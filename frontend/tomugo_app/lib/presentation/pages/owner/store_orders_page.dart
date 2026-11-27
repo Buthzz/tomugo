@@ -230,116 +230,118 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Column(
-        children: [
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
           // Header Toko
-          OwnerHeader(
-            title: 'Pesanan Masuk',
-            subtitle: isCashier
-                ? 'Toko Muttoyah · Manajemen pesanan masuk konsumen'
-                : 'Toko Muttoyah · Pemenuhan & status pesanan online',
-            showBackButton: widget.showBackButton,
-            showSettingsButton: !widget.showBackButton,
+          SliverToBoxAdapter(
+            child: OwnerHeader(
+              title: 'Pesanan Masuk',
+              subtitle: isCashier
+                  ? 'Toko Muttoyah · Manajemen pesanan masuk konsumen'
+                  : 'Toko Muttoyah · Pemenuhan & status pesanan online',
+              showBackButton: widget.showBackButton,
+              showSettingsButton: !widget.showBackButton,
+            ),
           ),
 
           // Area Pencarian & Filter Kategori
-          Container(
-            key: GuidedTourScope.keyOf(
-              context,
-              TourTargetId.ownerOrdersSection,
-            ),
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Column(
-              children: [
-                // Input Pencarian
-                TextField(
-                  key: const ValueKey('store_order_search_field'),
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() => _searchQuery = val);
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Cari no. pesanan atau nama pembeli...',
-                    hintStyle: const TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
-                    prefixIcon: const Icon(Icons.search,
-                        size: 20, color: AppColors.textSecondary),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        vertical: 10, horizontal: 12),
-                    filled: true,
-                    fillColor: AppColors.backgroundLight,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // Chips Filter Kategori
-                SizedBox(
-                  height: 34,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _filters.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final filter = _filters[index];
-                      final isSelected = _selectedFilter == filter;
-                      return ChoiceChip(
-                        key: ValueKey('store_order_filter_$filter'),
-                        label: Text(
-                          filter,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w600,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.textPrimary,
-                          ),
-                        ),
-                        selected: isSelected,
-                        selectedColor: AppColors.primary,
-                        backgroundColor: Colors.white,
-                        side: BorderSide(
-                          color:
-                              isSelected ? AppColors.primary : AppColors.border,
-                        ),
-                        onSelected: (selected) {
-                          if (selected) {
-                            setState(() => _selectedFilter = filter);
-                            _loadOrders();
-                          }
-                        },
-                      );
+          SliverToBoxAdapter(
+            child: Container(
+              key: GuidedTourScope.keyOf(
+                context,
+                TourTargetId.ownerOrdersSection,
+              ),
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
+                children: [
+                  // Input Pencarian
+                  TextField(
+                    key: const ValueKey('store_order_search_field'),
+                    controller: _searchController,
+                    onChanged: (val) {
+                      setState(() => _searchQuery = val);
                     },
+                    decoration: InputDecoration(
+                      hintText: 'Cari no. pesanan atau nama pembeli...',
+                      hintStyle: const TextStyle(
+                          fontSize: 13, color: AppColors.textSecondary),
+                      prefixIcon: const Icon(Icons.search,
+                          size: 20, color: AppColors.textSecondary),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          vertical: 10, horizontal: 12),
+                      filled: true,
+                      fillColor: AppColors.backgroundLight,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 10),
 
-          // Daftar Pesanan
-          Expanded(
-            child: _buildBody(),
+                  // Chips Filter Kategori
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _filters.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          ChoiceChip(
+                            key: ValueKey('store_order_filter_${_filters[i]}'),
+                            label: Text(
+                              _filters[i],
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: _selectedFilter == _filters[i]
+                                    ? FontWeight.bold
+                                    : FontWeight.w600,
+                                color: _selectedFilter == _filters[i]
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            selected: _selectedFilter == _filters[i],
+                            selectedColor: AppColors.primary,
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: _selectedFilter == _filters[i]
+                                  ? AppColors.primary
+                                  : AppColors.border,
+                            ),
+                            onSelected: (selected) {
+                              if (selected) {
+                                setState(() => _selectedFilter = _filters[i]);
+                                _loadOrders();
+                              }
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
+
+        // Daftar Pesanan
+        body: _buildBody(),
       ),
     );
   }
@@ -353,7 +355,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
     if (_errorMessage != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

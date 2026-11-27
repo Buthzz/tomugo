@@ -281,7 +281,7 @@ class BuyerProductCard extends StatelessWidget {
                           return SizedBox(
                             width: double.infinity,
                             height: 28,
-                            child: ElevatedButton.icon(
+                            child: ElevatedButton(
                               key: ValueKey('add_to_cart_btn_${product.id}'),
                               onPressed: () {
                                 if (onAddToCart != null) {
@@ -300,25 +300,36 @@ class BuyerProductCard extends StatelessWidget {
                                   );
                                 }
                               },
-                              icon: const Icon(
-                                Icons.add_shopping_cart_rounded,
-                                size: 12,
-                              ),
-                              label: const Text(
-                                '+ Keranjang',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
-                                padding: EdgeInsets.zero,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 elevation: 0,
+                              ),
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      size: 12,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      '+ Keranjang',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           );

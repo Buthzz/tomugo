@@ -116,21 +116,22 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Column(
-        children: [
-          // Header Laporan
-          const OwnerHeader(
-            title: 'Laporan penjualan',
-            subtitle: 'Analitik pendapatan, transaksi, dan laba khusus pemilik',
-          ),
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _controller.loadReport,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              // Header Laporan
+              const OwnerHeader(
+                title: 'Laporan penjualan',
+                subtitle:
+                    'Analitik pendapatan, transaksi, dan laba khusus pemilik',
+              ),
 
-          // Konten Laporan
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: _controller.loadReport,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+              // Konten Laporan
+              Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,9 +149,9 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

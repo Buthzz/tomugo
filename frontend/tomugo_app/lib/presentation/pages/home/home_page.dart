@@ -354,9 +354,10 @@ class _HomePageState extends State<HomePage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Flexible(
+                          const Expanded(
                             child: Text(
                               'Katalog Barang',
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 16,
@@ -366,70 +367,85 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Row(
-                            children: [
-                              Text(
-                                '${products.length} barang',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // Toggle Grid / List View Organizer (TMG-44 / TMG-117)
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      key: const ValueKey(
-                                          'buyer_view_mode_grid'),
-                                      icon: const Icon(Icons.grid_view_rounded,
-                                          size: 16),
-                                      color: _isGridView
-                                          ? AppColors.primary
-                                          : AppColors.textMuted,
-                                      tooltip: 'Tampilan Grid (2 kolom)',
-                                      padding: const EdgeInsets.all(5),
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () {
-                                        if (!_isGridView) {
-                                          setState(() => _isGridView = true);
-                                        }
-                                      },
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${products.length} barang',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
                                     ),
-                                    Container(
-                                        width: 1,
-                                        height: 16,
-                                        color: AppColors.border),
-                                    IconButton(
-                                      key: const ValueKey(
-                                          'buyer_view_mode_list'),
-                                      icon: const Icon(Icons.view_list_rounded,
-                                          size: 18),
-                                      color: !_isGridView
-                                          ? AppColors.primary
-                                          : AppColors.textMuted,
-                                      tooltip: 'Tampilan Daftar (List)',
-                                      padding: const EdgeInsets.all(5),
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () {
-                                        if (_isGridView) {
-                                          setState(() => _isGridView = false);
-                                        }
-                                      },
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Toggle Grid / List View Organizer (TMG-44 / TMG-117)
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border:
+                                          Border.all(color: AppColors.border),
                                     ),
-                                  ],
-                                ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          key: const ValueKey(
+                                              'buyer_view_mode_grid'),
+                                          icon: const Icon(
+                                              Icons.grid_view_rounded,
+                                              size: 16),
+                                          color: _isGridView
+                                              ? AppColors.primary
+                                              : AppColors.textMuted,
+                                          tooltip: 'Tampilan Grid (2 kolom)',
+                                          padding: const EdgeInsets.all(5),
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            if (!_isGridView) {
+                                              setState(
+                                                  () => _isGridView = true);
+                                            }
+                                          },
+                                        ),
+                                        Container(
+                                            width: 1,
+                                            height: 16,
+                                            color: AppColors.border),
+                                        IconButton(
+                                          key: const ValueKey(
+                                              'buyer_view_mode_list'),
+                                          icon: const Icon(
+                                              Icons.view_list_rounded,
+                                              size: 18),
+                                          color: !_isGridView
+                                              ? AppColors.primary
+                                              : AppColors.textMuted,
+                                          tooltip: 'Tampilan Daftar (List)',
+                                          padding: const EdgeInsets.all(5),
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            if (_isGridView) {
+                                              setState(
+                                                  () => _isGridView = false);
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ],
                       ),

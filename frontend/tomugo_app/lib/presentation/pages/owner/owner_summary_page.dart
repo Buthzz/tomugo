@@ -43,21 +43,21 @@ class OwnerSummaryPage extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
-          body: Column(
-            children: [
-              // Header Ringkasan
-              OwnerHeader(
-                title: 'Selamat pagi, Ibu Muttayah',
-                subtitle: 'Ringkasan toko hari ini',
-                settingsButtonKey: GuidedTourScope.keyOf(
-                  context,
-                  TourTargetId.ownerSettingsButton,
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                // Header Ringkasan
+                OwnerHeader(
+                  title: 'Selamat pagi, Ibu Muttayah',
+                  subtitle: 'Ringkasan toko hari ini',
+                  settingsButtonKey: GuidedTourScope.keyOf(
+                    context,
+                    TourTargetId.ownerSettingsButton,
+                  ),
                 ),
-              ),
 
-              // Konten Ringkasan
-              Expanded(
-                child: SingleChildScrollView(
+                // Konten Ringkasan
+                Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,8 +357,8 @@ class OwnerSummaryPage extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

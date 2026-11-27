@@ -68,235 +68,246 @@ class _PosCashierPageState extends State<PosCashierPage> {
 
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
-          body: Column(
-            children: [
+          body: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
               // Header Kasir
-              OwnerHeader(
-                title: 'Kasir Toko (POS)',
-                subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
-                showBackButton: widget.showBackButton,
-                onBack: widget.onBack,
-                actionButton: KeyedSubtree(
-                  key: GuidedTourScope.keyOf(
-                    context,
-                    TourTargetId.posStoreOrdersButton,
-                  ),
-                  child: ElevatedButton.icon(
-                    key: const ValueKey('pos_pesanan_masuk_button'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const StoreOrdersPage(showBackButton: true),
+              SliverToBoxAdapter(
+                child: OwnerHeader(
+                  title: 'Kasir Toko (POS)',
+                  subtitle:
+                      'Simulasi transaksi kasir · Sinkron stok & penjualan',
+                  showBackButton: widget.showBackButton,
+                  onBack: widget.onBack,
+                  actionButton: KeyedSubtree(
+                    key: GuidedTourScope.keyOf(
+                      context,
+                      TourTargetId.posStoreOrdersButton,
+                    ),
+                    child: ElevatedButton.icon(
+                      key: const ValueKey('pos_pesanan_masuk_button'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const StoreOrdersPage(showBackButton: true),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.assignment_outlined, size: 16),
+                      label: const Text('Pesanan'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.assignment_outlined, size: 16),
-                    label: const Text('Pesanan'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                       ),
-                      textStyle: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ),
                 ),
               ),
 
               // Banner Kasir POS
-              Container(
-                key: GuidedTourScope.keyOf(context, TourTargetId.posBanner),
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: AppColors.primaryLight.withValues(alpha: 0.5),
-                child: Row(
-                  children: const [
-                    Icon(Icons.point_of_sale_rounded,
-                        color: AppColors.primaryDark, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.primaryDark,
-                          fontWeight: FontWeight.w600,
+              SliverToBoxAdapter(
+                child: Container(
+                  key: GuidedTourScope.keyOf(context, TourTargetId.posBanner),
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  color: AppColors.primaryLight.withValues(alpha: 0.5),
+                  child: Row(
+                    children: const [
+                      Icon(Icons.point_of_sale_rounded,
+                          color: AppColors.primaryDark, size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
               // Bar Pencarian Barang
-              Container(
-                key: GuidedTourScope.keyOf(context, TourTargetId.posSearchBar),
-                color: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() => _searchQuery = val);
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama barang untuk kasir...',
-                    prefixIcon: const Icon(Icons.search,
-                        color: AppColors.textSecondary, size: 20),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              SliverToBoxAdapter(
+                child: Container(
+                  key:
+                      GuidedTourScope.keyOf(context, TourTargetId.posSearchBar),
+                  color: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) {
+                      setState(() => _searchQuery = val);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Cari nama barang untuk kasir...',
+                      prefixIcon: const Icon(Icons.search,
+                          color: AppColors.textSecondary, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
                   ),
                 ),
               ),
 
               // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List (TMG-38)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Menampilkan ${filteredProducts.length} dari ${allProducts.length} barang',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Menampilkan ${filteredProducts.length} dari ${allProducts.length} barang',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Toggle Grid / List View Organizer (TMG-38 / TMG-20)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: const ValueKey('pos_view_mode_grid'),
-                            icon: const Icon(Icons.grid_view_rounded, size: 18),
-                            color: _isGridView
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            tooltip: 'Tampilan Grid (2 kolom)',
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                            onPressed: () {
-                              if (!_isGridView) {
-                                setState(() => _isGridView = true);
-                              }
-                            },
-                          ),
-                          Container(
-                              width: 1, height: 18, color: AppColors.border),
-                          IconButton(
-                            key: const ValueKey('pos_view_mode_list'),
-                            icon: const Icon(Icons.view_list_rounded, size: 20),
-                            color: !_isGridView
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            tooltip: 'Tampilan Daftar (List)',
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                            onPressed: () {
-                              if (_isGridView) {
-                                setState(() => _isGridView = false);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
-              Expanded(
-                child: KeyedSubtree(
-                  key: GuidedTourScope.keyOf(
-                    context,
-                    TourTargetId.posProductArea,
-                  ),
-                  child: filteredProducts.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Barang tidak ditemukan',
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
-                        )
-                      : _isGridView
-                          ? GridView.builder(
-                              key: const ValueKey('pos_product_grid_view'),
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                mainAxisExtent: 236,
-                              ),
-                              itemCount: filteredProducts.length,
-                              itemBuilder: (context, index) {
-                                final product = filteredProducts[index];
-                                final cartItem = _posController.cartItems
-                                    .where(
-                                        (item) => item.product.id == product.id)
-                                    .firstOrNull;
-                                final qtyInCart = cartItem?.quantity ?? 0;
-                                return PosProductGridCard(
-                                  product: product,
-                                  quantityInCart: qtyInCart,
-                                  onAddToCart: () =>
-                                      _posController.addToCart(product),
-                                  onUpdateQuantity: (delta) => _posController
-                                      .updateQuantity(product.id, delta),
-                                );
-                              },
-                            )
-                          : ListView.builder(
-                              key: const ValueKey('pos_product_list_view'),
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                              itemCount: filteredProducts.length,
-                              itemBuilder: (context, index) {
-                                final product = filteredProducts[index];
-                                final cartItem = _posController.cartItems
-                                    .where(
-                                        (item) => item.product.id == product.id)
-                                    .firstOrNull;
-                                final qtyInCart = cartItem?.quantity ?? 0;
-                                return PosProductListCard(
-                                  product: product,
-                                  quantityInCart: qtyInCart,
-                                  onAddToCart: () =>
-                                      _posController.addToCart(product),
-                                  onUpdateQuantity: (delta) => _posController
-                                      .updateQuantity(product.id, delta),
-                                );
+                      const SizedBox(width: 8),
+                      // Toggle Grid / List View Organizer (TMG-38 / TMG-20)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const ValueKey('pos_view_mode_grid'),
+                              icon:
+                                  const Icon(Icons.grid_view_rounded, size: 18),
+                              color: _isGridView
+                                  ? AppColors.primary
+                                  : AppColors.textMuted,
+                              tooltip: 'Tampilan Grid (2 kolom)',
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: () {
+                                if (!_isGridView) {
+                                  setState(() => _isGridView = true);
+                                }
                               },
                             ),
+                            Container(
+                                width: 1, height: 18, color: AppColors.border),
+                            IconButton(
+                              key: const ValueKey('pos_view_mode_list'),
+                              icon:
+                                  const Icon(Icons.view_list_rounded, size: 20),
+                              color: !_isGridView
+                                  ? AppColors.primary
+                                  : AppColors.textMuted,
+                              tooltip: 'Tampilan Daftar (List)',
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: () {
+                                if (_isGridView) {
+                                  setState(() => _isGridView = false);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
+
+            // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
+            body: KeyedSubtree(
+              key: GuidedTourScope.keyOf(
+                context,
+                TourTargetId.posProductArea,
+              ),
+              child: filteredProducts.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Barang tidak ditemukan',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    )
+                  : _isGridView
+                      ? GridView.builder(
+                          key: const ValueKey('pos_product_grid_view'),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            mainAxisExtent: 236 +
+                                ((MediaQuery.textScalerOf(context).scale(14.0) /
+                                                14.0 -
+                                            1.0)
+                                        .clamp(0.0, 2.0) *
+                                    80.0),
+                          ),
+                          itemCount: filteredProducts.length,
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+                            final cartItem = _posController.cartItems
+                                .where((item) => item.product.id == product.id)
+                                .firstOrNull;
+                            final qtyInCart = cartItem?.quantity ?? 0;
+                            return PosProductGridCard(
+                              product: product,
+                              quantityInCart: qtyInCart,
+                              onAddToCart: () =>
+                                  _posController.addToCart(product),
+                              onUpdateQuantity: (delta) => _posController
+                                  .updateQuantity(product.id, delta),
+                            );
+                          },
+                        )
+                      : ListView.builder(
+                          key: const ValueKey('pos_product_list_view'),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                          itemCount: filteredProducts.length,
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+                            final cartItem = _posController.cartItems
+                                .where((item) => item.product.id == product.id)
+                                .firstOrNull;
+                            final qtyInCart = cartItem?.quantity ?? 0;
+                            return PosProductListCard(
+                              product: product,
+                              quantityInCart: qtyInCart,
+                              onAddToCart: () =>
+                                  _posController.addToCart(product),
+                              onUpdateQuantity: (delta) => _posController
+                                  .updateQuantity(product.id, delta),
+                            );
+                          },
+                        ),
+            ),
           ),
 
           // Bar Bawah Keranjang Transaksi

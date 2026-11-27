@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
@@ -1435,6 +1437,59 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Kartu Putar Ulang Panduan Penggunaan dari Pengaturan (TMG-88)
+                    Material(
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        key: const ValueKey('settings_guided_tour_tile'),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.explore_outlined,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          'Panduan Penggunaan',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Buka kembali tur fitur toko untuk Pemilik Toko',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                          GuidedTourController().startManualReplay(
+                            allowedShellRoles: const {TourRole.owner},
+                          );
+                        },
+                      ),
                     ),
                   ],
                   // Kartu Reset Data Pengujian (Demo Tool - hanya debug/non-release)

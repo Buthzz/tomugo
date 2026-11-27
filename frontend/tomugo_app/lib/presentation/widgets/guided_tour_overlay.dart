@@ -272,15 +272,27 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
           final double spaceAbove =
               spotlight != null ? spotlight.top - safeTop - 14 : 0;
 
-          final bool useFallbackCenter =
-              spotlight == null || (spaceBelow < 170 && spaceAbove < 170);
+          final double textScale = media.textScaler.scale(14.0) / 14.0;
+          final double minTooltipHeight = math.min(
+            usableHeight,
+            textScale >= 1.3 ? 250.0 : 170.0,
+          );
+          final bool useFallbackCenter = spotlight == null ||
+              (spaceBelow < minTooltipHeight && spaceAbove < minTooltipHeight);
           final bool placeBelow = !useFallbackCenter &&
-              (spaceBelow >= 210 || spaceBelow >= spaceAbove);
+              (spaceBelow >= math.max(210.0, minTooltipHeight) ||
+                  spaceBelow >= spaceAbove);
           final double maxAvailableHeight = useFallbackCenter
-              ? math.min(340.0, usableHeight)
+              ? math.min(
+                  usableHeight,
+                  textScale >= 1.3
+                      ? math.max(340.0, usableHeight * 0.78)
+                      : 340.0,
+                )
               : math.min(
                   usableHeight,
-                  math.max(150.0, placeBelow ? spaceBelow : spaceAbove),
+                  math.max(
+                      minTooltipHeight, placeBelow ? spaceBelow : spaceAbove),
                 );
 
           return Semantics(
@@ -381,13 +393,13 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: AppColors.border, width: 1),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Baris progress langkah + tombol Lewati
+              // Baris progress langkah + tombol Lewati (teremat tetap terlihat)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -453,7 +465,7 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
 
               // Bilah progress halus
               ClipRRect(
@@ -472,54 +484,64 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // Judul langkah + ikon
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundLight,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      step.icon,
-                      size: 20,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      step.title,
-                      key: const ValueKey('guided_tour_step_title'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        height: 1.25,
+              // Area konten bergulir (judul + deskripsi) agar tombol aksi tidak pernah terpotong
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.backgroundLight,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              step.icon,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              step.title,
+                              key: const ValueKey('guided_tour_step_title'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-              // Deskripsi ringkas Bahasa Indonesia
-              Text(
-                step.description,
-                key: const ValueKey('guided_tour_step_description'),
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                  height: 1.45,
+                      // Deskripsi ringkas Bahasa Indonesia
+                      Text(
+                        step.description,
+                        key: const ValueKey('guided_tour_step_description'),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          color: AppColors.textSecondary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // Tombol aksi besar dan mudah disentuh (Kembali & Lanjut/Selesai)
+              // Tombol aksi besar dan mudah disentuh (selalu terlihat di bawah kartu)
               Row(
                 children: [
                   if (_tourController.canGoBack) ...[
@@ -532,19 +554,24 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
                           side: const BorderSide(color: AppColors.primary),
                           minimumSize: const Size(0, 44),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 8,
                             vertical: 10,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Kembali',
-                          semanticsLabel: 'Kembali ke langkah sebelumnya',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Kembali',
+                            semanticsLabel: 'Kembali ke langkah sebelumnya',
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -561,21 +588,26 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
                         elevation: 0,
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
+                          horizontal: 10,
                           vertical: 10,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: Text(
-                        _tourController.isLastStep ? 'Selesai' : 'Lanjut',
-                        semanticsLabel: _tourController.isLastStep
-                            ? 'Selesaikan panduan penggunaan'
-                            : 'Lanjut ke langkah berikutnya',
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _tourController.isLastStep ? 'Selesai' : 'Lanjut',
+                          semanticsLabel: _tourController.isLastStep
+                              ? 'Selesaikan panduan penggunaan'
+                              : 'Lanjut ke langkah berikutnya',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
