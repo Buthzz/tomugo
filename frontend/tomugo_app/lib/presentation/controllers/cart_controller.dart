@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../core/errors/app_exception.dart';
+import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/cart_item_model.dart';
 import '../../data/models/order_model.dart';
 import '../../data/models/product_model.dart';
@@ -58,10 +61,28 @@ class CartController extends ChangeNotifier {
   OrderRepository _orderRepository;
   ProductController _productController;
   AuthController _authController;
+  final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
 
   /// Penyimpanan keranjang belanja terisolasi berbasis user ID
   /// Menjamin pembeli lain tidak dapat mengakses keranjang pengguna pertama
   final Map<String, List<CartItemModel>> _userCarts = {};
+
+  void _persistCart(String uid) {
+    if (uid.trim().isEmpty) return;
+    final list = List<CartItemModel>.from(_userCarts[uid] ?? const []);
+    unawaited(_localDataSource.saveCartItems(userId: uid, items: list));
+  }
+
+  /// Memulihkan keranjang tersimpan milik pengguna aktif saat aplikasi dimulai ulang.
+  Future<void> restoreFromStorage() async {
+    final uid = activeUserId;
+    if (uid.trim().isEmpty) return;
+    final items = await _localDataSource.loadCartItems(uid);
+    if (items.isNotEmpty) {
+      _userCarts[uid] = items;
+      notifyListeners();
+    }
+  }
 
   bool _isCheckingOut = false;
   String? _errorMessage;
@@ -170,6 +191,7 @@ class CartController extends ChangeNotifier {
         quantity: safeQty,
       );
 
+      _persistCart(uid);
       notifyListeners();
 
       if (targetQty > currentProduct.stock) {
@@ -194,6 +216,7 @@ class CartController extends ChangeNotifier {
         quantity: safeQty,
       ));
 
+      _persistCart(uid);
       notifyListeners();
 
       if (quantity > currentProduct.stock) {
@@ -226,6 +249,7 @@ class CartController extends ChangeNotifier {
 
     if (newQuantity <= 0) {
       cartList.removeAt(index);
+      _persistCart(uid);
       notifyListeners();
       return true;
     }
@@ -240,6 +264,7 @@ class CartController extends ChangeNotifier {
         product: currentProduct,
         quantity: currentProduct.stock,
       );
+      _persistCart(uid);
       notifyListeners();
       return false; // Ditahan pada batas maksimal
     }
@@ -248,6 +273,7 @@ class CartController extends ChangeNotifier {
       product: currentProduct,
       quantity: newQuantity,
     );
+    _persistCart(uid);
     notifyListeners();
     return true;
   }
@@ -269,6 +295,7 @@ class CartController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.isEmpty) return;
     _userCarts[uid]?.removeWhere((i) => i.product.id == productId);
+    _persistCart(uid);
     notifyListeners();
   }
 
@@ -277,6 +304,7 @@ class CartController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.isEmpty) return;
     _userCarts[uid]?.clear();
+    _persistCart(uid);
     notifyListeners();
   }
 
@@ -306,6 +334,16 @@ class CartController extends ChangeNotifier {
       _errorMessage = msg;
       notifyListeners();
       throw Exception(msg);
+    }
+
+    if (_orderRepository is OrderRepositoryImpl &&
+        (_authController.accessToken == null ||
+            _authController.accessToken!.trim().isEmpty)) {
+      const msg =
+          'Sesi login Anda tidak valid atau kedaluwarsa. Silakan masuk ulang.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw const ClientException(message: msg, statusCode: 401);
     }
 
     final uid = activeUserId;
@@ -396,6 +434,7 @@ class CartController extends ChangeNotifier {
 
       // Kosongkan keranjang belanja pengguna yang berhasil checkout
       _userCarts[uid]?.clear();
+      _persistCart(uid);
       _lastCreatedOrder = order;
       _isCheckingOut = false;
       notifyListeners();

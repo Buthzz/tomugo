@@ -30,7 +30,7 @@ class OwnerProductGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = AuthController().userRole;
-    final isOwner = role == null || RouteGuard.canViewBuyPrice(role);
+    final isOwner = RouteGuard.canViewBuyPrice(role);
 
     // Penentuan badge status stok
     final Color badgeBgColor;

@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/pos_controller.dart';
+import '../auth/access_denied_page.dart';
 import '../profile/profile_page.dart';
 import 'owner_report_page.dart';
 import 'owner_summary_page.dart';
@@ -62,6 +63,14 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   Widget build(BuildContext context) {
     final role = AuthController().userRole;
     final isCashier = role == UserRole.cashier;
+    final isAuthorizedOwner = role == UserRole.owner || role == UserRole.admin;
+
+    if (!isCashier && !isAuthorizedOwner) {
+      return const AccessDeniedPage(
+        featureName: 'Portal Pengelola Toko',
+        requiredRole: 'Pemilik Toko / Kasir',
+      );
+    }
 
     // 1. Konfigurasi halaman berdasarkan peran pengguna (Phase 4 & Phase 5)
     final List<Widget> pages = isCashier

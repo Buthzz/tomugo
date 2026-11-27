@@ -1,5 +1,7 @@
 // Implementasi repository autentikasi resmi TOMUGO terhubung ke backend RESTful API (TMG-17, TMG-18)
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
@@ -10,15 +12,41 @@ import '../models/auth_user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final ApiClient _apiClient;
+  final http.Client _httpClient;
+  final bool _enableDebugRoleSwitch;
   AuthUser? _currentUser;
   String? _accessToken;
   String? _refreshToken;
 
-  AuthRepositoryImpl({ApiClient? apiClient})
-      : _apiClient = apiClient ?? HttpApiClient();
+  AuthRepositoryImpl({
+    ApiClient? apiClient,
+    http.Client? httpClient,
+    bool enableDebugRoleSwitch = false,
+  })  : _apiClient = apiClient ?? HttpApiClient(),
+        _httpClient = httpClient ?? http.Client(),
+        _enableDebugRoleSwitch = enableDebugRoleSwitch;
 
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
+
+  /// Mode switch peran via backend HANYA boleh aktif pada environment pengujian
+  /// non-produksi yang secara eksplisit diizinkan (bukan build release / API produksi).
+  bool get canDebugRoleSwitch =>
+      !kReleaseMode &&
+      kDebugMode &&
+      _enableDebugRoleSwitch &&
+      (_apiClient is! HttpApiClient ||
+          !ApiConstants.baseUrl.contains('api-tomugo.zenx.my.id'));
+
+  /// Memulihkan state sesi tersimpan ke repository saat aplikasi dimulai ulang.
+  void restoreSession(
+    AuthUser? user, {
+    String? refreshToken,
+  }) {
+    _currentUser = user;
+    _accessToken = user?.token;
+    _refreshToken = refreshToken;
+  }
 
   @override
   Future<AuthResult> loginWithEmailPassword({
@@ -141,15 +169,16 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  /// Khusus mode uji debug (`kDebugMode`) untuk peralihan peran pengujian melalui backend.
-  /// Dilarang keras berjalan di release build (`kReleaseMode`).
+  /// Khusus pengujian terisolasi non-produksi (`enableDebugRoleSwitch: true`).
+  /// Tidak pernah mengirim token mock pada rilis produksi atau host produksi.
   Future<AuthResult> debugSwitchRoleWithBackend({
     required String email,
   }) async {
-    if (kReleaseMode || !kDebugMode) {
+    if (!canDebugRoleSwitch) {
       return const AuthResult(
         status: AuthStatus.authFailed,
-        errorMessage: 'Mode pengujian tidak tersedia pada rilis produksi.',
+        errorMessage:
+            'Mode pengujian tidak diizinkan mengirim token mock ke lingkungan ini.',
       );
     }
 
@@ -212,14 +241,14 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    // Keamanan wajib: jangan pernah membuat token palsu atau default mock-google-owner
-    // ketika Google ID token kosong / gagal diperoleh dari provider.
+    // Keamanan wajib (P0): tolak token kosong maupun token mock-* pada jalur login Google resmi.
     final trimmedToken = emailOrToken?.trim() ?? '';
-    if (trimmedToken.isEmpty) {
+    if (trimmedToken.isEmpty ||
+        trimmedToken.toLowerCase().startsWith('mock-google-')) {
       return const AuthResult(
         status: AuthStatus.authFailed,
         errorMessage:
-            'Token autentikasi Google tidak valid atau kosong. Silakan coba masuk kembali.',
+            'Token autentikasi Google tidak valid atau tidak sah. Silakan masuk ulang dengan Google.',
       );
     }
 
@@ -235,20 +264,77 @@ class AuthRepositoryImpl implements AuthRepository {
     required bool agreedToTerms,
     String? onboardingToken,
   }) async {
-    final user = AuthUser(
-      id: 'usr-completed-001',
-      email: email,
-      name: name,
-      phoneNumber: phoneNumber,
-      role: role,
-      isProfileComplete: true,
-      authProvider: AuthProvider.google,
-    );
-    _currentUser = user;
-    return AuthResult(
-      status: AuthStatus.authenticated,
-      user: user,
-    );
+    if (!agreedToTerms) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+      );
+    }
+
+    final token = (_accessToken ?? onboardingToken)?.trim() ?? '';
+    if (token.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Sesi autentikasi Google tidak ditemukan. Silakan masuk ulang.',
+      );
+    }
+
+    final cleanPhone = phoneNumber.trim();
+    if (cleanPhone.length < 10) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Nomor HP minimal 10 digit.',
+      );
+    }
+
+    try {
+      final response = await _apiClient.patch(
+        '/api/v1/users/me',
+        body: {
+          if (name.trim().isNotEmpty) 'name': name.trim(),
+          'phone': cleanPhone,
+        },
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      final dynamic data = response['data'];
+      if (data is Map<String, dynamic>) {
+        final user = _parseUserFromMap(data, token: token);
+        if (user.id.isNotEmpty && user.email.isNotEmpty) {
+          _accessToken = token;
+          _currentUser = user;
+          return AuthResult(
+            status: AuthStatus.authenticated,
+            user: user,
+          );
+        }
+      }
+
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Format respon pembaruan profil tidak valid.',
+      );
+    } on ClientException catch (e) {
+      return AuthResult(
+        status: e.statusCode == 401
+            ? AuthStatus.sessionExpired
+            : AuthStatus.authFailed,
+        errorMessage:
+            e.message.isNotEmpty ? e.message : 'Gagal menyimpan profil.',
+      );
+    } on NetworkException catch (e) {
+      return AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: e.message,
+      );
+    } catch (_) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Gagal melengkapi profil ke server.',
+      );
+    }
   }
 
   @override
@@ -301,9 +387,6 @@ class AuthRepositoryImpl implements AuthRepository {
     return _currentUser;
   }
 
-  // Cache lokal kasir saat offline / fallback
-  final List<AuthUser> _localCashiers = [];
-
   @override
   Future<AuthUser?> updateProfile({
     String? name,
@@ -349,14 +432,31 @@ class AuthRepositoryImpl implements AuthRepository {
     required List<int> fileBytes,
     required String filename,
   }) async {
-    if (_currentUser == null) return null;
+    if (_currentUser == null) {
+      throw const ClientException(
+        message:
+            'Sesi pengguna tidak ditemukan. Silakan masuk terlebih dahulu.',
+        statusCode: 401,
+      );
+    }
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi login tidak valid. Silakan masuk ulang.',
+        statusCode: 401,
+      );
+    }
+    if (fileBytes.isEmpty) {
+      throw const ClientException(
+        message: 'Berkas foto profil kosong atau tidak valid.',
+        statusCode: 400,
+      );
+    }
 
     try {
       final uri = Uri.parse('${ApiConstants.baseUrl}/api/v1/users/me/avatar');
       final request = http.MultipartRequest('POST', uri);
-      if (_accessToken != null) {
-        request.headers['Authorization'] = 'Bearer $_accessToken';
-      }
+      request.headers['Authorization'] = 'Bearer $token';
       request.files.add(
         http.MultipartFile.fromBytes(
           'avatar',
@@ -365,52 +465,90 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
 
-      final streamedResponse = await request.send();
+      final streamedResponse =
+          await _httpClient.send(request).timeout(const Duration(seconds: 30));
       final response = await http.Response.fromStream(streamedResponse);
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        final avatarUrl = body['data']?['avatar_url'] as String?;
-        if (avatarUrl != null && avatarUrl.isNotEmpty) {
-          return await updateProfile(avatarUrl: avatarUrl);
-        }
-      }
-    } catch (_) {}
 
-    final fallbackUrl =
-        'https://r2-tomugo.zenx.my.id/avatars/${_currentUser!.id}-${DateTime.now().millisecondsSinceEpoch}.webp';
-    return updateProfile(avatarUrl: fallbackUrl);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        final dynamic data =
+            decoded is Map<String, dynamic> ? decoded['data'] : null;
+        if (data is Map<String, dynamic>) {
+          final avatarUrl = (data['avatar_url'] as String?)?.trim() ?? '';
+          if (avatarUrl.isNotEmpty) {
+            if ((data['email'] ?? '').toString().trim().isNotEmpty) {
+              _currentUser = _parseUserFromMap(data, token: token);
+              return _currentUser;
+            }
+            return await updateProfile(avatarUrl: avatarUrl);
+          }
+        }
+        throw const ServerException(
+          message: 'Server tidak mengembalikan URL foto profil yang valid.',
+        );
+      } else if (response.statusCode >= 400 && response.statusCode < 500) {
+        String errMsg = 'Gagal mengunggah foto profil (${response.statusCode})';
+        try {
+          final errBody = jsonDecode(response.body);
+          if (errBody is Map && errBody['message'] != null) {
+            errMsg = errBody['message'].toString();
+          }
+        } catch (_) {}
+        throw ClientException(message: errMsg, statusCode: response.statusCode);
+      } else {
+        throw ServerException(
+          message:
+              'Server gagal mengunggah foto profil (${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      }
+    } on TimeoutException {
+      throw const NetworkException(
+        message: 'Waktu unggah foto profil habis. Silakan coba lagi.',
+      );
+    } on SocketException catch (e) {
+      throw NetworkException(
+        message: 'Koneksi terputus saat mengunggah foto profil. (${e.message})',
+      );
+    } on http.ClientException catch (e) {
+      throw NetworkException(
+        message: 'Gagal mengunggah foto profil ke server: ${e.message}',
+      );
+    }
   }
 
   @override
   Future<List<AuthUser>> getCashiers() async {
-    try {
-      if (_accessToken != null) {
-        final response = await _apiClient.get(
-          '/api/v1/cashiers',
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-        final dynamic data = response['data'];
-        if (data is List) {
-          final list = data.map((item) {
-            final map = item as Map<String, dynamic>;
-            return AuthUser(
-              id: (map['id'] ?? '').toString(),
-              email: (map['email'] ?? '').toString(),
-              name: (map['name'] ?? 'Kasir').toString(),
-              phoneNumber: map['phone'] as String?,
-              role: UserRole.cashier,
-              isProfileComplete: true,
-              isActive: map['is_active'] as bool? ?? true,
-            );
-          }).toList();
-          _localCashiers.clear();
-          _localCashiers.addAll(list);
-          return list;
-        }
-      }
-    } catch (_) {}
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk mengakses daftar kasir.',
+        statusCode: 401,
+      );
+    }
 
-    return List.unmodifiable(_localCashiers);
+    final response = await _apiClient.get(
+      '/api/v1/cashiers',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final dynamic data = response['data'];
+    if (data is List) {
+      return data.map((item) {
+        final map = item as Map<String, dynamic>;
+        return AuthUser(
+          id: (map['id'] ?? '').toString(),
+          email: (map['email'] ?? '').toString(),
+          name: (map['name'] ?? 'Kasir').toString(),
+          phoneNumber: map['phone'] as String?,
+          role: UserRole.cashier,
+          isProfileComplete: true,
+          isActive: map['is_active'] as bool? ?? true,
+        );
+      }).toList(growable: false);
+    }
+    throw const ServerException(
+      message: 'Format daftar kasir dari server tidak dikenali.',
+    );
   }
 
   @override
@@ -420,47 +558,39 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phone,
     String? password,
   }) async {
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk membuat akun kasir.',
+        statusCode: 401,
+      );
+    }
+
     final cleanEmail = email.trim().toLowerCase();
-    final newCashier = AuthUser(
-      id: 'usr-cashier-${DateTime.now().millisecondsSinceEpoch}',
-      email: cleanEmail,
-      name: name.trim(),
-      phoneNumber: phone.trim(),
-      role: UserRole.cashier,
-      isProfileComplete: true,
-      isActive: true,
+    final response = await _apiClient.post(
+      '/api/v1/cashiers',
+      body: {
+        'name': name.trim(),
+        'email': cleanEmail,
+        'phone': phone.trim(),
+      },
+      headers: {'Authorization': 'Bearer $token'},
     );
-
-    try {
-      if (_accessToken != null) {
-        final response = await _apiClient.post(
-          '/api/v1/cashiers',
-          body: {
-            'name': name.trim(),
-            'email': cleanEmail,
-            'phone': phone.trim(),
-          },
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-        final dynamic data = response['data'];
-        if (data is Map<String, dynamic>) {
-          final created = AuthUser(
-            id: (data['id'] ?? newCashier.id).toString(),
-            email: (data['email'] ?? cleanEmail).toString(),
-            name: (data['name'] ?? name).toString(),
-            phoneNumber: (data['phone'] ?? phone).toString(),
-            role: UserRole.cashier,
-            isProfileComplete: true,
-            isActive: data['is_active'] as bool? ?? true,
-          );
-          _localCashiers.insert(0, created);
-          return created;
-        }
-      }
-    } catch (_) {}
-
-    _localCashiers.insert(0, newCashier);
-    return newCashier;
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      return AuthUser(
+        id: (data['id'] ?? '').toString(),
+        email: (data['email'] ?? cleanEmail).toString(),
+        name: (data['name'] ?? name).toString(),
+        phoneNumber: (data['phone'] ?? phone).toString(),
+        role: UserRole.cashier,
+        isProfileComplete: true,
+        isActive: data['is_active'] as bool? ?? true,
+      );
+    }
+    throw const ServerException(
+      message: 'Server gagal mengembalikan data akun kasir yang dibuat.',
+    );
   }
 
   @override
@@ -470,39 +600,44 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String phone,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
-    try {
-      if (_accessToken != null) {
-        await _apiClient.put(
-          '/api/v1/cashiers/$id',
-          body: {
-            'name': name.trim(),
-            'email': cleanEmail,
-            'phone': phone.trim(),
-          },
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-      }
-    } catch (_) {}
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk memperbarui kasir.',
+        statusCode: 401,
+      );
+    }
 
-    final index = _localCashiers
-        .indexWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
-    final updated = AuthUser(
+    final cleanEmail = email.trim().toLowerCase();
+    final response = await _apiClient.put(
+      '/api/v1/cashiers/$id',
+      body: {
+        'name': name.trim(),
+        'email': cleanEmail,
+        'phone': phone.trim(),
+      },
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      return AuthUser(
+        id: (data['id'] ?? id).toString(),
+        email: (data['email'] ?? cleanEmail).toString(),
+        name: (data['name'] ?? name).toString(),
+        phoneNumber: (data['phone'] ?? phone).toString(),
+        role: UserRole.cashier,
+        isProfileComplete: true,
+        isActive: data['is_active'] as bool? ?? true,
+      );
+    }
+    return AuthUser(
       id: id,
       name: name.trim(),
       email: cleanEmail,
       phoneNumber: phone.trim(),
       role: UserRole.cashier,
       isProfileComplete: true,
-      isActive: index >= 0 ? _localCashiers[index].isActive : true,
     );
-
-    if (index >= 0) {
-      _localCashiers[index] = updated;
-    } else {
-      _localCashiers.add(updated);
-    }
-    return updated;
   }
 
   @override
@@ -511,34 +646,27 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required bool isActive,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
-    final targetId = id ??
-        _localCashiers
-            .firstWhere(
-              (c) => c.email.toLowerCase() == cleanEmail,
-              orElse: () => const AuthUser(id: '', email: '', name: ''),
-            )
-            .id;
-
-    try {
-      if (_accessToken != null && targetId.isNotEmpty) {
-        await _apiClient.patch(
-          '/api/v1/cashiers/$targetId/status',
-          body: {'is_active': isActive},
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-      }
-    } catch (_) {}
-
-    final index = _localCashiers.indexWhere((c) =>
-        c.email.toLowerCase() == cleanEmail ||
-        (targetId.isNotEmpty && c.id == targetId));
-    if (index >= 0) {
-      _localCashiers[index] =
-          _localCashiers[index].copyWith(isActive: isActive);
-      return true;
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk mengubah status kasir.',
+        statusCode: 401,
+      );
     }
-    return true;
+    final targetId = id?.trim() ?? '';
+    if (targetId.isEmpty) {
+      throw const ClientException(
+        message: 'ID akun kasir wajib disertakan.',
+        statusCode: 400,
+      );
+    }
+
+    final response = await _apiClient.patch(
+      '/api/v1/cashiers/$targetId/status',
+      body: {'is_active': isActive},
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    return response['success'] == true;
   }
 
   @override
@@ -546,18 +674,24 @@ class AuthRepositoryImpl implements AuthRepository {
     required String id,
     required String email,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
-    try {
-      if (_accessToken != null && id.isNotEmpty) {
-        await _apiClient.delete(
-          '/api/v1/cashiers/$id',
-          headers: {'Authorization': 'Bearer $_accessToken'},
-        );
-      }
-    } catch (_) {}
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk menghapus kasir.',
+        statusCode: 401,
+      );
+    }
+    if (id.trim().isEmpty) {
+      throw const ClientException(
+        message: 'ID akun kasir wajib disertakan.',
+        statusCode: 400,
+      );
+    }
 
-    _localCashiers
-        .removeWhere((c) => c.id == id || c.email.toLowerCase() == cleanEmail);
-    return true;
+    final response = await _apiClient.delete(
+      '/api/v1/cashiers/$id',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    return response['success'] == true;
   }
 }

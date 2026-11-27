@@ -56,6 +56,18 @@ class ProductThumbnail extends StatelessWidget {
                     fit: fit,
                     cacheWidth: cacheWidth,
                     filterQuality: FilterQuality.medium,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        alignment: Alignment.center,
+                        color: AppColors.backgroundLight,
+                        child: Icon(
+                          resolveFallbackIcon(product.name, product.category),
+                          size: fallbackIconSize * 0.8,
+                          color: AppColors.primary.withValues(alpha: 0.35),
+                        ),
+                      );
+                    },
                     errorBuilder: (context, error, stackTrace) {
                       return _buildFallbackPlaceholder();
                     },

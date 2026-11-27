@@ -1953,6 +1953,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                         backgroundColor: AppColors.success,
                                       ),
                                     );
+                                  } else if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          authController.errorMessage ??
+                                              'Gagal mengunggah foto profil.',
+                                        ),
+                                        backgroundColor: AppColors.danger,
+                                      ),
+                                    );
                                   }
                                 }
                               },
@@ -1998,6 +2008,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                         content: Text(
                                             'Foto kamera berhasil diunggah ke R2 (WebP)!'),
                                         backgroundColor: AppColors.success,
+                                      ),
+                                    );
+                                  } else if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          authController.errorMessage ??
+                                              'Gagal mengunggah foto kamera.',
+                                        ),
+                                        backgroundColor: AppColors.danger,
                                       ),
                                     );
                                   }

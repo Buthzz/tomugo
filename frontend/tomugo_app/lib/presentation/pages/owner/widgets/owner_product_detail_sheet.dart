@@ -59,8 +59,8 @@ class OwnerProductDetailSheet extends StatelessWidget {
     }
 
     final role = AuthController().userRole;
-    final canViewBuyPrice = role == null || RouteGuard.canViewBuyPrice(role);
-    final canManage = role == null || RouteGuard.canManageCashiers(role);
+    final canViewBuyPrice = RouteGuard.canViewBuyPrice(role);
+    final canManage = RouteGuard.canManageCashiers(role);
 
     return Container(
       key: ValueKey('owner_product_detail_sheet_${product.id}'),

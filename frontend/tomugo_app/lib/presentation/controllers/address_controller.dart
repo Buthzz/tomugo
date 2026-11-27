@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/address_model.dart';
 import 'auth_controller.dart';
 
@@ -23,6 +25,7 @@ class AddressController extends ChangeNotifier {
   AddressController._internal() : _authController = AuthController();
 
   AuthController _authController;
+  final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
 
   /// Penyimpanan alamat per user id
   final Map<String, List<AddressModel>> _userAddresses = {};
@@ -32,6 +35,36 @@ class AddressController extends ChangeNotifier {
 
   /// Metode pengantaran aktif: Diantar atau Ambil di Toko
   DeliveryMethod _deliveryMethod = DeliveryMethod.delivery;
+
+  void _persistAddresses(String uid) {
+    if (uid.trim().isEmpty) return;
+    unawaited(_localDataSource.saveAddresses(
+      userId: uid,
+      addresses: List<AddressModel>.from(_userAddresses[uid] ?? const []),
+      selectedAddressId: _selectedAddressIds[uid],
+      deliveryMethod: _deliveryMethod.name,
+    ));
+  }
+
+  /// Memulihkan alamat dan preferensi pengiriman milik pengguna aktif.
+  Future<void> restoreFromStorage() async {
+    final uid = activeUserId;
+    if (uid.trim().isEmpty) return;
+    final state = await _localDataSource.loadAddresses(uid);
+    if (state.addresses.isNotEmpty) {
+      _userAddresses[uid] = List<AddressModel>.from(state.addresses);
+    }
+    if (state.selectedAddressId != null &&
+        state.selectedAddressId!.trim().isNotEmpty) {
+      _selectedAddressIds[uid] = state.selectedAddressId!.trim();
+    }
+    if (state.deliveryMethod == DeliveryMethod.pickup.name) {
+      _deliveryMethod = DeliveryMethod.pickup;
+    } else if (state.deliveryMethod == DeliveryMethod.delivery.name) {
+      _deliveryMethod = DeliveryMethod.delivery;
+    }
+    notifyListeners();
+  }
 
   void setAuthController(AuthController controller) {
     _authController = controller;
@@ -47,6 +80,7 @@ class AddressController extends ChangeNotifier {
   void setDeliveryMethod(DeliveryMethod method) {
     if (_deliveryMethod != method) {
       _deliveryMethod = method;
+      _persistAddresses(activeUserId);
       notifyListeners();
     }
   }
@@ -86,6 +120,7 @@ class AddressController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.isEmpty) return;
     _selectedAddressIds[uid] = addressId;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
@@ -109,6 +144,7 @@ class AddressController extends ChangeNotifier {
     list.insert(0, finalAddress);
     _userAddresses[uid] = list;
     _selectedAddressIds[uid] = finalAddress.id;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
@@ -128,6 +164,7 @@ class AddressController extends ChangeNotifier {
 
     list[index] = updatedAddress.copyWith(userId: uid);
     _userAddresses[uid] = list;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
@@ -150,6 +187,7 @@ class AddressController extends ChangeNotifier {
       }
     }
 
+    _persistAddresses(uid);
     notifyListeners();
   }
 
@@ -166,6 +204,7 @@ class AddressController extends ChangeNotifier {
 
     _userAddresses[uid] = list;
     _selectedAddressIds[uid] = addressId;
+    _persistAddresses(uid);
     notifyListeners();
   }
 

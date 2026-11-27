@@ -509,8 +509,11 @@ void main() {
         (WidgetTester tester) async {
       configureViewport(tester);
 
-      // Pasang AuthRepositoryImpl dengan backend stub (tanpa fallback offline palsu)
-      final prodRepo = AuthRepositoryImpl(apiClient: _StubDebugApiClient());
+      // Pasang AuthRepositoryImpl mode non-produksi terisolasi (tanpa menyentuh host produksi)
+      final prodRepo = AuthRepositoryImpl(
+        apiClient: _StubDebugApiClient(),
+        enableDebugRoleSwitch: true,
+      );
       authController.setRepository(prodRepo);
 
       // Mulai sebagai Owner
@@ -567,6 +570,49 @@ void main() {
       expect(authController.userRole, UserRole.buyer);
       expect(authController.currentUser?.email, 'buyer@tomugo.com');
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets(
+        '11. AuthRepositoryImpl default (konfigurasi produksi) menolak mock switch peran dan tidak mengirim token mock-*',
+        (WidgetTester tester) async {
+      configureViewport(tester);
+
+      final prodDefaultRepo =
+          AuthRepositoryImpl(apiClient: _StubDebugApiClient());
+      authController.setRepository(prodDefaultRepo);
+
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-owner-real',
+        email: 'owner@tomugo.com',
+        name: 'Pemilik Toko',
+        role: UserRole.owner,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: OwnerHeader(
+              title: 'Dashboard Toko',
+              subtitle: 'Ringkasan operasional',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Mode mock tidak tersedia pada lingkungan ini'),
+        findsOneWidget,
+      );
+      expect(find.text('Uji sebagai Kasir'), findsNothing);
+
+      final directResult =
+          await authController.debugSwitchRole(email: 'owner@tomugo.com');
+      expect(directResult.status, AuthStatus.authFailed);
     });
   });
 }

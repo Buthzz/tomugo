@@ -1,8 +1,9 @@
-// Controller autentikasi in-memory untuk TOMUGO
+// Controller autentikasi dengan dukungan persistensi sesi lokal TOMUGO
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../core/auth/google_sign_in_helper.dart';
 import '../../core/errors/app_exception.dart';
+import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/auth_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
@@ -10,15 +11,24 @@ import '../../domain/repositories/auth_repository.dart';
 
 class AuthController extends ChangeNotifier {
   static final AuthController _instance = AuthController._internal();
-  factory AuthController({AuthRepository? repository}) {
+  factory AuthController({
+    AuthRepository? repository,
+    AuthLocalDataSource? localDataSource,
+  }) {
     if (repository != null) {
       _instance._repository = repository;
     }
+    if (localDataSource != null) {
+      _instance._localDataSource = localDataSource;
+    }
     return _instance;
   }
-  AuthController._internal() : _repository = AuthRepositoryImpl();
+  AuthController._internal()
+      : _repository = AuthRepositoryImpl(),
+        _localDataSource = AuthLocalDataSource();
 
   AuthRepository _repository;
+  AuthLocalDataSource _localDataSource;
 
   AuthUser? _currentUser;
   AuthUser? _pendingGoogleUser;
@@ -44,6 +54,32 @@ class AuthController extends ChangeNotifier {
   bool get isGuest => !isAuthenticated;
   UserRole? get userRole => _currentUser?.role;
 
+  void _persistSession(AuthUser? user) {
+    if (user == null || !user.isProfileComplete) {
+      unawaited(_localDataSource.clearSession());
+      return;
+    }
+    final refresh = _repository is AuthRepositoryImpl
+        ? (_repository as AuthRepositoryImpl).refreshToken
+        : null;
+    unawaited(_localDataSource.saveSession(user: user, refreshToken: refresh));
+  }
+
+  /// Memulihkan sesi pengguna tersimpan saat aplikasi dimulai ulang.
+  Future<void> restoreSession() async {
+    final session = await _localDataSource.loadSession();
+    if (session == null || !session.user.isProfileComplete) return;
+
+    _currentUser = session.user;
+    if (_repository is AuthRepositoryImpl) {
+      (_repository as AuthRepositoryImpl).restoreSession(
+        session.user,
+        refreshToken: session.refreshToken,
+      );
+    }
+    notifyListeners();
+  }
+
   /// Update repository (berguna untuk testing / mock switching)
   void setRepository(AuthRepository repo) {
     _repository = repo;
@@ -67,6 +103,7 @@ class AuthController extends ChangeNotifier {
       _lastResult = result;
       if (result.status == AuthStatus.authenticated) {
         _currentUser = result.user;
+        _persistSession(_currentUser);
         _successMessage = 'Berhasil masuk ke TOMUGO.';
       } else {
         _errorMessage =
@@ -107,6 +144,7 @@ class AuthController extends ChangeNotifier {
           _currentUser = result.user;
           _pendingGoogleUser = null;
           _onboardingToken = null;
+          _persistSession(_currentUser);
           _successMessage = 'Berhasil masuk via Google.';
           break;
 
@@ -127,6 +165,7 @@ class AuthController extends ChangeNotifier {
 
         case AuthStatus.sessionExpired:
           _currentUser = null;
+          _persistSession(null);
           _errorMessage = result.errorMessage ??
               'Sesi Google Anda telah berakhir. Silakan masuk kembali.';
           break;
@@ -177,6 +216,7 @@ class AuthController extends ChangeNotifier {
         _currentUser = result.user;
         _pendingGoogleUser = null;
         _onboardingToken = null;
+        _persistSession(_currentUser);
         _successMessage = 'Profil berhasil dilengkapi!';
       } else {
         _errorMessage = result.errorMessage ?? 'Gagal melengkapi profil.';
@@ -199,20 +239,24 @@ class AuthController extends ChangeNotifier {
   Future<AuthResult> linkAccount({
     required String email,
     required String password,
+    String? googleIdToken,
   }) async {
     _setLoading(true);
     _clearMessages();
 
     try {
+      final token = googleIdToken?.trim() ??
+          (_repository is MockAuthRepository ? 'mock-link-session-token' : '');
       final result = await _repository.linkAccount(
         email: email,
         password: password,
-        googleIdToken: 'mock-google-id-token',
+        googleIdToken: token,
       );
 
       _lastResult = result;
       if (result.status == AuthStatus.authenticated) {
         _currentUser = result.user;
+        _persistSession(_currentUser);
         _successMessage = 'Akun Google berhasil dihubungkan!';
       } else {
         _errorMessage = result.errorMessage ?? 'Gagal menghubungkan akun.';
@@ -293,13 +337,21 @@ class AuthController extends ChangeNotifier {
     }
 
     if (_repository is AuthRepositoryImpl) {
+      final impl = _repository as AuthRepositoryImpl;
+      if (!impl.canDebugRoleSwitch) {
+        return const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage:
+              'Mode pengujian tidak tersedia pada lingkungan produksi.',
+        );
+      }
       _setLoading(true);
       _clearMessages();
-      final result = await (_repository as AuthRepositoryImpl)
-          .debugSwitchRoleWithBackend(email: email);
+      final result = await impl.debugSwitchRoleWithBackend(email: email);
       _lastResult = result;
       if (result.status == AuthStatus.authenticated) {
         _currentUser = result.user;
+        _persistSession(_currentUser);
         _successMessage = 'Berhasil beralih peran uji.';
       } else {
         _errorMessage = result.errorMessage ?? 'Gagal beralih peran pengujian.';
@@ -321,6 +373,7 @@ class AuthController extends ChangeNotifier {
       final freshUser = await _repository.fetchProfile();
       if (freshUser != null) {
         _currentUser = freshUser;
+        _persistSession(_currentUser);
         notifyListeners();
       }
       return freshUser;
@@ -329,6 +382,7 @@ class AuthController extends ChangeNotifier {
         _currentUser = null;
         _pendingGoogleUser = null;
         _onboardingToken = null;
+        _persistSession(null);
         _errorMessage =
             'Sesi Anda telah kedaluwarsa. Silakan masuk kembali dengan Google.';
         _lastResult = AuthResult(
@@ -352,6 +406,7 @@ class AuthController extends ChangeNotifier {
     _currentUser = null;
     _pendingGoogleUser = null;
     _onboardingToken = null;
+    _persistSession(null);
     _clearMessages();
     notifyListeners();
   }
@@ -388,6 +443,7 @@ class AuthController extends ChangeNotifier {
   /// Set user aktif secara manual (untuk pengujian role switching / re-login)
   void setCurrentUser(AuthUser? user) {
     _currentUser = user;
+    _persistSession(user);
     notifyListeners();
   }
 
@@ -399,6 +455,7 @@ class AuthController extends ChangeNotifier {
       final updated = await _repository.updateProfile(phoneNumber: newPhone);
       if (updated != null) {
         _currentUser = updated;
+        _persistSession(_currentUser);
         _successMessage = 'Nomor HP berhasil diperbarui.';
         _setLoading(false);
         notifyListeners();
@@ -408,6 +465,7 @@ class AuthController extends ChangeNotifier {
     } on ClientException catch (e) {
       if (e.statusCode == 401) {
         _currentUser = null;
+        _persistSession(null);
         _errorMessage = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
       } else {
         _errorMessage = e.message;
@@ -430,6 +488,7 @@ class AuthController extends ChangeNotifier {
       final updated = await _repository.updateProfile(name: newName);
       if (updated != null) {
         _currentUser = updated;
+        _persistSession(_currentUser);
         _successMessage = 'Nama berhasil diperbarui.';
         _setLoading(false);
         notifyListeners();
@@ -439,6 +498,7 @@ class AuthController extends ChangeNotifier {
     } on ClientException catch (e) {
       if (e.statusCode == 401) {
         _currentUser = null;
+        _persistSession(null);
         _errorMessage = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
       } else {
         _errorMessage = e.message;
@@ -460,6 +520,7 @@ class AuthController extends ChangeNotifier {
       final updated = await _repository.updateProfile(avatarUrl: avatarUrl);
       if (updated != null) {
         _currentUser = updated;
+        _persistSession(_currentUser);
         _successMessage = 'Foto profil berhasil diperbarui.';
         _setLoading(false);
         notifyListeners();
@@ -486,6 +547,7 @@ class AuthController extends ChangeNotifier {
       );
       if (updated != null) {
         _currentUser = updated;
+        _persistSession(_currentUser);
         _successMessage = 'Foto profil berhasil diunggah ke cloud!';
         _setLoading(false);
         notifyListeners();
@@ -604,6 +666,7 @@ class AuthController extends ChangeNotifier {
     _errorMessage = null;
     _successMessage = null;
     _lastResult = null;
+    _persistSession(null);
     notifyListeners();
   }
 }

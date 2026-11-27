@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import 'add_product_page.dart';
@@ -44,9 +44,7 @@ class _ProductListPageState extends State<ProductListPage> {
   @override
   Widget build(BuildContext context) {
     final products = _controller.filteredProducts;
-    final isOwner = AuthController().userRole == null ||
-        AuthController().userRole == UserRole.owner ||
-        AuthController().userRole == UserRole.admin;
+    final isOwner = RouteGuard.canManageCashiers(AuthController().userRole);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,

@@ -3,10 +3,12 @@
 // Empty Address, Clean Privacy Label, dan Release-Safe Debug Switcher.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tomugo_app/core/auth/google_sign_in_helper.dart';
 import 'package:tomugo_app/core/errors/app_exception.dart';
 import 'package:tomugo_app/core/network/api_client.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
+import 'package:tomugo_app/data/datasources/local/auth_local_datasource.dart';
 import 'package:tomugo_app/data/models/address_model.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/models/cart_item_model.dart';
@@ -19,6 +21,7 @@ import 'package:tomugo_app/presentation/controllers/address_controller.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
@@ -27,6 +30,9 @@ import 'package:tomugo_app/presentation/pages/checkout/widgets/delivery_address_
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
+import 'package:tomugo_app/presentation/pages/owner/product_list_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/widgets/product_card.dart';
 import 'package:tomugo_app/presentation/pages/profile/profile_page.dart';
 import 'package:tomugo_app/presentation/widgets/login_gate_bottom_sheet.dart';
 
@@ -152,6 +158,8 @@ void main() {
   );
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AuthLocalDataSource().disableAndResetForTesting();
     GoogleSignInHelper.testSignInOverride = null;
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
@@ -173,6 +181,7 @@ void main() {
   });
 
   tearDown(() {
+    AuthLocalDataSource().disableAndResetForTesting();
     GoogleSignInHelper.testSignInOverride = null;
     authController.reset();
     addressController.clearAll();
@@ -739,6 +748,159 @@ void main() {
         expect(authController.currentUser?.phoneNumber, isNull);
         expect(cartController.isEmpty, isTrue);
         expect(addressController.addresses, isEmpty);
+      },
+    );
+  });
+
+  group('Phase 2 & 4 Hardening: RBAC Fail-Closed, Anti-Stub & Persistency', () {
+    testWidgets(
+      '17. RBAC fail-closed: userRole == null (Guest) tidak pernah dianggap Owner di ProductListPage/OwnerMainScreen',
+      (tester) async {
+        configurePhoneViewport(tester);
+        expect(authController.userRole, isNull);
+
+        await tester.pumpWidget(const MaterialApp(home: OwnerMainScreen()));
+        await tester.pumpAndSettle();
+        expect(find.byType(AccessDeniedPage), findsOneWidget);
+
+        await tester.pumpWidget(const MaterialApp(home: ProductListPage()));
+        await tester.pumpAndSettle();
+        expect(find.text('Barang & Stok'), findsNothing);
+        expect(find.text('Tambah'), findsNothing);
+        expect(find.textContaining('Harga beli'), findsNothing);
+        expect(find.text('Ubah'), findsNothing);
+        expect(find.text('Hapus'), findsNothing);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ProductCard(
+                product: sampleProduct,
+                onTap: () {},
+                onEdit: () {},
+                onDelete: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Harga beli (pemilik)'), findsNothing);
+        expect(find.text('Ubah'), findsNothing);
+        expect(find.text('Hapus'), findsNothing);
+      },
+    );
+
+    test(
+      '18. AuthRepositoryImpl menolak mock-google-* di signInWithGoogle, completeProfile tanpa stub usr-completed-001, dan uploadAvatar tanpa URL palsu',
+      () async {
+        final mockApi = _MockBackendApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+
+        // Tolak mock-google-* di jalur login resmi
+        final spoofRes =
+            await repo.signInWithGoogle(emailOrToken: 'mock-google-owner');
+        expect(spoofRes.status, AuthStatus.authFailed);
+        expect(spoofRes.user, isNull);
+
+        // completeProfile gagal jika tidak ada sesi valid (tanpa stub usr-completed-001)
+        final noTokenComplete = await repo.completeProfile(
+          name: 'Aslih Maulana',
+          email: 'aslih.po@gmail.com',
+          phoneNumber: '081234567890',
+          role: UserRole.buyer,
+          agreedToTerms: true,
+        );
+        expect(noTokenComplete.status, AuthStatus.authFailed);
+        expect(noTokenComplete.user, isNull);
+
+        // Login valid lalu completeProfile menyinkronkan ke backend (PATCH /api/v1/users/me)
+        final loginRes =
+            await repo.signInWithGoogle(emailOrToken: 'valid-google-token');
+        expect(loginRes.status, AuthStatus.authenticated);
+        final completedRes = await repo.completeProfile(
+          name: 'Aslih Maulana',
+          email: 'aslih.po@gmail.com',
+          phoneNumber: '081234567890',
+          role: UserRole.buyer,
+          agreedToTerms: true,
+        );
+        expect(completedRes.status, AuthStatus.authenticated);
+        expect(completedRes.user?.id, 'usr-google-real-001');
+        expect(completedRes.user?.id, isNot('usr-completed-001'));
+        expect(mockApi.patchProfileCalls, greaterThanOrEqualTo(1));
+
+        // uploadAvatar gagal pada server/jaringan TIDAK pernah memalsukan URL R2
+        repo.restoreSession(completedRes.user);
+        await expectLater(
+          repo.uploadAvatar(fileBytes: const [], filename: 'empty.webp'),
+          throwsA(isA<AppException>()),
+        );
+      },
+    );
+
+    test(
+      '19. Persistensi lokal: sesi login, keranjang, dan alamat tersimpan & dipulihkan setelah restart',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        AuthLocalDataSource().disableAndResetForTesting();
+        AuthLocalDataSource().enable();
+        final mockApi = _MockBackendApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(repo);
+
+        final loginRes = await authController.signInWithGoogle(
+          emailOrToken: 'valid-google-persist-token',
+        );
+        expect(loginRes.status, AuthStatus.authenticated);
+
+        cartController.addToCart(sampleProduct, quantity: 2);
+        addressController.addAddress(const AddressModel(
+          id: 'addr-persist-1',
+          userId: 'usr-google-real-001',
+          label: 'Rumah',
+          recipientName: 'Aslih Maulana',
+          phoneNumber: '081234567890',
+          fullAddress: 'Jl. Merdeka No. 9',
+        ));
+        addressController.setDeliveryMethod(DeliveryMethod.pickup);
+
+        // Biarkan microtask penyimpanan async selesai
+        await Future.delayed(const Duration(milliseconds: 50));
+
+        // Ambil snapshot SharedPreferences, lalu kosongkan seluruh RAM controller seperti process kill
+        final rawPrefs = await SharedPreferences.getInstance();
+        final snapshot = <String, Object>{};
+        for (final key in rawPrefs.getKeys()) {
+          final val = rawPrefs.get(key);
+          if (val != null) snapshot[key] = val;
+        }
+        expect(snapshot['tomugo_auth_user_v1'], isNotNull);
+
+        AuthLocalDataSource().disableAndResetForTesting();
+        authController.reset();
+        cartController.clearAll();
+        addressController.clearAll();
+        await Future.delayed(const Duration(milliseconds: 20));
+        expect(authController.isAuthenticated, isFalse);
+        expect(cartController.itemCount, 0);
+        expect(addressController.addresses, isEmpty);
+
+        // Pulihkan dari disk snapshot (simulasi app restart dingin)
+        SharedPreferences.setMockInitialValues(snapshot);
+        final freshRepo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(freshRepo);
+        await authController.restoreSession();
+        await cartController.restoreFromStorage();
+        await addressController.restoreFromStorage();
+
+        expect(authController.isAuthenticated, isTrue);
+        expect(authController.currentUser?.email, 'aslih.po@gmail.com');
+        expect(authController.accessToken, 'real-jwt-access-token');
+        expect(cartController.itemCount, 2);
+        expect(addressController.addresses.length, 1);
+        expect(
+            addressController.addresses.first.fullAddress, 'Jl. Merdeka No. 9');
+        expect(addressController.isPickup, isTrue);
       },
     );
   });

@@ -41,7 +41,7 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
   void initState() {
     super.initState();
     final user = widget.initialUser ?? _authController.pendingGoogleUser;
-    _email = user?.email ?? 'pengguna@gmail.com';
+    _email = user?.email.trim() ?? '';
     _nameController = TextEditingController(text: user?.name ?? '');
     _phoneController = TextEditingController();
   }

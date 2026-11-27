@@ -62,8 +62,9 @@ void showDebugRoleSwitcherSheet(
   if (!isDebug) return;
 
   final authController = AuthController();
-  final isSupported = authController.repository is MockAuthRepository ||
-      authController.repository is AuthRepositoryImpl;
+  final repo = authController.repository;
+  final isSupported = repo is MockAuthRepository ||
+      (repo is AuthRepositoryImpl && repo.canDebugRoleSwitch);
 
   showModalBottomSheet(
     context: context,
