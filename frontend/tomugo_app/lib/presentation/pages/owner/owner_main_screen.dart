@@ -41,14 +41,22 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
     if (role == UserRole.cashier) {
       return const {TourRole.cashier};
     }
-    return const {TourRole.owner};
+    if (role == UserRole.owner || role == UserRole.admin) {
+      return const {TourRole.owner};
+    }
+    return const {};
   }
 
   @override
   void initState() {
     super.initState();
-    PosController().loadTransactions();
-    final role = AuthController().userRole;
+    final auth = AuthController();
+    final role = auth.userRole;
+    final canAccessPortal = auth.isAuthenticated &&
+        (role == UserRole.cashier ||
+            role == UserRole.owner ||
+            role == UserRole.admin);
+
     if (role == UserRole.cashier) {
       // Kasir: 3 tab (0: Beranda, 1: Kasir POS, 2: Profil)
       // Jika diarahkan dengan index 1 (seperti dari login), langsung buka Tab 1 (POS)
@@ -66,6 +74,12 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
       }
     }
     _tabBeforeTour = _currentIndex;
+
+    if (!canAccessPortal) {
+      return;
+    }
+
+    PosController().loadTransactions();
 
     final isProfileTab = (role == UserRole.cashier && _currentIndex == 2) ||
         (role != UserRole.cashier && _currentIndex == 4);
@@ -101,11 +115,12 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = AuthController().userRole;
+    final auth = AuthController();
+    final role = auth.userRole;
     final isCashier = role == UserRole.cashier;
     final isAuthorizedOwner = role == UserRole.owner || role == UserRole.admin;
 
-    if (!isCashier && !isAuthorizedOwner) {
+    if (!auth.isAuthenticated || (!isCashier && !isAuthorizedOwner)) {
       return const AccessDeniedPage(
         featureName: 'Portal Pengelola Toko',
         requiredRole: 'Pemilik Toko / Kasir',

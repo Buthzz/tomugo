@@ -152,8 +152,10 @@ class GuidedTourController extends ChangeNotifier {
       case UserRole.cashier:
         return TourRole.cashier;
       case UserRole.buyer:
-      case null:
         return TourRole.buyer;
+      case UserRole.unknown:
+      case null:
+        return TourRole.guest;
     }
   }
 

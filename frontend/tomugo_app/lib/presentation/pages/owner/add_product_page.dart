@@ -193,7 +193,9 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!RouteGuard.canManageCashiers(AuthController().userRole)) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/products/add')) {
       return const AccessDeniedPage(
         featureName: 'Tambah Barang Toko',
         requiredRole: 'Pemilik Toko',

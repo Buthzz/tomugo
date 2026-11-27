@@ -51,12 +51,18 @@ class AuthController extends ChangeNotifier {
   String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>
-      _currentUser != null && _currentUser!.isProfileComplete;
+      _currentUser != null &&
+      _currentUser!.isProfileComplete &&
+      _currentUser!.isActive &&
+      _currentUser!.role != UserRole.unknown;
   bool get isGuest => !isAuthenticated;
-  UserRole? get userRole => _currentUser?.role;
+  UserRole? get userRole => isAuthenticated ? _currentUser?.role : null;
 
   void _persistSession(AuthUser? user) {
-    if (user == null || !user.isProfileComplete) {
+    if (user == null ||
+        !user.isProfileComplete ||
+        !user.isActive ||
+        user.role == UserRole.unknown) {
       unawaited(_localDataSource.clearSession());
       return;
     }
@@ -69,7 +75,14 @@ class AuthController extends ChangeNotifier {
   /// Memulihkan sesi pengguna tersimpan saat aplikasi dimulai ulang.
   Future<void> restoreSession() async {
     final session = await _localDataSource.loadSession();
-    if (session == null || !session.user.isProfileComplete) return;
+    if (session == null ||
+        !session.user.isProfileComplete ||
+        !session.user.isActive ||
+        session.user.role == UserRole.unknown) {
+      await _localDataSource.clearSession();
+      _currentUser = null;
+      return;
+    }
 
     _currentUser = session.user;
     if (_repository is AuthRepositoryImpl) {
@@ -141,8 +154,32 @@ class AuthController extends ChangeNotifier {
 
       switch (result.status) {
         case AuthStatus.authenticated:
-          // Case A: Akun Google ada dan profil sudah lengkap
-          _currentUser = result.user;
+          // Case A: Akun Google ada, aktif, peran dikenali, dan profil lengkap
+          final authenticatedUser = result.user;
+          if (authenticatedUser == null ||
+              !authenticatedUser.isActive ||
+              authenticatedUser.role == UserRole.unknown) {
+            _currentUser = null;
+            _pendingGoogleUser = null;
+            _onboardingToken = null;
+            _persistSession(null);
+            final invalidStatus =
+                authenticatedUser != null && !authenticatedUser.isActive
+                    ? AuthStatus.accountDisabled
+                    : AuthStatus.authFailed;
+            final invalidMsg = invalidStatus == AuthStatus.accountDisabled
+                ? 'Akun Anda telah dinonaktifkan. Hubungi pemilik toko.'
+                : 'Data peran akun tidak valid. Silakan masuk ulang.';
+            final invalidRes = AuthResult(
+              status: invalidStatus,
+              errorMessage: invalidMsg,
+            );
+            _lastResult = invalidRes;
+            _errorMessage = invalidMsg;
+            _setLoading(false);
+            return invalidRes;
+          }
+          _currentUser = authenticatedUser;
           _pendingGoogleUser = null;
           _onboardingToken = null;
           _persistSession(_currentUser);
@@ -157,23 +194,33 @@ class AuthController extends ChangeNotifier {
 
         case AuthStatus.accountLinkRequired:
           // Case D: Email sudah dipakai akun Email/Password
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
           _errorMessage = result.errorMessage;
           break;
 
         case AuthStatus.cancelled:
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
           _errorMessage = result.errorMessage ?? 'Masuk Google dibatalkan.';
           break;
 
         case AuthStatus.sessionExpired:
+        case AuthStatus.accountDisabled:
           _currentUser = null;
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
           _persistSession(null);
           _errorMessage = result.errorMessage ??
-              'Sesi Google Anda telah berakhir. Silakan masuk kembali.';
+              (result.status == AuthStatus.sessionExpired
+                  ? 'Sesi Google Anda telah berakhir. Silakan masuk kembali.'
+                  : 'Akun Anda dinonaktifkan. Hubungi pemilik toko.');
           break;
 
         case AuthStatus.networkError:
         case AuthStatus.authFailed:
-        case AuthStatus.accountDisabled:
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
           _errorMessage = result.errorMessage ?? 'Gagal masuk dengan Google.';
           break;
       }
@@ -247,7 +294,9 @@ class AuthController extends ChangeNotifier {
 
     try {
       final token = googleIdToken?.trim() ??
-          (_repository is MockAuthRepository ? 'mock-link-session-token' : '');
+          (!kReleaseMode && kDebugMode && _repository is MockAuthRepository
+              ? 'mock-link-session-token'
+              : '');
       final result = await _repository.linkAccount(
         email: email,
         password: password,
@@ -282,6 +331,17 @@ class AuthController extends ChangeNotifier {
     GoogleMockCase? mockCase,
   }) async {
     if (mockCase != null) {
+      if (kReleaseMode || !kDebugMode) {
+        const blockedResult = AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage:
+              'Skenario pengujian tidak tersedia pada rilis produksi.',
+        );
+        _lastResult = blockedResult;
+        _errorMessage = blockedResult.errorMessage;
+        notifyListeners();
+        return blockedResult;
+      }
       return signInWithGoogle(mockCase: mockCase);
     }
 
@@ -305,10 +365,14 @@ class AuthController extends ChangeNotifier {
           break;
       }
 
+      _pendingGoogleUser = null;
+      _onboardingToken = null;
+      final fallbackMessage = mappedStatus == AuthStatus.cancelled
+          ? 'Proses masuk dengan Google dibatalkan.'
+          : 'Gagal masuk dengan akun Google. Silakan coba lagi.';
       final failedResult = AuthResult(
         status: mappedStatus,
-        errorMessage: outcome.errorMessage ??
-            'Gagal masuk dengan akun Google. Silakan coba lagi.',
+        errorMessage: outcome.errorMessage ?? fallbackMessage,
       );
       _lastResult = failedResult;
       _errorMessage = failedResult.errorMessage;
@@ -373,21 +437,41 @@ class AuthController extends ChangeNotifier {
     try {
       final freshUser = await _repository.fetchProfile();
       if (freshUser != null) {
+        if (!freshUser.isActive || freshUser.role == UserRole.unknown) {
+          _currentUser = null;
+          _pendingGoogleUser = null;
+          _onboardingToken = null;
+          _persistSession(null);
+          _errorMessage = !freshUser.isActive
+              ? 'Akun Anda telah dinonaktifkan. Hubungi pemilik toko.'
+              : 'Peran akun Anda tidak dikenali oleh sistem.';
+          _lastResult = AuthResult(
+            status: !freshUser.isActive
+                ? AuthStatus.accountDisabled
+                : AuthStatus.authFailed,
+            errorMessage: _errorMessage,
+          );
+          notifyListeners();
+          return null;
+        }
         _currentUser = freshUser;
         _persistSession(_currentUser);
         notifyListeners();
       }
       return freshUser;
     } on ClientException catch (e) {
-      if (e.statusCode == 401) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
         _currentUser = null;
         _pendingGoogleUser = null;
         _onboardingToken = null;
         _persistSession(null);
-        _errorMessage =
-            'Sesi Anda telah kedaluwarsa. Silakan masuk kembali dengan Google.';
+        _errorMessage = e.statusCode == 403 && e.message.trim().isNotEmpty
+            ? e.message
+            : 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali dengan Google.';
         _lastResult = AuthResult(
-          status: AuthStatus.sessionExpired,
+          status: e.statusCode == 403
+              ? AuthStatus.accountDisabled
+              : AuthStatus.sessionExpired,
           errorMessage: _errorMessage,
         );
         notifyListeners();

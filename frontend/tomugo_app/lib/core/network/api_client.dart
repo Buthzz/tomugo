@@ -56,6 +56,9 @@ class HttpApiClient implements ApiClient {
   })  : _client = client ?? http.Client(),
         _baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
+  /// URL dasar target API yang sedang digunakan instance ini
+  String get baseUrl => _baseUrl;
+
   Map<String, dynamic> _processResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.trim().isEmpty) {

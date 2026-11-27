@@ -31,11 +31,73 @@ import 'package:tomugo_app/presentation/pages/checkout/widgets/delivery_address_
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
+import 'package:tomugo_app/presentation/pages/orders/order_detail_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/add_product_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/edit_product_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/owner_cashier_settings_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
+import 'package:tomugo_app/presentation/pages/owner/owner_report_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/owner_summary_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/pos_cashier_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/product_list_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/store_orders_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/widgets/product_card.dart';
 import 'package:tomugo_app/presentation/pages/profile/profile_page.dart';
 import 'package:tomugo_app/presentation/widgets/login_gate_bottom_sheet.dart';
+
+class _CustomAuthPayloadApiClient extends _MockBackendApiClient {
+  String customAccessToken = 'real-jwt-access-token';
+  int? customGetStatusCode;
+  bool customGetInactive = false;
+
+  _CustomAuthPayloadApiClient({super.initialProfile});
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    final base = await super.post(
+      endpoint,
+      body: body,
+      headers: headers,
+      timeout: timeout,
+    );
+    final data = Map<String, dynamic>.from(base['data'] as Map);
+    data['access_token'] = customAccessToken;
+    base['data'] = data;
+    return base;
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    if (customGetStatusCode != null) {
+      throw ClientException(
+        message: 'Sesi atau otorisasi tidak valid',
+        statusCode: customGetStatusCode,
+      );
+    }
+    final res = await super.get(
+      endpoint,
+      queryParameters: queryParameters,
+      headers: headers,
+      timeout: timeout,
+    );
+    if (customGetInactive) {
+      final data = Map<String, dynamic>.from(res['data'] as Map);
+      data['is_active'] = false;
+      res['data'] = data;
+    }
+    return res;
+  }
+}
 
 class _MockBackendApiClient implements ApiClient {
   Map<String, dynamic> profileData;
@@ -904,6 +966,320 @@ void main() {
         expect(
             addressController.addresses.first.fullAddress, 'Jl. Merdeka No. 9');
         expect(addressController.isPickup, isTrue);
+      },
+    );
+  });
+
+  group('TMG-18 Security & Fail-Closed RBAC Remediation Suite', () {
+    test(
+      '20. Native Google Sign-In sukses membuat sesi valid & batal (cancel) mempertahankan Guest',
+      () async {
+        final mockApi = _CustomAuthPayloadApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(repo);
+
+        // Sukses native Google Sign-In
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.success,
+                  idToken: 'valid-native-id-token',
+                  email: 'aslih.po@gmail.com',
+                  displayName: 'Aslih Maulana',
+                );
+
+        final successRes = await authController.signInWithNativeGoogle();
+        expect(successRes.status, AuthStatus.authenticated);
+        expect(authController.isAuthenticated, isTrue);
+        expect(authController.accessToken, 'real-jwt-access-token');
+        expect(authController.currentUser?.email, 'aslih.po@gmail.com');
+        expect(authController.currentUser?.role, UserRole.buyer);
+
+        // Reset ke Guest lalu simulasi batal di Account Picker
+        authController.reset();
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.cancelled,
+                );
+
+        final cancelRes = await authController.signInWithNativeGoogle();
+        expect(cancelRes.status, AuthStatus.cancelled);
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.isGuest, isTrue);
+        expect(authController.currentUser, isNull);
+        expect(authController.userRole, isNull);
+        expect(authController.errorMessage, contains('dibatalkan'));
+      },
+    );
+
+    test(
+      '21. Google Sign-In gagal, server access_token kosong, atau user nonaktif selalu fail-closed',
+      () async {
+        // 1. Google Sign-In failed
+        authController.setRepository(
+          AuthRepositoryImpl(apiClient: _CustomAuthPayloadApiClient()),
+        );
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.failed,
+                  errorMessage: 'Kegagalan otentikasi OAuth.',
+                );
+        final failedRes = await authController.signInWithNativeGoogle();
+        expect(failedRes.status, AuthStatus.authFailed);
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.currentUser, isNull);
+
+        // 2. Backend mengembalikan access_token kosong
+        final emptyTokenApi = _CustomAuthPayloadApiClient()
+          ..customAccessToken = '';
+        final emptyRepo = AuthRepositoryImpl(apiClient: emptyTokenApi);
+        final emptyRes =
+            await emptyRepo.signInWithGoogle(emailOrToken: 'valid-id-token');
+        expect(emptyRes.status, AuthStatus.authFailed);
+        expect(emptyRes.user, isNull);
+        expect(await emptyRepo.getCurrentUser(), isNull);
+
+        // 3. Backend mengembalikan akun nonaktif
+        final inactiveApi = _CustomAuthPayloadApiClient(
+          initialProfile: {
+            'id': 'usr-inactive-1',
+            'email': 'nonaktif@gmail.com',
+            'name': 'User Nonaktif',
+            'role': 'pembeli',
+            'is_active': false,
+          },
+        );
+        final inactiveRepo = AuthRepositoryImpl(apiClient: inactiveApi);
+        final inactiveRes =
+            await inactiveRepo.signInWithGoogle(emailOrToken: 'valid-id-token');
+        expect(inactiveRes.status, AuthStatus.accountDisabled);
+        expect(inactiveRes.user, isNull);
+      },
+    );
+
+    test(
+      '22. Role null atau unknown dari backend/storage/mock ditolak & tidak menebak Owner/Kasir',
+      () async {
+        // Role null dari backend
+        final nullRoleRepo = AuthRepositoryImpl(
+          apiClient: _CustomAuthPayloadApiClient(
+            initialProfile: {
+              'id': 'usr-null-role',
+              'email': 'nullrole@gmail.com',
+              'name': 'Null Role',
+              'role': null,
+              'is_active': true,
+            },
+          ),
+        );
+        final nullRes =
+            await nullRoleRepo.signInWithGoogle(emailOrToken: 'valid-token');
+        expect(nullRes.status, AuthStatus.authFailed);
+        expect(nullRes.user, isNull);
+
+        // Role unknown dari backend
+        final unknownRoleRepo = AuthRepositoryImpl(
+          apiClient: _CustomAuthPayloadApiClient(
+            initialProfile: {
+              'id': 'usr-unknown-role',
+              'email': 'unknown@gmail.com',
+              'name': 'Unknown Role',
+              'role': 'superuser',
+              'is_active': true,
+            },
+          ),
+        );
+        final unknownRes =
+            await unknownRoleRepo.signInWithGoogle(emailOrToken: 'valid-token');
+        expect(unknownRes.status, AuthStatus.authFailed);
+        expect(unknownRes.user, isNull);
+
+        // Local storage terkorupsi (role unknown atau inactive) tidak dipulihkan
+        SharedPreferences.setMockInitialValues({});
+        AuthLocalDataSource().disableAndResetForTesting();
+        AuthLocalDataSource().enable();
+        final ds = AuthLocalDataSource();
+        await ds.saveSession(
+          user: const AuthUser(
+            id: 'usr-tampered',
+            email: 'tampered@tomugo.com',
+            name: 'Tampered',
+            role: UserRole.unknown,
+            isActive: true,
+          ),
+          refreshToken: 'fake-token',
+        );
+        expect(await ds.loadSession(), isNull);
+
+        // MockAuthRepository tidak boleh menaikkan role dari substring email
+        final mockRepo = MockAuthRepository();
+        final evilOwnerGuess =
+            await mockRepo.signInWithGoogle(emailOrToken: 'owner@evil.com');
+        expect(evilOwnerGuess.status, AuthStatus.authenticated);
+        expect(evilOwnerGuess.user?.role, UserRole.buyer);
+      },
+    );
+
+    test(
+      '23. Sesi 403 atau akun dinonaktifkan saat refreshProfile memaksa kembali ke Guest',
+      () async {
+        final api = _CustomAuthPayloadApiClient();
+        final repo = AuthRepositoryImpl(apiClient: api);
+        authController.setRepository(repo);
+
+        final loginRes =
+            await authController.signInWithGoogle(emailOrToken: 'valid-token');
+        expect(loginRes.status, AuthStatus.authenticated);
+
+        api.customGetStatusCode = 403;
+        await authController.refreshProfile();
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.currentUser, isNull);
+
+        // Login ulang, lalu akun dinonaktifkan di server
+        api.customGetStatusCode = null;
+        await authController.signInWithGoogle(emailOrToken: 'valid-token');
+        expect(authController.isAuthenticated, isTrue);
+
+        api.customGetInactive = true;
+        await authController.refreshProfile();
+        expect(authController.isAuthenticated, isFalse);
+        expect(authController.currentUser, isNull);
+      },
+    );
+
+    test(
+      '24. AuthRepositoryImpl dengan host produksi menolak debug role switch & mock-google-*',
+      () async {
+        final prodClient =
+            HttpApiClient(baseUrl: 'https://api.tomugo.com/api/v1');
+        final prodRepo = AuthRepositoryImpl(apiClient: prodClient);
+        expect(prodRepo.canDebugRoleSwitch, isFalse);
+
+        final mockAttempt =
+            await prodRepo.signInWithGoogle(emailOrToken: 'mock-google-owner');
+        expect(mockAttempt.status, AuthStatus.authFailed);
+        expect(mockAttempt.user, isNull);
+      },
+    );
+
+    testWidgets(
+      '25. Enforsemen RBAC fail-closed langsung pada halaman Owner, Kasir, Pembeli & Guest',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final sampleOrder = OrderModel(
+          id: 'ord-rbac-1',
+          orderNumber: 'TMG-RBAC-001',
+          buyerId: 'usr-buyer-001',
+          buyerName: 'Pembeli Terdaftar',
+          buyerPhone: '08123456789',
+          deliveryType: 'pickup',
+          shippingAddress: '',
+          items: [
+            CartItemModel(product: sampleProduct, quantity: 1),
+          ],
+          subtotal: sampleProduct.sellingPrice,
+          shippingCost: 0,
+          totalAmount: sampleProduct.sellingPrice,
+          createdAt: DateTime(2026, 11, 27),
+          updatedAt: DateTime(2026, 11, 27),
+        );
+
+        Future<void> pumpAndExpectDenied(Widget page) async {
+          await tester.pumpWidget(MaterialApp(home: page));
+          await tester.pumpAndSettle();
+          expect(find.byType(AccessDeniedPage), findsOneWidget);
+        }
+
+        // 1. Guest (currentUser == null) ditolak di seluruh modul Owner, Kasir, OrderDetail
+        authController.reset();
+        await pumpAndExpectDenied(const OwnerMainScreen());
+        await pumpAndExpectDenied(OwnerSummaryPage(onNavigateToTab: (_) {}));
+        await pumpAndExpectDenied(const ProductListPage());
+        await pumpAndExpectDenied(const PosCashierPage());
+        await pumpAndExpectDenied(const StoreOrdersPage());
+        await pumpAndExpectDenied(const OwnerCashierSettingsPage());
+        await pumpAndExpectDenied(const OwnerReportPage());
+        await pumpAndExpectDenied(const AddProductPage());
+        await pumpAndExpectDenied(EditProductPage(product: sampleProduct));
+        await pumpAndExpectDenied(OrderDetailPage(order: sampleOrder));
+
+        // 2. Role unknown atau inactive ditolak di modul terproteksi
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-unknown',
+          email: 'unknown@tomugo.com',
+          name: 'Unknown',
+          role: UserRole.unknown,
+          isProfileComplete: true,
+        ));
+        await pumpAndExpectDenied(const OwnerMainScreen());
+        await pumpAndExpectDenied(OrderDetailPage(order: sampleOrder));
+
+        // 3. Pembeli ditolak di seluruh modul Owner/Kasir, namun boleh melihat OrderDetailPage miliknya
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-buyer-001',
+          email: 'buyer@tomugo.com',
+          name: 'Pembeli',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        ));
+        await pumpAndExpectDenied(OwnerSummaryPage(onNavigateToTab: (_) {}));
+        await pumpAndExpectDenied(const ProductListPage());
+        await pumpAndExpectDenied(const PosCashierPage());
+        await pumpAndExpectDenied(const StoreOrdersPage());
+        await pumpAndExpectDenied(const OwnerCashierSettingsPage());
+        await pumpAndExpectDenied(const OwnerReportPage());
+        await pumpAndExpectDenied(const AddProductPage());
+        await pumpAndExpectDenied(EditProductPage(product: sampleProduct));
+
+        await tester.pumpWidget(
+          MaterialApp(home: OrderDetailPage(order: sampleOrder)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AccessDeniedPage), findsNothing);
+        expect(find.textContaining('TMG-RBAC-001'), findsOneWidget);
+
+        // 4. Kasir boleh POS & Produk List & Pesanan Toko, namun ditolak di modul khusus Owner
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-cashier-001',
+          email: 'kasir@tomugo.com',
+          name: 'Kasir',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+        ));
+        await pumpAndExpectDenied(OwnerSummaryPage(onNavigateToTab: (_) {}));
+        await pumpAndExpectDenied(const OwnerReportPage());
+        await pumpAndExpectDenied(const OwnerCashierSettingsPage());
+        await pumpAndExpectDenied(const AddProductPage());
+        await pumpAndExpectDenied(EditProductPage(product: sampleProduct));
+
+        for (final allowedCashierPage in [
+          const PosCashierPage(),
+          const ProductListPage(),
+          const StoreOrdersPage(),
+        ]) {
+          await tester.pumpWidget(MaterialApp(home: allowedCashierPage));
+          await tester.pumpAndSettle();
+          expect(find.byType(AccessDeniedPage), findsNothing);
+        }
+
+        // 5. Owner diizinkan masuk ke halaman Owner
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-owner-001',
+          email: 'owner@tomugo.com',
+          name: 'Owner',
+          role: UserRole.owner,
+          isProfileComplete: true,
+        ));
+        for (final allowedOwnerPage in [
+          OwnerSummaryPage(onNavigateToTab: (_) {}),
+          const OwnerCashierSettingsPage(),
+          const AddProductPage(),
+          EditProductPage(product: sampleProduct),
+        ]) {
+          await tester.pumpWidget(MaterialApp(home: allowedOwnerPage));
+          await tester.pumpAndSettle();
+          expect(find.byType(AccessDeniedPage), findsNothing);
+        }
       },
     );
   });

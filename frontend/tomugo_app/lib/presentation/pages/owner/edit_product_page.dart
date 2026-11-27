@@ -58,11 +58,20 @@ class _EditProductPageState extends State<EditProductPage> {
     _nameController.addListener(_onNameChanged);
 
     // Sinkronisasi ulang dari backend saat halaman dibuka kembali agar foto tersimpan muncul dari server
-    _refreshFromBackendIfAuthenticated();
+    final auth = AuthController();
+    if (auth.isAuthenticated &&
+        RouteGuard.hasPermission(auth.userRole, '/owner/products/edit')) {
+      _refreshFromBackendIfAuthenticated();
+    }
   }
 
   Future<void> _refreshFromBackendIfAuthenticated() async {
-    final token = AuthController().accessToken;
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/products/edit')) {
+      return;
+    }
+    final token = auth.accessToken;
     if (token == null || token.trim().isEmpty) return;
 
     final remote =
@@ -234,7 +243,9 @@ class _EditProductPageState extends State<EditProductPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!RouteGuard.canManageCashiers(AuthController().userRole)) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/products/edit')) {
       return const AccessDeniedPage(
         featureName: 'Ubah Data Barang',
         requiredRole: 'Pemilik Toko',

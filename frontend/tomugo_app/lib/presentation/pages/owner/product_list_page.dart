@@ -6,6 +6,7 @@ import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
+import '../auth/access_denied_page.dart';
 import 'add_product_page.dart';
 import 'edit_product_page.dart';
 import 'store_orders_page.dart';
@@ -46,8 +47,18 @@ class _ProductListPageState extends State<ProductListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthController();
+    final role = auth.userRole;
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(role, '/owner/products')) {
+      return const AccessDeniedPage(
+        featureName: 'Manajemen Barang & Stok Toko',
+        requiredRole: 'Kasir / Pemilik Toko',
+      );
+    }
+
     final products = _controller.filteredProducts;
-    final isOwner = RouteGuard.canManageCashiers(AuthController().userRole);
+    final isOwner = RouteGuard.canManageCashiers(role);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,

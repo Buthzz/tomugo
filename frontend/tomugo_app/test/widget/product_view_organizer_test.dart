@@ -195,6 +195,14 @@ void main() {
     testWidgets(
       '4. Foto produk sembako terhubung ke model yang tepat dengan BoxFit.contain dan fallback icon',
       (WidgetTester tester) async {
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-owner-001',
+          email: 'owner@tomugo.com',
+          name: 'Ibu Muttayah',
+          role: UserRole.owner,
+          isProfileComplete: true,
+        ));
+
         final controller = ProductController();
         final pMinyak = controller.getProductById('PRD-001');
         final pGula = controller.getProductById('PRD-002');

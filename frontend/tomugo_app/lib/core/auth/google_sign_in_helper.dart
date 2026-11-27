@@ -58,7 +58,7 @@ class GoogleSignInHelper {
   /// Meluncurkan dialog pemilih akun Google resmi perangkat Android.
   /// Tidak pernah mengembalikan akun dummy atau token palsu saat terjadi error.
   static Future<GoogleSignInOutcome> signIn() async {
-    if (testSignInOverride != null) {
+    if (!kReleaseMode && testSignInOverride != null) {
       return testSignInOverride!();
     }
 
@@ -70,6 +70,14 @@ class GoogleSignInHelper {
         return const GoogleSignInOutcome(
           status: GoogleSignInOutcomeStatus.cancelled,
           errorMessage: 'Proses masuk dengan Google dibatalkan.',
+        );
+      }
+
+      if (account.email.trim().isEmpty) {
+        return const GoogleSignInOutcome(
+          status: GoogleSignInOutcomeStatus.failed,
+          errorMessage:
+              'Akun Google tidak menyertakan alamat email yang valid.',
         );
       }
 
@@ -89,7 +97,7 @@ class GoogleSignInHelper {
       return GoogleSignInOutcome(
         status: GoogleSignInOutcomeStatus.success,
         idToken: idToken,
-        email: account.email,
+        email: account.email.trim(),
         displayName: account.displayName,
         photoUrl: account.photoUrl,
       );
@@ -147,7 +155,7 @@ class GoogleSignInHelper {
 
   /// Membersihkan sesi Google Sign-In pada perangkat saat logout
   static Future<void> signOutQuietly() async {
-    if (testSignInOverride != null) return;
+    if (!kReleaseMode && testSignInOverride != null) return;
     try {
       await _createClient().signOut();
     } catch (_) {}

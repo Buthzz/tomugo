@@ -5,8 +5,17 @@ import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_cashier_settings_page.dart';
 
 void main() {
-  setUp(() {
-    AuthController(repository: MockAuthRepository()).reset();
+  setUp(() async {
+    final auth = AuthController(repository: MockAuthRepository());
+    auth.reset();
+    await auth.loginWithEmailPassword(
+      email: 'owner@tomugo.com',
+      password: 'password123',
+    );
+  });
+
+  tearDown(() {
+    AuthController().reset();
   });
 
   testWidgets(

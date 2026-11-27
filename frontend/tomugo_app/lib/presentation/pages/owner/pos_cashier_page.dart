@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/product_model.dart';
@@ -8,6 +9,7 @@ import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
+import '../auth/access_denied_page.dart';
 import 'store_orders_page.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/pos_product_grid_card.dart';
@@ -44,6 +46,15 @@ class _PosCashierPageState extends State<PosCashierPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/pos')) {
+      return const AccessDeniedPage(
+        featureName: 'Kasir Toko (POS)',
+        requiredRole: 'Kasir / Pemilik Toko',
+      );
+    }
+
     return ListenableBuilder(
       listenable: Listenable.merge([_posController, _productController]),
       builder: (context, _) {

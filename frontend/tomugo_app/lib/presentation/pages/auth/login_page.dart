@@ -1,4 +1,5 @@
 // Halaman Masuk TOMUGO Revisi (Only Google Sign-In sesuai ADR-003 & TMG-18)
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
@@ -49,20 +50,28 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleGoogleSignIn() async {
     final result = await _authController.signInWithNativeGoogle(
-      mockCase: widget.initialMockCase,
+      mockCase: kReleaseMode ? null : widget.initialMockCase,
     );
 
     if (!mounted) return;
 
     switch (result.status) {
       case AuthStatus.authenticated:
+        final authenticatedUser = result.user;
+        if (authenticatedUser == null ||
+            !authenticatedUser.isActive ||
+            authenticatedUser.role == UserRole.unknown) {
+          _authController.setErrorMessage(
+            'Data peran akun tidak valid atau tidak aktif. Silakan coba lagi.',
+          );
+          return;
+        }
         if (widget.popOnSuccess) {
           Navigator.of(context).pop(true);
           return;
         }
         // Navigasi murni berdasarkan peran (RBAC) yang dikonfirmasi oleh database backend
-        final targetRole = result.user?.role ?? UserRole.buyer;
-        _navigateBasedOnRole(targetRole);
+        _navigateBasedOnRole(authenticatedUser.role);
         break;
 
       case AuthStatus.profileIncomplete:
@@ -117,7 +126,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _navigateBasedOnRole(UserRole role) {
-    if (role == UserRole.owner) {
+    if (role == UserRole.owner || role == UserRole.admin) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const OwnerMainScreen(initialIndex: 0),
@@ -131,12 +140,16 @@ class _LoginPageState extends State<LoginPage> {
         ),
         (route) => false,
       );
-    } else {
+    } else if (role == UserRole.buyer) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => const BuyerMainScreen(),
         ),
         (route) => false,
+      );
+    } else {
+      _authController.setErrorMessage(
+        'Peran pengguna tidak dikenali oleh sistem. Akses ditolak.',
       );
     }
   }

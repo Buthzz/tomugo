@@ -123,7 +123,10 @@ class AuthLocalDataSource {
         if (token != null && token.trim().isNotEmpty) 'token': token.trim(),
       });
 
-      if (user.id.trim().isEmpty || user.email.trim().isEmpty) {
+      if (user.id.trim().isEmpty ||
+          user.email.trim().isEmpty ||
+          user.role == UserRole.unknown ||
+          !user.isActive) {
         return null;
       }
 

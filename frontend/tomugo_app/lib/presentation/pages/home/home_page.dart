@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -78,15 +77,15 @@ class _HomePageState extends State<HomePage> {
           elevation: 0,
           title: const TomugoLogo(height: 30),
           actions: [
-            if (kDebugMode)
+            if (!kReleaseMode && kDebugMode)
               const DebugTestModeButton(iconColor: AppColors.primary),
             KeyedSubtree(
               key: GuidedTourScope.keyOf(context, TourTargetId.buyerCartBadge),
               child:
                   const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
             ),
-            if (authController.userRole == UserRole.owner ||
-                authController.userRole == UserRole.admin)
+            if (authController.isAuthenticated &&
+                RouteGuard.canManageCashiers(authController.userRole))
               IconButton(
                 icon: const Icon(Icons.dashboard_rounded,
                     color: AppColors.primary),

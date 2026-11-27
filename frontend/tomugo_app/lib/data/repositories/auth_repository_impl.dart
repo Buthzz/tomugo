@@ -31,12 +31,21 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Mode switch peran via backend HANYA boleh aktif pada environment pengujian
   /// non-produksi yang secara eksplisit diizinkan (bukan build release / API produksi).
-  bool get canDebugRoleSwitch =>
-      !kReleaseMode &&
-      kDebugMode &&
-      _enableDebugRoleSwitch &&
-      (_apiClient is! HttpApiClient ||
-          !ApiConstants.baseUrl.contains('api-tomugo.zenx.my.id'));
+  bool get canDebugRoleSwitch {
+    if (kReleaseMode || !kDebugMode || !_enableDebugRoleSwitch) {
+      return false;
+    }
+    final client = _apiClient;
+    if (client is HttpApiClient) {
+      final host = Uri.tryParse(client.baseUrl)?.host.toLowerCase() ?? '';
+      if (host.isEmpty ||
+          host.contains('api-tomugo.zenx.my.id') ||
+          host.contains('zenx.my.id')) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   /// Memulihkan state sesi tersimpan ke repository saat aplikasi dimulai ulang.
   void restoreSession(
@@ -76,19 +85,35 @@ class AuthRepositoryImpl implements AuthRepository {
       name: (rawName != null && rawName.isNotEmpty) ? rawName : rawEmail,
       phoneNumber: (rawPhone != null && rawPhone.isNotEmpty) ? rawPhone : null,
       avatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
-      role: UserRole.fromString(userMap['role'] as String?),
-      isProfileComplete: true,
+      role: UserRole.fromString(userMap['role']?.toString()),
+      isProfileComplete: userMap.containsKey('is_profile_complete')
+          ? (userMap['is_profile_complete'] as bool? ?? true)
+          : true,
       authProvider: AuthProvider.google,
       token: token ?? _accessToken,
       isActive: userMap['is_active'] as bool? ?? true,
     );
   }
 
-  Future<AuthResult> _authenticateWithBackendToken(String idToken) async {
+  Future<AuthResult> _authenticateWithBackendToken(
+    String idToken, {
+    bool allowDebugMockToken = false,
+  }) async {
+    final normalizedToken = idToken.trim();
+    if (normalizedToken.isEmpty ||
+        (normalizedToken.toLowerCase().startsWith('mock-google-') &&
+            (!allowDebugMockToken || !canDebugRoleSwitch))) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Token autentikasi Google tidak valid atau tidak diizinkan pada lingkungan ini.',
+      );
+    }
+
     try {
       final response = await _apiClient.post(
         ApiConstants.googleLogin,
-        body: {'id_token': idToken},
+        body: {'id_token': normalizedToken},
       );
 
       final dynamic data = response['data'];
@@ -97,9 +122,19 @@ class AuthRepositoryImpl implements AuthRepository {
         final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
 
         final newAccessToken =
-            (data['access_token'] ?? tokenMap['access_token']) as String?;
+            ((data['access_token'] ?? tokenMap['access_token']) as String?)
+                ?.trim();
         final newRefreshToken =
-            (data['refresh_token'] ?? tokenMap['refresh_token']) as String?;
+            ((data['refresh_token'] ?? tokenMap['refresh_token']) as String?)
+                ?.trim();
+
+        if (newAccessToken == null || newAccessToken.isEmpty) {
+          return const AuthResult(
+            status: AuthStatus.authFailed,
+            errorMessage:
+                'Server tidak mengembalikan token akses autentikasi yang sah.',
+          );
+        }
 
         final user = _parseUserFromMap(userMap, token: newAccessToken);
         if (user.email.isEmpty) {
@@ -107,6 +142,20 @@ class AuthRepositoryImpl implements AuthRepository {
             status: AuthStatus.authFailed,
             errorMessage:
                 'Data akun Google dari server tidak lengkap. Silakan coba lagi.',
+          );
+        }
+        if (user.role == UserRole.unknown) {
+          return const AuthResult(
+            status: AuthStatus.authFailed,
+            errorMessage:
+                'Peran akun tidak dikenali oleh sistem. Akses ditolak.',
+          );
+        }
+        if (!user.isActive) {
+          return const AuthResult(
+            status: AuthStatus.accountDisabled,
+            errorMessage:
+                'Akun Anda telah dinonaktifkan. Hubungi pemilik toko.',
           );
         }
 
@@ -190,7 +239,10 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    return _authenticateWithBackendToken('mock-google-$cleanEmail');
+    return _authenticateWithBackendToken(
+      'mock-google-$cleanEmail',
+      allowDebugMockToken: true,
+    );
   }
 
   @override
@@ -198,47 +250,57 @@ class AuthRepositoryImpl implements AuthRepository {
     GoogleMockCase? mockCase,
     String? emailOrToken,
   }) async {
-    // Tangani skenario pengujian unit khusus (hanya bila mockCase diset eksplisit)
-    if (mockCase == GoogleMockCase.caseCancelled) {
-      return const AuthResult(
-        status: AuthStatus.cancelled,
-        errorMessage: 'Proses masuk dengan Google dibatalkan pengguna.',
-      );
-    }
-    if (mockCase == GoogleMockCase.caseNetworkError) {
-      return const AuthResult(
-        status: AuthStatus.networkError,
-        errorMessage:
-            'Koneksi jaringan terputus. Silakan coba beberapa saat lagi.',
-      );
-    }
-    if (mockCase == GoogleMockCase.caseSessionExpired) {
-      return const AuthResult(
-        status: AuthStatus.sessionExpired,
-        errorMessage: 'Sesi Google Anda telah berakhir. Silakan masuk kembali.',
-      );
-    }
-    if (mockCase == GoogleMockCase.caseAuthFailed) {
-      return const AuthResult(
-        status: AuthStatus.authFailed,
-        errorMessage: 'Autentikasi Google ditolak. Silakan coba lagi.',
-      );
-    }
-    if (mockCase == GoogleMockCase.caseBNewUser) {
-      const newUser = AuthUser(
-        id: 'usr-google-new-001',
-        email: 'siti.khadijah@gmail.com',
-        name: 'Siti Khadijah',
-        phoneNumber: null,
-        role: UserRole.buyer,
-        isProfileComplete: false,
-        authProvider: AuthProvider.google,
-      );
-      return const AuthResult(
-        status: AuthStatus.profileIncomplete,
-        user: newUser,
-        onboardingToken: 'token_mock_onboarding_siti_123',
-      );
+    // Skenario uji mock hanya diizinkan pada environment debug/test non-produksi
+    if (mockCase != null) {
+      if (kReleaseMode || !kDebugMode) {
+        return const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage:
+              'Skenario pengujian tidak tersedia pada rilis produksi.',
+        );
+      }
+      if (mockCase == GoogleMockCase.caseCancelled) {
+        return const AuthResult(
+          status: AuthStatus.cancelled,
+          errorMessage: 'Proses masuk dengan Google dibatalkan pengguna.',
+        );
+      }
+      if (mockCase == GoogleMockCase.caseNetworkError) {
+        return const AuthResult(
+          status: AuthStatus.networkError,
+          errorMessage:
+              'Koneksi jaringan terputus. Silakan coba beberapa saat lagi.',
+        );
+      }
+      if (mockCase == GoogleMockCase.caseSessionExpired) {
+        return const AuthResult(
+          status: AuthStatus.sessionExpired,
+          errorMessage:
+              'Sesi Google Anda telah berakhir. Silakan masuk kembali.',
+        );
+      }
+      if (mockCase == GoogleMockCase.caseAuthFailed) {
+        return const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage: 'Autentikasi Google ditolak. Silakan coba lagi.',
+        );
+      }
+      if (mockCase == GoogleMockCase.caseBNewUser) {
+        const newUser = AuthUser(
+          id: 'usr-google-new-001',
+          email: 'siti.khadijah@gmail.com',
+          name: 'Siti Khadijah',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: false,
+          authProvider: AuthProvider.google,
+        );
+        return const AuthResult(
+          status: AuthStatus.profileIncomplete,
+          user: newUser,
+          onboardingToken: 'token_mock_onboarding_siti_123',
+        );
+      }
     }
 
     // Keamanan wajib (P0): tolak token kosong maupun token mock-* pada jalur login Google resmi.
@@ -302,7 +364,10 @@ class AuthRepositoryImpl implements AuthRepository {
       final dynamic data = response['data'];
       if (data is Map<String, dynamic>) {
         final user = _parseUserFromMap(data, token: token);
-        if (user.id.isNotEmpty && user.email.isNotEmpty) {
+        if (user.id.isNotEmpty &&
+            user.email.isNotEmpty &&
+            user.role != UserRole.unknown &&
+            user.isActive) {
           _accessToken = token;
           _currentUser = user;
           return AuthResult(
@@ -382,7 +447,19 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     final dynamic data = response['data'];
     if (data is Map<String, dynamic>) {
-      _currentUser = _parseUserFromMap(data, token: _accessToken);
+      final fetched = _parseUserFromMap(data, token: _accessToken);
+      if (fetched.role == UserRole.unknown || !fetched.isActive) {
+        _currentUser = null;
+        _accessToken = null;
+        _refreshToken = null;
+        throw ClientException(
+          message: !fetched.isActive
+              ? 'Akun Anda telah dinonaktifkan. Hubungi pemilik toko.'
+              : 'Peran pengguna tidak dikenali oleh sistem.',
+          statusCode: 403,
+        );
+      }
+      _currentUser = fetched;
     }
     return _currentUser;
   }

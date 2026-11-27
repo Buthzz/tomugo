@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
+import '../auth/access_denied_page.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / TMG-15)
@@ -34,7 +37,11 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
-    _loadCashiers();
+    if (_authController.isAuthenticated &&
+        RouteGuard.hasPermission(
+            _authController.userRole, '/owner/cashier_settings')) {
+      _loadCashiers();
+    }
   }
 
   void _loadCashiers() async {
@@ -1079,6 +1086,14 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.hasPermission(
+            _authController.userRole, '/owner/cashier_settings')) {
+      return const AccessDeniedPage(
+        featureName: 'Pengaturan Akun Kasir & Toko',
+        requiredRole: 'Pemilik Toko',
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Column(
@@ -1422,52 +1437,54 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                       ],
                     ),
                   ],
-                  const SizedBox(height: 24),
-
-                  // Kartu Reset Data Pengujian (Demo Tool)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
+                  // Kartu Reset Data Pengujian (Demo Tool - hanya debug/non-release)
+                  if (!kReleaseMode && kDebugMode) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Alat Pengujian Demo Frontend',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _resetDemoState,
+                            icon: const Icon(Icons.restart_alt_rounded,
+                                size: 18, color: AppColors.danger),
+                            label:
+                                const Text('Reset Data Demo ke Kondisi Awal'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.danger,
+                              side: const BorderSide(color: AppColors.danger),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 10),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Alat Pengujian Demo Frontend',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _resetDemoState,
-                          icon: const Icon(Icons.restart_alt_rounded,
-                              size: 18, color: AppColors.danger),
-                          label: const Text('Reset Data Demo ke Kondisi Awal'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.danger,
-                            side: const BorderSide(color: AppColors.danger),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),

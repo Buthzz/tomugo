@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
@@ -7,6 +8,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/order_status_badge.dart';
+import '../auth/access_denied_page.dart';
 import '../orders/order_detail_page.dart';
 import 'widgets/owner_header.dart';
 
@@ -47,7 +49,13 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
   @override
   void initState() {
     super.initState();
-    _loadOrders();
+    final auth = AuthController();
+    if (auth.isAuthenticated &&
+        RouteGuard.hasPermission(auth.userRole, '/store-orders')) {
+      _loadOrders();
+    } else {
+      _isLoading = false;
+    }
   }
 
   @override
@@ -208,7 +216,16 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final role = AuthController().userRole;
+    final auth = AuthController();
+    final role = auth.userRole;
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(role, '/store-orders')) {
+      return const AccessDeniedPage(
+        featureName: 'Pesanan Masuk Toko',
+        requiredRole: 'Kasir / Pemilik Toko',
+      );
+    }
+
     final isCashier = role == UserRole.cashier;
 
     return Scaffold(

@@ -88,21 +88,34 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
         return;
       }
 
-      // Navigasi sesuai peran pengguna yang dipilih
-      if (_selectedRole == UserRole.owner) {
+      // Navigasi murni mengikuti peran yang dikembalikan server (bukan asumsi klien)
+      final serverRole = result.user?.role ?? UserRole.unknown;
+      if (serverRole == UserRole.owner || serverRole == UserRole.admin) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const OwnerMainScreen(initialIndex: 0),
           ),
           (route) => false,
         );
-      } else {
+      } else if (serverRole == UserRole.cashier) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const OwnerMainScreen(initialIndex: 1),
+          ),
+          (route) => false,
+        );
+      } else if (serverRole == UserRole.buyer) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const HomePage(),
           ),
           (route) => false,
         );
+      } else {
+        setState(() {
+          _errorMessage =
+              'Peran akun tidak dikenali oleh server. Silakan hubungi administrator.';
+        });
       }
     } else {
       setState(() {

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/order_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../auth/access_denied_page.dart';
 import '../checkout/payment_instruction_page.dart';
 import '../home/widgets/product_thumbnail.dart';
 import 'widgets/order_invoice_dialog.dart';
@@ -29,7 +31,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   void initState() {
     super.initState();
     _order = widget.order;
-    _refreshOrder();
+    final auth = AuthController();
+    if (auth.isAuthenticated &&
+        RouteGuard.hasPermission(auth.userRole, '/order-detail')) {
+      _refreshOrder();
+    }
   }
 
   @override
@@ -131,6 +137,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/order-detail')) {
+      return const AccessDeniedPage(
+        featureName: 'Detail Pesanan',
+        requiredRole: 'Akun Terdaftar (Pembeli / Kasir / Pemilik)',
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
@@ -713,8 +727,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 
   Widget _buildBuyerActions() {
-    final role = AuthController().userRole;
-    final isBuyer = role == null || role == UserRole.buyer;
+    final auth = AuthController();
+    final role = auth.userRole;
+    final isBuyer = auth.isAuthenticated && role == UserRole.buyer;
 
     if (!isBuyer) return const SizedBox.shrink();
 

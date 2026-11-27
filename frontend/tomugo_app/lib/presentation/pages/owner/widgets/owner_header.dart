@@ -36,8 +36,9 @@ class OwnerHeader extends StatelessWidget {
     final user = authController.currentUser;
     final isAuthenticated = authController.isAuthenticated && user != null;
     final roleLabel = isAuthenticated ? user.role.label : 'Tamu';
-    final isOwnerOrAdmin = authController.userRole == UserRole.owner ||
-        authController.userRole == UserRole.admin;
+    final isOwnerOrAdmin = isAuthenticated &&
+        (authController.userRole == UserRole.owner ||
+            authController.userRole == UserRole.admin);
 
     return Container(
       color: AppColors.primary,
@@ -69,7 +70,7 @@ class OwnerHeader extends StatelessWidget {
               ),
               const Spacer(),
               // Kontrol Mode Uji Debug (TMG-18)
-              if (kDebugMode) ...[
+              if (!kReleaseMode && kDebugMode) ...[
                 const DebugTestModeButton(isWhite: true),
                 const SizedBox(width: 6),
               ],

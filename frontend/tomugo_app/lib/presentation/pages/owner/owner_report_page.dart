@@ -100,8 +100,11 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final role = AuthController().userRole;
-    final canViewOwnerAnalytics = RouteGuard.canViewFinancialReports(role) &&
+    final authController = AuthController();
+    final role = authController.userRole;
+    final canViewOwnerAnalytics = authController.isAuthenticated &&
+        RouteGuard.hasPermission(role, '/owner/report') &&
+        RouteGuard.canViewFinancialReports(role) &&
         RouteGuard.canViewBuyPrice(role);
 
     if (!canViewOwnerAnalytics || _controller.isAccessDenied) {
