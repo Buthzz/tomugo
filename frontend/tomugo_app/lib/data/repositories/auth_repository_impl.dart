@@ -13,6 +13,7 @@ import '../models/auth_user_model.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final ApiClient _apiClient;
   final http.Client _httpClient;
+  final String _baseUrl;
   final bool _enableDebugRoleSwitch;
   AuthUser? _currentUser;
   String? _accessToken;
@@ -21,9 +22,11 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     ApiClient? apiClient,
     http.Client? httpClient,
+    String baseUrl = ApiConstants.baseUrl,
     bool enableDebugRoleSwitch = false,
-  })  : _apiClient = apiClient ?? HttpApiClient(),
+  })  : _apiClient = apiClient ?? HttpApiClient(baseUrl: baseUrl),
         _httpClient = httpClient ?? http.Client(),
+        _baseUrl = baseUrl,
         _enableDebugRoleSwitch = enableDebugRoleSwitch;
 
   String? get accessToken => _accessToken;
@@ -353,7 +356,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
     try {
       final response = await _apiClient.patch(
-        '/api/v1/users/me',
+        ApiConstants.me,
         body: {
           if (name.trim().isNotEmpty) 'name': name.trim(),
           'phone': cleanPhone,
@@ -414,12 +417,103 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
+  /// Memperbarui access token JWT lewat POST /api/v1/auth/refresh (REQ-AUTH-02)
+  Future<AuthResult> refreshSession() async {
+    final tokenToRefresh = _refreshToken?.trim() ?? '';
+    if (tokenToRefresh.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.sessionExpired,
+        errorMessage:
+            'Refresh token tidak tersedia. Silakan masuk kembali dengan Google.',
+      );
+    }
+
+    try {
+      final response = await _apiClient.post(
+        ApiConstants.refreshToken,
+        body: {'refresh_token': tokenToRefresh},
+      );
+      final dynamic data = response['data'];
+      if (data is Map<String, dynamic>) {
+        final userMap = data['user'] as Map<String, dynamic>? ?? {};
+        final tokenMap = data['token'] as Map<String, dynamic>? ?? {};
+        final newAccessToken =
+            ((data['access_token'] ?? tokenMap['access_token']) as String?)
+                ?.trim();
+        final newRefreshToken =
+            ((data['refresh_token'] ?? tokenMap['refresh_token']) as String?)
+                ?.trim();
+
+        if (newAccessToken == null || newAccessToken.isEmpty) {
+          return const AuthResult(
+            status: AuthStatus.sessionExpired,
+            errorMessage:
+                'Server tidak mengembalikan token akses baru yang sah.',
+          );
+        }
+
+        final AuthUser? updatedUser = userMap.isNotEmpty
+            ? _parseUserFromMap(userMap, token: newAccessToken)
+            : _currentUser?.copyWith(token: newAccessToken);
+        if (updatedUser == null ||
+            updatedUser.role == UserRole.unknown ||
+            !updatedUser.isActive) {
+          _currentUser = null;
+          _accessToken = null;
+          _refreshToken = null;
+          return const AuthResult(
+            status: AuthStatus.accountDisabled,
+            errorMessage: 'Akun tidak aktif atau peran tidak valid.',
+          );
+        }
+
+        _accessToken = newAccessToken;
+        if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
+          _refreshToken = newRefreshToken;
+        }
+        _currentUser = updatedUser;
+        return AuthResult(status: AuthStatus.authenticated, user: updatedUser);
+      }
+
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Format respon pembaruan token tidak dikenali.',
+      );
+    } on ClientException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        _currentUser = null;
+        _accessToken = null;
+        _refreshToken = null;
+        return AuthResult(
+          status: AuthStatus.sessionExpired,
+          errorMessage: e.message.isNotEmpty
+              ? e.message
+              : 'Sesi refresh token kedaluwarsa. Silakan masuk kembali.',
+        );
+      }
+      return AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: e.message,
+      );
+    } on NetworkException catch (e) {
+      return AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: e.message,
+      );
+    } on ServerException catch (e) {
+      return AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: e.message,
+      );
+    }
+  }
+
   @override
   Future<void> logout() async {
     try {
       if (_accessToken != null && _refreshToken != null) {
         await _apiClient.post(
-          '/api/v1/auth/logout',
+          ApiConstants.logout,
           body: {'refresh_token': _refreshToken},
           headers: {'Authorization': 'Bearer $_accessToken'},
         );
@@ -442,7 +536,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     final response = await _apiClient.get(
-      '/api/v1/users/me',
+      ApiConstants.me,
       headers: {'Authorization': 'Bearer $_accessToken'},
     );
     final dynamic data = response['data'];
@@ -533,7 +627,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     try {
-      final uri = Uri.parse('${ApiConstants.baseUrl}/api/v1/users/me/avatar');
+      final uri = Uri.parse('$_baseUrl${ApiConstants.userAvatar}');
       final request = http.MultipartRequest('POST', uri);
       request.headers['Authorization'] = 'Bearer $token';
       request.files.add(

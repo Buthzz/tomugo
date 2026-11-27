@@ -1,4 +1,5 @@
 // Konstanta URL dan endpoint API backend Tomugo
+import '../config/app_config.dart';
 
 /// Konfigurasi URL dan path endpoint resmi Tomugo RESTful API.
 class ApiConstants {
@@ -10,14 +11,23 @@ class ApiConstants {
   /// URL dasar API backend lingkungan lokal (Android Emulator ke Host)
   static const String baseUrlDevelopment = 'http://10.0.2.2:8080';
 
-  /// URL dasar API default yang aktif digunakan
-  static const String baseUrl = baseUrlProduction;
+  /// URL dasar API aktif yang dapat dikonfigurasi via --dart-define=API_BASE_URL
+  static const String baseUrl = AppConfig.apiBaseUrl;
 
-  // Endpoint Autentikasi (Google OAuth & JWT)
+  // Endpoint Autentikasi & Profil Pengguna (Only Google OAuth + JWT)
   static const String googleLogin = '/api/v1/auth/google';
+  @Deprecated(
+      'Only Google OAuth aktif di backend router.go; registrasi terpisah tidak tersedia.')
   static const String register = '/api/v1/auth/register';
   static const String refreshToken = '/api/v1/auth/refresh';
-  static const String me = '/api/v1/auth/me';
+  static const String logout = '/api/v1/auth/logout';
+  static const String me = '/api/v1/users/me';
+  static const String userAvatar = '/api/v1/users/me/avatar';
+
+  // Endpoint Manajemen Kasir (Khusus Owner)
+  static const String cashiers = '/api/v1/cashiers';
+  static String cashierById(String id) => '/api/v1/cashiers/$id';
+  static String cashierStatus(String id) => '/api/v1/cashiers/$id/status';
 
   // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-37, TMG-135)
   static const String products = '/api/v1/products';

@@ -431,6 +431,42 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  /// Memperbarui access token via refresh token (`POST /api/v1/auth/refresh`)
+  Future<AuthResult> refreshSession() async {
+    if (_repository is! AuthRepositoryImpl) {
+      return AuthResult(
+        status: isAuthenticated
+            ? AuthStatus.authenticated
+            : AuthStatus.sessionExpired,
+        user: _currentUser,
+        errorMessage: isAuthenticated
+            ? null
+            : 'Repositori aktif tidak mendukung pembaruan token JWT.',
+      );
+    }
+
+    _setLoading(true);
+    _clearMessages();
+    final result = await (_repository as AuthRepositoryImpl).refreshSession();
+    _lastResult = result;
+    if (result.status == AuthStatus.authenticated && result.user != null) {
+      _currentUser = result.user;
+      _persistSession(_currentUser);
+      _successMessage = 'Sesi berhasil diperbarui.';
+    } else if (result.status == AuthStatus.sessionExpired ||
+        result.status == AuthStatus.accountDisabled) {
+      _currentUser = null;
+      _pendingGoogleUser = null;
+      _onboardingToken = null;
+      _persistSession(null);
+      _errorMessage = result.errorMessage;
+    } else {
+      _errorMessage = result.errorMessage;
+    }
+    _setLoading(false);
+    return result;
+  }
+
   /// Memuat ulang profil terbaru dari backend dan mendeteksi sesi kedaluwarsa (401)
   Future<AuthUser?> refreshProfile() async {
     if (!isAuthenticated) return null;

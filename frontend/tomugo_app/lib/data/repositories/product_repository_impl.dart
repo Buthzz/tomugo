@@ -660,7 +660,7 @@ class ProductRepositoryImpl implements ProductRepository {
     try {
       final payload = {
         'product_id': productId,
-        'stock': newStock,
+        'new_stock': newStock,
         'reason': reason ?? 'Penyesuaian stok via Aplikasi',
       };
       final response = await _apiClient.post(

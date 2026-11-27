@@ -79,7 +79,7 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
       return;
     }
 
-    PosController().loadTransactions();
+    PosController().loadTransactions(token: auth.accessToken);
 
     final isProfileTab = (role == UserRole.cashier && _currentIndex == 2) ||
         (role != UserRole.cashier && _currentIndex == 4);

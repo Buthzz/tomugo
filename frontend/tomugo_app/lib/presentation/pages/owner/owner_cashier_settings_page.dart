@@ -851,7 +851,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         return;
                       }
 
-                      await _storeController.updateStoreInfo(
+                      final saved = await _storeController.updateStoreInfo(
                         name: name,
                         address: address,
                         phone: phone,
@@ -860,6 +860,13 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                       );
 
                       if (!mounted) return;
+                      if (!saved) {
+                        setSheetState(() {
+                          validationError = _storeController.errorMessage ??
+                              'Gagal menyimpan perubahan informasi toko.';
+                        });
+                        return;
+                      }
                       Navigator.of(ctx).pop();
                       setState(() {});
 

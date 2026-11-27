@@ -39,7 +39,6 @@ class StoreRepositoryImpl implements StoreRepository {
     required StoreModel store,
     String? token,
   }) async {
-    _cachedStore = store;
     try {
       final headers = <String, String>{};
       if (token != null && token.isNotEmpty) {
@@ -53,8 +52,16 @@ class StoreRepositoryImpl implements StoreRepository {
       final dynamic data = response['data'];
       if (data is Map<String, dynamic>) {
         _cachedStore = StoreModel.fromJson(data);
+        _hasSyncedFromServer = true;
+        _lastErrorMessage = null;
+        return _cachedStore;
       }
-    } catch (_) {}
-    return _cachedStore;
+      throw const FormatException(
+        'Format respon pembaruan informasi toko tidak valid.',
+      );
+    } catch (e) {
+      _lastErrorMessage = e.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    }
   }
 }

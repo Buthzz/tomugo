@@ -471,6 +471,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
           (user?.email.isNotEmpty == true) ? user!.email : 'kasir@tomugo.app',
       productDetails:
           productSummary.isNotEmpty ? productSummary : 'Transaksi POS TOMUGO',
+      token: _auth.accessToken,
     );
   }
 
@@ -783,12 +784,15 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         Icon(Icons.verified_outlined,
                             size: 18, color: AppColors.success),
                         SizedBox(width: 6),
-                        Text(
-                          'Duitku Payment Gateway (Sandbox)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.successText,
+                        Flexible(
+                          child: Text(
+                            'Duitku Payment Gateway (Sandbox)',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.successText,
+                            ),
                           ),
                         ),
                       ],
@@ -928,7 +932,9 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         onPressed: _payment.isLoading
                             ? null
                             : () async {
-                                final paid = await _payment.checkStatus();
+                                final paid = await _payment.checkStatus(
+                                  token: _auth.accessToken,
+                                );
                                 if (!context.mounted) return;
                                 if (paid) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -1005,6 +1011,11 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         paidAmount: _selectedPaymentMethod == 'qris'
                             ? total
                             : _paidAmount,
+                        token: _auth.accessToken,
+                        cashierName:
+                            (_auth.currentUser?.name.isNotEmpty == true)
+                                ? _auth.currentUser!.name
+                                : 'Kasir Toko',
                         paymentMethod:
                             _selectedPaymentMethod == 'qris' ? 'qris' : 'cash',
                       );
@@ -1018,6 +1029,16 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             backgroundColor: AppColors.success,
                             content: Text(
                                 'Transaksi ${tx.id} berhasil (${tx.paymentMethod.toUpperCase()})!'),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: AppColors.danger,
+                            content: Text(
+                              _pos.lastErrorMessage ??
+                                  'Gagal memproses transaksi kasir.',
+                            ),
                           ),
                         );
                       }

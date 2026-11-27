@@ -81,7 +81,10 @@ class StoreController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal menyimpan perubahan informasi toko: $e';
+      _errorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+      if (_errorMessage!.isEmpty) {
+        _errorMessage = 'Gagal menyimpan perubahan informasi toko.';
+      }
       _isLoading = false;
       notifyListeners();
       return false;
