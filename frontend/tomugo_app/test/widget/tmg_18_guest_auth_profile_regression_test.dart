@@ -27,7 +27,9 @@ import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/payment_instruction_page.dart';
+import 'package:tomugo_app/presentation/pages/checkout/widgets/address_form_sheet.dart';
 import 'package:tomugo_app/presentation/pages/checkout/widgets/delivery_address_sheet.dart';
+import 'package:tomugo_app/presentation/pages/cart/cart_page.dart';
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
@@ -170,6 +172,9 @@ class _MockBackendApiClient implements ApiClient {
     Duration? timeout,
   }) async {
     patchProfileCalls++;
+    if (simulateNetworkError) {
+      throw const NetworkException(message: 'Koneksi jaringan terputus.');
+    }
     if (simulateExpiredSession) {
       throw const ClientException(message: 'sesi tidak sah', statusCode: 401);
     }
@@ -1280,6 +1285,173 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(AccessDeniedPage), findsNothing);
         }
+      },
+    );
+  });
+
+  group('TMG-88 Prompt 02A: Guest Flow, Profile Error & Address Isolation', () {
+    testWidgets(
+      '26. Alur Guest -> Katalog -> Keranjang -> Checkout -> Login Gate -> Batal/Login -> Checkout tanpa API privat saat Guest',
+      (tester) async {
+        configurePhoneViewport(tester);
+        final mockApi = _CustomAuthPayloadApiClient();
+        final repo = AuthRepositoryImpl(apiClient: mockApi);
+        authController.setRepository(repo);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            onGenerateRoute: AppRouter.generateRoute,
+            home: const BuyerMainScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(authController.isGuest, isTrue);
+
+        final addBtn =
+            find.byKey(ValueKey('add_to_cart_btn_${sampleProduct.id}'));
+        await tester.ensureVisible(addBtn);
+        await tester.tap(addBtn);
+        await tester.pumpAndSettle();
+
+        // Guest dapat mengisi keranjang lokal & tidak mengirim request privat ke backend
+        expect(cartController.itemCount, 1);
+        expect(find.byType(LoginGateBottomSheet), findsNothing);
+        expect(mockApi.getProfileCalls, 0);
+        expect(mockApi.patchProfileCalls, 0);
+
+        // Buka CartPage -> tekan Checkout -> Login Gate muncul
+        await tester.tap(find.text('Lihat Keranjang'));
+        await tester.pumpAndSettle();
+        expect(find.byType(CartPage), findsOneWidget);
+
+        // Batal Login -> tetap Guest & keranjang lokal tetap ada
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.cancelled,
+                  errorMessage: 'Proses masuk dengan Google dibatalkan.',
+                );
+        await tester
+            .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginGateBottomSheet), findsOneWidget);
+
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('dibatalkan'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('login_gate_back_button')));
+        await tester.pumpAndSettle();
+        expect(authController.isGuest, isTrue);
+        expect(cartController.itemCount, 1);
+
+        // Login sukses -> keranjang Guest dipindahkan bersih ke Pembeli -> CheckoutPage
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.success,
+                  idToken: 'valid-tmg88-guest-to-buyer-token',
+                  email: 'aslih.po@gmail.com',
+                  displayName: 'Aslih Maulana',
+                );
+        await tester
+            .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+
+        expect(authController.isAuthenticated, isTrue);
+        expect(cartController.itemCount, 1);
+        expect(find.byType(CheckoutPage), findsOneWidget);
+      },
+    );
+
+    test(
+      '27. Kegagalan server saat updateProfile / updatePhone tidak mengklaim tersimpan & mempertahankan data lama',
+      () async {
+        final badPayloadApi = _CustomAuthPayloadApiClient();
+        final repo = AuthRepositoryImpl(apiClient: badPayloadApi);
+        authController.setRepository(repo);
+
+        await authController.signInWithGoogle(emailOrToken: 'valid-token');
+        expect(authController.currentUser?.phoneNumber, anyOf(isNull, isEmpty));
+
+        // Simulasi server error pada updatePhoneNumber
+        badPayloadApi.simulateNetworkError = true;
+        final phoneOk = await authController.updatePhoneNumber('081234567890');
+        expect(phoneOk, isFalse);
+        expect(authController.errorMessage, isNotNull);
+        expect(authController.currentUser?.phoneNumber, anyOf(isNull, isEmpty));
+
+        final avatarOk = await authController
+            .updateAvatar('https://example.com/should-not-save.webp');
+        expect(avatarOk, isFalse);
+        expect(authController.currentUser?.avatarUrl, anyOf(isNull, isEmpty));
+      },
+    );
+
+    testWidgets(
+      '28. Form alamat baru kosong untuk pengguna tanpa HP/alamat & terisolasi lintas akun',
+      (tester) async {
+        configurePhoneViewport(tester);
+
+        const userA = AuthUser(
+          id: 'usr-addr-a',
+          email: 'usera@gmail.com',
+          name: 'User A',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        );
+        const userB = AuthUser(
+          id: 'usr-addr-b',
+          email: 'userb@gmail.com',
+          name: 'User B',
+          phoneNumber: null,
+          role: UserRole.buyer,
+          isProfileComplete: true,
+        );
+
+        authController.setCurrentUser(userA);
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(body: AddressFormSheet()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Alamat lengkap, kelurahan/kecamatan, dan nomor HP awalnya kosong tanpa dummy
+        expect(find.text('Desa Kamal, Bangkalan'), findsNothing);
+        expect(find.text('Jl. Raya Telang No. 45 RT 02 / RW 01'), findsNothing);
+        expect(find.text('0812 9876 5432'), findsNothing);
+        expect(find.text('TMG-15'), findsNothing);
+        expect(find.text('TMG-18'), findsNothing);
+
+        final fields = tester
+            .widgetList<TextFormField>(find.byType(TextFormField))
+            .toList();
+        expect(fields.length, greaterThanOrEqualTo(4));
+        // Nomor HP, Alamat Lengkap, Kelurahan/Kecamatan kosong
+        expect(fields[1].controller?.text, isEmpty);
+        expect(fields[2].controller?.text, isEmpty);
+        expect(fields[3].controller?.text, isEmpty);
+
+        // User A menyimpan alamat
+        addressController.addAddress(const AddressModel(
+          id: 'addr-user-a-1',
+          userId: 'usr-addr-a',
+          label: 'Rumah',
+          recipientName: 'User A',
+          phoneNumber: '085611112222',
+          fullAddress: 'Jl. Melati No. 1',
+          district: 'Kamal, Bangkalan',
+        ));
+        expect(addressController.addresses.length, 1);
+
+        // User B login -> alamat User A tidak terbaca pada User B
+        authController.setCurrentUser(userB);
+        expect(addressController.addresses, isEmpty);
       },
     );
   });

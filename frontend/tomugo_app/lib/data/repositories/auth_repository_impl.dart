@@ -491,17 +491,19 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final dynamic data = response['data'];
     if (data is Map<String, dynamic>) {
-      _currentUser = _parseUserFromMap(data, token: _accessToken);
-      return _currentUser;
+      final parsed = _parseUserFromMap(data, token: _accessToken);
+      if (parsed.id.isNotEmpty &&
+          parsed.email.isNotEmpty &&
+          parsed.role != UserRole.unknown &&
+          parsed.isActive) {
+        _currentUser = parsed;
+        return _currentUser;
+      }
     }
 
-    final updated = _currentUser!.copyWith(
-      name: name ?? _currentUser!.name,
-      phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
-      avatarUrl: avatarUrl ?? _currentUser!.avatarUrl,
+    throw const ServerException(
+      message: 'Server tidak mengembalikan data profil yang valid.',
     );
-    _currentUser = updated;
-    return updated;
   }
 
   @override

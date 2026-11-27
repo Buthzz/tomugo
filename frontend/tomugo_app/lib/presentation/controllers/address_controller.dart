@@ -22,10 +22,27 @@ class AddressController extends ChangeNotifier {
     return _instance;
   }
 
-  AddressController._internal() : _authController = AuthController();
+  AddressController._internal() : _authController = AuthController() {
+    _lastActiveUserId = activeUserId;
+    _authController.addListener(_onAuthChanged);
+  }
 
   AuthController _authController;
   final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
+  String _lastActiveUserId = '';
+
+  void _onAuthChanged() {
+    final currentId = activeUserId;
+    if (currentId == _lastActiveUserId) return;
+    _lastActiveUserId = currentId;
+    _deliveryMethod = DeliveryMethod.delivery;
+    if (currentId.isNotEmpty &&
+        _localDataSource.isEnabled &&
+        !_userAddresses.containsKey(currentId)) {
+      unawaited(restoreFromStorage());
+    }
+    notifyListeners();
+  }
 
   /// Penyimpanan alamat per user id
   final Map<String, List<AddressModel>> _userAddresses = {};
@@ -67,11 +84,19 @@ class AddressController extends ChangeNotifier {
   }
 
   void setAuthController(AuthController controller) {
-    _authController = controller;
+    if (!identical(_authController, controller)) {
+      _authController.removeListener(_onAuthChanged);
+      _authController = controller;
+      _authController.addListener(_onAuthChanged);
+    }
+    _lastActiveUserId = activeUserId;
     notifyListeners();
   }
 
-  String get activeUserId => _authController.currentUser?.id ?? '';
+  String get activeUserId =>
+      (_authController.isAuthenticated && _authController.currentUser != null)
+          ? _authController.currentUser!.id
+          : '';
 
   DeliveryMethod get deliveryMethod => _deliveryMethod;
   bool get isDelivery => _deliveryMethod == DeliveryMethod.delivery;

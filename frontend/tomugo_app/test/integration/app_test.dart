@@ -296,7 +296,7 @@ void main() {
 
   group('End-to-End Consolidated Integration Flows', () {
     testWidgets(
-      '1. Guest Katalog -> Login Gate (+ Keranjang) -> Google Login Pembeli -> CartFeedbackSnackBar -> CartPage',
+      '1. Guest Katalog -> + Keranjang -> CartFeedbackSnackBar -> CartPage -> Checkout -> Login Gate -> Google Login Pembeli -> Lanjut Checkout',
       (WidgetTester tester) async {
         configurePhoneViewport(tester);
         final mockApi = _InMemoryBackendApiClient();
@@ -323,31 +323,10 @@ void main() {
         await tester.tap(addBtn);
         await tester.pumpAndSettle();
 
-        // Guest melihat LoginGateBottomSheet dan bisa kembali belanja
-        expect(find.byType(LoginGateBottomSheet), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('login_gate_back_button')));
-        await tester.pumpAndSettle();
-        expect(cartController.itemCount, equals(0));
-        expect(authController.isGuest, isTrue);
-
-        // Kini masuk melalui Google Sign-In sebagai Pembeli lalu otomatis menambah keranjang
-        GoogleSignInHelper.testSignInOverride =
-            () async => const GoogleSignInOutcome(
-                  status: GoogleSignInOutcomeStatus.success,
-                  idToken: 'valid-google-id-token-integration-123456',
-                  email: 'pembeli.integrasi@gmail.com',
-                  displayName: 'Rina Integrasi',
-                );
-
-        await tester.tap(addBtn);
-        await tester.pumpAndSettle();
-        await tester
-            .tap(find.byKey(const ValueKey('login_gate_google_button')));
-        await tester.pumpAndSettle();
-
-        expect(authController.isAuthenticated, isTrue);
-        expect(authController.userRole, UserRole.buyer);
+        // Guest dapat menambah ke keranjang lokal dan melihat CartFeedbackSnackBar
+        expect(find.byType(LoginGateBottomSheet), findsNothing);
         expect(cartController.itemCount, equals(1));
+        expect(authController.isGuest, isTrue);
         expect(
           find.byKey(const ValueKey('buyer_cart_added_snackbar')),
           findsOneWidget,
@@ -362,6 +341,40 @@ void main() {
           find.byKey(const ValueKey('buyer_cart_added_snackbar')),
           findsNothing,
         );
+
+        // Tekan Checkout saat Guest -> memunculkan LoginGateBottomSheet
+        await tester
+            .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginGateBottomSheet), findsOneWidget);
+
+        // Batal -> tetap di CartPage sebagai Guest dan keranjang lokal tetap aman
+        await tester.tap(find.byKey(const ValueKey('login_gate_back_button')));
+        await tester.pumpAndSettle();
+        expect(find.byType(CartPage), findsOneWidget);
+        expect(cartController.itemCount, equals(1));
+        expect(authController.isGuest, isTrue);
+
+        // Login melalui Google Sign-In dari Checkout Gate -> otomatis lanjut CheckoutPage
+        GoogleSignInHelper.testSignInOverride =
+            () async => const GoogleSignInOutcome(
+                  status: GoogleSignInOutcomeStatus.success,
+                  idToken: 'valid-google-id-token-integration-123456',
+                  email: 'pembeli.integrasi@gmail.com',
+                  displayName: 'Rina Integrasi',
+                );
+
+        await tester
+            .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const ValueKey('login_gate_google_button')));
+        await tester.pumpAndSettle();
+
+        expect(authController.isAuthenticated, isTrue);
+        expect(authController.userRole, UserRole.buyer);
+        expect(cartController.itemCount, equals(1));
+        expect(find.byType(CheckoutPage), findsOneWidget);
       },
     );
 

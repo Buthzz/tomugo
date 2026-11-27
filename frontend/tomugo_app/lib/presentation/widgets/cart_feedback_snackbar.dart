@@ -56,8 +56,8 @@ class CartFeedbackSnackBar {
         actionOverflowThreshold: 0.65,
         elevation: 4,
         backgroundColor: AppColors.primaryDark,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
@@ -66,9 +66,9 @@ class CartFeedbackSnackBar {
             const Icon(
               Icons.check_circle_rounded,
               color: Colors.white,
-              size: 18,
+              size: 16,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 message,
@@ -76,7 +76,7 @@ class CartFeedbackSnackBar {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -2203,6 +2203,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                   backgroundColor: AppColors.success,
                                 ),
                               );
+                            } else if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    authController.errorMessage ??
+                                        'Gagal memperbarui foto profil.',
+                                  ),
+                                  backgroundColor: AppColors.danger,
+                                ),
+                              );
                             }
                           },
                     style: ElevatedButton.styleFrom(

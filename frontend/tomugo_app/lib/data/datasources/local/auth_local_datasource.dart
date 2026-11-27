@@ -51,6 +51,8 @@ class AuthLocalDataSource {
   bool _isEnabled = false;
   SharedPreferences? _cachedPrefs;
 
+  bool get isEnabled => _isEnabled;
+
   /// Mengaktifkan persistensi disk (dipanggil di `main()` aplikasi dan saat memulihkan sesi).
   /// Pada test unit/widget terisolasi yang tidak memanggil `enable()`, operasi disk dilewati
   /// agar tidak memicu `MissingPluginException` di luar zona pengujian.

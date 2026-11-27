@@ -398,7 +398,7 @@ void main() {
     );
 
     testWidgets(
-      '9. Pengguna Guest menekan + Keranjang tetap memicu LoginGateBottomSheet (TMG-18)',
+      '9. Guest dapat menambah + Keranjang lokal, buka CartPage via snackbar, lalu LoginGate muncul saat Checkout (TMG-88)',
       (tester) async {
         configureMobileViewport(tester);
         authController.reset();
@@ -425,8 +425,28 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Tidak memaksa login saat memilih item di katalog
+        expect(find.byType(LoginGateBottomSheet), findsNothing);
+        expect(cartController.itemCount, 1);
+        expect(
+          find.byKey(const ValueKey('buyer_cart_added_snackbar')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Lihat Keranjang'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CartPage), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('buyer_cart_added_snackbar')),
+          findsNothing,
+        );
+
+        // Menekan Checkout memicu LoginGateBottomSheet
+        await tester
+            .tap(find.byKey(const ValueKey('proceed_to_checkout_button')));
+        await tester.pumpAndSettle();
         expect(find.byType(LoginGateBottomSheet), findsOneWidget);
-        expect(cartController.itemCount, 0);
       },
     );
   });

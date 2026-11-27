@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../core/errors/app_exception.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
+import '../../data/models/auth_user_model.dart';
 import '../../data/models/cart_item_model.dart';
 import '../../data/models/order_model.dart';
 import '../../data/models/product_model.dart';
@@ -56,32 +57,142 @@ class CartController extends ChangeNotifier {
   CartController._internal()
       : _orderRepository = OrderRepositoryImpl(),
         _productController = ProductController(),
-        _authController = AuthController();
+        _authController = AuthController() {
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
+    _authController.addListener(_onAuthChanged);
+  }
+
+  static const String guestCartUserId = '__guest_local__';
 
   OrderRepository _orderRepository;
   ProductController _productController;
   AuthController _authController;
   final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
+  String? _lastAuthenticatedUserId;
 
   /// Penyimpanan keranjang belanja terisolasi berbasis user ID
-  /// Menjamin pembeli lain tidak dapat mengakses keranjang pengguna pertama
+  /// (`__guest_local__` khusus keranjang lokal Guest sebelum Login Gate checkout).
   final Map<String, List<CartItemModel>> _userCarts = {};
+  final Set<String> _hydratedUserCarts = {};
+  final Set<String> _persistedInCurrentRun = {};
+
+  String? _resolveAuthenticatedUserId() {
+    if (!_authController.isAuthenticated ||
+        _authController.currentUser == null) {
+      return null;
+    }
+    final id = _authController.currentUser!.id.trim();
+    return id.isEmpty ? null : id;
+  }
+
+  void _onAuthChanged() {
+    final currentAuthId = _resolveAuthenticatedUserId();
+    if (currentAuthId == _lastAuthenticatedUserId) return;
+    _lastAuthenticatedUserId = currentAuthId;
+
+    if (currentAuthId != null && _authController.userRole != UserRole.cashier) {
+      mergeGuestCartToActiveUser(notify: false);
+      if (_localDataSource.isEnabled) {
+        unawaited(restoreFromStorage());
+      }
+    }
+    notifyListeners();
+  }
 
   void _persistCart(String uid) {
     if (uid.trim().isEmpty) return;
+    _persistedInCurrentRun.add(uid);
     final list = List<CartItemModel>.from(_userCarts[uid] ?? const []);
     unawaited(_localDataSource.saveCartItems(userId: uid, items: list));
   }
 
-  /// Memulihkan keranjang tersimpan milik pengguna aktif saat aplikasi dimulai ulang.
+  /// Memulihkan keranjang tersimpan milik pengguna aktif (atau keranjang lokal Guest) saat app restart.
   Future<void> restoreFromStorage() async {
     final uid = activeUserId;
     if (uid.trim().isEmpty) return;
-    final items = await _localDataSource.loadCartItems(uid);
-    if (items.isNotEmpty) {
-      _userCarts[uid] = items;
-      notifyListeners();
+
+    var changed = false;
+    if (!_hydratedUserCarts.contains(uid) &&
+        !_persistedInCurrentRun.contains(uid)) {
+      _hydratedUserCarts.add(uid);
+      final items = await _localDataSource.loadCartItems(uid);
+      if (items.isNotEmpty) {
+        _mergeItemsIntoBucket(uid, items);
+        changed = true;
+      }
     }
+
+    if (_authController.isAuthenticated &&
+        _authController.userRole != UserRole.cashier &&
+        !_persistedInCurrentRun.contains(guestCartUserId)) {
+      final persistedGuest =
+          await _localDataSource.loadCartItems(guestCartUserId);
+      if (persistedGuest.isNotEmpty) {
+        _mergeItemsIntoBucket(uid, persistedGuest);
+        _persistedInCurrentRun.add(guestCartUserId);
+        await _localDataSource.saveCartItems(
+          userId: guestCartUserId,
+          items: const [],
+        );
+        _persistCart(uid);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _mergeItemsIntoBucket(String targetUid, List<CartItemModel> incoming) {
+    final bucket = _userCarts.putIfAbsent(targetUid, () => []);
+    for (final item in incoming) {
+      final currentProd = _productController.allProducts.firstWhere(
+        (p) => p.id == item.product.id,
+        orElse: () => item.product,
+      );
+      if (currentProd.stock <= 0) continue;
+      final existingIdx = bucket
+          .indexWhere((existing) => existing.product.id == currentProd.id);
+      if (existingIdx >= 0) {
+        final combined = bucket[existingIdx].quantity + item.quantity;
+        final capped =
+            combined > currentProd.stock ? currentProd.stock : combined;
+        bucket[existingIdx] = bucket[existingIdx].copyWith(
+          product: currentProd,
+          quantity: capped,
+        );
+      } else {
+        final capped = item.quantity > currentProd.stock
+            ? currentProd.stock
+            : item.quantity;
+        if (capped > 0) {
+          bucket.add(CartItemModel(product: currentProd, quantity: capped));
+        }
+      }
+    }
+  }
+
+  /// Memindahkan item keranjang lokal Guest ke akun Pembeli setelah Login Gate berhasil.
+  void mergeGuestCartToActiveUser({bool notify = true}) {
+    final uid = _resolveAuthenticatedUserId();
+    if (uid == null || _authController.userRole == UserRole.cashier) return;
+    final guestItems = _userCarts.remove(guestCartUserId);
+    if (guestItems == null || guestItems.isEmpty) {
+      unawaited(
+        _localDataSource.saveCartItems(
+          userId: guestCartUserId,
+          items: const [],
+        ),
+      );
+      return;
+    }
+    _mergeItemsIntoBucket(uid, guestItems);
+    _persistCart(uid);
+    unawaited(
+      _localDataSource.saveCartItems(
+        userId: guestCartUserId,
+        items: const [],
+      ),
+    );
+    if (notify) notifyListeners();
   }
 
   bool _isCheckingOut = false;
@@ -105,12 +216,17 @@ class CartController extends ChangeNotifier {
   }
 
   void setAuthController(AuthController controller) {
-    _authController = controller;
+    if (!identical(_authController, controller)) {
+      _authController.removeListener(_onAuthChanged);
+      _authController = controller;
+      _authController.addListener(_onAuthChanged);
+    }
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
     notifyListeners();
   }
 
-  /// User ID aktif dari sesi autentikasi
-  String get activeUserId => _authController.currentUser?.id ?? '';
+  /// User ID aktif dari sesi autentikasi, atau keranjang lokal Guest sebelum login.
+  String get activeUserId => _resolveAuthenticatedUserId() ?? guestCartUserId;
 
   /// Daftar item keranjang khusus untuk pengguna yang sedang aktif
   List<CartItemModel> get items {
@@ -142,15 +258,8 @@ class CartController extends ChangeNotifier {
 
   bool isInCart(String productId) => getQuantityForProduct(productId) > 0;
 
-  /// Tambah produk ke keranjang belanja pembeli
+  /// Tambah produk ke keranjang belanja lokal (Guest maupun Pembeli terautentikasi)
   AddToCartResult addToCart(ProductModel product, {int quantity = 1}) {
-    if (!_authController.isAuthenticated) {
-      return const AddToCartResult(
-        status: AddToCartStatus.unauthenticated,
-        message: 'Silakan masuk ke akun Anda untuk mulai berbelanja.',
-      );
-    }
-
     // Ambil data stok terkini dari ProductController
     final currentProduct = _productController.allProducts.firstWhere(
       (p) => p.id == product.id,
@@ -311,9 +420,12 @@ class CartController extends ChangeNotifier {
   /// Bersihkan seluruh data memori keranjang (untuk teardown pengujian)
   void clearAll() {
     _userCarts.clear();
+    _hydratedUserCarts.clear();
+    _persistedInCurrentRun.clear();
     _isCheckingOut = false;
     _errorMessage = null;
     _lastCreatedOrder = null;
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
     notifyListeners();
   }
 

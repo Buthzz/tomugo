@@ -12,8 +12,8 @@
 | **Repository** | `hexfjr/tomugo` | Remote default origin |
 | **Base Branch PR** | `develop` (`origin/develop` @ `fda4666`) | Merge base PR |
 | **Target Branch Aktif (Tunggal)** | `fix/TMG-18-relokasi-mockup-login-settings` | Clean working tree sebelum tracker dibuat |
-| **Commit HEAD Lokal** | `f99300c` | Ahead `8` commits dari `origin/develop` (`fda4666`) |
-| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal **ahead `6` commits** dari origin (`4f31f7d`..`f99300c` belum di-push) |
+| **Commit HEAD Lokal** | `904cf63` -> `TMG-88` in progress | Ahead `9+` commits dari `origin/develop` (`fda4666`) |
+| **Commit Origin Branch** | `faf7f55` (`origin/fix/TMG-18-relokasi-mockup-login-settings`) | HEAD lokal terus bertambah lokal tanpa push (`faf7f55` -> `904cf63`+) |
 | **Commit Terlapor Sebelumnya** | `84e5a20` | Parent langsung dari `faf7f55` |
 | **Diff vs `origin/develop...HEAD`** | `88 files changed, 14105 insertions(+), 2727 deletions(-)` | Terdiri atas kode Flutter (`lib/`), test (`test/`), pubspec, `frontend/` docs, dan `docs/` |
 | **Worktree** | 1 worktree aktif di root repo (`f99300c`) | Tidak ada detached/secondary worktree |
@@ -30,7 +30,7 @@
 | **TMG-75** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history; Jira Cloud tidak dapat diakses dari environment lokal) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-76** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history; Jira Cloud tidak dapat diakses) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-82** | *(Judul & deskripsi tiket tidak ditemukan di repositori; `#82` pada git log adalah PR docs link)* | **TIDAK TERSEDIA** (0 kecocokan `TMG-82` di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
-| **TMG-88** | *(Judul & deskripsi tiket tidak ditemukan di repositori; `#88` pada git log adalah PR auth/avatar)* | **TIDAK TERSEDIA** (0 kecocokan `TMG-88` di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
+| **TMG-88** | Buyer UX & Guided Tour: Guest Katalog -> Keranjang Lokal -> Checkout Login Gate, Profil/Alamat Kosong, SnackBar Keranjang, & Role-Based Guided Tour | **Tersedia dari PO Slack & Spec Sprint 4** (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) | Prompt 02A selesai (`252/252` tests + emulator live); berlanjut ke audit & uji regresi Guided Tour (Prompt 02B) |
 | **TMG-130** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 | **TMG-132** | *(Judul & deskripsi tiket tidak ditemukan di repositori)* | **TIDAK TERSEDIA** (0 kecocokan di repo & git history) | **Menunggu export / detail tiket & AC dari Jira Board `TMG`** |
 
@@ -128,17 +128,23 @@
 - **Android Google Sign-In Live (`TMG-18`):** Membutuhkan perangkat Android dengan Google Play Services / akun Google aktif serta kecocokan SHA-1 keystore (debug/release) di Google Cloud Console agar OAuth `POST /api/v1/auth/google` dapat diuji end-to-end tanpa error `ApiException: 10` / SHA-1.
 - **Backend Dependency:** Jika ada tiket Sprint 4 yang menyentuh Biteship ongkir, agregasi laporan, presigned R2, atau verifikasi pembayaran fallback, backend Go (`@Buthzz`) harus menyediakannya di `router.go` & server `api-tomugo.zenx.my.id`.
 
-### Status Testing Saat Ini (Observasi Langsung `TMG-18 Remediation`)
+### Status Testing Saat Ini (Observasi Langsung `TMG-18` & `TMG-88 Prompt 02A`)
 - `dart format --output=none --set-exit-if-changed lib test`: **PASS** (`Formatted 173 files (0 changed)`, exit `0`).
 - `dart format --output=none --set-exit-if-changed .` (perintah CI `lint.yml`): **EXIT 1 secara lokal di Windows** karena `PathNotFoundException` saat memindai folder hasil build Android lokal (`.\build\flutter_plugin_android_lifecycle\.transforms\...`), bukan dari source `lib`/`test` (di CI Linux folder `build/` belum ada pada checkout bersih).
 - `flutter analyze --no-fatal-infos`: **PASS** (`No issues found!`, exit `0`).
-- `flutter test -r compact`: **PASS** (`249` test passed, `0` failed, `0` skipped).
-- **Android Smoke Test Debug APK (`tomugo_pixel` / `emulator-5554`, `1080x2400`):** Lolos pada Onboarding -> `Lewati` -> Katalog Guest (`121` barang live) -> Login Gate -> native Google `MinuteMaidActivity` -> Cancel tetap mempertahankan status Guest (`Proses masuk dengan Google dibatalkan.`). Eksekusi login OAuth Google end-to-end dengan token live tetap **BLOCKED** di AVD karena `PlayStore.enabled = no`, tidak ada akun Google terpasang di emulator, dan SHA-1 debug lokal (`14:CE:5C:7F:CB:DC:E1:8A:F1:44:42:5C:E5:36:50:64:8D:84:8D:0A`) + `google-services.json` memerlukan registrasi GCP resmi.
+- `flutter test -r compact`: **PASS** (`252` test passed, `0` failed, `0` skipped — termasuk unit/widget/integration `TMG-18` & `TMG-88` Prompt 02A).
+- **Android Smoke Test Debug APK (`tomugo_pixel` / `emulator-5554`, `1080x2400`):**
+  - `TMG-18`: Onboarding -> `Lewati` -> Katalog Guest (`121` barang live) -> native Google `MinuteMaidActivity` -> Cancel tetap mempertahankan status Guest (`Proses masuk dengan Google dibatalkan.`). Login Google end-to-end dengan token live **BLOCKED** di AVD karena `PlayStore.enabled = no`, tidak ada akun Google di AVD, serta belum ada `google-services.json` / registrasi SHA-1 debug GCP (`14:CE:5C:7F:CB:DC:E1:8A:F1:44:42:5C:E5:36:50:64:8D:84:8D:0A`).
+  - `TMG-88 (Prompt 02A)`: Before -> After terverifikasi di emulator: Guest `+ Keranjang` -> keranjang lokal terisi (`badge 1`) + `CartFeedbackSnackBar` melayang di atas `BottomNavigationBar` -> `CartPage` -> `Checkout` memicu `LoginGateBottomSheet` -> batal kembali belanja -> `DeliveryAddressSheet` menampilkan empty state `Belum Ada Alamat Tersimpan` tanpa alamat dummy.
 
-### Hasil Audit Read-Only Backend Auth (`TMG-18` — Untuk PIC Backend `@Buthzz`, Tidak Dimodifikasi Frontend)
-- **`backend/internal/service/auth_service.go` (L47–74):** `verifyGoogleIDToken` masih menerima token berawalan `mock-google-*` tanpa pembatasan environment (`APP_ENV`), sehingga token tiruan dapat menukar JWT valid di server jika endpoint terbuka.
-- **`backend/internal/service/auth_service.go` (L118–140):** `GoogleLogin` masih melakukan elevasi role berbasis prefix/substring email (`owner@`, `pemilik@`, `mfajarninforutm`, `zakaria`, `kasir@`) selain `OWNER_EMAILS` & data database.
-- **`backend/internal/service/auth_service.go` (L94–103):** Verifikasi `oauth2.googleapis.com/tokeninfo` belum memeriksa `googleInfo.EmailVerified == "true"`.
+### Konflik Kontrak & Gap Backend (`TMG-18` & `TMG-88`)
+1. **Keranjang Lokal Guest (`CartController`):** Backend (`router.go`) tidak menyediakan endpoint `/api/v1/cart`; seluruh pesanan baru dikirim saat `POST /api/v1/orders` (`RequireAuth()`). Dengan demikian alur `Guest -> Katalog -> Keranjang (lokal __guest_local__) -> Checkout -> Login Gate -> Google Sign-In -> Lanjut Checkout` berjalan penuh tanpa mengirim request privat apa pun saat Guest.
+2. **Endpoint Buku Alamat Terpisah:** Backend (`router.go` L1–217) belum memiliki endpoint `/api/v1/addresses` (atau `/api/v1/users/me/addresses`), dan `UpdateProfileRequest` hanya menerima `name`, `phone`, `avatar_url`. Daftar alamat tersimpan Pembeli dikelola terisolasi per `userId` lewat `AuthLocalDataSource`, lalu `shipping_address` dikirim saat checkout ke `POST /api/v1/orders`.
+3. **Penyimpanan Token Sesi:** `pubspec.yaml` & dokumen arsitektur saat ini memakai `shared_preferences: ^2.5.6` (tanpa `flutter_secure_storage`), dan `AuthLocalDataSource` memisahkan token di memori/session keys serta memvalidasi ulang integritas user & `isActive` fail-closed. Migrasi token refresh ke `flutter_secure_storage` disarankan jika paket native Keystore disetujui pada proyek.
+4. **Audit Read-Only Backend Auth (`backend/internal/service/auth_service.go`, Tidak Dimodifikasi):**
+   - L47–74: `verifyGoogleIDToken` menerima prefix `mock-google-*` tanpa pembatasan `APP_ENV`.
+   - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `mfajarninforutm`, `zakaria`, `kasir@`).
+   - L94–103: verifikasi live `oauth2.googleapis.com/tokeninfo` belum memeriksa `EmailVerified == "true"`.
 
 ---
 
@@ -153,6 +159,8 @@
 6. `0e8727b` — `feat(report): integrasikan grafik laporan penjualan owner dan deteksi batas paginasi` *(integrasi dari `feat/owner-sales-analytics-charts` @ `c347dfa`)*
 7. `10ba84f` — `test(integration): ganti placeholder dengan alur end-to-end autentikasi, keranjang, checkout, persistensi, dan RBAC`
 8. `f99300c` — `docs(frontend,qa): perbarui state of truth, changelog, readme, dan laporan QA konsolidasi`
+9. `904cf63` — `fix(auth): enforce secure Google sign-in and RBAC [TMG-18]`
+10. *(berikutnya)* — `fix(buyer): resolve guest, profile, address and snackbar issues [TMG-88]`
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:
