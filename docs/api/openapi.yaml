@@ -1205,6 +1205,89 @@ paths:
         "403":
           $ref: "#/components/responses/403Forbidden"
 
+  /api/v1/media/presign-upload:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Terbitkan Presigned PUT URL untuk unggah langsung ke Cloudflare R2 (TMG-134)
+      description: Memvalidasi Content-Type dan batas ukuran (2MB avatar, 5MB produk/dokumen), membuat object_key UUID relatif, merekam status PENDING ke media_uploads, dan menerbitkan URL berumur 10 menit.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset_type, content_type, size_bytes]
+              properties:
+                asset_type:
+                  type: string
+                  enum: [product, store_logo, avatar, private_doc]
+                content_type:
+                  type: string
+                  enum: [image/jpeg, image/png, image/webp, application/pdf]
+                size_bytes:
+                  type: integer
+      responses:
+        "201":
+          description: Presigned upload URL berhasil diterbitkan
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/media/presign-download:
+    get:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Terbitkan Presigned GET URL berumur 5 menit untuk dokumen privat (TMG-134)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: object_key
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Presigned download URL berhasil diterbitkan
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/media/attach:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Tandai media upload berstatus ATTACHED ke entitas database (TMG-134)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Status media menjadi ATTACHED
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/media/cleanup-orphans:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Bersihkan objek PENDING >24 jam dari bucket R2 (Khusus Owner - TMG-134)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Pembersihan berkas yatim selesai
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
 components:
   securitySchemes:
     BearerAuth:

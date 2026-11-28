@@ -18,6 +18,7 @@ type RouterConfig struct {
 	PaymentHandler     *PaymentHandler
 	OrderHandler       *OrderHandler
 	ShippingHandler    *ShippingHandler
+	MediaHandler       *MediaHandler
 	ReportHandler      *ReportHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
@@ -252,6 +253,23 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			{
 				reportGroup.GET("/top-products", cfg.ReportHandler.GetTopProducts)
 				reportGroup.GET("/sales", cfg.ReportHandler.GetSalesReport)
+			}
+		}
+
+		// Cloudflare R2 Direct Presigned Media Upload & Orphan Cleanup (TMG-134)
+		if cfg.MediaHandler != nil {
+			mediaGroup := v1.Group("/media")
+			mediaGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			{
+				mediaGroup.POST("/presign-upload", cfg.MediaHandler.PresignUpload)
+				mediaGroup.GET("/presign-download", cfg.MediaHandler.PresignDownload)
+				mediaGroup.POST("/attach", cfg.MediaHandler.AttachUpload)
+
+				ownerMediaGroup := mediaGroup.Group("")
+				ownerMediaGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+				{
+					ownerMediaGroup.POST("/cleanup-orphans", cfg.MediaHandler.CleanupOrphans)
+				}
 			}
 		}
 	}

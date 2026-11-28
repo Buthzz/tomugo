@@ -39,12 +39,13 @@ type GoogleOAuthConfig struct {
 
 // R2Config menyimpan kredensial Cloudflare R2 S3-compatible storage.
 type R2Config struct {
-	AccountID       string
-	AccessKeyID     string
-	SecretAccessKey string
-	BucketName      string
-	Endpoint        string
-	PublicURL       string
+	AccountID         string
+	AccessKeyID       string
+	SecretAccessKey   string
+	BucketName        string
+	PrivateBucketName string
+	Endpoint          string
+	PublicURL         string
 }
 
 // RedisConfig menyimpan parameter koneksi Redis.
@@ -120,12 +121,13 @@ func Load() *Config {
 			ClientID: os.Getenv("GOOGLE_CLIENT_ID"),
 		},
 		R2: R2Config{
-			AccountID:       os.Getenv("R2_ACCOUNT_ID"),
-			AccessKeyID:     os.Getenv("R2_ACCESS_KEY_ID"),
-			SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
-			BucketName:      os.Getenv("R2_BUCKET_NAME"),
-			Endpoint:        os.Getenv("R2_ENDPOINT"),
-			PublicURL:       r2PublicURL,
+			AccountID:         os.Getenv("R2_ACCOUNT_ID"),
+			AccessKeyID:       os.Getenv("R2_ACCESS_KEY_ID"),
+			SecretAccessKey:   os.Getenv("R2_SECRET_ACCESS_KEY"),
+			BucketName:        os.Getenv("R2_BUCKET_NAME"),
+			PrivateBucketName: os.Getenv("R2_PRIVATE_BUCKET_NAME"),
+			Endpoint:          os.Getenv("R2_ENDPOINT"),
+			PublicURL:         r2PublicURL,
 		},
 		Redis: RedisConfig{
 			URL: redisURL,

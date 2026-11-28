@@ -25,6 +25,7 @@ type Product struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description,omitempty"`
 	ImageURL    string    `json:"image_url,omitempty"`
+	ImagePath   string    `json:"image_path,omitempty"`
 	Category    string    `json:"category"`
 	SellPrice   float64   `json:"sell_price"`
 	BuyPrice    float64   `json:"buy_price"`
