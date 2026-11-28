@@ -47,3 +47,23 @@ func (h *ReportHandler) GetTopProducts(c *gin.Context) {
 
 	pkgResponse.OK(c, "berhasil mengambil daftar produk terlaris", res)
 }
+
+// GetSalesReport menangani GET /api/v1/reports/sales?period=daily|weekly|monthly&start_date=YYYY-MM-DD&end_date=YYYY-MM-DD (Khusus Owner - TMG-80).
+func (h *ReportHandler) GetSalesReport(c *gin.Context) {
+	period := c.Query("period")
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+
+	res, err := h.reportUsecase.GetSalesReport(c.Request.Context(), period, startDate, endDate)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			pkgResponse.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		pkgResponse.InternalServerError(c, "gagal mengambil data laporan penjualan")
+		return
+	}
+
+	pkgResponse.OK(c, "berhasil mengambil laporan penjualan dan laba", res)
+}

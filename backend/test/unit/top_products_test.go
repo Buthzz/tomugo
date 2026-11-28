@@ -41,6 +41,16 @@ func (m *mockReportRepo) GetTopProducts(ctx context.Context, startTime, endTime 
 	return m.products, nil
 }
 
+func (m *mockReportRepo) GetSalesReport(ctx context.Context, startTime, endTime time.Time) (*entity.SalesReport, error) {
+	m.lastFrom = startTime
+	m.lastTo = endTime
+	return &entity.SalesReport{
+		DailyPoints:         make([]entity.DailySalesPoint, 0),
+		TopProducts:         make([]entity.TopProduct, 0),
+		MissingCostProducts: make([]entity.MissingCostProduct, 0),
+	}, nil
+}
+
 func sampleTopProducts() []entity.TopProduct {
 	return []entity.TopProduct{
 		{ProductID: uuid.New(), Name: "Beras Ramos 5kg", Category: "Beras", Unit: "sak", TotalSold: 45, TotalRevenue: 3150000},

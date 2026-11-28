@@ -58,14 +58,15 @@ func (s TransactionStatus) IsValid() bool {
 
 // TransactionItem merepresentasikan satu baris item produk dalam transaksi kasir.
 type TransactionItem struct {
-	ID            uuid.UUID `json:"id"`
-	TransactionID uuid.UUID `json:"transaction_id"`
-	ProductID     uuid.UUID `json:"product_id"`
-	ProductName   string    `json:"product_name,omitempty"`
-	ProductUnit   string    `json:"product_unit,omitempty"`
-	Quantity      int       `json:"quantity"`
-	UnitPrice     int64     `json:"unit_price"` // Nilai Rupiah bilangan bulat (tanpa float)
-	Subtotal      int64     `json:"subtotal"`   // Quantity * UnitPrice
+	ID                uuid.UUID `json:"id"`
+	TransactionID     uuid.UUID `json:"transaction_id"`
+	ProductID         uuid.UUID `json:"product_id"`
+	ProductName       string    `json:"product_name,omitempty"`
+	ProductUnit       string    `json:"product_unit,omitempty"`
+	Quantity          int       `json:"quantity"`
+	UnitPrice         int64     `json:"unit_price"` // Nilai Rupiah bilangan bulat (tanpa float)
+	CostPriceSnapshot int64     `json:"-"`          // HPP historis saat transaksi dibuat (rahasia Owner)
+	Subtotal          int64     `json:"subtotal"`   // Quantity * UnitPrice
 }
 
 // Transaction merepresentasikan entitas transaksi kasir lengkap dengan total dan kembalian otomatis.
