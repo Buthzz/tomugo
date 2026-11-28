@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../controllers/auth_controller.dart';
@@ -17,6 +17,7 @@ class OwnerHeader extends StatelessWidget {
   final bool showSettingsButton;
   final VoidCallback? onSettings;
   final Key? settingsButtonKey;
+  final bool? debugModeOverride;
 
   const OwnerHeader({
     super.key,
@@ -28,6 +29,7 @@ class OwnerHeader extends StatelessWidget {
     this.showSettingsButton = true,
     this.onSettings,
     this.settingsButtonKey,
+    this.debugModeOverride,
   });
 
   @override
@@ -39,6 +41,9 @@ class OwnerHeader extends StatelessWidget {
     final isOwnerOrAdmin = isAuthenticated &&
         (authController.userRole == UserRole.owner ||
             authController.userRole == UserRole.admin);
+    final canShowRoleSwitcher = AppConfig.isRoleSwitcherAuthorized(
+      overrideDebugMode: debugModeOverride,
+    );
 
     return Container(
       color: AppColors.primary,
@@ -81,8 +86,11 @@ class OwnerHeader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         // Kontrol Mode Uji Debug (TMG-18)
-                        if (!kReleaseMode && kDebugMode) ...[
-                          const DebugTestModeButton(isWhite: true),
+                        if (canShowRoleSwitcher) ...[
+                          DebugTestModeButton(
+                            isWhite: true,
+                            overrideDebugMode: debugModeOverride,
+                          ),
                           const SizedBox(width: 6),
                         ],
                         // Ikon Pengaturan di sebelah dropdown peran (Owner/Admin)
@@ -147,7 +155,12 @@ class OwnerHeader extends StatelessWidget {
                               key: const ValueKey('owner_header_role_dropdown'),
                               padding: EdgeInsets.zero,
                               onSelected: (val) async {
-                                if (val == 'settings') {
+                                if (val == 'switch_role') {
+                                  showDebugRoleSwitcherSheet(
+                                    context,
+                                    overrideDebugMode: debugModeOverride,
+                                  );
+                                } else if (val == 'settings') {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) =>
@@ -171,15 +184,55 @@ class OwnerHeader extends StatelessWidget {
                                 PopupMenuItem(
                                   value: 'role',
                                   enabled: false,
-                                  child: Text(
-                                    'Akun: ${user.name.isNotEmpty ? user.name : user.email}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Akun: ${user.name.isNotEmpty ? user.name : user.email}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Peran aktif: $roleLabel',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
+                                if (canShowRoleSwitcher)
+                                  const PopupMenuItem(
+                                    key: ValueKey('header_menu_switch_role'),
+                                    value: 'switch_role',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.swap_horiz_rounded,
+                                          size: 18,
+                                          color: AppColors.primary,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Ganti Peran (Mode Uji)',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 if (isOwnerOrAdmin)
                                   const PopupMenuItem(
                                     value: 'settings',
@@ -191,11 +244,14 @@ class OwnerHeader extends StatelessWidget {
                                           color: AppColors.textPrimary,
                                         ),
                                         SizedBox(width: 8),
-                                        Text(
-                                          'Pengaturan Kasir',
-                                          style: TextStyle(
-                                            color: AppColors.textPrimary,
-                                            fontWeight: FontWeight.w600,
+                                        Expanded(
+                                          child: Text(
+                                            'Pengaturan Kasir',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -211,11 +267,14 @@ class OwnerHeader extends StatelessWidget {
                                         color: AppColors.danger,
                                       ),
                                       SizedBox(width: 8),
-                                      Text(
-                                        'Keluar',
-                                        style: TextStyle(
-                                          color: AppColors.danger,
-                                          fontWeight: FontWeight.w600,
+                                      Expanded(
+                                        child: Text(
+                                          'Keluar',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: AppColors.danger,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                     ],

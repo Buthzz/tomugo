@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/config/app_config.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/auth_user_model.dart';
@@ -10,7 +10,7 @@ import '../controllers/guided_tour_controller.dart';
 import '../pages/owner/owner_main_screen.dart';
 
 /// Tombol pintasan Mode Uji di pojok kanan atas header.
-/// HANYA aktif dan di-render pada mode debug ([kDebugMode] == true).
+/// HANYA aktif dan di-render pada lingkungan pengujian yang diotorisasi.
 /// Dilarang keras tampil atau dapat dipanggil pada release build produksi.
 class DebugTestModeButton extends StatelessWidget {
   final Color iconColor;
@@ -26,11 +26,9 @@ class DebugTestModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (kReleaseMode) {
-      return const SizedBox.shrink();
-    }
-    final isDebug = overrideDebugMode ?? kDebugMode;
-    if (!isDebug) {
+    if (!AppConfig.isRoleSwitcherAuthorized(
+      overrideDebugMode: overrideDebugMode,
+    )) {
       return const SizedBox.shrink();
     }
 
@@ -56,15 +54,17 @@ class DebugTestModeButton extends StatelessWidget {
   }
 }
 
-/// Menampilkan modal bottom sheet pergantian role mock untuk keperluan pengujian.
-/// Beroperasi HANYA pada lingkungan debug ([kDebugMode]).
+/// Menampilkan modal bottom sheet pergantian role untuk keperluan pengujian/demo.
+/// Beroperasi HANYA pada lingkungan pengujian terotorisasi (non-produksi).
 void showDebugRoleSwitcherSheet(
   BuildContext context, {
   bool? overrideDebugMode,
 }) {
-  if (kReleaseMode) return;
-  final isDebug = overrideDebugMode ?? kDebugMode;
-  if (!isDebug) return;
+  if (!AppConfig.isRoleSwitcherAuthorized(
+    overrideDebugMode: overrideDebugMode,
+  )) {
+    return;
+  }
 
   final authController = AuthController();
   final repo = authController.repository;
@@ -96,35 +96,42 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
 
   Future<void> _switchToRole(
     BuildContext sheetContext, {
-    required String email,
-    String? password,
+    required UserRole targetRole,
     Widget Function()? destinationBuilder,
     String? useNamedRoute,
   }) async {
-    if (kReleaseMode) return;
-    final isDebug = overrideDebugMode ?? kDebugMode;
-    if (!isDebug) return;
+    if (!AppConfig.isRoleSwitcherAuthorized(
+      overrideDebugMode: overrideDebugMode,
+    )) {
+      return;
+    }
+
+    final authController = AuthController();
+    // Jangan izinkan perpindahan ke peran yang sudah aktif sebagai request baru
+    if (authController.isAuthenticated &&
+        authController.userRole == targetRole) {
+      return;
+    }
 
     // Tangkap Navigator & ScaffoldMessenger dari halaman induk SEBELUM sheet ditutup
     // agar navigasi tetap berjalan meski bottom sheet sudah unmount saat menunggu respon API.
     final navigator = Navigator.of(parentContext);
     final messenger = ScaffoldMessenger.maybeOf(parentContext);
-    final authController = AuthController();
     GuidedTourController().stopActiveSession();
 
     if (sheetContext.mounted) {
       Navigator.of(sheetContext).pop();
     }
 
-    final result = await authController.debugSwitchRole(
-      email: email,
-      password: password ?? 'password123',
+    final result = await authController.debugSwitchToRole(
+      targetRole,
+      overrideDebugMode: overrideDebugMode,
     );
 
     if (!parentContext.mounted) return;
 
     if (result.status == AuthStatus.authenticated) {
-      // 3. Bersihkan seluruh navigation stack agar tidak ada halaman admin tertinggal
+      // Bersihkan seluruh navigation stack agar tidak ada halaman peran sebelumnya tertinggal
       if (useNamedRoute != null) {
         navigator.pushNamedAndRemoveUntil(
           useNamedRoute,
@@ -251,12 +258,13 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                 border: Border.all(color: AppColors.danger),
               ),
               child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(Icons.warning_amber_rounded, color: AppColors.danger),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Mode mock tidak tersedia pada lingkungan ini. Sesi berjalan dengan repositori produksi.',
+                      'Mode mock tidak tersedia pada lingkungan ini. Sesi berjalan dengan repositori produksi. Untuk demo lokal terisolasi, jalankan dengan --dart-define=USE_ISOLATED_DEMO_AUTH=true atau staging non-produksi yang diotorisasi.',
                       style: TextStyle(fontSize: 12, color: AppColors.danger),
                     ),
                   ),
@@ -265,47 +273,7 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ] else ...[
-            // Option 1: Owner
-            _buildRoleTile(
-              context: context,
-              key: const ValueKey('debug_switch_to_owner'),
-              title: 'Uji sebagai Pemilik Toko',
-              subtitle: 'Akses penuh toko, inventaris, dan laporan',
-              icon: Icons.store_rounded,
-              isActive: currentRole == UserRole.owner,
-              onTap: () {
-                _switchToRole(
-                  context,
-                  email: 'owner@tomugo.com',
-                  password: 'password123',
-                  destinationBuilder: () =>
-                      const OwnerMainScreen(initialIndex: 0),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-
-            // Option 2: Cashier
-            _buildRoleTile(
-              context: context,
-              key: const ValueKey('debug_switch_to_cashier'),
-              title: 'Uji sebagai Kasir',
-              subtitle: 'Transaksi POS, tanpa akses laporan & harga beli',
-              icon: Icons.point_of_sale_rounded,
-              isActive: currentRole == UserRole.cashier,
-              onTap: () {
-                _switchToRole(
-                  context,
-                  email: 'kasir@tomugo.com',
-                  password: 'password123',
-                  destinationBuilder: () =>
-                      const OwnerMainScreen(initialIndex: 1),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-
-            // Option 3: Buyer
+            // Pilihan 1: Pembeli
             _buildRoleTile(
               context: context,
               key: const ValueKey('debug_switch_to_buyer'),
@@ -313,14 +281,59 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
               subtitle: 'Katalog produk belanja dari rumah',
               icon: Icons.shopping_bag_outlined,
               isActive: currentRole == UserRole.buyer,
-              onTap: () {
-                _switchToRole(
-                  context,
-                  email: 'buyer@tomugo.com',
-                  password: 'password123',
-                  useNamedRoute: AppRouter.buyerHome,
-                );
-              },
+              onTap: currentRole == UserRole.buyer
+                  ? null
+                  : () {
+                      _switchToRole(
+                        context,
+                        targetRole: UserRole.buyer,
+                        useNamedRoute: AppRouter.buyerHome,
+                      );
+                    },
+            ),
+            const SizedBox(height: 8),
+
+            // Pilihan 2: Kasir
+            _buildRoleTile(
+              context: context,
+              key: const ValueKey('debug_switch_to_cashier'),
+              title: 'Uji sebagai Kasir',
+              subtitle: 'Transaksi POS, tanpa akses laporan & harga beli',
+              icon: Icons.point_of_sale_rounded,
+              isActive: currentRole == UserRole.cashier,
+              onTap: currentRole == UserRole.cashier
+                  ? null
+                  : () {
+                      _switchToRole(
+                        context,
+                        targetRole: UserRole.cashier,
+                        destinationBuilder: () =>
+                            const OwnerMainScreen(initialIndex: 1),
+                      );
+                    },
+            ),
+            const SizedBox(height: 8),
+
+            // Pilihan 3: Pemilik Toko
+            _buildRoleTile(
+              context: context,
+              key: const ValueKey('debug_switch_to_owner'),
+              title: 'Uji sebagai Pemilik Toko',
+              subtitle: 'Akses penuh toko, inventaris, dan laporan',
+              icon: Icons.store_rounded,
+              isActive: currentRole == UserRole.owner ||
+                  currentRole == UserRole.admin,
+              onTap: (currentRole == UserRole.owner ||
+                      currentRole == UserRole.admin)
+                  ? null
+                  : () {
+                      _switchToRole(
+                        context,
+                        targetRole: UserRole.owner,
+                        destinationBuilder: () =>
+                            const OwnerMainScreen(initialIndex: 0),
+                      );
+                    },
             ),
           ],
 
@@ -356,7 +369,7 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
     required String subtitle,
     required IconData icon,
     required bool isActive,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return Material(
       color: isActive ? AppColors.primaryLight : AppColors.surface,
@@ -419,7 +432,7 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
-                              'Aktif',
+                              'Sedang Aktif',
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
@@ -442,11 +455,18 @@ class _DebugRoleSwitcherContent extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
+              if (isActive)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: AppColors.primary,
+                )
+              else
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
             ],
           ),
         ),

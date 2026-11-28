@@ -116,6 +116,25 @@ class MockAuthRepository implements AuthRepository {
     );
   }
 
+  /// Pergantian peran demonstrasi lokal terisolasi (tanpa kredensial di lapisan UI).
+  Future<AuthResult> switchDemoRole(UserRole targetRole) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    final match = _registeredAccounts.values.where(
+      (entry) => entry.user.isActive && entry.user.role == targetRole,
+    );
+    if (match.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Peran demonstrasi tidak tersedia pada repositori lokal.',
+      );
+    }
+    _currentUser = match.first.user;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: _currentUser,
+    );
+  }
+
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,

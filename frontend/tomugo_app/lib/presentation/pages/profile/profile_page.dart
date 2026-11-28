@@ -93,6 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       : 'Informasi akun dan aktivitas belanja'),
               showBackButton: widget.showBackButton,
               showSettingsButton: isOwner,
+              debugModeOverride: widget.debugModeOverride,
             ),
 
             // Konten Profil
@@ -811,6 +812,7 @@ class _ProfilePageState extends State<ProfilePage> {
           subtitle: 'Mode Tamu · Jelajahi katalog produk tanpa login',
           showBackButton: widget.showBackButton,
           showSettingsButton: false,
+          debugModeOverride: widget.debugModeOverride,
         ),
         Expanded(
           child: SingleChildScrollView(

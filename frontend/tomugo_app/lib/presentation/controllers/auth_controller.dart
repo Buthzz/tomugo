@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../../core/auth/google_sign_in_helper.dart';
+import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/auth_user_model.dart';
@@ -25,7 +26,14 @@ class AuthController extends ChangeNotifier {
     return _instance;
   }
   AuthController._internal()
-      : _repository = AuthRepositoryImpl(),
+      : _repository =
+            (!kReleaseMode && kDebugMode && AppConfig.useIsolatedDemoAuth)
+                ? MockAuthRepository()
+                : AuthRepositoryImpl(
+                    enableDebugRoleSwitch: !kReleaseMode &&
+                        kDebugMode &&
+                        AppConfig.enableAuthorizedTestRoleSwitcher,
+                  ),
         _localDataSource = AuthLocalDataSource();
 
   AuthRepository _repository;
@@ -383,13 +391,93 @@ class AuthController extends ChangeNotifier {
     return signInWithGoogle(emailOrToken: outcome.idToken);
   }
 
+  static String? _stagingAccountIdentifierForRole(UserRole targetRole) {
+    switch (targetRole) {
+      case UserRole.owner:
+      case UserRole.admin:
+        return 'owner@tomugo.com';
+      case UserRole.cashier:
+        return 'kasir@tomugo.com';
+      case UserRole.buyer:
+        return 'buyer@tomugo.com';
+      case UserRole.unknown:
+        return null;
+    }
+  }
+
+  /// Pergantian peran terotorisasi berbasis enum [UserRole] untuk Mode Uji.
+  /// Tidak pernah aktif pada rilis produksi (`kReleaseMode`) dan menolak
+  /// perpindahan ke peran yang sudah aktif sebagai request baru.
+  Future<AuthResult> debugSwitchToRole(
+    UserRole targetRole, {
+    bool? overrideDebugMode,
+  }) async {
+    if (kReleaseMode ||
+        !AppConfig.isRoleSwitcherAuthorized(
+          overrideDebugMode: overrideDebugMode,
+        )) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Mode pengujian tidak tersedia pada rilis produksi.',
+      );
+    }
+
+    if (targetRole == UserRole.unknown) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Peran tujuan pengujian tidak valid.',
+      );
+    }
+
+    // Jangan kirim request baru jika pengguna sudah berada pada peran yang sama
+    if (isAuthenticated && userRole == targetRole) {
+      return AuthResult(
+        status: AuthStatus.authenticated,
+        user: _currentUser,
+      );
+    }
+
+    if (_repository is MockAuthRepository) {
+      _setLoading(true);
+      _clearMessages();
+      final result =
+          await (_repository as MockAuthRepository).switchDemoRole(targetRole);
+      _lastResult = result;
+      if (result.status == AuthStatus.authenticated && result.user != null) {
+        _currentUser = result.user;
+        _persistSession(_currentUser);
+        _successMessage = 'Berhasil beralih peran uji.';
+      } else {
+        _errorMessage = result.errorMessage ?? 'Gagal beralih peran pengujian.';
+      }
+      _setLoading(false);
+      return result;
+    }
+
+    final stagingId = _stagingAccountIdentifierForRole(targetRole);
+    if (stagingId == null) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Peran tujuan pengujian tidak valid.',
+      );
+    }
+    return debugSwitchRole(
+      email: stagingId,
+      overrideDebugMode: overrideDebugMode,
+    );
+  }
+
   /// Khusus mode uji debug (`kDebugMode`) untuk peralihan peran pengujian.
   /// Tidak pernah aktif pada rilis produksi (`kReleaseMode`).
   Future<AuthResult> debugSwitchRole({
     required String email,
     String password = 'password123',
+    bool? overrideDebugMode,
   }) async {
-    if (kReleaseMode || !kDebugMode) {
+    if (kReleaseMode ||
+        !AppConfig.isRoleSwitcherAuthorized(
+          overrideDebugMode: overrideDebugMode,
+        )) {
       return const AuthResult(
         status: AuthStatus.authFailed,
         errorMessage: 'Mode pengujian tidak tersedia pada rilis produksi.',
