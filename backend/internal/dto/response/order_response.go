@@ -24,30 +24,37 @@ type OrderItemResponse struct {
 
 // OrderResponse merepresentasikan format JSON detail lengkap pesanan online.
 type OrderResponse struct {
-	ID                uuid.UUID           `json:"id"`
-	OrderNumber       string              `json:"order_number"`
-	BuyerID           uuid.UUID           `json:"buyer_id"`
-	BuyerName         string              `json:"buyer_name,omitempty"`
-	BuyerPhone        string              `json:"buyer_phone,omitempty"`
-	BuyerEmail        string              `json:"buyer_email,omitempty"`
-	Status            string              `json:"status"`
-	StatusLabel       string              `json:"status_label"`
-	DeliveryType      string              `json:"delivery_type"`
-	DeliveryTypeLabel string              `json:"delivery_type_label"`
-	ShippingAddress   string              `json:"shipping_address"`
-	Subtotal          int64               `json:"subtotal"`
-	ShippingCost      int64               `json:"shipping_cost"`
-	TotalAmount       int64               `json:"total_amount"`
-	FormattedSubtotal string              `json:"formatted_subtotal"`
-	FormattedShipping string              `json:"formatted_shipping"`
-	FormattedTotal    string              `json:"formatted_total"`
-	PaymentMethod     string              `json:"payment_method,omitempty"`
-	PaymentRef        string              `json:"payment_ref,omitempty"`
-	Notes             string              `json:"notes,omitempty"`
-	Items             []OrderItemResponse `json:"items"`
-	TotalItems        int                 `json:"total_items"`
-	CreatedAt         time.Time           `json:"created_at"`
-	UpdatedAt         time.Time           `json:"updated_at"`
+	ID                    uuid.UUID           `json:"id"`
+	OrderNumber           string              `json:"order_number"`
+	BuyerID               uuid.UUID           `json:"buyer_id"`
+	BuyerName             string              `json:"buyer_name,omitempty"`
+	BuyerPhone            string              `json:"buyer_phone,omitempty"`
+	BuyerEmail            string              `json:"buyer_email,omitempty"`
+	Status                string              `json:"status"`
+	StatusLabel           string              `json:"status_label"`
+	DeliveryType          string              `json:"delivery_type"`
+	DeliveryTypeLabel     string              `json:"delivery_type_label"`
+	ShippingAddress       string              `json:"shipping_address"`
+	DestinationPostalCode string              `json:"destination_postal_code,omitempty"`
+	CourierCode           string              `json:"courier_code,omitempty"`
+	CourierServiceCode    string              `json:"courier_service_code,omitempty"`
+	CourierName           string              `json:"courier_name,omitempty"`
+	RateQuoteID           string              `json:"rate_quote_id,omitempty"`
+	WaybillNumber         string              `json:"waybill_number,omitempty"`
+	ShippingStatus        string              `json:"shipping_status,omitempty"`
+	Subtotal              int64               `json:"subtotal"`
+	ShippingCost          int64               `json:"shipping_cost"`
+	TotalAmount           int64               `json:"total_amount"`
+	FormattedSubtotal     string              `json:"formatted_subtotal"`
+	FormattedShipping     string              `json:"formatted_shipping"`
+	FormattedTotal        string              `json:"formatted_total"`
+	PaymentMethod         string              `json:"payment_method,omitempty"`
+	PaymentRef            string              `json:"payment_ref,omitempty"`
+	Notes                 string              `json:"notes,omitempty"`
+	Items                 []OrderItemResponse `json:"items"`
+	TotalItems            int                 `json:"total_items"`
+	CreatedAt             time.Time           `json:"created_at"`
+	UpdatedAt             time.Time           `json:"updated_at"`
 }
 
 // OrderSummaryResponse merepresentasikan format ringkas untuk riwayat belanja pembeli (PPL-14, PPL-15).
@@ -107,30 +114,37 @@ func FromOrderEntityToResponse(order *entity.Order) OrderResponse {
 	}
 
 	return OrderResponse{
-		ID:                order.ID,
-		OrderNumber:       order.OrderNumber,
-		BuyerID:           order.BuyerID,
-		BuyerName:         order.BuyerName,
-		BuyerPhone:        order.BuyerPhone,
-		BuyerEmail:        order.BuyerEmail,
-		Status:            string(order.Status),
-		StatusLabel:       order.Status.StatusLabel(),
-		DeliveryType:      string(order.DeliveryType),
-		DeliveryTypeLabel: order.DeliveryType.DeliveryTypeLabel(),
-		ShippingAddress:   order.ShippingAddress,
-		Subtotal:          order.Subtotal,
-		ShippingCost:      order.ShippingCost,
-		TotalAmount:       order.TotalAmount,
-		FormattedSubtotal: FormatRupiah(order.Subtotal),
-		FormattedShipping: FormatRupiah(order.ShippingCost),
-		FormattedTotal:    FormatRupiah(order.TotalAmount),
-		PaymentMethod:     order.PaymentMethod,
-		PaymentRef:        order.PaymentRef,
-		Notes:             order.Notes,
-		Items:             items,
-		TotalItems:        totalQuantity,
-		CreatedAt:         order.CreatedAt,
-		UpdatedAt:         order.UpdatedAt,
+		ID:                    order.ID,
+		OrderNumber:           order.OrderNumber,
+		BuyerID:               order.BuyerID,
+		BuyerName:             order.BuyerName,
+		BuyerPhone:            order.BuyerPhone,
+		BuyerEmail:            order.BuyerEmail,
+		Status:                string(order.Status),
+		StatusLabel:           order.Status.StatusLabel(),
+		DeliveryType:          string(order.DeliveryType),
+		DeliveryTypeLabel:     order.DeliveryType.DeliveryTypeLabel(),
+		ShippingAddress:       order.ShippingAddress,
+		DestinationPostalCode: order.DestinationPostalCode,
+		CourierCode:           order.CourierCode,
+		CourierServiceCode:    order.CourierServiceCode,
+		CourierName:           order.CourierName,
+		RateQuoteID:           order.RateQuoteID,
+		WaybillNumber:         order.WaybillNumber,
+		ShippingStatus:        order.ShippingStatus,
+		Subtotal:              order.Subtotal,
+		ShippingCost:          order.ShippingCost,
+		TotalAmount:           order.TotalAmount,
+		FormattedSubtotal:     FormatRupiah(order.Subtotal),
+		FormattedShipping:     FormatRupiah(order.ShippingCost),
+		FormattedTotal:        FormatRupiah(order.TotalAmount),
+		PaymentMethod:         order.PaymentMethod,
+		PaymentRef:            order.PaymentRef,
+		Notes:                 order.Notes,
+		Items:                 items,
+		TotalItems:            totalQuantity,
+		CreatedAt:             order.CreatedAt,
+		UpdatedAt:             order.UpdatedAt,
 	}
 }
 

@@ -31,4 +31,13 @@ type OrderRepository interface {
 
 	// UpdatePaymentInfo memperbarui metode pembayaran dan referensi invoice Duitku setelah inisiasi tagihan.
 	UpdatePaymentInfo(ctx context.Context, id uuid.UUID, paymentMethod, paymentRef string) error
+
+	// FindByBiteshipOrderID mencari pesanan berdasarkan ID pesanan di agregator kurir Biteship.
+	FindByBiteshipOrderID(ctx context.Context, biteshipOrderID string) (*entity.Order, error)
+
+	// UpdateShippingBooking menyimpan hasil booking resi Biteship ke pesanan.
+	UpdateShippingBooking(ctx context.Context, id uuid.UUID, biteshipOrderID, waybillNumber, shippingStatus string, statusWeight int) error
+
+	// UpdateShippingWebhook memperbarui status & penyesuaian biaya pengiriman dari webhook Biteship secara monoton.
+	UpdateShippingWebhook(ctx context.Context, id uuid.UUID, shippingStatus string, statusWeight int, waybillNumber string, actualCost, costDiff int64) error
 }

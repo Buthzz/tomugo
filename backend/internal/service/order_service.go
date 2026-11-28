@@ -19,10 +19,11 @@ import (
 )
 
 type orderService struct {
-	orderRepo   repository.OrderRepository
-	productRepo repository.ProductRepository
-	stockRepo   repository.StockRepository
-	userRepo    repository.UserRepository
+	orderRepo       repository.OrderRepository
+	productRepo     repository.ProductRepository
+	stockRepo       repository.StockRepository
+	userRepo        repository.UserRepository
+	shippingUsecase usecase.ShippingUsecase
 }
 
 // NewOrderService membuat instance baru service manajemen pesanan online.
@@ -37,6 +38,23 @@ func NewOrderService(
 		productRepo: productRepo,
 		stockRepo:   stockRepo,
 		userRepo:    userRepo,
+	}
+}
+
+// NewOrderServiceWithShipping membuat service pesanan dengan integrasi verifikasi tarif & kuotasi Biteship (TMG-74).
+func NewOrderServiceWithShipping(
+	orderRepo repository.OrderRepository,
+	productRepo repository.ProductRepository,
+	stockRepo repository.StockRepository,
+	userRepo repository.UserRepository,
+	shippingUsecase usecase.ShippingUsecase,
+) usecase.OrderUsecase {
+	return &orderService{
+		orderRepo:       orderRepo,
+		productRepo:     productRepo,
+		stockRepo:       stockRepo,
+		userRepo:        userRepo,
+		shippingUsecase: shippingUsecase,
 	}
 }
 
@@ -72,6 +90,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 
 	var orderItems []entity.OrderItem
 	var subtotal int64 = 0
+	var totalWeightGram int = 0
 
 	// Validasi seluruh produk dan ketersediaan stok
 	for _, it := range req.Items {
@@ -89,6 +108,9 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 			)
 		}
 
+		w, _, _, _ := prod.EffectiveDimensions()
+		totalWeightGram += w * it.Quantity
+
 		itemSubtotal := int64(prod.SellPrice) * int64(it.Quantity)
 		subtotal += itemSubtotal
 
@@ -104,15 +126,31 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		})
 	}
 
-	// Hitung biaya pengantaran
+	// Hitung & verifikasi biaya pengantaran (Zero-Trust Payload TMG-74)
 	var shippingCost int64 = 0
-	switch req.DeliveryType {
-	case entity.DeliveryTypePickup:
-		shippingCost = 0
-	case entity.DeliveryTypeStoreDelivery:
-		shippingCost = 0 // Gratis antar satu desa sesuai konfirmasi wawancara pemilik toko (Q20 / TMG-113)
-	case entity.DeliveryTypeCourier:
-		shippingCost = 10000 // Tarif flat kurir luar desa sesuai spike TMG-112
+	var resolvedQuote *entity.RateQuote
+	if s.shippingUsecase != nil {
+		var shipErr error
+		resolvedQuote, shippingCost, shipErr = s.shippingUsecase.ResolveCheckoutShipping(ctx, req, totalWeightGram)
+		if shipErr != nil {
+			return nil, shipErr
+		}
+	} else {
+		if req.ClientShippingCost != nil {
+			return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "nominal ongkos kirim tidak boleh dikirim langsung oleh klien")
+		}
+		switch req.DeliveryType {
+		case entity.DeliveryTypePickup:
+			shippingCost = 0
+		case entity.DeliveryTypeStoreDelivery:
+			shippingCost = 0 // Gratis antar satu desa sesuai konfirmasi wawancara pemilik toko (Q20 / TMG-113)
+		case entity.DeliveryTypeCourier:
+			if entity.RequiresCoordinatesService(req.CourierServiceCode) &&
+				(req.DestinationLatitude == 0 || req.DestinationLongitude == 0) {
+				return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "layanan kurir instant/same_day wajib menyertakan koordinat lokasi tujuan (latitude & longitude)")
+			}
+			shippingCost = 10000 // Tarif flat kurir luar desa sesuai spike TMG-112
+		}
 	}
 
 	totalAmount := subtotal + shippingCost
@@ -137,23 +175,45 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		}
 	}
 
+	courierCode := strings.TrimSpace(req.CourierCode)
+	courierServiceCode := strings.TrimSpace(req.CourierServiceCode)
+	courierName := ""
+	rateQuoteID := strings.TrimSpace(req.RateQuoteID)
+	if resolvedQuote != nil {
+		if courierCode == "" {
+			courierCode = resolvedQuote.CourierCode
+		}
+		if courierServiceCode == "" {
+			courierServiceCode = resolvedQuote.CourierServiceCode
+		}
+		courierName = resolvedQuote.CourierName
+	}
+
 	order := entity.Order{
-		ID:              orderID,
-		OrderNumber:     orderNumber,
-		BuyerID:         buyerID,
-		BuyerName:       buyerName,
-		BuyerPhone:      buyerPhone,
-		BuyerEmail:      buyerEmail,
-		Status:          entity.OrderStatusPendingPayment,
-		DeliveryType:    req.DeliveryType,
-		ShippingAddress: req.ShippingAddress,
-		Subtotal:        subtotal,
-		ShippingCost:    shippingCost,
-		TotalAmount:     totalAmount,
-		Notes:           req.Notes,
-		Items:           orderItems,
-		CreatedAt:       now,
-		UpdatedAt:       now,
+		ID:                    orderID,
+		OrderNumber:           orderNumber,
+		BuyerID:               buyerID,
+		BuyerName:             buyerName,
+		BuyerPhone:            buyerPhone,
+		BuyerEmail:            buyerEmail,
+		Status:                entity.OrderStatusPendingPayment,
+		DeliveryType:          req.DeliveryType,
+		ShippingAddress:       req.ShippingAddress,
+		DestinationPostalCode: req.DestinationPostalCode,
+		DestinationDistrict:   req.DestinationDistrict,
+		DestinationLatitude:   req.DestinationLatitude,
+		DestinationLongitude:  req.DestinationLongitude,
+		CourierCode:           courierCode,
+		CourierServiceCode:    courierServiceCode,
+		CourierName:           courierName,
+		RateQuoteID:           rateQuoteID,
+		Subtotal:              subtotal,
+		ShippingCost:          shippingCost,
+		TotalAmount:           totalAmount,
+		Notes:                 req.Notes,
+		Items:                 orderItems,
+		CreatedAt:             now,
+		UpdatedAt:             now,
 	}
 
 	if err := s.orderRepo.Create(ctx, &order); err != nil {

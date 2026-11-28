@@ -31,6 +31,10 @@ type Product struct {
 	Stock       int       `json:"stock"`
 	MinStock    int       `json:"min_stock"`
 	Unit        string    `json:"unit"`
+	WeightGram  int       `json:"weight_gram"`
+	LengthCM    int       `json:"length_cm"`
+	WidthCM     int       `json:"width_cm"`
+	HeightCM    int       `json:"height_cm"`
 	IsActive    bool      `json:"is_active"`
 	CreatedBy   uuid.UUID `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -136,4 +140,22 @@ func DefaultMinStockByCategory(category string) int {
 	default:
 		return 5 // Nilai ambang batas umum toko
 	}
+}
+
+// EffectiveDimensions mengembalikan berat (gram) dan dimensi paket (cm) produk dengan fallback standar toko sembako.
+func (p *Product) EffectiveDimensions() (weightGram, lengthCM, widthCM, heightCM int) {
+	weightGram, lengthCM, widthCM, heightCM = p.WeightGram, p.LengthCM, p.WidthCM, p.HeightCM
+	if weightGram <= 0 {
+		weightGram = 500
+	}
+	if lengthCM <= 0 {
+		lengthCM = 15
+	}
+	if widthCM <= 0 {
+		widthCM = 12
+	}
+	if heightCM <= 0 {
+		heightCM = 8
+	}
+	return weightGram, lengthCM, widthCM, heightCM
 }
