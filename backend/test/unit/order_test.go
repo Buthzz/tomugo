@@ -185,6 +185,56 @@ func (m *mockOrderRepo) UpdatePaymentInfo(ctx context.Context, id uuid.UUID, pay
 	return nil
 }
 
+func (m *mockOrderRepo) FindByBiteshipOrderID(ctx context.Context, biteshipOrderID string) (*entity.Order, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, o := range m.orders {
+		if o.BiteshipOrderID == biteshipOrderID && biteshipOrderID != "" {
+			cp := *o
+			return &cp, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockOrderRepo) UpdateShippingBooking(ctx context.Context, id uuid.UUID, biteshipOrderID, waybillNumber, shippingStatus string, statusWeight int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	order.BiteshipOrderID = biteshipOrderID
+	order.WaybillNumber = waybillNumber
+	order.ShippingStatus = shippingStatus
+	order.ShippingStatusWeight = statusWeight
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
+func (m *mockOrderRepo) UpdateShippingWebhook(ctx context.Context, id uuid.UUID, shippingStatus string, statusWeight int, waybillNumber string, actualCost, costDiff int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	order.ShippingStatus = shippingStatus
+	order.ShippingStatusWeight = statusWeight
+	if waybillNumber != "" {
+		order.WaybillNumber = waybillNumber
+	}
+	if actualCost > 0 {
+		order.ActualShippingCost = actualCost
+		order.ShippingCostDiff = costDiff
+	}
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
 // --- Mock Product Repo ---
 
 type mockProductRepoForOrder struct {

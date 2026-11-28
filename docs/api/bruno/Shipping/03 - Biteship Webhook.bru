@@ -1,0 +1,26 @@
+meta {
+  name: 03 - Biteship Webhook Callback
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/shipping/biteship/webhook
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "event": "order.status",
+    "order_id": "BSHIP-ORDER-SAMPLE",
+    "order_reference_id": "{{testOrderNumber}}",
+    "status": "picked",
+    "courier_waybill_id": "JNE-AWB-001",
+    "updated_price": 15000
+  }
+}
+
+assert {
+  res.status: eq 200
+}

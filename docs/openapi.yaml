@@ -1072,6 +1072,102 @@ paths:
         "500":
           $ref: "#/components/responses/500InternalError"
 
+  /api/v1/orders/{id}/verify-payment:
+    post:
+      tags:
+        - Orders (Pembeli)
+      summary: Verifikasi fallback status pembayaran order langsung ke Duitku
+      description: Melakukan pengecekan status tagihan langsung ke Duitku apabila callback webhook terlambat dan menyinkronkan status pesanan.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Status pembayaran berhasil diverifikasi
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/orders/{id}/book-courier:
+    post:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Kasir membooking resi kurir Biteship pasca-pembayaran (TMG-74)
+      description: Menerbitkan waybill/resi Biteship untuk pesanan kurir yang berstatus paid atau processing (dilarang pada pending_payment).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookCourierRequest"
+      responses:
+        "200":
+          description: Resi Biteship berhasil diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/shipping/rates:
+    post:
+      tags:
+        - Shipping (Biteship & Kurir Desa)
+      summary: Hitung opsi pengiriman & ongkos kirim Biteship (TMG-74)
+      description: Menghasilkan opsi ambil di toko (Rp0), kurir toko satu desa (Rp0), dan tarif kurir Biteship luar desa berdasarkan dimensi & berat produk serta menyimpan rate_quote_id di cache TTL.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalculateShippingRatesRequest"
+      responses:
+        "200":
+          description: Daftar opsi pengiriman dan kuotasi tarif
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/shipping/biteship/webhook:
+    post:
+      tags:
+        - Shipping (Biteship & Kurir Desa)
+      summary: Webhook pembaruan status & biaya kurir Biteship (TMG-74)
+      description: Menerima event status pengiriman dan order.price dari Biteship dengan verifikasi HMAC-SHA256 dan bobot status monoton.
+      responses:
+        "200":
+          description: Webhook diterima ("OK")
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1081,6 +1177,45 @@ components:
       description: Masukkan Access Token JWT Tomugo dengan format `Bearer <token>`.
 
   schemas:
+    CalculateShippingRatesRequest:
+      type: object
+      required:
+        - items
+      properties:
+        delivery_type:
+          type: string
+          enum: [pickup, store_delivery, courier]
+        destination_address:
+          type: string
+        destination_district:
+          type: string
+        destination_postal_code:
+          type: string
+          example: "60111"
+        destination_latitude:
+          type: number
+        destination_longitude:
+          type: number
+        couriers:
+          type: string
+          example: "jne,jnt,sicepat"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+
+    BookCourierRequest:
+      type: object
+      properties:
+        courier_code:
+          type: string
+          example: "jne"
+        courier_service_code:
+          type: string
+          example: "reg"
+        order_note:
+          type: string
+
     GoogleLoginRequest:
       type: object
       required:

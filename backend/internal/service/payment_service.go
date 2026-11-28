@@ -21,6 +21,7 @@ type PaymentService interface {
 	CreateInvoice(ctx context.Context, req request.CreateInvoiceRequest) (*response.CreateInvoiceResponse, error)
 	ProcessCallback(ctx context.Context, payload request.DuitkuCallbackPayload) error
 	CheckStatus(ctx context.Context, merchantOrderId string) (*response.CheckStatusResponse, error)
+	VerifyOrderPayment(ctx context.Context, orderID uuid.UUID) (*response.CheckStatusResponse, error)
 	GetPaymentMethods(ctx context.Context, amount int) ([]response.PaymentMethodItem, error)
 }
 
@@ -162,6 +163,61 @@ func (s *paymentServiceImpl) CheckStatus(ctx context.Context, merchantOrderId st
 		return nil, errors.BadRequest(errors.ErrCodeInvalidRequest, "merchantOrderId tidak boleh kosong")
 	}
 	return s.duitkuClient.CheckTransactionStatus(ctx, merchantOrderId)
+}
+
+// VerifyOrderPayment melakukan pengecekan status pembayaran langsung ke Duitku (fallback apabila webhook belum masuk) dan memutasi pesanan.
+func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uuid.UUID) (*response.CheckStatusResponse, error) {
+	if s.orderRepo == nil {
+		return nil, errors.Internal(errors.ErrCodeDatabaseError, "repositori pesanan belum tersedia", nil)
+	}
+	order, err := s.orderRepo.FindByID(ctx, orderID)
+	if err != nil {
+		return nil, errors.Internal(errors.ErrCodeDatabaseError, "gagal mengambil data pesanan", err)
+	}
+	if order == nil {
+		return nil, errors.NotFound(errors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
+	}
+
+	merchantOrderID := order.OrderNumber
+	if merchantOrderID == "" {
+		merchantOrderID = order.ID.String()
+	}
+
+	statusResp, err := s.duitkuClient.CheckTransactionStatus(ctx, merchantOrderID)
+	if err != nil {
+		return nil, err
+	}
+
+	if statusResp != nil && order.Status == entity.OrderStatusPendingPayment {
+		switch statusResp.StatusCode {
+		case "00":
+			note := fmt.Sprintf("Pembayaran terverifikasi via CheckStatus fallback (Ref: %s)", statusResp.Reference)
+			_ = s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note)
+			if statusResp.Reference != "" {
+				_ = s.orderRepo.UpdatePaymentInfo(ctx, order.ID, order.PaymentMethod, statusResp.Reference)
+			}
+		case "02", "03":
+			note := fmt.Sprintf("Pembayaran gagal/kedaluwarsa via CheckStatus fallback (kode: %s)", statusResp.StatusCode)
+			_ = s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusCancelled, note)
+			if s.stockRepo != nil {
+				for _, it := range order.Items {
+					mov := &entity.StockMovement{
+						ID:            uuid.New(),
+						ProductID:     it.ProductID,
+						Type:          entity.MovementTypeIn,
+						Quantity:      it.Quantity,
+						ReferenceType: "order_cancellation",
+						ReferenceID:   &order.ID,
+						Notes:         fmt.Sprintf("Rollback stok pembayaran gagal/expired No: %s", order.OrderNumber),
+						CreatedAt:     time.Now(),
+					}
+					_ = s.stockRepo.AddStockAtomic(ctx, it.ProductID, it.Quantity, mov)
+				}
+			}
+		}
+	}
+
+	return statusResp, nil
 }
 
 // GetPaymentMethods mengambil saluran pembayaran yang aktif untuk nominal tertentu.

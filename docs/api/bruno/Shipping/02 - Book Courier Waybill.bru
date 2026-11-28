@@ -1,0 +1,29 @@
+meta {
+  name: 02 - Book Courier Waybill (Kasir Post-Payment Biteship)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/orders/{{testOrderId}}/book-courier
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "courier_code": "jne",
+    "courier_service_code": "reg",
+    "order_note": "Harap ditangani hati-hati"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.waybill_number: isString
+}
