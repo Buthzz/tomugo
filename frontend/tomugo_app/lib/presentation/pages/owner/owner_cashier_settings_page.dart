@@ -1182,7 +1182,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   if (_selectedTab == 1) ...[
                     _buildStoreInfoSection(),
                   ] else ...[
-                    // Tombol + Buat Akun
+                    // Tombol Buat Akun
                     const Text(
                       'Hanya pemilik yang dapat membuat akun',
                       style: TextStyle(
@@ -1192,13 +1192,21 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
+                        key: const ValueKey('owner_create_cashier_button'),
                         onPressed: _showAddCashierDialog,
                         icon: const Icon(Icons.add, size: 20),
-                        label: const Text('+ Buat akun'),
+                        label: const Text(
+                          'Buat akun',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -1218,11 +1226,17 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Akun kasir',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              const Expanded(
+                                child: Text(
+                                  'Akun kasir',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
@@ -1347,38 +1361,39 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                   ),
                                   const SizedBox(height: 14),
 
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
-                                      Expanded(
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            if (isActive) {
-                                              _showDeactivateConfirmationDialog(
-                                                  cashier);
-                                            } else {
-                                              _showActivateConfirmationDialog(
-                                                  cashier);
-                                            }
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isActive
-                                                ? AppColors.danger
-                                                : AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 10),
-                                          ),
-                                          child: Text(
-                                            isActive
-                                                ? 'Nonaktifkan akun'
-                                                : 'Aktifkan akun',
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.bold),
-                                          ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          if (isActive) {
+                                            _showDeactivateConfirmationDialog(
+                                                cashier);
+                                          } else {
+                                            _showActivateConfirmationDialog(
+                                                cashier);
+                                          }
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: isActive
+                                              ? AppColors.danger
+                                              : AppColors.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 10),
+                                        ),
+                                        child: Text(
+                                          isActive
+                                              ? 'Nonaktifkan akun'
+                                              : 'Aktifkan akun',
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       OutlinedButton.icon(
                                         onPressed: () =>
                                             _showEditCashierDialog(cashier),
@@ -1394,7 +1409,6 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                               horizontal: 10, vertical: 10),
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
                                       IconButton(
                                         onPressed: () =>
                                             _showDeleteConfirmationDialog(
@@ -1530,17 +1544,22 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: _resetDemoState,
-                            icon: const Icon(Icons.restart_alt_rounded,
-                                size: 18, color: AppColors.danger),
-                            label:
-                                const Text('Reset Data Demo ke Kondisi Awal'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.danger,
-                              side: const BorderSide(color: AppColors.danger),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _resetDemoState,
+                              icon: const Icon(Icons.restart_alt_rounded,
+                                  size: 18, color: AppColors.danger),
+                              label: const Text(
+                                'Reset Data Demo ke Kondisi Awal',
+                                softWrap: true,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.danger,
+                                side: const BorderSide(color: AppColors.danger),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 10),
+                              ),
                             ),
                           ),
                         ],
