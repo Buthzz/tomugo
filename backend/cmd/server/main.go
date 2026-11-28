@@ -76,6 +76,7 @@ func main() {
 	var orderRepo = repositoryimpl.NewOrderRepository(db)
 	var weeklySalesRepo = repositoryimpl.NewWeeklySalesRepository(db)
 	var reportRepo = repositoryimpl.NewReportRepository(db)
+	var mediaRepo = repositoryimpl.NewMediaRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
@@ -92,6 +93,7 @@ func main() {
 	biteshipClient := shipping.NewBiteshipClient(&cfg.Biteship)
 	shippingService := service.NewShippingService(biteshipClient, quoteStore, productRepo, orderRepo, storeRepo)
 	orderService := service.NewOrderServiceWithShipping(orderRepo, productRepo, stockRepo, userRepo, shippingService)
+	mediaService := service.NewMediaService(mediaRepo, storageService)
 	reportService := service.NewReportService(reportRepo)
 
 	// 7. Inisialisasi Middleware & Handler
@@ -108,6 +110,7 @@ func main() {
 	paymentHandler := v1.NewPaymentHandler(paymentService)
 	orderHandler := v1.NewOrderHandler(orderService)
 	shippingHandler := v1.NewShippingHandler(shippingService)
+	mediaHandler := v1.NewMediaHandler(mediaService)
 	reportHandler := v1.NewReportHandler(reportService)
 
 	// 8. Daftarkan router
@@ -121,6 +124,7 @@ func main() {
 		PaymentHandler:     paymentHandler,
 		OrderHandler:       orderHandler,
 		ShippingHandler:    shippingHandler,
+		MediaHandler:       mediaHandler,
 		ReportHandler:      reportHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,
