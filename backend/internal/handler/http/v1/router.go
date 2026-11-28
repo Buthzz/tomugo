@@ -105,9 +105,9 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			// Peringatan stok menipis untuk dashboard Owner (TMG-37 / TMG-36, TMG-37)
 			productGroup.GET("/low-stock", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.ProductHandler.GetLowStockAlerts)
 
-			// Katalog dapat dilihat publik atau semua peran
-			productGroup.GET("", cfg.ProductHandler.ListProducts)
-			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
+			// Manajemen internal produk hanya boleh diakses oleh Owner & Kasir (TMG-87)
+			productGroup.GET("", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner, entity.RoleCashier), cfg.ProductHandler.ListProducts)
+			productGroup.GET("/:id", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner, entity.RoleCashier), cfg.ProductHandler.GetProduct)
 
 			// Operasi modifikasi hanya boleh dilakukan Owner (TMG-23 / TMG-15)
 			ownerOnly := productGroup.Group("")
