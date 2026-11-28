@@ -102,15 +102,20 @@ void main() {
         await tester.tap(storeInfoBtn);
         await tester.pumpAndSettle();
 
+        expect(find.byKey(const ValueKey('home_store_info_dialog')),
+            findsOneWidget);
         expect(find.text('Informasi Toko'), findsWidgets);
         expect(find.text('Toko Muttoyah'), findsOneWidget);
-        expect(find.text('Ibu Muttayah'), findsWidgets);
-        expect(find.text('Mitra Resmi Kelontong TOMUGO'), findsOneWidget);
+        expect(find.byKey(const ValueKey('store_info_dialog_address')),
+            findsOneWidget);
+        expect(find.byKey(const ValueKey('store_info_dialog_hours')),
+            findsOneWidget);
 
         // Tutup dialog
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
-        expect(find.text('Mitra Resmi Kelontong TOMUGO'), findsNothing);
+        expect(
+            find.byKey(const ValueKey('home_store_info_dialog')), findsNothing);
       },
     );
 

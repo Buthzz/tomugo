@@ -29,6 +29,19 @@ class StoreController extends ChangeNotifier {
       ? (_repository as StoreRepositoryImpl).hasSyncedFromServer
       : _errorMessage == null && _store.id.isNotEmpty;
 
+  void setRepository(StoreRepository repository) {
+    _repository = repository;
+  }
+
+  @visibleForTesting
+  void resetForTesting({StoreRepository? repository}) {
+    _repository = repository ?? StoreRepositoryImpl();
+    _store = const StoreModel();
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<StoreModel> loadStoreInfo() async {
     _isLoading = true;
     try {

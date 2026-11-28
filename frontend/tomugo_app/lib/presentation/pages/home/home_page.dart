@@ -6,6 +6,7 @@ import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../controllers/store_controller.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/cart_badge_button.dart';
 import '../../widgets/guided_tour_scope.dart';
@@ -36,6 +37,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final ProductController _productController = ProductController();
+  final StoreController _storeController = StoreController();
   final TextEditingController _searchController = TextEditingController();
   bool _isGridView = true;
 
@@ -46,6 +48,10 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_productController.isFromApi && !_productController.isLoading) {
         _productController.fetchCatalogProducts();
+      }
+      if (!_storeController.hasSyncedFromServer &&
+          !_storeController.isLoading) {
+        _storeController.loadStoreInfo();
       }
     });
   }
@@ -70,7 +76,7 @@ class _HomePageState extends State<HomePage> {
     final authController = AuthController();
 
     return ListenableBuilder(
-      listenable: authController,
+      listenable: Listenable.merge([authController, _storeController]),
       builder: (context, _) {
         final appBar = AppBar(
           backgroundColor: Colors.white,
@@ -211,9 +217,15 @@ class _HomePageState extends State<HomePage> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Toko Muttayah',
-                              style: TextStyle(
+                            Text(
+                              _storeController.hasSyncedFromServer &&
+                                      _storeController.store.name
+                                          .trim()
+                                          .isNotEmpty
+                                  ? _storeController.store.name.trim()
+                                  : 'Toko Muttayah',
+                              key: const ValueKey('home_store_banner_name'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -222,7 +234,15 @@ class _HomePageState extends State<HomePage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pemilik: Muttayah',
+                              _storeController.hasSyncedFromServer &&
+                                      _storeController.store.address
+                                          .trim()
+                                          .isNotEmpty
+                                  ? _storeController.store.address.trim()
+                                  : 'Pemilik: Muttayah',
+                              key: const ValueKey('home_store_banner_address'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.95),
                                 fontSize: 12,
@@ -783,68 +803,124 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showStoreInfoDialog(BuildContext context) {
+    if (!_storeController.isLoading) {
+      _storeController.loadStoreInfo();
+    }
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.storefront_rounded, color: AppColors.primary, size: 24),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Informasi Toko',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+      builder: (ctx) => ListenableBuilder(
+        listenable: _storeController,
+        builder: (context, _) {
+          final store = _storeController.store;
+          final storeName = store.name.trim().isNotEmpty
+              ? store.name.trim()
+              : 'Toko Muttoyah';
+          final storeAddress = store.address.trim().isNotEmpty
+              ? store.address.trim()
+              : 'Alamat toko belum tersedia.';
+          final storePhone =
+              store.phone.trim().isNotEmpty ? store.phone.trim() : '-';
+          final storeHours = store.operatingHours.trim().isNotEmpty
+              ? store.operatingHours.trim()
+              : '-';
+          final storeDescription = store.description.trim().isNotEmpty
+              ? store.description.trim()
+              : 'Mitra Resmi Kelontong TOMUGO';
+
+          return AlertDialog(
+            key: const ValueKey('home_store_info_dialog'),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Row(
+              children: [
+                Icon(Icons.storefront_rounded,
+                    color: AppColors.primary, size: 24),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Informasi Toko',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_storeController.isLoading) ...[
+                    const LinearProgressIndicator(minHeight: 2),
+                    const SizedBox(height: 12),
+                  ],
+                  const Text('Nama Toko:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeName,
+                    key: const ValueKey('store_info_dialog_name'),
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Alamat Toko:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeAddress,
+                    key: const ValueKey('store_info_dialog_address'),
+                    style: const TextStyle(fontSize: 13, height: 1.3),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Nomor Telepon:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storePhone,
+                    key: const ValueKey('store_info_dialog_phone'),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Jam Operasional:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeHours,
+                    key: const ValueKey('store_info_dialog_hours'),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Kemitraan:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeDescription,
+                    key: const ValueKey('store_info_dialog_description'),
+                    style:
+                        const TextStyle(fontSize: 13, color: AppColors.primary),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Nama Toko:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Toko Muttoyah',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            Text('Pemilik:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Ibu Muttayah',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            SizedBox(height: 10),
-            Text('Alamat Operasional:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Jl. Raya Kamal No. 12, Bangkalan, Madura',
-                style: TextStyle(fontSize: 13, height: 1.3)),
-            SizedBox(height: 10),
-            Text('Jam Operasional:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('06:00 - 21:00 WIB',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            SizedBox(height: 10),
-            Text('Kemitraan:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Mitra Resmi Kelontong TOMUGO',
-                style: TextStyle(fontSize: 13, color: AppColors.primary)),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            child: const Text('Tutup'),
-          ),
-        ],
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                ),
+                child: const Text('Tutup'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
