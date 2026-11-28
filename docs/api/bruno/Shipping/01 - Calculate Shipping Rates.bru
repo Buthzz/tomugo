@@ -1,0 +1,38 @@
+meta {
+  name: 01 - Calculate Shipping Rates (Ongkir Desa & Biteship)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/shipping/rates
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "delivery_type": "courier",
+    "destination_address": "Jl. Ahmad Yani No. 10, Surabaya",
+    "destination_district": "Gayungan",
+    "destination_postal_code": "60111",
+    "destination_latitude": -7.3292,
+    "destination_longitude": 112.7344,
+    "items": [
+      {
+        "product_id": "{{testProductId}}",
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.options: isArray
+}

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"tomugo/backend/internal/dto/request"
 	appErrors "tomugo/backend/internal/pkg/errors"
 	"tomugo/backend/internal/pkg/logger"
@@ -117,4 +118,22 @@ func (h *PaymentHandler) GetPaymentMethods(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusOK, "daftar metode pembayaran berhasil diambil", methods)
+}
+
+// VerifyOrderPayment adalah endpoint fallback untuk verifikasi status pembayaran pesanan secara proaktif ke Duitku.
+// POST /api/v1/orders/:id/verify-payment
+func (h *PaymentHandler) VerifyOrderPayment(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		_ = c.Error(appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "ID pesanan tidak valid"))
+		return
+	}
+
+	res, svcErr := h.paymentService.VerifyOrderPayment(c.Request.Context(), orderID)
+	if svcErr != nil {
+		_ = c.Error(svcErr)
+		return
+	}
+
+	response.Success(c, http.StatusOK, "verifikasi status pembayaran pesanan selesai", res)
 }

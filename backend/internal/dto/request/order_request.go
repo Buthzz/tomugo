@@ -14,10 +14,18 @@ type OrderItemInput struct {
 
 // CreateOrderRequest adalah payload pembuatan pesanan daring baru oleh konsumen.
 type CreateOrderRequest struct {
-	Items           []OrderItemInput    `json:"items" binding:"required,min=1,dive"`
-	DeliveryType    entity.DeliveryType `json:"delivery_type" binding:"required,oneof=pickup store_delivery courier"`
-	ShippingAddress string              `json:"shipping_address"`
-	Notes           string              `json:"notes"`
+	Items                 []OrderItemInput    `json:"items" binding:"required,min=1,dive"`
+	DeliveryType          entity.DeliveryType `json:"delivery_type" binding:"required,oneof=pickup store_delivery courier"`
+	ShippingAddress       string              `json:"shipping_address"`
+	DestinationPostalCode string              `json:"destination_postal_code"`
+	DestinationDistrict   string              `json:"destination_district"`
+	DestinationLatitude   float64             `json:"destination_latitude"`
+	DestinationLongitude  float64             `json:"destination_longitude"`
+	CourierCode           string              `json:"courier_code"`
+	CourierServiceCode    string              `json:"courier_service_code"`
+	RateQuoteID           string              `json:"rate_quote_id"`
+	ClientShippingCost    *int64              `json:"shipping_cost"`
+	Notes                 string              `json:"notes"`
 }
 
 // OrderFilter adalah parameter filter untuk riwayat pesanan milik pembeli (PPL-14, PPL-15).

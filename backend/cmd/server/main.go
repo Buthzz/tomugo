@@ -14,9 +14,11 @@ import (
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/handler/http/middleware"
 	v1 "tomugo/backend/internal/handler/http/v1"
+	"tomugo/backend/internal/infrastructure/cache"
 	"tomugo/backend/internal/infrastructure/database"
 	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
 	"tomugo/backend/internal/infrastructure/payment"
+	"tomugo/backend/internal/infrastructure/shipping"
 	"tomugo/backend/internal/infrastructure/storage"
 	"tomugo/backend/internal/pkg/logger"
 	"tomugo/backend/internal/service"
@@ -86,7 +88,10 @@ func main() {
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
 	paymentService := service.NewPaymentService(duitkuClient, orderRepo, stockRepo)
 	storageService := storage.NewR2Storage(&cfg.R2)
-	orderService := service.NewOrderService(orderRepo, productRepo, stockRepo, userRepo)
+	quoteStore := cache.NewRateQuoteStore()
+	biteshipClient := shipping.NewBiteshipClient(&cfg.Biteship)
+	shippingService := service.NewShippingService(biteshipClient, quoteStore, productRepo, orderRepo, storeRepo)
+	orderService := service.NewOrderServiceWithShipping(orderRepo, productRepo, stockRepo, userRepo, shippingService)
 	reportService := service.NewReportService(reportRepo)
 
 	// 7. Inisialisasi Middleware & Handler
@@ -102,6 +107,7 @@ func main() {
 	transactionHandler := v1.NewTransactionHandler(transactionService)
 	paymentHandler := v1.NewPaymentHandler(paymentService)
 	orderHandler := v1.NewOrderHandler(orderService)
+	shippingHandler := v1.NewShippingHandler(shippingService)
 	reportHandler := v1.NewReportHandler(reportService)
 
 	// 8. Daftarkan router
@@ -114,6 +120,7 @@ func main() {
 		TransactionHandler: transactionHandler,
 		PaymentHandler:     paymentHandler,
 		OrderHandler:       orderHandler,
+		ShippingHandler:    shippingHandler,
 		ReportHandler:      reportHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,

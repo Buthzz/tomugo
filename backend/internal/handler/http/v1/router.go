@@ -17,6 +17,7 @@ type RouterConfig struct {
 	TransactionHandler *TransactionHandler
 	PaymentHandler     *PaymentHandler
 	OrderHandler       *OrderHandler
+	ShippingHandler    *ShippingHandler
 	ReportHandler      *ReportHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
@@ -210,6 +211,36 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 				orderGroup.POST("", cfg.OrderHandler.CreateOrder)
 				orderGroup.GET("", cfg.OrderHandler.ListBuyerOrders)
 				orderGroup.GET("/:id", cfg.OrderHandler.GetOrderDetail)
+
+				// Verifikasi fallback status pembayaran order langsung ke Duitku (ENGINEERING_STANDARDS §4.3)
+				if cfg.PaymentHandler != nil {
+					orderGroup.POST("/:id/verify-payment", cfg.PaymentHandler.VerifyOrderPayment)
+				}
+
+				// Booking resi kurir Biteship hanya boleh setelah pembayaran lunas/diproses oleh Kasir/Owner (TMG-74)
+				if cfg.ShippingHandler != nil {
+					bookCourierGroup := orderGroup.Group("")
+					bookCourierGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
+					{
+						bookCourierGroup.POST("/:id/book-courier", cfg.ShippingHandler.BookCourier)
+					}
+				}
+			}
+		}
+
+		// Shipping & Biteship Agregator Kurir Routes (TMG-74 / PPL-21..23)
+		if cfg.ShippingHandler != nil {
+			shippingGroup := v1.Group("/shipping")
+			{
+				// Webhook notifikasi Biteship (diverifikasi via HMAC-SHA256 pada service)
+				shippingGroup.POST("/biteship/webhook", cfg.ShippingHandler.HandleWebhook)
+
+				// Kalkulasi opsi pengiriman & tarif ongkir (memerlukan login)
+				shippingAuth := shippingGroup.Group("")
+				shippingAuth.Use(cfg.AuthMiddleware.RequireAuth())
+				{
+					shippingAuth.POST("/rates", cfg.ShippingHandler.CalculateRates)
+				}
 			}
 		}
 
