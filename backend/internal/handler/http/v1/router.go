@@ -17,6 +17,7 @@ type RouterConfig struct {
 	TransactionHandler *TransactionHandler
 	PaymentHandler     *PaymentHandler
 	OrderHandler       *OrderHandler
+	ReportHandler      *ReportHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
 	AuthMiddleware     *middleware.AuthMiddleware
@@ -209,6 +210,16 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 				orderGroup.POST("", cfg.OrderHandler.CreateOrder)
 				orderGroup.GET("", cfg.OrderHandler.ListBuyerOrders)
 				orderGroup.GET("/:id", cfg.OrderHandler.GetOrderDetail)
+			}
+		}
+
+		// Owner Reports & Analytics Routes (TMG-83, TMG-84 / PPL-28)
+		if cfg.ReportHandler != nil {
+			reportGroup := v1.Group("/reports")
+			reportGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			reportGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+			{
+				reportGroup.GET("/top-products", cfg.ReportHandler.GetTopProducts)
 			}
 		}
 	}
