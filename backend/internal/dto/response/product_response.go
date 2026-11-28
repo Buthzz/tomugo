@@ -41,10 +41,12 @@ type LowStockAlertResponse struct {
 	Unit         string    `json:"unit"`
 	SellPrice    float64   `json:"sell_price"`
 	BuyPrice     float64   `json:"buy_price"`
-	IsLowStock   bool      `json:"is_low_stock"`
-	RestockAlert string    `json:"restock_alert"` // "Segera restock" atau "Habis"
-	DeficitStock int       `json:"deficit_stock"` // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
-	UpdatedAt    time.Time `json:"updated_at"`
+	IsLowStock         bool      `json:"is_low_stock"`
+	RestockAlert       string    `json:"restock_alert"` // "Segera restock" atau "Habis"
+	DeficitStock       int       `json:"deficit_stock"` // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
+	SMA3Forecast       int       `json:"sma3_forecast"`       // Perkiraan penjualan minggu depan dari rata-rata 3 minggu terakhir (TMG-121)
+	RecommendedRestock int       `json:"recommended_restock"` // Rekomendasi jumlah restock (TMG-121)
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // LowStockSummaryResponse adalah payload ringkasan peringatan stok untuk dashboard Owner (TMG-37 / TMG-36).
@@ -110,20 +112,27 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 
 // FromProductEntityToLowStockAlert mengonversi entity.Product ke LowStockAlertResponse.
 func FromProductEntityToLowStockAlert(p *entity.Product) LowStockAlertResponse {
+	return FromProductEntityToLowStockAlertWithSMA(p, [3]int{0, 0, 0})
+}
+
+// FromProductEntityToLowStockAlertWithSMA mengonversi entity.Product ke LowStockAlertResponse beserta rekomendasi restock SMA-3 (TMG-121).
+func FromProductEntityToLowStockAlertWithSMA(p *entity.Product, weeklySales [3]int) LowStockAlertResponse {
 	return LowStockAlertResponse{
-		ID:           p.ID,
-		Name:         p.Name,
-		Description:  p.Description,
-		ImageURL:     p.ImageURL,
-		Stock:        p.Stock,
-		MinStock:     p.MinStock,
-		Unit:         p.Unit,
-		SellPrice:    p.SellPrice,
-		BuyPrice:     p.BuyPrice,
-		IsLowStock:   p.IsLowStock(),
-		RestockAlert: p.RestockAlertStatus(),
-		DeficitStock: p.DeficitStock(),
-		UpdatedAt:    p.UpdatedAt,
+		ID:                 p.ID,
+		Name:               p.Name,
+		Description:        p.Description,
+		ImageURL:           p.ImageURL,
+		Stock:              p.Stock,
+		MinStock:           p.MinStock,
+		Unit:               p.Unit,
+		SellPrice:          p.SellPrice,
+		BuyPrice:           p.BuyPrice,
+		IsLowStock:         p.IsLowStock(),
+		RestockAlert:       p.RestockAlertStatus(),
+		DeficitStock:       p.DeficitStock(),
+		SMA3Forecast:       entity.CalculateSMA3(weeklySales[0], weeklySales[1], weeklySales[2]),
+		RecommendedRestock: p.RecommendedRestockQty(weeklySales[0], weeklySales[1], weeklySales[2]),
+		UpdatedAt:          p.UpdatedAt,
 	}
 }
 

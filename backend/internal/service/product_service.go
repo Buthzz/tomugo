@@ -3,6 +3,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"tomugo/backend/internal/domain/entity"
@@ -16,11 +17,20 @@ import (
 
 type productService struct {
 	productRepo repository.ProductRepository
+	salesRepo   repository.WeeklySalesRepository
 }
 
 // NewProductService membuat implementasi ProductUsecase.
 func NewProductService(productRepo repository.ProductRepository) usecase.ProductUsecase {
 	return &productService{productRepo: productRepo}
+}
+
+// NewProductServiceWithSales membuat implementasi ProductUsecase dengan dukungan data penjualan 3 minggu untuk SMA-3 (TMG-121).
+func NewProductServiceWithSales(productRepo repository.ProductRepository, salesRepo repository.WeeklySalesRepository) usecase.ProductUsecase {
+	return &productService{
+		productRepo: productRepo,
+		salesRepo:   salesRepo,
+	}
 }
 
 func (s *productService) CreateProduct(
@@ -159,7 +169,8 @@ func (s *productService) GetLowStockAlerts(ctx context.Context) (*response.LowSt
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar produk stok menipis", err)
 	}
 
-	items := make([]response.LowStockAlertResponse, 0, len(products))
+	lowStockProducts := make([]*entity.Product, 0, len(products))
+	lowStockIDs := make([]uuid.UUID, 0, len(products))
 	totalLow := 0
 	totalOutOfStock := 0
 
@@ -171,8 +182,21 @@ func (s *productService) GetLowStockAlerts(ctx context.Context) (*response.LowSt
 			} else {
 				totalLow++
 			}
-			items = append(items, response.FromProductEntityToLowStockAlert(p))
+			lowStockProducts = append(lowStockProducts, p)
+			lowStockIDs = append(lowStockIDs, p.ID)
 		}
+	}
+
+	salesMap := make(map[uuid.UUID][3]int)
+	if s.salesRepo != nil && len(lowStockIDs) > 0 {
+		if fetched, salesErr := s.salesRepo.GetWeeklySalesLast3Weeks(ctx, lowStockIDs, time.Now()); salesErr == nil {
+			salesMap = fetched
+		}
+	}
+
+	items := make([]response.LowStockAlertResponse, 0, len(lowStockProducts))
+	for _, p := range lowStockProducts {
+		items = append(items, response.FromProductEntityToLowStockAlertWithSMA(p, salesMap[p.ID]))
 	}
 
 	return &response.LowStockSummaryResponse{

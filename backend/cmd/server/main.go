@@ -72,13 +72,14 @@ func main() {
 	var transactionRepo = repositoryimpl.NewTransactionRepository(db)
 	var storeRepo = repositoryimpl.NewStoreRepository(db)
 	var orderRepo = repositoryimpl.NewOrderRepository(db)
+	var weeklySalesRepo = repositoryimpl.NewWeeklySalesRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
 	userService := service.NewUserService(userRepo)
 	storeService := service.NewStoreService(storeRepo)
-	productService := service.NewProductService(productRepo)
+	productService := service.NewProductServiceWithSales(productRepo, weeklySalesRepo)
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)

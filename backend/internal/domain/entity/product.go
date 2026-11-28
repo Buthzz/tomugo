@@ -3,6 +3,7 @@ package entity
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -88,6 +89,36 @@ func (p *Product) DeficitStock() int {
 		return 0
 	}
 	return deficit
+}
+
+// CalculateSMA3 menghitung perkiraan kebutuhan penjualan minggu depan dengan Simple Moving Average 3 periode (TMG-121).
+// Contoh: penjualan 3 minggu terakhir = 20, 25, 30 unit -> SMA3 = round((20+25+30)/3) = 25 unit.
+func CalculateSMA3(week1, week2, week3 int) int {
+	if week1 < 0 {
+		week1 = 0
+	}
+	if week2 < 0 {
+		week2 = 0
+	}
+	if week3 < 0 {
+		week3 = 0
+	}
+	return int(math.Round(float64(week1+week2+week3) / 3.0))
+}
+
+// RecommendedRestockQty menghitung rekomendasi jumlah restock berdasarkan kebutuhan maksimum antara
+// perkiraan penjualan SMA-3 dan batas minimum stok dikurangi stok fisik saat ini (TMG-121).
+func (p *Product) RecommendedRestockQty(week1, week2, week3 int) int {
+	forecast := CalculateSMA3(week1, week2, week3)
+	target := p.MinStock
+	if forecast > target {
+		target = forecast
+	}
+	recommended := target - p.Stock
+	if recommended < 0 {
+		return 0
+	}
+	return recommended
 }
 
 // DefaultMinStockByCategory menentukan batas minimum stok default berdasarkan kategori barang (SRS Bab 2.7 & Bab 3.4 / Appendix C #4).

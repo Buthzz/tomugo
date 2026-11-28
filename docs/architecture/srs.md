@@ -400,6 +400,15 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
     3. **Makanan Instan & Camilan** (Mi Instan, Biskuit): $M_{\text{default}} = 20$ unit.
     4. **Minuman Kemasan & Bumbu Dapur** (Kopi, Teh, Kecap): $M_{\text{default}} = 10$ unit.
     5. **Kategori Lainnya**: $M_{\text{default}} = 5$ unit.
+- **REQ-RULE-02 (Rekomendasi Jumlah Restock — Simple Moving Average 3 Periode - TMG-121)**:
+  - *Deskripsi*: Di samping peringatan stok menipis (`REQ-RULE-01`), sistem menghitung perkiraan kebutuhan penjualan minggu berikutnya menggunakan metode *Simple Moving Average* 3 periode ($\text{SMA}_3$) dari data transaksi kasir POS dan pesanan online yang sah selama 3 minggu terakhir (21 hari terakhir).
+  - *Rumus Komputasional*:
+    $$\text{SMA}_3 = \text{round}\left(\frac{W_1 + W_2 + W_3}{3}\right)$$
+    $$\text{RecommendedRestock} = \max\left(0,\; \max(M_i, \text{SMA}_3) - S_i\right)$$
+    di mana $W_1, W_2, W_3$ adalah total unit terjual pada minggu ke-1 (15–21 hari lalu), minggu ke-2 (8–14 hari lalu), dan minggu ke-3 (0–7 hari terakhir), $M_i$ adalah batas minimum stok, dan $S_i$ adalah stok fisik saat ini.
+  - *Contoh Perhitungan*: Jika produk memiliki penjualan 3 minggu terakhir $W_1 = 20$, $W_2 = 25$, $W_3 = 30$ unit dengan $M_i = 10$ dan sisa stok $S_i = 5$ unit, maka:
+    $$\text{SMA}_3 = \frac{20 + 25 + 30}{3} = 25\text{ unit}$$
+    $$\text{RecommendedRestock} = \max(0,\; \max(10, 25) - 5) = 20\text{ unit}$$
 
 #### 3.2.5. Modul Transaksi Kasir Point of Sale (REQ-POS)
 - **REQ-POS-01 (Kalkulasi Belanja Akurat Integer Rupiah)**:
