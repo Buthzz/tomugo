@@ -43,7 +43,11 @@ class DebugTestModeButton extends StatelessWidget {
         size: 22,
       ),
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(),
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       onPressed: () => showDebugRoleSwitcherSheet(
         context,
         overrideDebugMode: overrideDebugMode,

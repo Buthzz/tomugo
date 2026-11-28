@@ -295,7 +295,10 @@
 14. `efbd55e` — `feat(products): implement gallery picker and R2 image upload [TMG-135]`
 15. `bc1d3ea` — `test(reports): validate sales, profit and report integration [TMG-82]`
 16. `b961b40` — `test(qa): prepare RC1 API regression suite [TMG-130]`
-17. *(commit `TMG-132` pada `HEAD` lokal)* — `test(qa): prepare final v1.0.0 regression suite [TMG-132]`
+17. `8783d23` — `test(qa): prepare final v1.0.0 regression suite [TMG-132]`
+18. `1b438aa` — `fix(security): ignore synthetic test JWT findings` *(penambahan entri `.gitleaksignore` dari remote PR)*
+19. `83fc4be` — `docs(frontend): relocate QA documentation into UI/UX codeowner scope [TMG-88]` *(relokasi `docs/qa/frontend-consolidation-qa-report.md` -> `docs/ui-ux/frontend-consolidation-qa-report.md` & update link `frontend/README.md`)*
+20. *(commit `TMG-88` Header Alignment pada `HEAD` lokal)* — `fix(ui): align role dropdown and header actions consistently [TMG-88]` *(perbaikan `Spacer` + `Flexible` di `OwnerHeader` agar dropdown peran Pembeli/Kasir/Pemilik Toko rata pojok kanan dengan padding 20dp & `SafeArea`, penyelarasan `DebugTestModeButton`, serta 7 uji responsif `320/360/393/412px` pada `test/widget/header_role_dropdown_alignment_test.dart`)*
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:
