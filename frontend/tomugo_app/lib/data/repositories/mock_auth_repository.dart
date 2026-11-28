@@ -118,7 +118,7 @@ class MockAuthRepository implements AuthRepository {
 
   /// Pergantian peran demonstrasi lokal terisolasi (tanpa kredensial di lapisan UI).
   Future<AuthResult> switchDemoRole(UserRole targetRole) async {
-    await Future.delayed(const Duration(milliseconds: 250));
+    await Future<void>.delayed(Duration.zero);
     final match = _registeredAccounts.values.where(
       (entry) => entry.user.isActive && entry.user.role == targetRole,
     );

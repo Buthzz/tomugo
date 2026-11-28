@@ -274,6 +274,18 @@
    - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `mfajarninforutm`, `zakaria`, `kasir@`).
    - L94–103: verifikasi live `oauth2.googleapis.com/tokeninfo` belum memeriksa `EmailVerified == "true"`.
 
+### Matriks Verifikasi Transisi & Loading Pergantian Peran (`TMG-18` — Prompt 03)
+
+| Skenario | Subjudul Overlay Loading | Tujuan & Dropdown Header Baru | Evidence | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `RS-01`: Pembeli -> Kasir | `Mempersiapkan halaman Kasir...` | `OwnerMainScreen(initialIndex: 1)` + dropdown `Kasir` | `test/widget/role_switching_lifecycle_test.dart` (Test 1) | **PASS** |
+| `RS-02`: Pembeli -> Pemilik Toko | `Mempersiapkan dashboard Pemilik Toko...` | `AppRouter.ownerDashboard` (`OwnerMainScreen(0)`) + dropdown `Pemilik Toko` | `test/widget/role_switching_lifecycle_test.dart` (Test 2) | **PASS** |
+| `RS-03`: Kasir -> Pembeli | `Mempersiapkan katalog Pembeli...` | `AppRouter.buyerHome` (`BuyerMainScreen` / `HomePage`) + dropdown `Pembeli` | `test/widget/role_switching_lifecycle_test.dart` (Test 3) | **PASS** |
+| `RS-04`: Kasir -> Pemilik Toko | `Mempersiapkan dashboard Pemilik Toko...` | `AppRouter.ownerDashboard` (`OwnerMainScreen(0)`) + dropdown `Pemilik Toko` | `test/widget/role_switching_lifecycle_test.dart` (Test 4) | **PASS** |
+| `RS-05`: Pemilik Toko -> Pembeli | `Mempersiapkan katalog Pembeli...` | `AppRouter.buyerHome` (`BuyerMainScreen` / `HomePage`) + dropdown `Pembeli` | `test/widget/role_switching_lifecycle_test.dart` (Test 5) | **PASS** |
+| `RS-06`: Pemilik Toko -> Kasir | `Mempersiapkan halaman Kasir...` | `OwnerMainScreen(initialIndex: 1)` + dropdown `Kasir` | `test/widget/role_switching_lifecycle_test.dart` (Test 6) | **PASS** |
+| Edge Cases (`RS-07..14`) | Double tap, Back button (`PopScope`), `sessionExpired` -> `LoginPage`, Timeout + `Coba Lagi`, `SocketException`, App restart (`AuthLocalDataSource`), Repeated switch stack clean, & Cross-role cache isolation | Seluruh kondisi gagal mempertahankan sesi valid / redirect auth tanpa pesan sukses palsu dan membersihkan cache privat lintas peran | `test/widget/role_switching_lifecycle_test.dart` (Test 7–14) | **PASS** |
+
 ---
 
 ## 6. Commit Mapping & Status Integrasi Branch Lokal
@@ -299,7 +311,8 @@
 18. `1b438aa` — `fix(security): ignore synthetic test JWT findings` *(penambahan entri `.gitleaksignore` dari remote PR)*
 19. `83fc4be` — `docs(frontend): relocate QA documentation into UI/UX codeowner scope [TMG-88]` *(relokasi `docs/qa/frontend-consolidation-qa-report.md` -> `docs/ui-ux/frontend-consolidation-qa-report.md` & update link `frontend/README.md`)*
 20. `d04095e` — `fix(ui): align role dropdown and header actions consistently [TMG-88]` *(perbaikan `Spacer` + `Flexible` di `OwnerHeader` agar dropdown peran Pembeli/Kasir/Pemilik Toko rata pojok kanan dengan padding 20dp & `SafeArea`, penyelarasan `DebugTestModeButton`, serta 7 uji responsif `320/360/393/412px` pada `test/widget/header_role_dropdown_alignment_test.dart`)*
-21. *(commit `TMG-18` Role Switcher pada `HEAD` lokal)* — `fix(auth): restore authorized role switcher in header dropdown [TMG-18]` *(menampilkan akun aktif, `Peran aktif`, dan menu `Ganti Peran (Mode Uji)` pada dropdown `OwnerHeader` untuk Pembeli, Kasir, & Pemilik Toko pada lingkungan uji terotorisasi; memperbarui `DebugRoleSwitcherSheet` urutan Pembeli/Kasir/Pemilik Toko dengan ikon check `Sedang Aktif`, blokir request role sama, tanpa kredensial hardcode di UI, serta batas keamanan `AppConfig.isRoleSwitcherAuthorized`, `--dart-define=USE_ISOLATED_DEMO_AUTH=true` untuk demo lokal terisolasi, dan `--dart-define=ENABLE_AUTHORIZED_TEST_ROLE_SWITCHER=true` khusus staging non-produksi; produksi `kReleaseMode` dan host `api-tomugo.zenx.my.id` tetap tertutup total)*
+21. `a760a14` — `fix(auth): restore authorized role switcher in header dropdown [TMG-18]` *(menampilkan akun aktif, `Peran aktif`, dan menu `Ganti Peran (Mode Uji)` pada dropdown `OwnerHeader` untuk Pembeli, Kasir, & Pemilik Toko pada lingkungan uji terotorisasi; memperbarui `DebugRoleSwitcherSheet` urutan Pembeli/Kasir/Pemilik Toko dengan ikon check `Sedang Aktif`, blokir request role sama, tanpa kredensial hardcode di UI, serta batas keamanan `AppConfig.isRoleSwitcherAuthorized`, `--dart-define=USE_ISOLATED_DEMO_AUTH=true` untuk demo lokal terisolasi, dan `--dart-define=ENABLE_AUTHORIZED_TEST_ROLE_SWITCHER=true` khusus staging non-produksi; produksi `kReleaseMode` dan host `api-tomugo.zenx.my.id` tetap tertutup total)*
+22. *(commit `TMG-18` Loading & Lifecycle Transisi Peran pada `HEAD` lokal)* — `fix(auth): improve role switching loading and navigation lifecycle [TMG-18]` *(menambahkan `RoleSwitchingLoadingDialog` beridentitas TOMUGO dengan `TomugoLogo`, `CircularProgressIndicator`, judul `Mengganti peran`, subjudul dinamis per peran, `PopScope(canPop: false)`, tanpa artificial delay di `MockAuthRepository.switchDemoRole`; mengunci re-entrancy & double-tap di `AuthController` + `_DebugRoleSwitcherContent`, menghapus penggunaan context bottom sheet untuk navigasi, mengisolasi cache privat `PosController`/`PaymentController`/`ProductController`/`CartController`/`AuthController.cachedCashiers`, error handling jujur + `Coba Lagi` / redirect `LoginPage` saat `sessionExpired`, serta 14 skenario uji pada `test/widget/role_switching_lifecycle_test.dart`)*
 
 ### Status 3 Branch Fitur Lokal
 Semua integrasi ke branch target menggunakan metode patch/cherry-pick non-fast-forward + hardening lanjutan, sehingga `git merge-base --is-ancestor <branch> HEAD` bernilai **`False`**, namun seluruh file fiturnya sudah masuk dan sebagian disempurnakan di `HEAD`:

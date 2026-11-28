@@ -1,5 +1,6 @@
 // Controller autentikasi dengan dukungan persistensi sesi lokal TOMUGO
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../../core/auth/google_sign_in_helper.dart';
 import '../../core/config/app_config.dart';
@@ -43,6 +44,8 @@ class AuthController extends ChangeNotifier {
   AuthUser? _pendingGoogleUser;
   String? _onboardingToken;
   bool _isLoading = false;
+  bool _isSwitchingRole = false;
+  UserRole? _switchingTargetRole;
   String? _errorMessage;
   String? _successMessage;
   AuthResult? _lastResult;
@@ -52,6 +55,8 @@ class AuthController extends ChangeNotifier {
   AuthUser? get pendingGoogleUser => _pendingGoogleUser;
   String? get onboardingToken => _onboardingToken;
   bool get isLoading => _isLoading;
+  bool get isSwitchingRole => _isSwitchingRole;
+  UserRole? get switchingTargetRole => _switchingTargetRole;
   String? get errorMessage => _errorMessage;
   String? get successMessage => _successMessage;
   AuthResult? get lastResult => _lastResult;
@@ -406,8 +411,9 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Pergantian peran terotorisasi berbasis enum [UserRole] untuk Mode Uji.
-  /// Tidak pernah aktif pada rilis produksi (`kReleaseMode`) dan menolak
-  /// perpindahan ke peran yang sudah aktif sebagai request baru.
+  /// Tidak pernah aktif pada rilis produksi (`kReleaseMode`), menolak
+  /// double-tap/duplicate request, menolak perpindahan ke peran yang sudah aktif,
+  /// dan mempertahankan sesi lama yang valid apabila proses gagal.
   Future<AuthResult> debugSwitchToRole(
     UserRole targetRole, {
     bool? overrideDebugMode,
@@ -429,6 +435,14 @@ class AuthController extends ChangeNotifier {
       );
     }
 
+    // Mencegah double tap / duplicate request selama proses pergantian berlangsung
+    if (_isSwitchingRole) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Perpindahan peran sedang diproses. Mohon tunggu.',
+      );
+    }
+
     // Jangan kirim request baru jika pengguna sudah berada pada peran yang sama
     if (isAuthenticated && userRole == targetRole) {
       return AuthResult(
@@ -437,34 +451,115 @@ class AuthController extends ChangeNotifier {
       );
     }
 
-    if (_repository is MockAuthRepository) {
-      _setLoading(true);
-      _clearMessages();
-      final result =
-          await (_repository as MockAuthRepository).switchDemoRole(targetRole);
-      _lastResult = result;
-      if (result.status == AuthStatus.authenticated && result.user != null) {
-        _currentUser = result.user;
-        _persistSession(_currentUser);
-        _successMessage = 'Berhasil beralih peran uji.';
+    final previousUser = _currentUser;
+    _isSwitchingRole = true;
+    _switchingTargetRole = targetRole;
+    _setLoading(true);
+    _clearMessages();
+
+    AuthResult result;
+    try {
+      if (_repository is MockAuthRepository) {
+        result = await (_repository as MockAuthRepository)
+            .switchDemoRole(targetRole);
+      } else if (_repository is AuthRepositoryImpl) {
+        final impl = _repository as AuthRepositoryImpl;
+        if (!impl.canDebugRoleSwitch) {
+          result = const AuthResult(
+            status: AuthStatus.authFailed,
+            errorMessage:
+                'Mode pengujian tidak tersedia pada lingkungan produksi.',
+          );
+        } else {
+          final stagingId = _stagingAccountIdentifierForRole(targetRole);
+          if (stagingId == null) {
+            result = const AuthResult(
+              status: AuthStatus.authFailed,
+              errorMessage: 'Peran tujuan pengujian tidak valid.',
+            );
+          } else {
+            result = await impl.debugSwitchRoleWithBackend(email: stagingId);
+          }
+        }
       } else {
-        _errorMessage = result.errorMessage ?? 'Gagal beralih peran pengujian.';
+        result = const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage: 'Repositori aktif tidak mendukung mode pengujian.',
+        );
       }
-      _setLoading(false);
-      return result;
+    } on TimeoutException {
+      result = const AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage:
+            'Waktu perpindahan peran habis (timeout). Silakan coba lagi.',
+      );
+    } on SocketException {
+      result = const AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage:
+            'Koneksi jaringan terputus saat mengganti peran. Periksa internet Anda lalu coba lagi.',
+      );
+    } on NetworkException catch (e) {
+      result = AuthResult(
+        status: AuthStatus.networkError,
+        errorMessage: e.message,
+      );
+    } on AppException catch (e) {
+      result = AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: e.message,
+      );
+    } catch (_) {
+      result = const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage:
+            'Gagal mempersiapkan sesi peran tujuan. Silakan coba lagi.',
+      );
+    } finally {
+      _isSwitchingRole = false;
+      _switchingTargetRole = null;
     }
 
-    final stagingId = _stagingAccountIdentifierForRole(targetRole);
-    if (stagingId == null) {
-      return const AuthResult(
-        status: AuthStatus.authFailed,
-        errorMessage: 'Peran tujuan pengujian tidak valid.',
-      );
+    _lastResult = result;
+    final switchedUser = result.user;
+    final roleMatchesTarget = switchedUser != null &&
+        switchedUser.isActive &&
+        (switchedUser.role == targetRole ||
+            (targetRole == UserRole.owner &&
+                switchedUser.role == UserRole.admin));
+
+    if (result.status == AuthStatus.authenticated && roleMatchesTarget) {
+      _currentUser = switchedUser;
+      _cachedCashiers = [];
+      _persistSession(_currentUser);
+      _successMessage = 'Berhasil beralih peran ke ${switchedUser.role.label}.';
+      _errorMessage = null;
+    } else if (result.status == AuthStatus.sessionExpired) {
+      _currentUser = null;
+      _pendingGoogleUser = null;
+      _onboardingToken = null;
+      _cachedCashiers = [];
+      _persistSession(null);
+      _successMessage = null;
+      _errorMessage = result.errorMessage ??
+          'Sesi Anda telah berakhir. Silakan masuk kembali.';
+    } else {
+      // Pertahankan sesi sebelumnya jika masih valid; jangan tetapkan role tujuan saat gagal
+      _currentUser = previousUser;
+      _successMessage = null;
+      if (result.status == AuthStatus.authenticated && !roleMatchesTarget) {
+        result = const AuthResult(
+          status: AuthStatus.authFailed,
+          errorMessage:
+              'Peran sesi yang diterima tidak sesuai dengan peran tujuan.',
+        );
+        _lastResult = result;
+      }
+      _errorMessage = result.errorMessage ?? 'Gagal beralih peran pengujian.';
     }
-    return debugSwitchRole(
-      email: stagingId,
-      overrideDebugMode: overrideDebugMode,
-    );
+
+    _setLoading(false);
+    return result;
   }
 
   /// Khusus mode uji debug (`kDebugMode`) untuk peralihan peran pengujian.
@@ -616,6 +711,7 @@ class AuthController extends ChangeNotifier {
     _currentUser = null;
     _pendingGoogleUser = null;
     _onboardingToken = null;
+    _cachedCashiers = [];
     _persistSession(null);
     _clearMessages();
     notifyListeners();
@@ -873,6 +969,9 @@ class AuthController extends ChangeNotifier {
     _pendingGoogleUser = null;
     _onboardingToken = null;
     _isLoading = false;
+    _isSwitchingRole = false;
+    _switchingTargetRole = null;
+    _cachedCashiers = [];
     _errorMessage = null;
     _successMessage = null;
     _lastResult = null;

@@ -417,6 +417,16 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bersihkan state transien checkout/order saat pergantian peran tanpa
+  /// menghapus bucket keranjang terisolasi milik masing-masing pengguna.
+  void clearTransientState() {
+    _isCheckingOut = false;
+    _errorMessage = null;
+    _lastCreatedOrder = null;
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
+    notifyListeners();
+  }
+
   /// Bersihkan seluruh data memori keranjang (untuk teardown pengujian)
   void clearAll() {
     _userCarts.clear();
