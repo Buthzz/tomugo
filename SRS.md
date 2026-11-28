@@ -7,9 +7,9 @@
 > Seluruh kebutuhan fungsional dan non-fungsional pada dokumen ini disusun mengacu pada standar internasional **IEEE Std 830-1998**.
 
 - **Nama Proyek**: TOMUGO (Toko Muttoyah Go)
-- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed) | Sprint 3 AKTIF (Pemesanan & Pembayaran Daring)**
-- **Versi Dokumen**: 2.1.0 (Sprint 3: Desain Payment Gateway & State Machine Transaksi Online - TMG-63)
-- **Tanggal Rilis Dokumen**: 17 November 2026
+- **Status Siklus Proyek**: **Sprint 1–3 TELAH SELESAI (100% Done & Closed) | Sprint 4 AKTIF (Penyelesaian Laporan, Analitik & Rilis Final v1.0.0)**
+- **Versi Dokumen**: 3.0.0-draft (Sprint 4: Kelengkapan Bab 5–6 & Appendix A–C - TMG-70)
+- **Tanggal Rilis Dokumen**: 28 November 2026
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **UI/UX Designer & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
