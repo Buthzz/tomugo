@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 	"math/rand"
 	"strings"
 	"time"
@@ -115,14 +116,15 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		subtotal += itemSubtotal
 
 		orderItems = append(orderItems, entity.OrderItem{
-			ID:          uuid.New(),
-			OrderID:     orderID,
-			ProductID:   prod.ID,
-			ProductName: prod.Name,
-			ProductUnit: prod.Unit,
-			Quantity:    it.Quantity,
-			UnitPrice:   int64(prod.SellPrice),
-			Subtotal:    itemSubtotal,
+			ID:                uuid.New(),
+			OrderID:           orderID,
+			ProductID:         prod.ID,
+			ProductName:       prod.Name,
+			ProductUnit:       prod.Unit,
+			Quantity:          it.Quantity,
+			UnitPrice:         int64(prod.SellPrice),
+			CostPriceSnapshot: int64(math.Round(prod.BuyPrice)),
+			Subtotal:          itemSubtotal,
 		})
 	}
 

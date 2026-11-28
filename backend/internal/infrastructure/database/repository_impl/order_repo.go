@@ -96,8 +96,8 @@ func (r *orderRepo) Create(ctx context.Context, order *entity.Order) error {
 	}
 
 	insertItemQuery := `
-		INSERT INTO order_items (id, order_id, product_id, quantity, unit_price, subtotal)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO order_items (id, order_id, product_id, quantity, unit_price, cost_price_snapshot, subtotal)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 	for i := range order.Items {
 		item := &order.Items[i]
@@ -112,6 +112,7 @@ func (r *orderRepo) Create(ctx context.Context, order *entity.Order) error {
 			item.ProductID,
 			item.Quantity,
 			float64(item.UnitPrice),
+			item.CostPriceSnapshot,
 			float64(item.Subtotal),
 		)
 		if err != nil {

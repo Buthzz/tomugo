@@ -1,0 +1,22 @@
+meta {
+  name: 02 - Get Sales and Profit Report (Owner Only)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/reports/sales?period=monthly
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.timezone: eq Asia/Jakarta
+  res.body.data.daily_points: isArray
+}

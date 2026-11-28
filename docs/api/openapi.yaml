@@ -1168,6 +1168,43 @@ paths:
         "401":
           $ref: "#/components/responses/401Unauthorized"
 
+  /api/v1/reports/sales:
+    get:
+      tags:
+        - Reports (Khusus Owner)
+      summary: Laporan penjualan & laba kotor real-time (TMG-80 / PPL-26, PPL-27)
+      description: Mengembalikan agregasi penjualan POS (tunai vs non-tunai) dan pesanan online serta HPP snapshot historis dalam integer Rupiah (BIGINT) zona Asia/Jakarta. Hanya dapat diakses Owner.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly, custom]
+            default: daily
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-28"
+      responses:
+        "200":
+          description: Laporan penjualan & laba berhasil diambil
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
 components:
   securitySchemes:
     BearerAuth:

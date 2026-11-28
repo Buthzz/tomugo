@@ -251,6 +251,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			reportGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
 			{
 				reportGroup.GET("/top-products", cfg.ReportHandler.GetTopProducts)
+				reportGroup.GET("/sales", cfg.ReportHandler.GetSalesReport)
 			}
 		}
 	}
