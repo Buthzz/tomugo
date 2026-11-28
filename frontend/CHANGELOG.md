@@ -9,6 +9,18 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 ## [Unreleased]
 
 ### Added
+- **feat(konsolidasi)**: Integrasi penuh empat track frontend pada branch `fix/TMG-18-relokasi-mockup-login-settings` (`TMG-15`, `TMG-18`, `TMG-44`, `TMG-54`, `TMG-56`, `TMG-59`, `TMG-113`, `TMG-135`; serta `GuidedTourOverlay` & `OwnerReportPage` yang menunggu nomor tiket Jira resmi).
+  - Persistensi lokal sesi, keranjang, dan alamat (`AuthLocalDataSource` + `shared_preferences`), serta perbaikan toleransi timeout + retry `GET` ringan pada `ApiClient`.
+  - Perbaikan UX snackbar keranjang pembeli (`CartFeedbackSnackBar`, `SnackBarRouteDismissObserver`, shell `HomePage` & `ProfilePage` dengan `embedInShell`).
+  - Panduan interaktif berbasis peran (`GuidedTourController`, `GuidedTourOverlay`, `GuidedTourScope`) untuk Tamu (3 langkah), Pembeli, Kasir, dan Pemilik Toko beserta opsi putar ulang di `ProfilePage` (termasuk Mode Tamu).
+  - Pemilihan foto produk dari galeri perangkat dan unggah resmi ke backend/R2 (`TMG-135`, `AddProductPage`, `EditProductPage`, `ProductImagePickerField`, `ProductThumbnail.validateImageBytes`).
+  - Halaman `OwnerReportPage` berbasis API nyata (`SalesReportRepositoryImpl`, `SalesReportController`, `OwnerSalesCharts` via `fl_chart`), paginasi HPP produk, serta banner peringatan `Data parsial` saat batas paginasi klien tercapai.
+  - Uji integrasi end-to-end nyata pada `test/integration/app_test.dart` menggantikan placeholder sebelumnya (**241/241** test cases lulus, cakupan `7869 / 10780` baris / `73%`).
+
+### Security & Fixed
+- **fix(rbac,auth)**: Penegakan RBAC **fail-closed** (`userRole == null` ditolak pada `OwnerMainScreen`, `ProductListPage`, `AddProductPage`, `EditProductPage`, `OwnerReportPage`, `ProductCard`, dan `OwnerProductGridCard`), pemblokiran token `mock-google-*` di `AuthRepositoryImpl`, eliminasi stub `usr-completed-001` pada `completeProfile`, eliminasi URL palsu pada `uploadAvatar`, serta penyembunyian `DebugRoleSwitcherSheet` pada rilis produksi.
+- **fix(ui,product)**: Pemusatan kartu tooltip `GuidedTourOverlay` untuk target tinggi pada layar sempit (`320x568`), perbaikan `Wrap` badge `Harga beli` anti-overflow (`360x640`, `textScale: 1.5`), validasi URL kustom pada `ProductImagePickerField`, dan rollback state `ProductController.deleteProduct` (`Future<bool>`) ketika API backend menolak penghapusan.
+
 - **feat(order)**: Modul Manajemen & Sinkronisasi Pesanan Lintas Peran Pembeli, Kasir & Pemilik Toko (`TMG-54`, `TMG-56`, `TMG-57`, `TMG-59`, `TMG-118`).
   - **Halaman Pesanan Toko (`StoreOrdersPage`)**: Antarmuka terpusat bagi peran Kasir dan Pemilik untuk memproses pesanan online masuk, dilengkapi pencarian nomor pesanan/nama pembeli, filter kategori (`Semua`, `Perlu Diproses`, `Perlu Diantar Desa`, `Sedang Diproses`, `Siap / Diantar`, `Selesai`, `Dibatalkan`), rincian tipe kurir, serta tombol aksi cepat perubahan status.
   - **Komponen Lencana Status Pesanan (`OrderStatusBadge`)**: Lencana status terstandarisasi dengan kode warna dan ikon semantik untuk seluruh status pesanan (`pending_payment`, `paid`, `processing`, `shipped`, `delivered`, `cancelled`).

@@ -24,9 +24,11 @@ class PosController extends ChangeNotifier {
 
   final List<CartItemModel> _cart = [];
   final List<TransactionModel> _transactions = [];
+  String? _lastErrorMessage;
 
   List<CartItemModel> get cartItems => List.unmodifiable(_cart);
   List<TransactionModel> get transactions => List.unmodifiable(_transactions);
+  String? get lastErrorMessage => _lastErrorMessage;
 
   int get totalCartPrice => _cart.fold(0, (sum, item) => sum + item.subtotal);
 
@@ -115,8 +117,15 @@ class PosController extends ChangeNotifier {
     String cashierName = 'Kasir Toko',
     String paymentMethod = 'cash',
   }) async {
-    if (_cart.isEmpty || paidAmount < totalCartPrice) return null;
+    _lastErrorMessage = null;
+    if (_cart.isEmpty || paidAmount < totalCartPrice) {
+      _lastErrorMessage = _cart.isEmpty
+          ? 'Keranjang kasir masih kosong.'
+          : 'Nominal pembayaran kurang dari total belanja.';
+      return null;
+    }
 
+    final hasRemoteToken = token != null && token.trim().isNotEmpty;
     try {
       final tx = await _txRepo.createTransaction(
         items: List.unmodifiable(_cart),
@@ -134,7 +143,15 @@ class PosController extends ChangeNotifier {
       _cart.clear();
       notifyListeners();
       return tx;
-    } catch (_) {
+    } catch (e) {
+      if (hasRemoteToken) {
+        _lastErrorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+        if (_lastErrorMessage!.isEmpty) {
+          _lastErrorMessage = 'Gagal memproses transaksi kasir ke server.';
+        }
+        notifyListeners();
+        return null;
+      }
       return checkout(
         paidAmount: paidAmount,
         cashierName: cashierName,

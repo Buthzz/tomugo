@@ -191,16 +191,19 @@ void main() {
     });
 
     test(
-        '9. Checkout tanpa login ditolak dengan error terotorisasi (REQ-ORD-02)',
+        '9. Guest boleh mengisi keranjang lokal, checkout tanpa login tetap ditolak, lalu merge bersih ke Pembeli (REQ-ORD-02 / TMG-88)',
         () async {
       authController.setCurrentUser(null);
       expect(authController.isAuthenticated, isFalse);
 
-      // Add to cart ditolak saat unauthenticated
+      // Guest dapat menambahkan produk ke keranjang lokal tanpa memanggil API
       final addRes = cartController.addToCart(productMinyak);
-      expect(addRes.status, equals(AddToCartStatus.unauthenticated));
+      expect(addRes.isSuccess, isTrue);
+      expect(
+          cartController.activeUserId, equals(CartController.guestCartUserId));
+      expect(cartController.itemCount, equals(1));
 
-      // Checkout juga ditolak
+      // Checkout tetap ditolak selama belum login
       expect(
         () async => await cartController.checkout(
           deliveryType: 'pickup',
@@ -209,6 +212,15 @@ void main() {
         throwsA(isA<Exception>()),
       );
       expect(cartController.errorMessage, contains('belum masuk'));
+
+      // Saat Pembeli A masuk, keranjang Guest berpindah ke Pembeli A tanpa bocor ke Pembeli B
+      authController.setCurrentUser(dummyUserA);
+      expect(cartController.activeUserId, equals(dummyUserA.id));
+      expect(cartController.itemCount, equals(1));
+
+      authController.setCurrentUser(dummyUserB);
+      expect(cartController.activeUserId, equals(dummyUserB.id));
+      expect(cartController.itemCount, equals(0));
     });
 
     test('10. Login kembali ke flow: setelah login keranjang dapat digunakan',

@@ -4,6 +4,7 @@ import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
@@ -14,6 +15,7 @@ void main() {
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   Widget buildTestApp({Key? key, Widget? home, String? initialRoute}) {
@@ -100,15 +102,20 @@ void main() {
         await tester.tap(storeInfoBtn);
         await tester.pumpAndSettle();
 
+        expect(find.byKey(const ValueKey('home_store_info_dialog')),
+            findsOneWidget);
         expect(find.text('Informasi Toko'), findsWidgets);
         expect(find.text('Toko Muttoyah'), findsOneWidget);
-        expect(find.text('Ibu Muttayah'), findsWidgets);
-        expect(find.text('Mitra Resmi Kelontong TOMUGO'), findsOneWidget);
+        expect(find.byKey(const ValueKey('store_info_dialog_address')),
+            findsOneWidget);
+        expect(find.byKey(const ValueKey('store_info_dialog_hours')),
+            findsOneWidget);
 
         // Tutup dialog
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
-        expect(find.text('Mitra Resmi Kelontong TOMUGO'), findsNothing);
+        expect(
+            find.byKey(const ValueKey('home_store_info_dialog')), findsNothing);
       },
     );
 
@@ -156,11 +163,11 @@ void main() {
         expect(find.text('Bantuan & Layanan Pelanggan'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
+          find.text('Ketentuan Layanan & Privasi'),
           100,
         );
-        expect(
-            find.text('Ketentuan Layanan & Privasi (TMG-15)'), findsOneWidget);
+        expect(find.text('Ketentuan Layanan & Privasi'), findsOneWidget);
+        expect(find.textContaining('TMG-'), findsNothing);
 
         // Pembeli tidak boleh melihat menu Owner atau Kasir di Profil
         expect(find.text('Manajemen Akun Kasir'), findsNothing);
@@ -202,6 +209,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // Buka dialog Bantuan & Layanan
+        await tester.scrollUntilVisible(
+          find.text('Bantuan & Layanan Pelanggan'),
+          100,
+        );
         await tester.tap(find.text('Bantuan & Layanan Pelanggan'));
         await tester.pumpAndSettle();
 
@@ -210,15 +221,16 @@ void main() {
         await tester.tap(find.text('Tutup'));
         await tester.pumpAndSettle();
 
-        // Buka dialog Kebijakan Privasi (TMG-15)
+        // Buka dialog Ketentuan Layanan & Privasi (tanpa kode Jira)
         await tester.scrollUntilVisible(
-          find.text('Ketentuan Layanan & Privasi (TMG-15)'),
+          find.text('Ketentuan Layanan & Privasi'),
           100,
         );
-        await tester.tap(find.text('Ketentuan Layanan & Privasi (TMG-15)'));
+        await tester.tap(find.text('Ketentuan Layanan & Privasi'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Privasi & Isolasi Data'), findsOneWidget);
+        expect(find.text('Ketentuan Layanan & Privasi'), findsWidgets);
+        expect(find.textContaining('TMG-'), findsNothing);
         expect(
           find.textContaining(
               'Data akun, email, dan nomor HP Anda tersimpan aman'),

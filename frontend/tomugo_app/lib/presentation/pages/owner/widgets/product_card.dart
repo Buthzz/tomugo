@@ -170,9 +170,8 @@ class ProductCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (AuthController().userRole == null ||
-                        RouteGuard.canViewBuyPrice(
-                            AuthController().userRole)) ...[
+                    if (RouteGuard.canViewBuyPrice(
+                        AuthController().userRole)) ...[
                       const SizedBox(width: 8),
                       Flexible(
                         child: Column(
@@ -206,8 +205,7 @@ class ProductCard extends StatelessWidget {
           ),
 
           // Tombol Aksi: Ubah dan Hapus (Khusus Pemilik Toko / TMG-15)
-          if (AuthController().userRole == null ||
-              RouteGuard.canManageCashiers(AuthController().userRole)) ...[
+          if (RouteGuard.canManageCashiers(AuthController().userRole)) ...[
             const SizedBox(height: 14),
             Row(
               children: [

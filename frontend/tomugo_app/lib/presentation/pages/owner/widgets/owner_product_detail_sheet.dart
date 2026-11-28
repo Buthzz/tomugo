@@ -59,8 +59,8 @@ class OwnerProductDetailSheet extends StatelessWidget {
     }
 
     final role = AuthController().userRole;
-    final canViewBuyPrice = role == null || RouteGuard.canViewBuyPrice(role);
-    final canManage = role == null || RouteGuard.canManageCashiers(role);
+    final canViewBuyPrice = RouteGuard.canViewBuyPrice(role);
+    final canManage = RouteGuard.canManageCashiers(role);
 
     return Container(
       key: ValueKey('owner_product_detail_sheet_${product.id}'),
@@ -332,24 +332,23 @@ class OwnerProductDetailSheet extends StatelessWidget {
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
                 ),
               ),
-              if (badge != null) ...[
-                const SizedBox(width: 6),
+              if (badge != null)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -366,13 +365,13 @@ class OwnerProductDetailSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
             ],
           ),
         ),
         const SizedBox(width: 8),
         Text(
           value,
+          textAlign: TextAlign.end,
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,

@@ -46,9 +46,13 @@ class OrderRepositoryImpl implements OrderRepository {
     required List<CartItemModel> items,
     required int subtotal,
     required int shippingCost,
+    int discount = 0,
+    int otherFee = 0,
     required int totalAmount,
     String? paymentMethod,
     String? notes,
+    String? courierCode,
+    String? rateQuoteId,
     String? idempotencyKey,
     String? token,
   }) async {
@@ -62,9 +66,13 @@ class OrderRepositoryImpl implements OrderRepository {
         items: items,
         subtotal: subtotal,
         shippingCost: shippingCost,
+        discount: discount,
+        otherFee: otherFee,
         totalAmount: totalAmount,
         paymentMethod: paymentMethod,
         notes: notes,
+        courierCode: courierCode,
+        rateQuoteId: rateQuoteId,
         idempotencyKey: idempotencyKey,
       );
     }
@@ -78,8 +86,12 @@ class OrderRepositoryImpl implements OrderRepository {
                 })
             .toList(),
         'delivery_type': deliveryType,
-        'shipping_address': shippingAddress,
+        'shipping_address': deliveryType == 'pickup' ? '' : shippingAddress,
         if (notes != null && notes.isNotEmpty) 'notes': notes,
+        if (courierCode != null && courierCode.isNotEmpty)
+          'courier_code': courierCode,
+        if (rateQuoteId != null && rateQuoteId.isNotEmpty)
+          'rate_quote_id': rateQuoteId,
       };
 
       final response = await _apiClient.post(
@@ -108,6 +120,10 @@ class OrderRepositoryImpl implements OrderRepository {
           subtotal: subtotal,
           shippingCost: shippingCost,
           totalAmount: totalAmount,
+          discount: discount,
+          otherFee: otherFee,
+          courierCode: courierCode,
+          rateQuoteId: rateQuoteId,
           paymentMethod: paymentMethod,
           notes: notes,
           idempotencyKey: idempotencyKey,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../auth/login_page.dart';
+import '../home/buyer_main_screen.dart';
 
 /// Halaman Onboarding & Entrance resmi TOMUGO
 /// Arsitektur: Swipeable Content di atas + Persistent Fixed Bottom Navigation di bawah
@@ -25,7 +26,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         return 'Lanjut';
       case 2:
       default:
-        return 'Masuk';
+        return 'Lihat Katalog';
     }
   }
 
@@ -42,8 +43,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
         curve: Curves.easeInOutCubic,
       );
     } else {
-      _navigateToLogin();
+      _navigateToPublicCatalog();
     }
+  }
+
+  /// Membuka katalog publik secara langsung sebagai Tamu (Guest Mode) tanpa paksaan login
+  void _navigateToPublicCatalog() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
+    );
   }
 
   void _navigateToLogin() {
@@ -324,23 +332,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             Positioned(
               right: 0,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: _currentPage > 0 ? 1.0 : 0.0,
-                child: TextButton(
-                  onPressed: _currentPage > 0 ? _navigateToLogin : null,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  ),
-                  child: Text(
-                    'Lewati',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
+              child: TextButton(
+                key: const ValueKey('onboarding_skip_button'),
+                onPressed: _navigateToPublicCatalog,
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ),
+                child: Text(
+                  'Lewati',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.95),
                   ),
                 ),
               ),

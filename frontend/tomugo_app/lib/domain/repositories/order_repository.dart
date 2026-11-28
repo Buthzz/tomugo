@@ -13,9 +13,13 @@ abstract class OrderRepository {
     required List<CartItemModel> items,
     required int subtotal,
     required int shippingCost,
+    int discount = 0,
+    int otherFee = 0,
     required int totalAmount,
     String? paymentMethod,
     String? notes,
+    String? courierCode,
+    String? rateQuoteId,
     String? idempotencyKey,
     String? token,
   });
