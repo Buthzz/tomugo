@@ -266,4 +266,4 @@ Sesuai kriteria penerimaan sprint TMG-18 dan TMG-19, berikut matriks batasan hak
 - **Ketergantungan Backend (`backend/` tidak disentuh di PR ini)**:
   1. **P0 Security Blocker**: `backend/internal/service/auth_service.go` masih mengizinkan token berawalan `mock-google-` tanpa pembatasan `APP_ENV` serta aturan role berbasis substring email.
   2. **Endpoint Agregasi Laporan**: `OwnerReportPage` saat ini menggabungkan `/transactions`, `/orders/store`, dan `/products` dengan batas paginasi klien (banner `Data parsial` ditampilkan otomatis jika tercapai) dan membutuhkan `GET /api/v1/reports/sales` di backend.
-- **Laporan QA Konsolidasi**: Lihat [`docs/qa/frontend-consolidation-qa-report.md`](../docs/qa/frontend-consolidation-qa-report.md).
+- **Laporan QA Konsolidasi**: Lihat [`docs/ui-ux/frontend-consolidation-qa-report.md`](../docs/ui-ux/frontend-consolidation-qa-report.md).
