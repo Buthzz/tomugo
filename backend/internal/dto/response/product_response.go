@@ -16,7 +16,7 @@ type ProductResponse struct {
 	ImageURL     string    `json:"image_url,omitempty"`
 	Category     string    `json:"category"`
 	SellPrice    float64   `json:"sell_price"`
-	BuyPrice     float64   `json:"buy_price"`
+	BuyPrice     *float64  `json:"buy_price,omitempty"`
 	Stock        int       `json:"stock"`
 	MinStock     int       `json:"min_stock"`
 	Unit         string    `json:"unit"`
@@ -28,6 +28,14 @@ type ProductResponse struct {
 	CreatedBy    uuid.UUID `json:"created_by"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// RedactSensitiveCost menyembunyikan informasi harga modal (buy_price) dari peran selain Pemilik/Owner (TMG-87).
+func (p *ProductResponse) RedactSensitiveCost() {
+	if p == nil {
+		return
+	}
+	p.BuyPrice = nil
 }
 
 // LowStockAlertResponse adalah DTO untuk daftar peringatan stok menipis khusus dashboard Owner (TMG-37 / TMG-36, TMG-37).
@@ -87,6 +95,7 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 	if !isInStock {
 		stockStatus = "Habis"
 	}
+	buyPrice := p.BuyPrice
 
 	return ProductResponse{
 		ID:           p.ID,
@@ -95,7 +104,7 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 		ImageURL:     p.ImageURL,
 		Category:     category,
 		SellPrice:    p.SellPrice,
-		BuyPrice:     p.BuyPrice,
+		BuyPrice:     &buyPrice,
 		Stock:        p.Stock,
 		MinStock:     p.MinStock,
 		Unit:         p.Unit,
