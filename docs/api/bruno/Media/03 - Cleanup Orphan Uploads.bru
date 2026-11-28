@@ -1,0 +1,26 @@
+meta {
+  name: 03 - Cleanup Orphan Uploads (Owner Only)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/media/cleanup-orphans
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "max_age_hours": 24
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

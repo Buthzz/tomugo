@@ -1,0 +1,30 @@
+meta {
+  name: 01 - Presign Upload URL (Direct R2 PUT)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/media/presign-upload
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "asset_type": "product",
+    "content_type": "image/webp",
+    "size_bytes": 524288
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.success: eq true
+  res.body.data.presigned_url: isString
+  res.body.data.expires_in: eq 600
+}
