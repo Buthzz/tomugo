@@ -334,13 +334,15 @@ paths:
     get:
       tags:
         - Products
-      summary: Daftar katalog produk toko
+      summary: Daftar manajemen produk toko (Internal Owner & Kasir)
       description: |
-        Menampilkan daftar barang toko kelontong dengan dukungan paginasi dan pencarian kata kunci.
-        Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
-      x-story: "TMG-23, TMG-45"
+        Menampilkan daftar barang internal toko dengan dukungan paginasi dan pencarian.
+        Hanya dapat diakses oleh Owner dan Kasir terautentikasi (`buy_price` khusus Owner; publik wajib via `/api/v1/catalog`).
+      security:
+        - BearerAuth: []
+      x-story: "TMG-23, TMG-87"
       x-requirement: "REQ-PROD-01"
-      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
+      x-allowed-roles: ["pemilik", "kasir"]
       parameters:
         - name: page
           in: query
@@ -406,8 +408,12 @@ paths:
     get:
       tags:
         - Products
-      summary: Detail informasi satu produk
-      description: Mengambil data lengkap produk berdasarkan UUID.
+      summary: Detail informasi satu produk (Internal Owner & Kasir)
+      description: |
+        Mengambil data lengkap produk berdasarkan UUID untuk manajemen internal (Owner & Kasir).
+        Field `buy_price` hanya disertakan untuk peran Owner.
+      security:
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
@@ -417,7 +423,7 @@ paths:
             type: string
             format: uuid
       x-requirement: "REQ-PROD-02"
-      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
+      x-allowed-roles: ["pemilik", "kasir"]
       responses:
         "200":
           description: Data produk ditemukan
