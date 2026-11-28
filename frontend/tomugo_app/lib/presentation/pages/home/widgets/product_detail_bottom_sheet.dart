@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
-import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/cart_feedback_snackbar.dart';
 import 'product_thumbnail.dart';
 
 /// Lembar Detail Informasi Barang untuk Pembeli (TMG-45 / TMG-44 / TMG-54)
@@ -350,39 +349,19 @@ class _ProductDetailBottomSheetState extends State<ProductDetailBottomSheet> {
                     child: ElevatedButton.icon(
                       key: const ValueKey('add_to_cart_sheet_button'),
                       onPressed: () {
-                        final auth = AuthController();
-                        if (!auth.isAuthenticated) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Silakan masuk ke akun Anda untuk belanja.',
-                              ),
-                              action: SnackBarAction(
-                                label: 'Masuk',
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(AppRouter.login),
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-
                         final res = CartController()
                             .addToCart(product, quantity: _quantity);
-                        Navigator.of(context).pop();
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(res.message),
-                            duration: const Duration(seconds: 2),
-                            action: SnackBarAction(
-                              label: 'Lihat Keranjang',
-                              onPressed: () => Navigator.of(context)
-                                  .pushNamed(AppRouter.cart),
-                            ),
-                          ),
-                        );
+                        if (!context.mounted) return;
+                        final navigator = Navigator.of(context);
+                        if (res.isSuccess) {
+                          CartFeedbackSnackBar.showAddedToCart(context);
+                        } else {
+                          CartFeedbackSnackBar.showError(
+                            context,
+                            res.message,
+                          );
+                        }
+                        navigator.pop();
                       },
                       icon:
                           const Icon(Icons.add_shopping_cart_rounded, size: 18),

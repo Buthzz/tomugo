@@ -162,12 +162,22 @@ class AccessDeniedPage extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    final role = currentUser?.role;
-                    if (role == UserRole.owner || role == UserRole.cashier) {
+                    final role = authController.userRole;
+                    if (authController.isAuthenticated &&
+                        (role == UserRole.owner || role == UserRole.admin)) {
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
                           builder: (_) =>
                               const OwnerMainScreen(initialIndex: 0),
+                        ),
+                        (route) => false,
+                      );
+                    } else if (authController.isAuthenticated &&
+                        role == UserRole.cashier) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const OwnerMainScreen(initialIndex: 1),
                         ),
                         (route) => false,
                       );

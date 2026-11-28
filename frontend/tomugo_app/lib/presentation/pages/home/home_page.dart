@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/models/auth_user_model.dart';
+import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../controllers/store_controller.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/cart_badge_button.dart';
+import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/tomugo_logo.dart';
 import '../owner/owner_main_screen.dart';
 import '../profile/profile_page.dart';
@@ -20,11 +22,13 @@ import 'widgets/product_detail_bottom_sheet.dart';
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
   final bool showBottomNavInside;
+  final bool embedInShell;
 
   const HomePage({
     super.key,
     this.onNavigateToProfile,
     this.showBottomNavInside = false,
+    this.embedInShell = false,
   });
 
   @override
@@ -33,6 +37,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final ProductController _productController = ProductController();
+  final StoreController _storeController = StoreController();
   final TextEditingController _searchController = TextEditingController();
   bool _isGridView = true;
 
@@ -43,6 +48,10 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_productController.isFromApi && !_productController.isLoading) {
         _productController.fetchCatalogProducts();
+      }
+      if (!_storeController.hasSyncedFromServer &&
+          !_storeController.isLoading) {
+        _storeController.loadStoreInfo();
       }
     });
   }
@@ -66,501 +75,395 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final authController = AuthController();
 
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const TomugoLogo(height: 30),
-        actions: [
-          if (kDebugMode)
-            const DebugTestModeButton(iconColor: AppColors.primary),
-          const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
-          if (authController.userRole == UserRole.owner ||
-              authController.userRole == UserRole.admin)
-            IconButton(
-              icon:
-                  const Icon(Icons.dashboard_rounded, color: AppColors.primary),
-              tooltip: 'Mode Pemilik (TMG-23)',
-              onPressed: () {
-                RouteGuard.checkAccessOrDeny(
-                  context,
-                  routeKey: '/owner/dashboard',
-                  destination: const OwnerMainScreen(initialIndex: 0),
-                  featureName: 'Dashboard Pemilik Toko',
-                  requiredRoleName: 'Pemilik Toko',
-                );
-              },
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.storefront_rounded,
-                  color: AppColors.primary),
-              tooltip: 'Informasi Toko',
-              onPressed: () => _showStoreInfoDialog(context),
+    return ListenableBuilder(
+      listenable: Listenable.merge([authController, _storeController]),
+      builder: (context, _) {
+        final appBar = AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          title: const TomugoLogo(height: 30),
+          actions: [
+            if (!kReleaseMode && kDebugMode)
+              const DebugTestModeButton(iconColor: AppColors.primary),
+            KeyedSubtree(
+              key: GuidedTourScope.keyOf(context, TourTargetId.buyerCartBadge),
+              child:
+                  const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
             ),
-          IconButton(
-            icon: const Icon(Icons.person_outline_rounded,
-                color: AppColors.textSecondary),
-            tooltip: 'Profil Saya',
-            onPressed: () {
-              if (widget.onNavigateToProfile != null) {
-                widget.onNavigateToProfile!();
-              } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ProfilePage(showBackButton: true),
-                  ),
-                );
-              }
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.primary,
-        onRefresh: () =>
-            _productController.fetchCatalogProducts(forceRefresh: true),
-        child: AnimatedBuilder(
-          animation: _productController,
-          builder: (context, _) {
-            final products = _productController.filteredProducts;
-            final hasNoProductsAtAll = _productController.allProducts.isEmpty;
-            final categories = _productController.availableCategories;
-            final selectedCategory = _productController.selectedCategory;
-            final isLoading = _productController.isLoading;
-            final errorMessage = _productController.errorMessage;
+            if (authController.isAuthenticated &&
+                RouteGuard.canManageCashiers(authController.userRole))
+              IconButton(
+                icon: const Icon(Icons.dashboard_rounded,
+                    color: AppColors.primary),
+                tooltip: 'Mode Pemilik',
+                onPressed: () {
+                  RouteGuard.checkAccessOrDeny(
+                    context,
+                    routeKey: '/owner/dashboard',
+                    destination: const OwnerMainScreen(initialIndex: 0),
+                    featureName: 'Dashboard Pemilik Toko',
+                    requiredRoleName: 'Pemilik Toko',
+                  );
+                },
+              )
+            else
+              IconButton(
+                icon: const Icon(Icons.storefront_rounded,
+                    color: AppColors.primary),
+                tooltip: 'Informasi Toko',
+                onPressed: () => _showStoreInfoDialog(context),
+              ),
+            IconButton(
+              icon: const Icon(Icons.person_outline_rounded,
+                  color: AppColors.textSecondary),
+              tooltip: 'Profil Saya',
+              onPressed: () {
+                if (widget.onNavigateToProfile != null) {
+                  widget.onNavigateToProfile!();
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ProfilePage(showBackButton: true),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        );
 
-            return CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                // 1. Header Informasi Toko Kelontong
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.primary, Color(0xFF0077A8)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.25),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
+        final body = RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () =>
+              _productController.fetchCatalogProducts(forceRefresh: true),
+          child: AnimatedBuilder(
+            animation: _productController,
+            builder: (context, _) {
+              final products = _productController.filteredProducts;
+              final hasNoProductsAtAll = _productController.allProducts.isEmpty;
+              final categories = _productController.availableCategories;
+              final selectedCategory = _productController.selectedCategory;
+              final isLoading = _productController.isLoading;
+              final errorMessage = _productController.errorMessage;
+
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // 1. Header Informasi Toko Kelontong
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, Color(0xFF0077A8)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.circle,
-                                          color: Color(0xFF4ADE80), size: 8),
-                                      SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          'Buka • Info Inventaris',
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.25),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.circle,
+                                            color: Color(0xFF4ADE80), size: 8),
+                                        SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Buka • Info Inventaris',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.storefront_rounded,
-                                color: Colors.white,
-                                size: 28,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Toko Muttayah',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Pemilik: Muttayah',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.95),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Pantau ketersediaan barang dan harga resmi langsung dari rumah.',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 12.5,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 2. Kolom Pencarian Barang Real-Time
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: _onSearchChanged,
-                        decoration: InputDecoration(
-                          hintText: 'Cari minyak, beras, gula, sabun...',
-                          hintStyle: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            color: AppColors.primary,
-                            size: 22,
-                          ),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
-                                      color: AppColors.textSecondary, size: 20),
-                                  onPressed: _clearSearch,
-                                  tooltip: 'Hapus Pencarian',
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3. Kategori Chips Filter Horizontal
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 14, bottom: 8),
-                    child: SizedBox(
-                      height: 38,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: categories.map((cat) {
-                            final isSelected = cat == selectedCategory;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                selected: isSelected,
-                                showCheckmark: false,
-                                label: Text(cat),
-                                labelStyle: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppColors.textPrimary,
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.storefront_rounded,
+                                  color: Colors.white,
+                                  size: 28,
                                 ),
-                                backgroundColor: Colors.white,
-                                selectedColor: AppColors.primary,
-                                side: BorderSide(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : AppColors.border,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                onSelected: (_) {
-                                  _productController.setSelectedCategory(cat);
-                                },
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 4. Header Daftar Produk, Jumlah Hasil & Toggle Grid/List
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Flexible(
-                          child: Text(
-                            'Katalog Barang',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              ],
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Row(
-                          children: [
+                            const SizedBox(height: 12),
                             Text(
-                              '${products.length} barang',
+                              _storeController.hasSyncedFromServer &&
+                                      _storeController.store.name
+                                          .trim()
+                                          .isNotEmpty
+                                  ? _storeController.store.name.trim()
+                                  : 'Toko Muttayah',
+                              key: const ValueKey('home_store_banner_name'),
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w500,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // Toggle Grid / List View Organizer (TMG-44 / TMG-117)
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.border),
+                            const SizedBox(height: 2),
+                            Text(
+                              _storeController.hasSyncedFromServer &&
+                                      _storeController.store.address
+                                          .trim()
+                                          .isNotEmpty
+                                  ? _storeController.store.address.trim()
+                                  : 'Pemilik: Muttayah',
+                              key: const ValueKey('home_store_banner_address'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    key: const ValueKey('buyer_view_mode_grid'),
-                                    icon: const Icon(Icons.grid_view_rounded,
-                                        size: 16),
-                                    color: _isGridView
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                    tooltip: 'Tampilan Grid (2 kolom)',
-                                    padding: const EdgeInsets.all(5),
-                                    constraints: const BoxConstraints(),
-                                    onPressed: () {
-                                      if (!_isGridView) {
-                                        setState(() => _isGridView = true);
-                                      }
-                                    },
-                                  ),
-                                  Container(
-                                      width: 1,
-                                      height: 16,
-                                      color: AppColors.border),
-                                  IconButton(
-                                    key: const ValueKey('buyer_view_mode_list'),
-                                    icon: const Icon(Icons.view_list_rounded,
-                                        size: 18),
-                                    color: !_isGridView
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                    tooltip: 'Tampilan Daftar (List)',
-                                    padding: const EdgeInsets.all(5),
-                                    constraints: const BoxConstraints(),
-                                    onPressed: () {
-                                      if (_isGridView) {
-                                        setState(() => _isGridView = false);
-                                      }
-                                    },
-                                  ),
-                                ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Pantau ketersediaan barang dan harga resmi langsung dari rumah.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 12.5,
+                                height: 1.35,
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // 5. Grid Produk Pembeli (2-Kolom), State Loading, Error, atau Kosong
-                if (isLoading && hasNoProductsAtAll)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(color: AppColors.primary),
-                          SizedBox(height: 16),
-                          Text(
-                            'Memuat katalog produk...',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
                       ),
                     ),
-                  )
-                else if (errorMessage != null && hasNoProductsAtAll)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _buildErrorState(errorMessage),
-                  )
-                else if (products.isEmpty)
+                  ),
+
+                  // 2. Kolom Pencarian Barang Real-Time
                   SliverToBoxAdapter(
-                    child: _buildEmptyState(),
-                  )
-                else ...[
-                  if (errorMessage != null)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: const Color(0xFFF59E0B)
-                                  .withValues(alpha: 0.4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Container(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.buyerSearchBar,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: _onSearchChanged,
+                          decoration: InputDecoration(
+                            hintText: 'Cari minyak, beras, gula, sabun...',
+                            hintStyle: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.cloud_off_rounded,
-                                size: 20,
-                                color: Color(0xFFD97706),
-                              ),
-                              const SizedBox(width: 10),
-                              const Expanded(
-                                child: Text(
-                                  'Gagal memperbarui data server. Menampilkan katalog lokal.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF92400E),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => _productController
-                                    .fetchCatalogProducts(forceRefresh: true),
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: const Text(
-                                  'Coba Lagi',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFFB45309),
-                                  ),
-                                ),
-                              ),
-                            ],
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.primary,
+                              size: 22,
+                            ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear_rounded,
+                                        color: AppColors.textSecondary,
+                                        size: 20),
+                                    onPressed: _clearSearch,
+                                    tooltip: 'Hapus Pencarian',
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
                           ),
                         ),
                       ),
                     ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    sliver: _isGridView
-                        ? SliverGrid(
-                            key: const ValueKey('buyer_product_grid_view'),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: 0.62,
-                            ),
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                final product = products[index];
-                                return BuyerProductCard(
-                                  product: product,
-                                  onTap: () => _openProductDetail(product),
-                                );
-                              },
-                              childCount: products.length,
-                            ),
-                          )
-                        : SliverList(
-                            key: const ValueKey('buyer_product_list_view'),
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                final product = products[index];
-                                return BuyerProductListCard(
-                                  product: product,
-                                  onTap: () => _openProductDetail(product),
-                                );
-                              },
-                              childCount: products.length,
+                  ),
+
+                  // 3. Kategori Chips Filter Horizontal
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 14, bottom: 8),
+                      child: SizedBox(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.buyerCategoryChips,
+                        ),
+                        height: 38,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            children: categories.map((cat) {
+                              final isSelected = cat == selectedCategory;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: FilterChip(
+                                  selected: isSelected,
+                                  showCheckmark: false,
+                                  label: Text(cat),
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  selectedColor: AppColors.primary,
+                                  side: BorderSide(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.border,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  onSelected: (_) {
+                                    _productController.setSelectedCategory(cat);
+                                  },
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 4. Header Daftar Produk, Jumlah Hasil & Toggle Grid/List
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      key: GuidedTourScope.keyOf(
+                        context,
+                        TourTargetId.buyerCatalogSection,
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Katalog Barang',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ),
-                  ),
-                ],
-
-                // 6. Catatan Kaki / Info Toko
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.info_outline_rounded,
-                              color: AppColors.primary, size: 20),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Harga dan stok diperbarui langsung dari catatan kasir Toko Muttayah.',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondary,
-                                height: 1.35,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            fit: FlexFit.loose,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${products.length} barang',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Toggle Grid / List View Organizer (TMG-44 / TMG-117)
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          key: const ValueKey(
+                                              'buyer_view_mode_grid'),
+                                          icon: const Icon(
+                                              Icons.grid_view_rounded,
+                                              size: 16),
+                                          color: _isGridView
+                                              ? AppColors.primary
+                                              : AppColors.textMuted,
+                                          tooltip: 'Tampilan Grid (2 kolom)',
+                                          padding: const EdgeInsets.all(5),
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            if (!_isGridView) {
+                                              setState(
+                                                  () => _isGridView = true);
+                                            }
+                                          },
+                                        ),
+                                        Container(
+                                            width: 1,
+                                            height: 16,
+                                            color: AppColors.border),
+                                        IconButton(
+                                          key: const ValueKey(
+                                              'buyer_view_mode_list'),
+                                          icon: const Icon(
+                                              Icons.view_list_rounded,
+                                              size: 18),
+                                          color: !_isGridView
+                                              ? AppColors.primary
+                                              : AppColors.textMuted,
+                                          tooltip: 'Tampilan Daftar (List)',
+                                          padding: const EdgeInsets.all(5),
+                                          constraints: const BoxConstraints(),
+                                          onPressed: () {
+                                            if (_isGridView) {
+                                              setState(
+                                                  () => _isGridView = false);
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -568,12 +471,209 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-                ),
+
+                  // 5. Grid Produk Pembeli (2-Kolom), State Loading, Error, atau Kosong
+                  if (isLoading && hasNoProductsAtAll)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(color: AppColors.primary),
+                            SizedBox(height: 16),
+                            Text(
+                              'Memuat katalog produk...',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (errorMessage != null && hasNoProductsAtAll)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildErrorState(errorMessage),
+                    )
+                  else if (products.isEmpty)
+                    SliverToBoxAdapter(
+                      child: _buildEmptyState(),
+                    )
+                  else ...[
+                    if (errorMessage != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFF59E0B)
+                                    .withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.cloud_off_rounded,
+                                  size: 20,
+                                  color: Color(0xFFD97706),
+                                ),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Gagal memperbarui data server. Menampilkan katalog lokal.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF92400E),
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => _productController
+                                      .fetchCatalogProducts(forceRefresh: true),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text(
+                                    'Coba Lagi',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFFB45309),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      sliver: _isGridView
+                          ? SliverGrid(
+                              key: const ValueKey('buyer_product_grid_view'),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.62,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final product = products[index];
+                                  final card = BuyerProductCard(
+                                    product: product,
+                                    onTap: () => _openProductDetail(product),
+                                  );
+                                  if (index == 0) {
+                                    return KeyedSubtree(
+                                      key: GuidedTourScope.keyOf(
+                                        context,
+                                        TourTargetId.buyerFirstProductAction,
+                                      ),
+                                      child: card,
+                                    );
+                                  }
+                                  return card;
+                                },
+                                childCount: products.length,
+                              ),
+                            )
+                          : SliverList(
+                              key: const ValueKey('buyer_product_list_view'),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final product = products[index];
+                                  final card = BuyerProductListCard(
+                                    product: product,
+                                    onTap: () => _openProductDetail(product),
+                                  );
+                                  if (index == 0) {
+                                    return KeyedSubtree(
+                                      key: GuidedTourScope.keyOf(
+                                        context,
+                                        TourTargetId.buyerFirstProductAction,
+                                      ),
+                                      child: card,
+                                    );
+                                  }
+                                  return card;
+                                },
+                                childCount: products.length,
+                              ),
+                            ),
+                    ),
+                  ],
+
+                  // 6. Catatan Kaki / Info Toko
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: const [
+                            Icon(Icons.info_outline_rounded,
+                                color: AppColors.primary, size: 20),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Harga dan stok diperbarui langsung dari catatan kasir Toko Muttayah.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+
+        if (widget.embedInShell) {
+          return ColoredBox(
+            color: AppColors.scaffoldBackground,
+            child: Column(
+              children: [
+                appBar,
+                Expanded(child: body),
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: AppColors.scaffoldBackground,
+          appBar: appBar,
+          body: body,
+        );
+      },
     );
   }
 
@@ -703,68 +803,124 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showStoreInfoDialog(BuildContext context) {
+    if (!_storeController.isLoading) {
+      _storeController.loadStoreInfo();
+    }
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.storefront_rounded, color: AppColors.primary, size: 24),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Informasi Toko',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+      builder: (ctx) => ListenableBuilder(
+        listenable: _storeController,
+        builder: (context, _) {
+          final store = _storeController.store;
+          final storeName = store.name.trim().isNotEmpty
+              ? store.name.trim()
+              : 'Toko Muttoyah';
+          final storeAddress = store.address.trim().isNotEmpty
+              ? store.address.trim()
+              : 'Alamat toko belum tersedia.';
+          final storePhone =
+              store.phone.trim().isNotEmpty ? store.phone.trim() : '-';
+          final storeHours = store.operatingHours.trim().isNotEmpty
+              ? store.operatingHours.trim()
+              : '-';
+          final storeDescription = store.description.trim().isNotEmpty
+              ? store.description.trim()
+              : 'Mitra Resmi Kelontong TOMUGO';
+
+          return AlertDialog(
+            key: const ValueKey('home_store_info_dialog'),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Row(
+              children: [
+                Icon(Icons.storefront_rounded,
+                    color: AppColors.primary, size: 24),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Informasi Toko',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_storeController.isLoading) ...[
+                    const LinearProgressIndicator(minHeight: 2),
+                    const SizedBox(height: 12),
+                  ],
+                  const Text('Nama Toko:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeName,
+                    key: const ValueKey('store_info_dialog_name'),
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Alamat Toko:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeAddress,
+                    key: const ValueKey('store_info_dialog_address'),
+                    style: const TextStyle(fontSize: 13, height: 1.3),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Nomor Telepon:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storePhone,
+                    key: const ValueKey('store_info_dialog_phone'),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Jam Operasional:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeHours,
+                    key: const ValueKey('store_info_dialog_hours'),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('Kemitraan:',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                  const SizedBox(height: 2),
+                  Text(
+                    storeDescription,
+                    key: const ValueKey('store_info_dialog_description'),
+                    style:
+                        const TextStyle(fontSize: 13, color: AppColors.primary),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Nama Toko:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Toko Muttoyah',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            Text('Pemilik:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Ibu Muttayah',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            SizedBox(height: 10),
-            Text('Alamat Operasional:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Jl. Raya Kamal No. 12, Bangkalan, Madura',
-                style: TextStyle(fontSize: 13, height: 1.3)),
-            SizedBox(height: 10),
-            Text('Jam Operasional:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('06:00 - 21:00 WIB',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            SizedBox(height: 10),
-            Text('Kemitraan:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            SizedBox(height: 2),
-            Text('Mitra Resmi Kelontong TOMUGO',
-                style: TextStyle(fontSize: 13, color: AppColors.primary)),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            child: const Text('Tutup'),
-          ),
-        ],
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
+                ),
+                child: const Text('Tutup'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

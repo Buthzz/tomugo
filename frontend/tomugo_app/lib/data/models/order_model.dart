@@ -75,6 +75,8 @@ class OrderModel {
   final List<CartItemModel> items;
   final int subtotal;
   final int shippingCost;
+  final int discount;
+  final int otherFee;
   final int totalAmount;
   final OrderStatus status;
   final String paymentMethod;
@@ -85,6 +87,9 @@ class OrderModel {
   final bool isSimulated; // Penanda mode simulasi TMG-55
   final String? itemSummary; // Ringkasan teks barang dari API store_orders
   final int? totalItemsCount; // Jumlah item total dari API
+  final String? courierName;
+  final String? courierService;
+  final String? estimatedDelivery;
 
   const OrderModel({
     required this.id,
@@ -97,6 +102,8 @@ class OrderModel {
     required this.items,
     required this.subtotal,
     required this.shippingCost,
+    this.discount = 0,
+    this.otherFee = 0,
     required this.totalAmount,
     this.status = OrderStatus.pendingPayment,
     this.paymentMethod = 'qris',
@@ -107,6 +114,9 @@ class OrderModel {
     this.isSimulated = false,
     this.itemSummary,
     this.totalItemsCount,
+    this.courierName,
+    this.courierService,
+    this.estimatedDelivery,
   });
 
   String get formattedSubtotal => ProductModel.formatRupiah(subtotal);
@@ -138,6 +148,8 @@ class OrderModel {
         'shipping_address': shippingAddress,
         'subtotal': subtotal,
         'shipping_cost': shippingCost,
+        if (discount > 0) 'discount': discount,
+        if (otherFee > 0) 'other_fee': otherFee,
         'total_amount': totalAmount,
         'status': status.toDbValue(),
         'payment_method': paymentMethod,
@@ -148,6 +160,9 @@ class OrderModel {
         'is_simulated': isSimulated,
         'item_summary': itemSummary,
         'total_items': totalItemsCount,
+        if (courierName != null) 'courier_name': courierName,
+        if (courierService != null) 'courier_service': courierService,
+        if (estimatedDelivery != null) 'estimated_duration': estimatedDelivery,
         'items': items.map((e) => e.toJson()).toList(),
       };
 
@@ -185,6 +200,10 @@ class OrderModel {
       items: effectiveItems,
       subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
       shippingCost: (json['shipping_cost'] as num?)?.toInt() ?? 0,
+      discount: (json['discount'] as num?)?.toInt() ?? 0,
+      otherFee: (json['other_fee'] as num?)?.toInt() ??
+          (json['admin_fee'] as num?)?.toInt() ??
+          0,
       totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
       status: OrderStatus.fromString(json['status']?.toString()),
       paymentMethod: json['payment_method']?.toString() ?? 'qris',
@@ -199,6 +218,9 @@ class OrderModel {
       isSimulated: json['is_simulated'] == true,
       itemSummary: json['item_summary']?.toString(),
       totalItemsCount: (json['total_items'] as num?)?.toInt(),
+      courierName: json['courier_name']?.toString(),
+      courierService: json['courier_service']?.toString(),
+      estimatedDelivery: json['estimated_duration']?.toString(),
     );
   }
 }

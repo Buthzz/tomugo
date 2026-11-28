@@ -124,7 +124,7 @@ dart format --output=none --set-exit-if-changed lib test
 # 2. Pastikan compiler bersih dari segala error, warning, dan deprecation hint
 flutter analyze
 
-# 3. Pastikan 100% tes otomatis lulus (104/104 passed)
+# 3. Pastikan 100% tes otomatis lulus (241/241 passed)
 flutter test
 ```
 
@@ -311,5 +311,29 @@ Menerapkan modul operasional pemrosesan pesanan toko dan sinkronisasi lintas per
    - **Faktur Belanja (Invoice)**: Selalu dapat diakses sejak pesanan dibuat sebagai bukti rincian tagihan belanja.
    - **Kuitansi Sah (Receipt)**: Hanya dapat diakses dan berlaku secara sah setelah transaksi berstatus lunas (`paid` atau `delivered`). Menampilkan cap verifikasi sah Toko Muttoyah.
 5. **Jaminan Kualitas & Anti-Regresi**:
-   - Seluruh alur diuji otomatis via `test/widget/cross_role_order_test.dart` (4 skenario komprehensif, 185/185 test suite PASS).
+   - Seluruh alur diuji otomatis via `test/widget/cross_role_order_test.dart` (4 skenario komprehensif).
+
+---
+
+## 15. Standar Konsolidasi Lintas Track (Auth/Guest, Buyer UX, Galeri TMG-135, & Grafik Owner)
+
+Seluruh perubahan frontend terbaru dikonsolidasikan ke satu branch **`fix/TMG-18-relokasi-mockup-login-settings`** (target PR: `develop`) tanpa duplikasi PR:
+
+1. **Auth, Guest Catalog & Persistensi (`TMG-18`, `TMG-15`, `TMG-44`, `TMG-113`)**:
+   - Pengguna dapat menelusuri katalog publik sebagai Tamu (Guest) tanpa dipaksa login. `LoginGateBottomSheet` muncul saat Pembeli mengetuk `+ Keranjang` atau `/checkout` ketika belum login.
+   - `AuthLocalDataSource` (`shared_preferences`) memulihkan sesi, keranjang, dan daftar alamat lintas restart secara deterministik.
+   - `AuthRepositoryImpl` memblokir token stub `mock-google-*`, menghapus stub `usr-completed-001` pada `completeProfile` (menggunakan `PATCH /api/v1/users/me`), dan tidak pernah memalsukan URL R2 bila upload gagal.
+   - RBAC bersifat **fail-closed**: `userRole == null` ditolak pada `OwnerMainScreen`, `ProductListPage`, `AddProductPage`, `EditProductPage`, `OwnerReportPage`, `ProductCard`, dan `OwnerProductGridCard`.
+2. **Buyer Snackbar & Role-Based Guided Tour (`specs-buyer-snackbar-and-guided-tour.md` — menunggu nomor tiket Jira resmi)**:
+   - `CartFeedbackSnackBar` memakai `SnackBarBehavior.floating`, `persist: false`, durasi ~2,5 detik (`defaultDuration`), di atas bottom nav, serta dibersihkan oleh `SnackBarRouteDismissObserver` dan perpindahan tab.
+   - `GuidedTourOverlay` melayani peran Tamu (`guest`, 3 langkah), Pembeli (`buyer`), Kasir (`cashier`), dan Owner (`owner`), dilengkapi fallback pemusatan kartu tooltip untuk target tinggi di viewport sempit (`320x568`).
+3. **Upload Foto Produk Galeri ke R2 (`TMG-135`)**:
+   - `AddProductPage` dan `EditProductPage` mendukung pratinjau byte galeri, validasi ekstensi/ukuran/signature header via `ProductThumbnail.validateImageBytes`, upload R2 dengan progres, dan penolakan jujur jika server gagal.
+   - Label `Harga beli` + lencana memakai `Wrap` agar bebas overflow di `360x640` (`textScale: 1.5`), dan `ProductController.deleteProduct` mengembalikan `Future<bool>` dengan rollback item jika server menolak.
+4. **Grafik Laporan Penjualan Owner (`specs-owner-sales-analytics.md` — menunggu nomor tiket Jira resmi)**:
+   - `OwnerReportPage` menampilkan 3 grafik `fl_chart` (`RevenueTrendLineChartCard`, `TransactionCountBarChartCard`, `TopProductsBarChartCard`) dari data API nyata (`transactions`, `orders/store`, `products`).
+   - `SalesReportRepositoryImpl` mempaginasi daftar HPP produk (`_maxProductPages: 10`) dan menandai `SalesReportSummary.isTruncated` saat batas halaman klien atau batas hidrasi detail pesanan (`40`) tercapai agar `OwnerReportPage` menampilkan banner **Data parsial** secara transparan (sambil menunggu endpoint server `GET /api/v1/reports/sales`).
+5. **P0 Blocker Backend (Di Luar Scope Frontend — Hanya Dilaporkan untuk `@Buthzz`)**:
+   - `backend/internal/service/auth_service.go` masih menerima prefix token `mock-google-` tanpa guard `APP_ENV` serta aturan role berbasis substring email pada backend; tim backend wajib menindaklanjuti di PR backend terpisah.
+   - Quality Gates terverifikasi penuh pasca-konsolidasi: **241/241 tests lulus**, `0` analyzer issues, `0` format diffs (`173` berkas), cakupan **`7869 / 10780` baris (`73%`)**, dan `app-release.apk` (`59.4MB`) ter-build sukses.
 

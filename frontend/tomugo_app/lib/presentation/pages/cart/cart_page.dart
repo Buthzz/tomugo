@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/auth_user_model.dart';
 import '../../controllers/address_controller.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
+import '../../controllers/store_controller.dart';
+import '../../widgets/login_gate_bottom_sheet.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../home/widgets/product_thumbnail.dart';
+import '../owner/owner_main_screen.dart';
 
 /// Halaman Keranjang Belanja Pembeli TOMUGO (TMG-54 / TMG-56)
 class CartPage extends StatelessWidget {
@@ -62,7 +67,7 @@ class CartPage extends StatelessWidget {
         ],
       ),
       body: AnimatedBuilder(
-        animation: cartController,
+        animation: Listenable.merge([cartController, AuthController()]),
         builder: (context, _) {
           if (cartController.isEmpty) {
             return _buildEmptyCartView(context);
@@ -156,15 +161,21 @@ class CartPage extends StatelessWidget {
     CartController cartController,
   ) {
     final addressController = AddressController();
+    final storeController = StoreController();
 
     return Column(
       children: [
         // Bar Cara Penerimaan & Alamat Terpilih (Interaktif)
         ListenableBuilder(
-          listenable: addressController,
+          listenable: Listenable.merge([addressController, storeController]),
           builder: (context, _) {
             final isDelivery = addressController.isDelivery;
             final address = addressController.selectedAddress;
+            final store = storeController.store;
+            final pickupLabel = storeController.hasSyncedFromServer &&
+                    store.name.trim().isNotEmpty
+                ? '${store.name.trim()} • ${store.address.trim()} (Gratis)'
+                : 'Toko Muttoyah • Jl. Raya Kamal No. 15 (Gratis)';
 
             return Container(
               width: double.infinity,
@@ -202,7 +213,7 @@ class CartPage extends StatelessWidget {
                               ? (address != null
                                   ? '${address.label} • ${address.recipientName} (${address.district})'
                                   : 'Pilih alamat pengantaran')
-                              : 'Toko Muttoyah • Jl. Raya Kamal No. 15 (Gratis)',
+                              : pickupLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -330,7 +341,24 @@ class CartPage extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton(
                       key: const ValueKey('proceed_to_checkout_button'),
-                      onPressed: () {
+                      onPressed: () async {
+                        final auth = AuthController();
+                        final loggedIn =
+                            await LoginGateBottomSheet.ensureAuthenticated(
+                                context);
+                        if (!loggedIn || !context.mounted) return;
+                        if (auth.userRole == UserRole.cashier) {
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const OwnerMainScreen(initialIndex: 1),
+                            ),
+                            (route) => false,
+                          );
+                          return;
+                        }
+                        cartController.mergeGuestCartToActiveUser();
+                        if (cartController.isEmpty) return;
                         Navigator.of(context).pushNamed(AppRouter.checkout);
                       },
                       style: ElevatedButton.styleFrom(

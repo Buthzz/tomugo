@@ -256,3 +256,14 @@ Sesuai kriteria penerimaan sprint TMG-18 dan TMG-19, berikut matriks batasan hak
 > [!WARNING]
 > **Penting Mengenai Penegakan Keamanan (Security Enforcement)**:
 > Pemeriksaan akses di lapisan frontend (RouteGuard) semata-mata untuk kenyamanan pengalaman pengguna (UX). Tim Backend **wajib** menegakkan otorisasi berbasis klaim JWT / RBAC dan isolasi data kepemilikan pada seluruh endpoint REST API Gin.
+
+---
+
+## 10. Konsolidasi PR Tunggal & Ketergantungan Backend
+
+- **Branch Integrasi Tunggal**: `fix/TMG-18-relokasi-mockup-login-settings` -> `develop` (mencakup revisi Auth/Guest `TMG-18`, Buyer UX Snackbar & Guided Tour, Upload Foto Produk Galeri `TMG-135`, dan Grafik Laporan Penjualan Owner).
+- **Tiket Jira Belum Terbit**: Fitur *Role-Based Guided Tour* (`docs/ui-ux/specs-buyer-snackbar-and-guided-tour.md`) dan *Grafik Laporan Penjualan Owner* (`docs/ui-ux/specs-owner-sales-analytics.md`) belum memiliki nomor tiket `TMG-*` resmi dan perlu ditetapkan tim sebelum merge/rilis.
+- **Ketergantungan Backend (`backend/` tidak disentuh di PR ini)**:
+  1. **P0 Security Blocker**: `backend/internal/service/auth_service.go` masih mengizinkan token berawalan `mock-google-` tanpa pembatasan `APP_ENV` serta aturan role berbasis substring email.
+  2. **Endpoint Agregasi Laporan**: `OwnerReportPage` saat ini menggabungkan `/transactions`, `/orders/store`, dan `/products` dengan batas paginasi klien (banner `Data parsial` ditampilkan otomatis jika tercapai) dan membutuhkan `GET /api/v1/reports/sales` di backend.
+- **Laporan QA Konsolidasi**: Lihat [`docs/ui-ux/frontend-consolidation-qa-report.md`](../docs/ui-ux/frontend-consolidation-qa-report.md).

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/address_model.dart';
 import '../../../controllers/address_controller.dart';
+import '../../../controllers/store_controller.dart';
 import 'address_form_sheet.dart';
 
 /// Bottom Sheet Interaktif Pemilihan Cara Menerima Pesanan & Alamat (TMG-118 Frames 08A & 08B)
@@ -23,6 +24,7 @@ class DeliveryAddressSheet extends StatefulWidget {
 
 class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
   final AddressController _addressController = AddressController();
+  final StoreController _storeController = StoreController();
 
   void _onSelectDeliveryMethod(DeliveryMethod method) {
     _addressController.setDeliveryMethod(method);
@@ -31,7 +33,7 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _addressController,
+      animation: Listenable.merge([_addressController, _storeController]),
       builder: (context, _) {
         final isDelivery = _addressController.isDelivery;
         final addresses = _addressController.addresses;
@@ -224,6 +226,10 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                   child: ElevatedButton(
                     key: const ValueKey('confirm_delivery_selection_btn'),
                     onPressed: () {
+                      if (isDelivery && selectedAddress == null) {
+                        AddressFormSheet.show(context);
+                        return;
+                      }
                       Navigator.of(context).pop();
                     },
                     style: ElevatedButton.styleFrom(
@@ -237,7 +243,9 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                     ),
                     child: Text(
                       isDelivery
-                          ? 'Gunakan Alamat Ini'
+                          ? (selectedAddress != null
+                              ? 'Gunakan Alamat Ini'
+                              : 'Tambah Alamat')
                           : 'Pilih Ambil di Toko (Rp0)',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
@@ -479,9 +487,9 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
             ),
             const SizedBox(height: 4),
 
-            // Alamat Lengkap & Desa
+            // Alamat Lengkap, Desa & Kode Pos (jika ada)
             Text(
-              '${address.fullAddress}, ${address.district}',
+              '${address.fullAddress}, ${address.district}${(address.postalCode != null && address.postalCode!.trim().isNotEmpty) ? ' ${address.postalCode!.trim()}' : ''}',
               style: const TextStyle(
                 fontSize: 12.5,
                 color: AppColors.textSecondary,
@@ -570,8 +578,23 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
     );
   }
 
-  /// Tampilan Info Toko Muttoyah (Mode Ambil di Toko)
+  /// Tampilan Info Toko (Mode Ambil di Toko)
   Widget _buildPickupStoreView(BuildContext context) {
+    final useLiveStore = _storeController.hasSyncedFromServer;
+    final store = _storeController.store;
+    final storeName = useLiveStore && store.name.trim().isNotEmpty
+        ? store.name.trim()
+        : 'Toko Muttoyah';
+    final storeAddress = useLiveStore && store.address.trim().isNotEmpty
+        ? store.address.trim()
+        : 'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura (69162)';
+    final storeHours = useLiveStore && store.operatingHours.trim().isNotEmpty
+        ? store.operatingHours.trim()
+        : '07.00 - 21.00 WIB (Buka Setiap Hari)';
+    final storePhone = useLiveStore && store.phone.trim().isNotEmpty
+        ? store.phone.trim()
+        : '0858-5573-1048 (Ibu Hajjah Muttoyah)';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -603,20 +626,20 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Toko Muttoyah',
-                            style: TextStyle(
+                            storeName,
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
-                          Text(
+                          const SizedBox(height: 2),
+                          const Text(
                             'Mitra Resmi Sembako TOMUGO',
                             style: TextStyle(
                               fontSize: 11.5,
@@ -645,16 +668,16 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                   ],
                 ),
                 const Divider(height: 20),
-                const Row(
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.location_on_rounded,
+                    const Icon(Icons.location_on_rounded,
                         size: 16, color: AppColors.primary),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura (69162)',
-                        style: TextStyle(
+                        storeAddress,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -664,15 +687,15 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.access_time_rounded,
+                    const Icon(Icons.access_time_rounded,
                         size: 16, color: AppColors.primary),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '07.00 - 21.00 WIB (Buka Setiap Hari)',
-                        style: TextStyle(
+                        storeHours,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,
                         ),
@@ -681,15 +704,15 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.phone_rounded,
+                    const Icon(Icons.phone_rounded,
                         size: 16, color: AppColors.primary),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '0858-5573-1048 (Ibu Hajjah Muttoyah)',
-                        style: TextStyle(
+                        storePhone,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,
                         ),

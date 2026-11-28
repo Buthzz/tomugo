@@ -11,11 +11,13 @@ import 'widgets/auth_state_feedback.dart';
 class CompleteProfilePage extends StatefulWidget {
   final AuthUser? initialUser;
   final String? onboardingToken;
+  final bool returnToCaller;
 
   const CompleteProfilePage({
     super.key,
     this.initialUser,
     this.onboardingToken,
+    this.returnToCaller = false,
   });
 
   @override
@@ -39,7 +41,7 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
   void initState() {
     super.initState();
     final user = widget.initialUser ?? _authController.pendingGoogleUser;
-    _email = user?.email ?? 'pengguna@gmail.com';
+    _email = user?.email.trim() ?? '';
     _nameController = TextEditingController(text: user?.name ?? '');
     _phoneController = TextEditingController();
   }
@@ -81,21 +83,39 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
     setState(() => _isLoading = false);
 
     if (result.status == AuthStatus.authenticated) {
-      // Navigasi sesuai peran pengguna yang dipilih
-      if (_selectedRole == UserRole.owner) {
+      if (widget.returnToCaller) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+
+      // Navigasi murni mengikuti peran yang dikembalikan server (bukan asumsi klien)
+      final serverRole = result.user?.role ?? UserRole.unknown;
+      if (serverRole == UserRole.owner || serverRole == UserRole.admin) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const OwnerMainScreen(initialIndex: 0),
           ),
           (route) => false,
         );
-      } else {
+      } else if (serverRole == UserRole.cashier) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const OwnerMainScreen(initialIndex: 1),
+          ),
+          (route) => false,
+        );
+      } else if (serverRole == UserRole.buyer) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const HomePage(),
           ),
           (route) => false,
         );
+      } else {
+        setState(() {
+          _errorMessage =
+              'Peran akun tidak dikenali oleh server. Silakan hubungi administrator.';
+        });
       }
     } else {
       setState(() {
