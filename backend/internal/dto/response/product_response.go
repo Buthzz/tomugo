@@ -32,18 +32,18 @@ type ProductResponse struct {
 
 // LowStockAlertResponse adalah DTO untuk daftar peringatan stok menipis khusus dashboard Owner (TMG-37 / TMG-36, TMG-37).
 type LowStockAlertResponse struct {
-	ID           uuid.UUID `json:"id"`
-	Name         string    `json:"name"`
-	Description  string    `json:"description,omitempty"`
-	ImageURL     string    `json:"image_url,omitempty"`
-	Stock        int       `json:"stock"`
-	MinStock     int       `json:"min_stock"`
-	Unit         string    `json:"unit"`
-	SellPrice    float64   `json:"sell_price"`
-	BuyPrice     float64   `json:"buy_price"`
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	Description        string    `json:"description,omitempty"`
+	ImageURL           string    `json:"image_url,omitempty"`
+	Stock              int       `json:"stock"`
+	MinStock           int       `json:"min_stock"`
+	Unit               string    `json:"unit"`
+	SellPrice          float64   `json:"sell_price"`
+	BuyPrice           float64   `json:"buy_price"`
 	IsLowStock         bool      `json:"is_low_stock"`
-	RestockAlert       string    `json:"restock_alert"` // "Segera restock" atau "Habis"
-	DeficitStock       int       `json:"deficit_stock"` // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
+	RestockAlert       string    `json:"restock_alert"`       // "Segera restock" atau "Habis"
+	DeficitStock       int       `json:"deficit_stock"`       // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
 	SMA3Forecast       int       `json:"sma3_forecast"`       // Perkiraan penjualan minggu depan dari rata-rata 3 minggu terakhir (TMG-121)
 	RecommendedRestock int       `json:"recommended_restock"` // Rekomendasi jumlah restock (TMG-121)
 	UpdatedAt          time.Time `json:"updated_at"`
