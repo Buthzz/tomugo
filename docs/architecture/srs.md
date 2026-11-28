@@ -5,9 +5,9 @@
 ---
 
 - **Nama Proyek**: TOMUGO (Toko Muttoyah Go)
-- **Status Siklus Proyek**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed) | Sprint 3 AKTIF (Pemesanan & Pembayaran Daring)**
-- **Versi Dokumen**: 2.1.0 (Sprint 3: Desain Payment Gateway & State Machine Transaksi Online - TMG-63)
-- **Tanggal Rilis Dokumen**: 17 November 2026
+- **Status Siklus Proyek**: **Sprint 1–3 TELAH SELESAI (100% Done & Closed) | Sprint 4 AKTIF (Penyelesaian Laporan, Analitik & Rilis Final v1.0.0)**
+- **Versi Dokumen**: 3.0.0-draft (Sprint 4: Kelengkapan Bab 5–6 & Appendix A–C - TMG-70)
+- **Tanggal Rilis Dokumen**: 28 November 2026
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
 - **UI/UX Designer & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
@@ -28,51 +28,45 @@
 
 2. DESKRIPSI KESELURUHAN (OVERALL DESCRIPTION)
    2.1. Perspektif Produk (Product Perspective)
-        2.1.1. Antarmuka Sistem (System Interfaces)
-        2.1.2. Antarmuka Pengguna (User Interfaces)
-        2.1.3. Antarmuka Perangkat Keras (Hardware Interfaces)
-        2.1.4. Antarmuka Perangkat Lunak (Software Interfaces)
-        2.1.5. Antarmuka Komunikasi (Communications Interfaces)
-        2.1.6. Batasan Memori dan Penyimpanan (Memory & Storage Constraints)
-        2.1.7. Operasi Sistem (Operations)
-        2.1.8. Kebutuhan Adaptasi Lokasi (Site Adaptation Requirements)
    2.2. Fungsi Produk (Product Functions)
    2.3. Karakteristik Pengguna (User Characteristics)
    2.4. Batasan-Batasan Perancangan (Design Constraints)
    2.5. Asumsi dan Ketergantungan (Assumptions and Dependencies)
    2.6. Pembagian Tahapan Kebutuhan (Apportioning of Requirements)
 
-3. KEBUTUHAN SPESIFIK (SPECIFIC REQUIREMENTS)
-   3.1. Kebutuhan Antarmuka Eksternal (External Interface Requirements)
+3. KEBUTUHAN ANTARMUKA EKSTERNAL (EXTERNAL INTERFACE REQUIREMENTS)
+   3.1. Kebutuhan Antarmuka Eksternal
         3.1.1. Antarmuka Pengguna (User Interfaces)
         3.1.2. Antarmuka Perangkat Keras (Hardware Interfaces)
         3.1.3. Antarmuka Perangkat Lunak (Software Interfaces)
         3.1.4. Antarmuka Komunikasi (Communications Interfaces)
-   3.2. Kebutuhan Fungsional Terinci (Detailed Functional Requirements)
-        3.2.1. Modul Autentikasi & Otorisasi RBAC (REQ-AUTH)
-        3.2.2. Modul Profil Toko & Manajemen Pengguna (REQ-STORE & REQ-USER)
-        3.2.3. Modul Manajemen Produk & Kompresi Aset (REQ-PROD)
-        3.2.4. Modul Manajemen Stok, Mutasi & Komputasi Rule-Based (REQ-STK & REQ-RULE)
-        3.2.5. Modul Transaksi Kasir Point of Sale (REQ-POS)
-        3.2.6. Modul Katalog Pembeli & Checkout Ecommerce (REQ-ORD)
-        3.2.7. Modul Payment Gateway Duitku Sandbox (REQ-PAY)
-        3.2.8. Modul Laporan Penjualan & Margin Keuntungan (REQ-REP)
-        3.2.9. Modul Dokumentasi & Pengujian API (REQ-DOC)
-   3.3. Kebutuhan Performa (Performance Requirements)
-   3.4. Kebutuhan Basis Data Logis (Logical Database Requirements)
-   3.5. Batasan Desain & Rekayasa Perangkat Lunak (Design Constraints)
-   3.6. Atribut Kualitas Perangkat Lunak (Software System Attributes)
-        3.6.1. Keandalan (Reliability)
-        3.6.2. Ketersediaan (Availability)
-        3.6.3. Keamanan (Security)
-        3.6.4. Kemudahan Pemeliharaan (Maintainability)
-        3.6.5. Portabilitas (Portability)
-   3.7. Kebutuhan Khusus Lainnya (Other Requirements)
 
-4. INFORMASI PENDUKUNG (SUPPORTING INFORMATION)
-   - Lampiran A: Matriks Ketertelusuran Kebutuhan (Traceability Matrix)
-   - Lampiran B: Model Analisis Sistem (ERD, DFD, & State Machine)
-   - Lampiran C: Hasil Konfirmasi Wawancara Pemilik Toko (Tiket TMG-113)
+4. FITUR SISTEM & KEBUTUHAN FUNGSIONAL (SYSTEM FEATURES)
+   4.1. Kebutuhan Fungsional Terinci (REQ-AUTH s.d. REQ-DOC)
+   4.2. Kebutuhan Basis Data Logis (Logical Database Requirements)
+   4.3. Batasan Desain & Rekayasa Perangkat Lunak (Design Constraints)
+
+5. KEBUTUHAN NON-FUNGSIONAL LAINNYA (OTHER NONFUNCTIONAL REQUIREMENTS)
+   5.1. Kebutuhan Performa (Performance Requirements)
+   5.2. Kebutuhan Keselamatan (Safety Requirements)
+   5.3. Kebutuhan Keamanan (Security Requirements)
+   5.4. Atribut Kualitas Perangkat Lunak (Software Quality Attributes)
+   5.5. Aturan Bisnis (Business Rules - BR-x)
+
+6. KEBUTUHAN LAINNYA (OTHER REQUIREMENTS)
+   6.1. Penyelarasan Ambang Batas Stok & Dukungan Perangkat Cetak
+   6.2. Lokalisasi Bahasa & Zona Waktu
+   6.3. Kebutuhan Hukum, Lisensi & Kepatuhan
+
+APPENDIX A: GLOSARIUM (GLOSSARY)
+APPENDIX B: MODEL ANALISIS SISTEM (ANALYSIS MODELS)
+   B.1. Diagram Use Case (Use Case Diagram)
+   B.2. Alur Kasir POS & Checkout Daring
+   B.3. Diagram Relasi Entitas Logis (Logical ERD)
+   B.4. Diagram State Machine (Kasir POS & Siklus Pesanan Daring)
+   B.5. Matriks Keterlacakan (PPL-xx, REQ-x, TMG-xx, dan Pengujian)
+   B.6. Ringkasan Hasil Wawancara Pemilik Toko (Referensi Q1–Q23)
+APPENDIX C: DAFTAR KEBUTUHAN TERBUKA (TBD LIST - TMG-113)
 ```
 
 ---
@@ -130,11 +124,14 @@ Sistem ini mentransformasi pembukuan konvensional berbasis kertas dan kalkulator
 11. **Standar Rekayasa & Integritas Arsitektur (PostgreSQL, Security, Duitku, Biteship, R2)**: [`docs/architecture/ENGINEERING_STANDARDS.md`](./ENGINEERING_STANDARDS.md).
 
 ### 1.5. Gambaran Umum Dokumen (Document Overview)
-Dokumen ini disusun menjadi empat bab utama:
-- **Bab 1**: Menjelaskan latar belakang, tujuan, ruang lingkup produk, definisi istilah, dan dokumen rujukan.
-- **Bab 2**: Memberikan gambaran umum perspektif produk, kapabilitas sistem, karakteristik aktor pengguna, batasan teknis, serta asumsi operasional toko.
-- **Bab 3**: Menjabarkan seluruh kebutuhan teknis spesifik mencakup antarmuka eksternal, kebutuhan fungsional per modul, formula komputasi berbasis aturan (*rule-based*), spesifikasi skema basis data, dan atribut non-fungsional.
-- **Bab 4**: Menyajikan lampiran pendukung berupa matriks ketertelusuran kebutuhan (traceability matrix), model diagram analisis, dan notula konfirmasi wawancara pemilik toko (*Appendix C*).
+Dokumen ini disusun menjadi enam bab utama dan tiga lampiran sesuai standar IEEE Std 830-1998:
+- **Bab 1**: Menjelaskan tujuan, ruang lingkup produk, definisi istilah, dokumen rujukan, dan gambaran umum dokumen.
+- **Bab 2**: Memberikan gambaran umum perspektif produk, fungsi produk, karakteristik pengguna, batasan perancangan, serta asumsi dan ketergantungan.
+- **Bab 3**: Menjabarkan kebutuhan antarmuka eksternal (pengguna, perangkat keras, perangkat lunak, dan komunikasi).
+- **Bab 4**: Merinci fitur sistem dan kebutuhan fungsional per modul (`REQ-x`), skema basis data logis, serta batasan desain rekayasa.
+- **Bab 5**: Mendefinisikan kebutuhan non-fungsional lainnya mencakup performa, keselamatan, keamanan, atribut kualitas, dan aturan bisnis (`BR-x`).
+- **Bab 6**: Menjelaskan kebutuhan khusus lainnya (penyelarasan stok, cetak thermal, lokalisasi WIB, serta kepatuhan lisensi).
+- **Appendix A–C**: Menyajikan Glosarium, Model Analisis Sistem (Use Case, Alur Kasir & Checkout, ERD, State Machine, Matriks Keterlacakan `TMG-114`, serta Ringkasan Wawancara), dan Daftar TBD (`TMG-113`).
 
 ---
 
@@ -281,7 +278,7 @@ Matriks fungsi produk mengelompokkan fungsionalitas sistem berdasarkan pemetaan 
 
 ---
 
-## 3. KEBUTUHAN SPESIFIK (SPECIFIC REQUIREMENTS)
+## 3. KEBUTUHAN ANTARMUKA EKSTERNAL (EXTERNAL INTERFACE REQUIREMENTS)
 
 ### 3.1. Kebutuhan Antarmuka Eksternal (External Interface Requirements)
 
@@ -336,7 +333,9 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
 
 ---
 
-### 3.2. Kebutuhan Fungsional Terinci (Detailed Functional Requirements)
+## 4. FITUR SISTEM & KEBUTUHAN FUNGSIONAL (SYSTEM FEATURES)
+
+### 4.1. Kebutuhan Fungsional Terinci (Detailed Functional Requirements)
 
 #### 3.2.1. Modul Autentikasi & Otorisasi RBAC (REQ-AUTH)
 - **REQ-AUTH-01 (Google Sign-In Masuk Tunggal)**:
@@ -445,97 +444,218 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
 
 ---
 
-### 3.3. Kebutuhan Performa (Performance Requirements)
-1. **Waktu Respon API (Response Time)**: Waktu pemrosesan *request* pembacaan katalog dan penambahan item kasir di bawah **200 ms** pada kondisi jaringan normal.
-2. **Kapasitas Konkurensi**: Server backend mampu melayani minimal **100 transaksi konkuren per detik** tanpa terjadi *deadlock* atau kesalahan alokasi stok berlebih (*overselling*).
-3. **Kinerja Cetak Thermal**: Waktu pembuatan payload ESC/POS hingga printer thermal Bluetooth mencetak struk belanja tidak melebihi **3 detik**.
-
----
-
-### 3.4. Kebutuhan Basis Data Logis (Logical Database Requirements)
+### 4.2. Kebutuhan Basis Data Logis (Logical Database Requirements)
 Basis data relasional PostgreSQL v18 mengelola **9 tabel inti terpadu**:
 1. `users`: Menyimpan profil pengguna, identitas Google OAuth (`google_id`), peran (`pemilik`, `kasir`, `pembeli`), dan nomor telepon.
 2. `sessions`: Menyimpan refresh token aktif, masa berlaku, dan pencabutan sesi (*revocation*).
-3. `products`: Menyimpan katalog komoditas barang sembako, harga modal, harga jual, kuantitas stok fisik, dan batas minimum restock.
+3. `products`: Menyimpan katalog komoditas barang sembako, harga modal, harga jual, kuantitas stok fisik, dan batas minimum restock (`CHECK (stock >= 0)`).
 4. `stock_movements`: Menyimpan histori mutasi penambahan stok, pengurangan kasir, dan penyesuaian manual.
 5. `transactions`: Menyimpan data induk struk transaksi kasir fisik POS, total belanja, nominal bayar, dan nominal kembalian.
 6. `transaction_items`: Menyimpan rincian item komoditas yang terjual pada transaksi kasir POS.
-7. `orders`: Menyimpan data induk pesanan daring pembeli ecommerce, nomor pesanan, metode bayar Duitku, dan status pengiriman.
-8. `order_items`: Menyimpan rincian item komoditas yang dibeli pada pesanan online pembeli.
+7. `orders`: Menyimpan data induk pesanan daring pembeli ecommerce, nomor pesanan, `idempotency_key` unik, metode bayar Duitku, dan status pengiriman.
+8. `order_items`: Menyimpan rincian item komoditas yang dibeli pada pesanan online pembeli beserta *snapshot* historis (`product_name_snapshot`, `price_snapshot`, `weight_snapshot`).
 9. `store_settings`: Menyimpan profil resmi toko (nama toko, alamat, kontak WhatsApp, jam operasional, dan logo).
 
 ---
 
-### 3.5. Batasan Desain & Rekayasa Perangkat Lunak (Design Constraints)
+### 4.3. Batasan Desain & Rekayasa Perangkat Lunak (Design Constraints)
 1. **Pola Arsitektur Bersih (Clean Architecture)**:
    - Backend Golang disusun modular: *Domain Entity*, *Repository Interface*, *Usecase Service*, *HTTP Handler*, dan *Infrastructure*.
    - Frontend Flutter disusun terstruktur: *Data Layer* (Model & Repository), *Domain Layer* (Entity & Usecase), dan *Presentation Layer* (Page, Widget, & Controller).
-2. **Kepatuhan Tipe Data Finansial**: Seluruh variabel harga, subtotal, total, uang diterima, dan kembalian wajib menggunakan bilangan bulat integer Rupiah (`int64`).
+2. **Kepatuhan Tipe Data Finansial**: Seluruh variabel harga, subtotal, total, uang diterima, dan kembalian wajib menggunakan bilangan bulat integer Rupiah (`BIGINT` / `int64`) — dilarang menggunakan tipe pecahan (`float`).
 3. **Kepatuhan Format Dokumen Pengujian API**: Menggunakan standar resmi Bru Markup Language (`.bru`) dengan pemisahan blok `meta`, `get/post`, `headers`, `auth:bearer`, dan `body:json`.
+4. **Serialisasi JSON Ketat**: Seluruh struct Go memakai tag `json:"snake_case"` dan slice kosong wajib diinisialisasi (`make([]T, 0)`) agar tidak menghasilkan `null` pada klien Flutter.
 
 ---
 
-### 3.6. Atribut Kualitas Perangkat Lunak (Software System Attributes)
+## 5. KEBUTUHAN NON-FUNGSIONAL LAINNYA (OTHER NONFUNCTIONAL REQUIREMENTS)
 
-#### 3.6.1. Keandalan (Reliability)
-- Transaksi pemotongan stok dan pencatatan transaksi kasir POS dibungkus dalam transaksi database atomik ACID. Jika salah satu query gagal, seluruh perubahan dibatalkan (*rollback*) secara utuh sehingga basis data bebas dari data parsial.
-
-#### 3.6.2. Ketersediaan (Availability)
-- Layanan backend dirancang *stateless* dalam kontainer Docker, memfasilitasi *auto-restart* otomatis bila terjadi kegagalan sistem serta memiliki toleransi tinggi terhadap koneksi basis data melalui *connection pooling* `pgxpool`.
-
-#### 3.6.3. Keamanan (Security)
-- Seluruh komunikasi klien-server wajib melewati enkripsi HTTPS TLS v1.3.
-- Token akses JWT ditandatangani menggunakan algoritma HMAC-SHA256 dengan masa kedaluwarsa pendek (15 menit).
-- Sanitasi data masukan diterapkan pada setiap DTO request untuk mencegah serangan SQL Injection dan Cross-Site Scripting (XSS).
-- Bebas 100% dari kebocoran kunci rahasia (*zero secret leak*) pada repositori Git.
-
-#### 3.6.4. Kemudahan Pemeliharaan (Maintainability)
-- Kode sumber terdokumentasi rapi dengan panduan kontribusi ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)), kontrak API terbuka ([`docs/openapi.yaml`](../openapi.yaml)), dan test suite otomatis yang mencakup *unit test*, *integration test*, dan *widget test*.
-
-#### 3.6.5. Portabilitas (Portability)
-- Aplikasi seluler dikompilasi ke binary native Android (ARM64 & ARM32) yang kompatibel dengan berbagai resolusi layar ponsel cerdas maupun tablet kasir.
-- Backend dikemas dalam kontainer OCI/Docker standar yang dapat dijalankan secara konsisten pada lingkungan Linux (Alpine/Debian), macOS, maupun server cloud VPS.
+### 5.1. Kebutuhan Performa (Performance Requirements)
+1. **Waktu Respon API (*Response Time*)**: Waktu pemrosesan *request* pembacaan katalog dan penambahan item kasir di bawah **200 ms** pada kondisi jaringan normal.
+2. **Kapasitas Konkurensi & Anti-Overselling**: Server backend mampu melayani transaksi konkuren menggunakan transaksi PostgreSQL atomik dan *row-level lock* (`SELECT ... FOR UPDATE`) tanpa terjadi *deadlock* atau alokasi stok berlebih.
+3. **Kinerja Cetak Thermal**: Waktu pembuatan payload ESC/POS hingga printer thermal Bluetooth mencetak struk belanja tidak melebihi **3 detik**.
+4. **Resiliensi HTTP & Pool Koneksi**: Seluruh pemanggilan API eksternal (Duitku dan Biteship) menggunakan `http.Client` kustom dengan batas waktu eksplisit **10 detik**, serta *connection pooling* `pgxpool` dengan pembatasan `MaxConns`, `ConnMaxLifetime`, dan *cursor-based pagination* untuk dataset riwayat besar.
 
 ---
 
-### 3.7. Kebutuhan Khusus Lainnya (Other Requirements)
-1. **Penyelarasan Nilai Ambang Batas Stok Minimum**: Sistem secara bawaan mengadopsi kesepakatan nilai batas stok minimum hasil wawancara pemilik toko (TMG-113), namun tetap memberikan keleluasaan bagi pemilik toko untuk menyesuaikan (*override*) batas stok per produk sesuai fluktuasi pasokan pasar.
+### 5.2. Kebutuhan Keselamatan (Safety Requirements)
+**Tidak berlaku.** Sistem TOMUGO merupakan perangkat lunak manajemen ritel toko sembako (kasir POS, inventaris, dan pemesanan daring) yang beroperasi pada perangkat mobile Android dan server cloud tanpa mengendalikan mesin industri, aktuator fisik berbahaya, maupun perangkat medis. Risiko kesalahan finansial dan stok ditangani melalui validasi integritas data pada Bab 5.3 dan 5.4.
+
+---
+
+### 5.3. Kebutuhan Keamanan (Security Requirements)
+1. **Keamanan Transaksi & Zero-Trust Client Payload**:
+   - Backend bertindak sebagai *single source of truth*. Klien Flutter dilarang mengirimkan nilai `price`, `discount`, `shipping_fee`, atau `total_amount` saat checkout; seluruh kalkulasi dihitung di sisi server berdasarkan basis data dan layanan logistik.
+   - Aksi pembayaran dan pemotongan stok dilindungi kunci idempotensi (`orders.idempotency_key` dan `payment_transactions.provider_ref_id`).
+2. **Manajemen API Key & Rahasia (*Zero Secret Leak*)**:
+   - Seluruh kredensial sensitif (`DUITKU_API_KEY`, `BITESHIP_API_KEY`, `R2_ACCESS_KEY`, `JWT_SECRET`, DSN PostgreSQL) disimpan di variabel lingkungan (`.env`) dan dikecualikan dari repositori Git (dipantau via TruffleHog & Gitleaks pada CI).
+   - Media pada Cloudflare R2 dipisah antara bucket `public-assets` (foto produk) dan `private-docs` (dokumen privat via Presigned GET URL berumur 5 menit); unggahan menggunakan Presigned PUT URL berumur 10 menit.
+3. **Keamanan Webhook Bertanda Tangan (Duitku Signature)**:
+   - Setiap callback notifikasi pembayaran dari Duitku wajib diverifikasi ulang menggunakan hash MD5: `MD5(merchantCode + amount + merchantOrderId + apiKey)`. Request dengan signature tidak sah ditolak (HTTP 400).
+   - Validasi ganda memastikan `resultCode == "00"` dan `amount == order.GrandTotal` secara idempoten.
+4. **Peran, Akses, & Proteksi IDOR**:
+   - Autentikasi tunggal via Google OAuth 2.0 yang menerbitkan JWT Access Token (HMAC-SHA256, masa aktif 15 menit) dan Refresh Token acak (7 hari).
+   - Middleware `RequireRole` menegakkan pembatasan akses RBAC (`pemilik`, `kasir`, `pembeli`).
+   - Setiap query data milik pengguna memfilter ID pemilik dari klaim JWT (`WHERE id = $1 AND buyer_id = $2`) untuk mencegah *Insecure Direct Object Reference* (IDOR).
+   - Komunikasi klien-server terenkripsi HTTPS TLS v1.3, dilindungi *rate limiting* pada rute `/api/v1/auth/*` dan `/api/v1/orders`, serta *safe error handling* tanpa membocorkan stack trace SQL.
+
+---
+
+### 5.4. Atribut Kualitas Perangkat Lunak (Software Quality Attributes)
+1. **Keandalan (*Reliability*)**:
+   - Seluruh transaksi kasir POS, checkout daring, dan pemotongan stok dibungkus dalam blok transaksi atomik ACID (`pgx.Tx`) dengan constraint `chk_products_stock_non_negative CHECK (stock >= 0)`. Kegagalan sebagian memicu *rollback* penuh.
+2. **Ketersediaan (*Availability*)**:
+   - Layanan backend bersifat *stateless* dalam kontainer Docker dengan dukungan *auto-restart* dan mekanisme *Graceful Shutdown* (`SIGTERM` / `os.Interrupt`) agar permintaan yang sedang diproses selesai dengan aman sebelum kontainer berhenti.
+3. **Kemudahan Pemeliharaan (*Maintainability*)**:
+   - Kode mengikuti Clean Architecture, terdokumentasi pada [`CONTRIBUTING.md`](../../CONTRIBUTING.md), kontrak terbuka [`docs/openapi.yaml`](../openapi.yaml), logging terstruktur `log/slog` dengan `X-Request-ID`, serta cakupan pengujian otomatis Go dan Flutter.
+4. **Portabilitas (*Portability*)**:
+   - Aplikasi mobile dikompilasi ke binary native Android (ARM64 & ARM32) untuk ponsel maupun tablet kasir, sedangkan backend berjalan konsisten di kontainer OCI/Docker.
+
+---
+
+### 5.5. Aturan Bisnis (Business Rules - BR-x)
+Berdasarkan hasil wawancara pemilik Toko Muttoyah (`TMG-113`) dan standar rekayasa sistem, berlaku aturan bisnis berikut:
+- **BR-01 (Kalkulasi Uang & Kembalian Kasir)**: Total belanja, nominal bayar, dan kembalian kasir dihitung otomatis menggunakan integer Rupiah (`BIGINT`). Transaksi ditolak jika `uang_diterima < total_belanja`.
+- **BR-02 (Stok Tidak Boleh Negatif)**: Kuantitas stok produk tidak boleh bernilai negatif (`stock >= 0`). Pemotongan stok pada kasir POS maupun checkout daring dikunci dengan `SELECT ... FOR UPDATE` dan dicatat otomatis ke riwayat mutasi (`stock_movements`).
+- **BR-03 (Peringatan Restock Rule-Based)**: Produk dengan `stock <= min_stock` otomatis ditandai *"Segera Restock"* pada dasbor Pemilik. Nilai default per kategori mengikuti kesepakatan wawancara (`TMG-113`), dengan opsi penyesuaian manual per produk oleh Pemilik.
+- **BR-04 (Antar Gratis Satu Desa $\le$ 3 km)**: Pengantaran oleh kurir toko untuk pembeli dalam 1 desa/kelurahan yang sama dengan radius maksimal **3 km** dikenakan biaya **Rp0 (Gratis Ongkir Desa)**, dan opsi Ambil di Toko (Pick-up) juga **Rp0**. Pengiriman di luar desa menggunakan kurir ekspedisi atau ambil sendiri.
+- **BR-05 (Jam Operasional Toko)**: Toko Muttoyah beroperasi pukul **07.00 – 21.00 WIB** setiap hari (zona waktu `Asia/Jakarta`).
+- **BR-06 (Siklus Status Pesanan & Pemesanan Kurir)**: Status pesanan daring mengikuti alur `pending_payment -> paid -> processing -> shipped -> delivered` (atau `cancelled` / `paid_need_review` jika callback terlambat). Pemesanan kurir logistik hanya dapat dilakukan setelah status pesanan terverifikasi `paid` atau `processing`.
+- **BR-07 (Kebijakan Penukaran Barang / Tanpa Cash Refund)**: Rilis v1.0 tidak menyediakan pengembalian dana tunai otomatis di aplikasi. Barang cacat/rusak ditukar langsung secara fisik di toko dalam 1x24 jam dengan menunjukkan struk nota sah.
+
+---
+
+## 6. KEBUTUHAN LAINNYA (OTHER REQUIREMENTS)
+
+### 6.1. Penyelarasan Ambang Batas Stok & Dukungan Perangkat Cetak
+1. **Penyelarasan Nilai Ambang Batas Stok Minimum**: Sistem secara bawaan mengadopsi kesepakatan nilai batas stok minimum hasil wawancara pemilik toko (`TMG-113`), namun tetap memberikan keleluasaan bagi pemilik toko untuk menyesuaikan (*override*) batas stok per produk sesuai fluktuasi pasokan pasar.
 2. **Dukungan Cetak Thermal Multi-Ukuran**: Dialog cetak nota Bluetooth pada Flutter mendukung tata letak cetak karakter 32 kolom (lebar kertas 58mm) dan 48 kolom (lebar kertas 80mm).
 
----
+### 6.2. Lokalisasi Bahasa & Zona Waktu
+- Seluruh antarmuka pengguna, pesan kesalahan ramah pengguna, dan format nota menggunakan **Bahasa Indonesia**.
+- Seluruh timestamp basis data menggunakan `TIMESTAMPTZ` dengan standarisasi logika bisnis ke zona waktu **`Asia/Jakarta` (WIB / UTC+7)**.
 
-## 4. INFORMASI PENDUKUNG (SUPPORTING INFORMATION)
-
-### Lampiran A: Matriks Ketertelusuran Kebutuhan (Traceability Matrix)
-
-| ID Kebutuhan IEEE | Tiket Jira | Modul Teknis | Target Verifikasi / Test Suite | Status Siklus |
-| :--- | :--- | :--- | :--- | :---: |
-| **REQ-AUTH-01** | `TMG-18` | Auth Service / Controller | `TC-AUTH-001`, `auth_integration_test.go`, `auth_controller_test.dart` | **Done** |
-| **REQ-AUTH-02** | `TMG-19` | Middleware RBAC | `TC-AUTH-005`, `TC-AUTH-006`, `auth_role_test.go`, `rbac_navigation_test.dart`| **Done** |
-| **REQ-STORE-01**| `TMG-20` | Store Service / Handler | `store_test.go`, `01 - Get Store Info.bru`, `seed_store.sql` | **Done** |
-| **REQ-USER-02** | `TMG-20` | Cashier Service / Handler | `01 - List Cashiers.bru`, `02 - Create Cashier.bru` | **Done** |
-| **REQ-PROD-01**| `TMG-23` | Product Service / Repo | `catalog_test.go`, `product_model_regression_test.dart` | **Done** |
-| **REQ-PROD-02**| `TMG-23` | S3 Storage Client | `s3_test.go`, `imageutil/webp_converter.go` | **Done** |
-| **REQ-STK-01** | `TMG-32` | Stock Repo Atomik | `TC-STK-001`, `stock_test.go`, `stock_integration_test.go` | **Done** |
-| **REQ-STK-02** | `TMG-33` | Stock Movement Audit | `TC-STK-003`, `stock_handler_test.go` | **Done** |
-| **REQ-RULE-01**| `TMG-36` | Rule Engine Restock Alert | `TC-STK-005`, `low_stock_alert_test.go` | **Done** |
-| **REQ-POS-01** | `TMG-38` | Transaction Service | `TC-POS-001`, `transaction_pos_test.go`, `pos_controller_test.dart` | **Done** |
-| **REQ-POS-02** | `TMG-39` | Transaction Domain | `TC-POS-002`, `transaction_integration_test.go` | **Done** |
-| **REQ-POS-03** | `TMG-42` | Thermal Printing ESC/POS | `TC-POS-005`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
-| **REQ-ORD-01** | `TMG-44` | Public Catalog API | `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
-| **REQ-ORD-02** | `TMG-54` | Cart & Checkout Controller| `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
-| **REQ-PAY-01** | `TMG-111`| Duitku Sandbox Gateway | `payment_duitku_test.go`, `payment_integration_test.go`, Spike ADR-006 | **Done** |
-| **REQ-PAY-02** | `TMG-64` | Webhook Callback Handler | `02 - Duitku Webhook Callback Simulation.bru`, `duitku_client.go` | **Done** |
-| **REQ-PAY-03** | `TMG-63` | Desain State Machine & Rollback | `payment-gateway-design.md`, SRS Bab 3.2.7 & Lampiran B.3-B.4 | **Done** |
-| **REQ-DOC-01** | `TMG-30` | Dokumentasi SRS IEEE 830 | `docs/architecture/srs.md`, `SRS.md` | **Done** |
-| **REQ-DOC-02** | `TMG-101`| Scalar Docs & Bruno Bru | `docs_handler.go`, `/docs`, `docs/api/bruno/` | **Done** |
+### 6.3. Kebutuhan Hukum, Lisensi & Kepatuhan
+**Tidak berlaku untuk lisensi perangkat lunak komersial berbayar.** Seluruh komponen inti sistem (Golang, Gin, Flutter, PostgreSQL) menggunakan lisensi *open-source* permisif. Pengelolaan data pengguna (nama, email, nomor telepon, alamat) dibatasi hanya untuk keperluan operasional transaksi dan pengiriman pesanan toko.
 
 ---
 
-### Lampiran B: Model Analisis Sistem (ERD, DFD, & State Machine)
+## APPENDIX A: GLOSARIUM (GLOSSARY)
 
-#### B.1. Diagram Relasi Entitas Logis (Logical Entity Relationship Diagram)
-Skema relasional 9 tabel PostgreSQL v18 pada sistem TOMUGO:
+| Istilah / Akronim | Definisi |
+| :--- | :--- |
+| **ACID** | *Atomicity, Consistency, Isolation, Durability* — properti yang menjamin transaksi basis data diproses secara andal dan utuh. |
+| **API** | *Application Programming Interface* — antarmuka komunikasi pertukaran data antara aplikasi mobile Flutter dan backend Golang. |
+| **Biteship** | Agregator layanan logistik pihak ketiga yang digunakan untuk estimasi ongkos kirim dan pemesanan kurir ekspedisi (mode sandbox). |
+| **BR-x** | Kode pengenal aturan bisnis (*Business Rule*) yang diturunkan dari kebijakan operasional Toko Muttoyah. |
+| **CDN** | *Content Delivery Network* — jaringan distribusi aset statis (Cloudflare R2 pada domain `r2-tomugo.zenx.my.id`). |
+| **DoD** | *Definition of Done* — daftar kriteria baku yang wajib dipenuhi sebelum tiket Jira dinyatakan selesai (*Done*). |
+| **Duitku** | Penyedia *payment gateway* untuk pembayaran non-tunai daring (QRIS dinamis, Virtual Account, dan E-Wallet) pada mode sandbox. |
+| **ESC/POS** | Protokol standar kendali printer struk thermal melalui koneksi Bluetooth. |
+| **ERD** | *Entity Relationship Diagram* — diagram pemodelan tabel relasional dan kardinalitas basis data PostgreSQL. |
+| **FIFO** | *First-In, First-Out* — metode pencatatan mutasi keluar masuk inventaris barang. |
+| **FSM** | *Finite State Machine* — pemodelan transisi status pesanan dan transaksi. |
+| **IDOR** | *Insecure Direct Object Reference* — kerentanan akses data pengguna lain melalui manipulasi ID objek tanpa otorisasi kepemilikan. |
+| **JWT** | *JSON Web Token* — token otorisasi terenkripsi HMAC-SHA256 untuk autentikasi sesi API. |
+| **POS** | *Point of Sale* — modul kasir fisik untuk melayani pembelian langsung di meja kasir toko. |
+| **Presigned URL** | URL sementara bertanda tangan kriptografis untuk unggah/unduh objek langsung ke Cloudflare R2. |
+| **RBAC** | *Role-Based Access Control* — pengendalian hak akses berdasarkan peran (`pemilik`, `kasir`, `pembeli`). |
+| **REQ-x** | Kode pengenal kebutuhan fungsional spesifik pada dokumen SRS. |
+| **TBD** | *To Be Determined* — daftar kebutuhan terbuka yang memerlukan konfirmasi lebih lanjut kepada pemangku kepentingan. |
+| **UAT** | *User Acceptance Testing* — uji penerimaan sistem secara langsung oleh pengguna akhir (Pemilik Toko Muttoyah). |
+
+---
+
+## APPENDIX B: MODEL ANALISIS SISTEM (ANALYSIS MODELS)
+
+### B.1. Diagram Use Case (Use Case Diagram)
+Diagram berikut memetakan interaksi seluruh aktor (**Pemilik Toko**, **Kasir**, **Pembeli**, dan layanan eksternal) terhadap fitur utama TOMUGO:
+
+```mermaid
+flowchart LR
+    PEMILIK(["Pemilik Toko"])
+    KASIR(["Kasir"])
+    PEMBELI(["Pembeli"])
+
+    subgraph TOMUGO ["Sistem Informasi TOMUGO"]
+        UC1["Login Google OAuth & RBAC"]
+        UC2["Kelola Master Barang & Foto R2"]
+        UC3["Kelola Akun Kasir & Profil Toko"]
+        UC4["Pantau Stok, Mutasi & Peringatan Restock"]
+        UC5["Lihat Laporan Penjualan, Laba & Produk Terlaris"]
+        UC6["Transaksi Kasir POS & Cetak Struk ESC/POS"]
+        UC7["Proses Pesanan Online & Daftar Antar Desa"]
+        UC8["Jelajah Katalog Publik"]
+        UC9["Keranjang, Checkout & Pilih Pengiriman"]
+        UC10["Bayar Online (Duitku) & Pantau Status/Resi"]
+    end
+
+    PEMILIK --> UC1
+    PEMILIK --> UC2
+    PEMILIK --> UC3
+    PEMILIK --> UC4
+    PEMILIK --> UC5
+    PEMILIK --> UC6
+
+    KASIR --> UC1
+    KASIR --> UC6
+    KASIR --> UC7
+
+    PEMBELI --> UC8
+    PEMBELI --> UC1
+    PEMBELI --> UC9
+    PEMBELI --> UC10
+```
+
+### B.2. Alur Kasir POS & Checkout Daring
+
+#### 1. Alur Transaksi Kasir Fisik (POS)
+```mermaid
+sequenceDiagram
+    actor K as Kasir / Pemilik
+    participant F as Aplikasi Flutter (POS)
+    participant B as Backend Go (Transaction Service)
+    participant DB as PostgreSQL v18
+
+    K->>F: Pilih barang, kuantitas & input uang diterima
+    F->>B: POST /api/v1/transactions (JWT + items + paid_amount)
+    B->>DB: BEGIN TRANSACTION
+    B->>DB: SELECT stock, sell_price FROM products FOR UPDATE
+    alt Stok tidak cukup atau uang < total
+        DB-->>B: Validasi gagal
+        B-->>F: ROLLBACK & HTTP 400 (ERR_INSUFFICIENT_STOCK / uang kurang)
+    else Validasi terpenuhi
+        B->>DB: UPDATE products SET stock = stock - qty
+        B->>DB: INSERT stock_movements (type='out')
+        B->>DB: INSERT transactions & transaction_items (int64 Rupiah)
+        B->>DB: COMMIT
+        B-->>F: HTTP 201 (Detail struk & kembalian)
+        F-->>K: Tampilkan ReceiptDialog & cetak Bluetooth ESC/POS
+    end
+```
+
+#### 2. Alur Checkout Pemesanan Daring
+```mermaid
+sequenceDiagram
+    actor P as Pembeli
+    participant F as Aplikasi Flutter
+    participant B as Backend Go (Order Service)
+    participant DB as PostgreSQL v18
+    participant D as Duitku Sandbox
+
+    P->>F: Checkout keranjang & pilih pengiriman (Pickup/Kurir Desa/Ekspedisi)
+    F->>B: POST /api/v1/orders (idempotency_key + product_id + qty + opsi kirim)
+    B->>DB: BEGIN TRANSACTION & SELECT products FOR UPDATE
+    B->>B: Hitung harga & ongkir di server (Zero-Trust Payload)
+    B->>DB: Potong stok atomik, simpan orders & order_items snapshot
+    B->>D: POST /v2/inquiry (MD5 Signature)
+    D-->>B: paymentUrl & reference
+    B->>DB: COMMIT
+    B-->>F: HTTP 201 (Detail pesanan & tautan bayar)
+```
+
+### B.3. Diagram Relasi Entitas Logis (Logical Entity Relationship Diagram)
+Skema relasional 9 tabel inti PostgreSQL v18 pada sistem TOMUGO:
 
 ```mermaid
 erDiagram
@@ -665,7 +785,9 @@ erDiagram
     orders ||--|{ order_items : "memuat item pesanan"
 ```
 
-#### B.2. Diagram Transisi Status Transaksi Kasir POS (State Machine Diagram)
+### B.4. Diagram State Machine & Alur Pembayaran
+
+#### 1. Diagram Transisi Status Transaksi Kasir POS (State Machine Diagram)
 
 ```mermaid
 stateDiagram-v2
@@ -679,7 +801,7 @@ stateDiagram-v2
     TransaksiDibatalkan --> [*]
 ```
 
-#### B.3. Diagram Alur Transaksi Payment Gateway Duitku (Sequence Diagram - TMG-63)
+#### 2. Diagram Alur Transaksi Payment Gateway Duitku (Sequence Diagram - TMG-63)
 
 Alur terintegrasi registrasi tagihan (*inquiry*), pembayaran QRIS/VA, dan *webhook callback*:
 
@@ -721,7 +843,7 @@ sequenceDiagram
     end
 ```
 
-#### B.4. Diagram State Machine Siklus Pesanan Daring & Pembayaran (TMG-63)
+#### 3. Diagram State Machine Siklus Pesanan Daring & Pembayaran (TMG-63)
 
 Siklus hidup pesanan belanja online dan hak akses transisi status:
 
@@ -745,7 +867,44 @@ stateDiagram-v2
 
 ---
 
-### Lampiran C: Hasil Konfirmasi Wawancara Pemilik Toko (Tiket TMG-113)
+### B.5. Matriks Keterlacakan (PPL-xx, REQ-x, TMG-xx, dan Pengujian) (TMG-114)
+
+Konvensi kode: `PPL-xx` merujuk pada User Story kebutuhan proyek, `REQ-x` merujuk pada kode kebutuhan fungsional Bab 4, dan `TMG-xx` merujuk pada kartu Jira (dipakai pada branch, commit, dan PR).
+
+| User Story (`PPL-xx`) | ID Kebutuhan (`REQ-x`) | Kartu Jira (`TMG-xx`) | Modul Teknis | Skenario Pengujian / Test Suite | Status Siklus |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| `PPL-01` | `REQ-DB-01` | `TMG-10`, `TMG-11`, `TMG-14` | Skema PostgreSQL v18 | `TC-DB-001` s.d. `TC-DB-010` | **Done** |
+| `PPL-02`, `PPL-03` | `REQ-AUTH-01`, `REQ-AUTH-02` | `TMG-15`, `TMG-17`, `TMG-18`, `TMG-19` | Google OAuth, JWT & RBAC | `TC-AUTH-001` s.d. `TC-AUTH-008`, `auth_integration_test.go` | **Done** |
+| `PPL-04` | `REQ-UI-01` | `TMG-20`, `TMG-52`, `TMG-53` | UI Sederhana & Usability | Uji Kemudahan Penggunaan (`TMG-53`), `rbac_navigation_test.dart` | **In Progress** |
+| `PPL-05` | `REQ-PROD-01`, `REQ-PROD-02` | `TMG-23`, `TMG-24`, `TMG-25`, `TMG-26` | Master Produk & WebP R2 | `catalog_test.go`, `s3_test.go`, `product_model_regression_test.dart` | **Done** |
+| `PPL-06`, `PPL-07` | `REQ-STK-01`, `REQ-STK-02` | `TMG-32`, `TMG-33`, `TMG-35`, `TMG-119` | Stok Atomik & Mutasi FIFO | `TC-STK-001` s.d. `TC-STK-003`, `stock_integration_test.go` | **Done** |
+| `PPL-08` | `REQ-RULE-01` | `TMG-36`, `TMG-37` | Rule Engine Restock Alert | `TC-STK-005`, `low_stock_alert_test.go` | **Done** |
+| `PPL-09`, `PPL-10` | `REQ-POS-01`, `REQ-POS-02` | `TMG-38`, `TMG-39`, `TMG-40`, `TMG-41` | Kasir POS Integer Rupiah | `TC-POS-001`, `TC-POS-002`, `transaction_pos_test.go` | **Done** |
+| `PPL-11` | `REQ-POS-03` | `TMG-42`, `TMG-43` | Nota PDF & Thermal ESC/POS | `TC-POS-005`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
+| `PPL-12` | `REQ-ORD-01` | `TMG-44`, `TMG-45`, `TMG-46`, `TMG-47` | Katalog Publik `/catalog` | `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
+| `PPL-13` s.d. `PPL-16` | `REQ-ORD-02` | `TMG-54`, `TMG-58`, `TMG-59` | Keranjang, Checkout & Status | `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
+| `PPL-17` s.d. `PPL-20` | `REQ-PAY-01`, `REQ-PAY-02`, `REQ-PAY-03` | `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120` | Duitku Inquiry v2 & Webhook | `payment_duitku_test.go`, `payment_integration_test.go`, Bruno Payment | **Done** |
+| `PPL-21` s.d. `PPL-25` | `REQ-ORD-03` | `TMG-73`, `TMG-77`, `TMG-112`, `TMG-118` | Pengiriman, Ongkir & Resi | `shipping-rates-spike.md`, Bruno Orders | **To Do** |
+| `PPL-26`, `PPL-27` | `REQ-REP-01`, `REQ-REP-02` | `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82` | Laporan Penjualan & Laba | Unit & Integration Testing Laporan (`TMG-82`) | **To Do** |
+| `PPL-28` | `REQ-REP-03` | `TMG-83`, `TMG-84` | 5 Produk Terlaris | Unit Test Produk Terlaris (`TMG-84`) | **To Do** |
+| `PPL-29`, `PPL-30` | `REQ-DOC-01`, `REQ-DOC-02` | `TMG-27`, `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-101` | SRS IEEE 830, Scalar & Bruno | Review silang tim & validasi `/docs` | **In Progress** |
+| `PPL-31`, `PPL-32` | `REQ-UAT-01` | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-116` | Video Iklan & UAT Pemilik | Naskah UAT (`TMG-116`) & Sesi UAT (`TMG-86`) | **To Do** |
+
+---
+
+### B.6. Ringkasan Hasil Wawancara Pemilik Toko (Referensi Q1–Q23)
+
+Wawancara mendalam dengan mitra pemilik Toko Muttoyah menghasilkan 23 butir pertanyaan (`Q1–Q23`) yang menjadi landasan aturan bisnis dan perancangan sistem. Butir utama yang berdampak langsung pada arsitektur meliputi:
+- **Q8 (Deteksi Stok Habis)**: Pemilik baru mengetahui barang habis saat pelanggan hendak membeli $\rightarrow$ dijawab melalui modul *Rule-Based Low Stock Alert* (`TMG-36`) dan rekomendasi restock opsional (`TMG-121`).
+- **Q20 (Kebijakan Pengantaran Desa)**: Pengiriman kurir toko dalam satu desa/kelurahan radius $\le 3$ km gratis (`Rp0`), sedangkan luar desa diarahkan *pick-up* atau kurir ekspedisi (`TMG-112`, `TMG-118`).
+- **Q22 (Literasi Digital Pengguna)**: Pemilik toko belum terbiasa menggunakan perangkat komputer/HP kompleks $\rightarrow$ antarmuka dirancang sederhana dengan tombol besar berbahasa Indonesia (`TMG-52`, `TMG-53`) serta naskah UAT berbahasa sederhana (`TMG-116`).
+- **Q23 (Prioritas Alur Utama)**: Prioritas utama operasional toko adalah kasir POS, pencatatan stok, pemesanan online, dan pembayaran terverifikasi (`TMG-116`).
+
+*(Catatan: Detail konfirmasi 6 butir kebutuhan terbuka dari wawancara tercatat pada Appendix C, sedangkan transkrip lengkap Q1–Q23 dirujuk pada arsip dokumen wawancara tim.)*
+
+---
+
+## APPENDIX C: DAFTAR KEBUTUHAN TERBUKA (TBD LIST - TMG-113)
 
 Pada tahap awal perancangan Sprint 1, terdapat 6 butir kebutuhan terbuka (*To Be Determined* / TBD). Melalui pelaksanaan wawancara mendalam tiket **TMG-113**, seluruh butir telah dikonfirmasikan langsung dengan mitra pemilik toko (Toko Muttoyah) dan diselesaikan statusnya:
 
@@ -765,5 +924,5 @@ Pada tahap awal perancangan Sprint 1, terdapat 6 butir kebutuhan terbuka (*To Be
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
 - **UI/UX & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
 - **Scrum Master**: Rafli Khiyanuran B (`@raflikhiyanuran`)
-- **Tanggal Evaluasi Akhir Sprint 2**: 16 November 2026
-- **Status Akhir**: **DISETUJUI & SELESAI PENUH (100% Accepted, Closed & Verified)**
+- **Pembaruan Terakhir**: 28 November 2026 (Sprint 4 — Pembaruan Bab 5–6 & Appendix A–C, `TMG-70`)
+- **Status Dokumen**: **DRAFT FINAL SPRINT 4 (Siap Review Silang Tim & Penyisipan Hasil UAT)**
