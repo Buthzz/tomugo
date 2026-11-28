@@ -153,12 +153,13 @@ type Order struct {
 
 // OrderItem merepresentasikan satu baris barang dalam pesanan online.
 type OrderItem struct {
-	ID          uuid.UUID `json:"id"`
-	OrderID     uuid.UUID `json:"order_id"`
-	ProductID   uuid.UUID `json:"product_id"`
-	ProductName string    `json:"product_name,omitempty"`
-	ProductUnit string    `json:"product_unit,omitempty"`
-	Quantity    int       `json:"quantity"`
-	UnitPrice   int64     `json:"unit_price"`
-	Subtotal    int64     `json:"subtotal"`
+	ID                uuid.UUID `json:"id"`
+	OrderID           uuid.UUID `json:"order_id"`
+	ProductID         uuid.UUID `json:"product_id"`
+	ProductName       string    `json:"product_name,omitempty"`
+	ProductUnit       string    `json:"product_unit,omitempty"`
+	Quantity          int       `json:"quantity"`
+	UnitPrice         int64     `json:"unit_price"`
+	CostPriceSnapshot int64     `json:"-"` // HPP historis saat pesanan dibuat (khusus Owner)
+	Subtotal          int64     `json:"subtotal"`
 }
