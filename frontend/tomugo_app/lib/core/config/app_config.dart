@@ -1,5 +1,7 @@
 // Konfigurasi aplikasi dari environment (--dart-define / --dart-define-from-file=.env)
 // Mengikuti standar industri: tidak ada secret/kredensial yang di-hardcode ke repository.
+import 'package:flutter/foundation.dart';
+
 class AppConfig {
   AppConfig._();
 
@@ -22,4 +24,39 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'https://api-tomugo.zenx.my.id',
   );
+
+  /// Flag integrasi endpoint tarif pengiriman dinamis TMG-74.
+  /// Secara default false karena `/api/v1/shipping/rates` belum tersedia di router backend (HTTP 404).
+  static const bool enableDynamicShippingRates = bool.fromEnvironment(
+    'ENABLE_DYNAMIC_SHIPPING_RATES',
+    defaultValue: false,
+  );
+
+  /// Flag opt-in eksplisit untuk mengaktifkan Mode Uji Ganti Peran pada
+  /// lingkungan pengujian/staging non-produksi
+  /// (`--dart-define=ENABLE_AUTHORIZED_TEST_ROLE_SWITCHER=true`).
+  /// Selalu false secara default agar APK produksi tidak memiliki jalur role spoofing.
+  static const bool enableAuthorizedTestRoleSwitcher = bool.fromEnvironment(
+    'ENABLE_AUTHORIZED_TEST_ROLE_SWITCHER',
+    defaultValue: false,
+  );
+
+  /// Flag opt-in eksplisit untuk demonstrasi lokal terisolasi menggunakan
+  /// [MockAuthRepository] tanpa mengirim token mock ke production API
+  /// (`--dart-define=USE_ISOLATED_DEMO_AUTH=true`).
+  static const bool useIsolatedDemoAuth = bool.fromEnvironment(
+    'USE_ISOLATED_DEMO_AUTH',
+    defaultValue: false,
+  );
+
+  /// Menentukan apakah lingkungan saat ini diotorisasi untuk menampilkan
+  /// kontrol Ganti Peran (Mode Uji).
+  /// Tidak pernah aktif pada production release (`kReleaseMode == true`).
+  static bool isRoleSwitcherAuthorized({bool? overrideDebugMode}) {
+    if (kReleaseMode) {
+      return false;
+    }
+    final isDebug = overrideDebugMode ?? kDebugMode;
+    return isDebug || enableAuthorizedTestRoleSwitcher;
+  }
 }

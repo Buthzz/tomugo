@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
-import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/cart_feedback_snackbar.dart';
 import 'product_thumbnail.dart';
 
 /// Kartu Produk Khusus Pembeli (TMG-45 / TMG-44 / TMG-54 / TMG-56)
@@ -257,15 +256,9 @@ class BuyerProductCard extends StatelessWidget {
                                       final ok =
                                           cart.incrementQuantity(product.id);
                                       if (!ok) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Maksimal stok tercapai (${product.stock} ${product.unit}).',
-                                            ),
-                                            duration:
-                                                const Duration(seconds: 1),
-                                          ),
+                                        CartFeedbackSnackBar.showError(
+                                          context,
+                                          'Maksimal stok tercapai (${product.stock} ${product.unit}).',
                                         );
                                       }
                                     },
@@ -288,7 +281,7 @@ class BuyerProductCard extends StatelessWidget {
                           return SizedBox(
                             width: double.infinity,
                             height: 28,
-                            child: ElevatedButton.icon(
+                            child: ElevatedButton(
                               key: ValueKey('add_to_cart_btn_${product.id}'),
                               onPressed: () {
                                 if (onAddToCart != null) {
@@ -296,49 +289,47 @@ class BuyerProductCard extends StatelessWidget {
                                   return;
                                 }
 
-                                final auth = AuthController();
-                                if (!auth.isAuthenticated) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text(
-                                        'Silakan masuk terlebih dahulu untuk belanja.',
-                                      ),
-                                      action: SnackBarAction(
-                                        label: 'Masuk',
-                                        onPressed: () => Navigator.of(context)
-                                            .pushNamed(AppRouter.login),
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-
                                 final res = cart.addToCart(product);
-                                if (!res.isSuccess) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(res.message)),
+                                if (!context.mounted) return;
+                                if (res.isSuccess) {
+                                  CartFeedbackSnackBar.showAddedToCart(context);
+                                } else {
+                                  CartFeedbackSnackBar.showError(
+                                    context,
+                                    res.message,
                                   );
                                 }
                               },
-                              icon: const Icon(
-                                Icons.add_shopping_cart_rounded,
-                                size: 12,
-                              ),
-                              label: const Text(
-                                '+ Keranjang',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
-                                padding: EdgeInsets.zero,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 elevation: 0,
+                              ),
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      size: 12,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      '+ Keranjang',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           );

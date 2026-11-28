@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../core/errors/app_exception.dart';
+import '../../data/datasources/local/auth_local_datasource.dart';
+import '../../data/models/auth_user_model.dart';
 import '../../data/models/cart_item_model.dart';
 import '../../data/models/order_model.dart';
 import '../../data/models/product_model.dart';
@@ -53,15 +57,143 @@ class CartController extends ChangeNotifier {
   CartController._internal()
       : _orderRepository = OrderRepositoryImpl(),
         _productController = ProductController(),
-        _authController = AuthController();
+        _authController = AuthController() {
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
+    _authController.addListener(_onAuthChanged);
+  }
+
+  static const String guestCartUserId = '__guest_local__';
 
   OrderRepository _orderRepository;
   ProductController _productController;
   AuthController _authController;
+  final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
+  String? _lastAuthenticatedUserId;
 
   /// Penyimpanan keranjang belanja terisolasi berbasis user ID
-  /// Menjamin pembeli lain tidak dapat mengakses keranjang pengguna pertama
+  /// (`__guest_local__` khusus keranjang lokal Guest sebelum Login Gate checkout).
   final Map<String, List<CartItemModel>> _userCarts = {};
+  final Set<String> _hydratedUserCarts = {};
+  final Set<String> _persistedInCurrentRun = {};
+
+  String? _resolveAuthenticatedUserId() {
+    if (!_authController.isAuthenticated ||
+        _authController.currentUser == null) {
+      return null;
+    }
+    final id = _authController.currentUser!.id.trim();
+    return id.isEmpty ? null : id;
+  }
+
+  void _onAuthChanged() {
+    final currentAuthId = _resolveAuthenticatedUserId();
+    if (currentAuthId == _lastAuthenticatedUserId) return;
+    _lastAuthenticatedUserId = currentAuthId;
+
+    if (currentAuthId != null && _authController.userRole != UserRole.cashier) {
+      mergeGuestCartToActiveUser(notify: false);
+      if (_localDataSource.isEnabled) {
+        unawaited(restoreFromStorage());
+      }
+    }
+    notifyListeners();
+  }
+
+  void _persistCart(String uid) {
+    if (uid.trim().isEmpty) return;
+    _persistedInCurrentRun.add(uid);
+    final list = List<CartItemModel>.from(_userCarts[uid] ?? const []);
+    unawaited(_localDataSource.saveCartItems(userId: uid, items: list));
+  }
+
+  /// Memulihkan keranjang tersimpan milik pengguna aktif (atau keranjang lokal Guest) saat app restart.
+  Future<void> restoreFromStorage() async {
+    final uid = activeUserId;
+    if (uid.trim().isEmpty) return;
+
+    var changed = false;
+    if (!_hydratedUserCarts.contains(uid) &&
+        !_persistedInCurrentRun.contains(uid)) {
+      _hydratedUserCarts.add(uid);
+      final items = await _localDataSource.loadCartItems(uid);
+      if (items.isNotEmpty) {
+        _mergeItemsIntoBucket(uid, items);
+        changed = true;
+      }
+    }
+
+    if (_authController.isAuthenticated &&
+        _authController.userRole != UserRole.cashier &&
+        !_persistedInCurrentRun.contains(guestCartUserId)) {
+      final persistedGuest =
+          await _localDataSource.loadCartItems(guestCartUserId);
+      if (persistedGuest.isNotEmpty) {
+        _mergeItemsIntoBucket(uid, persistedGuest);
+        _persistedInCurrentRun.add(guestCartUserId);
+        await _localDataSource.saveCartItems(
+          userId: guestCartUserId,
+          items: const [],
+        );
+        _persistCart(uid);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _mergeItemsIntoBucket(String targetUid, List<CartItemModel> incoming) {
+    final bucket = _userCarts.putIfAbsent(targetUid, () => []);
+    for (final item in incoming) {
+      final currentProd = _productController.allProducts.firstWhere(
+        (p) => p.id == item.product.id,
+        orElse: () => item.product,
+      );
+      if (currentProd.stock <= 0) continue;
+      final existingIdx = bucket
+          .indexWhere((existing) => existing.product.id == currentProd.id);
+      if (existingIdx >= 0) {
+        final combined = bucket[existingIdx].quantity + item.quantity;
+        final capped =
+            combined > currentProd.stock ? currentProd.stock : combined;
+        bucket[existingIdx] = bucket[existingIdx].copyWith(
+          product: currentProd,
+          quantity: capped,
+        );
+      } else {
+        final capped = item.quantity > currentProd.stock
+            ? currentProd.stock
+            : item.quantity;
+        if (capped > 0) {
+          bucket.add(CartItemModel(product: currentProd, quantity: capped));
+        }
+      }
+    }
+  }
+
+  /// Memindahkan item keranjang lokal Guest ke akun Pembeli setelah Login Gate berhasil.
+  void mergeGuestCartToActiveUser({bool notify = true}) {
+    final uid = _resolveAuthenticatedUserId();
+    if (uid == null || _authController.userRole == UserRole.cashier) return;
+    final guestItems = _userCarts.remove(guestCartUserId);
+    if (guestItems == null || guestItems.isEmpty) {
+      unawaited(
+        _localDataSource.saveCartItems(
+          userId: guestCartUserId,
+          items: const [],
+        ),
+      );
+      return;
+    }
+    _mergeItemsIntoBucket(uid, guestItems);
+    _persistCart(uid);
+    unawaited(
+      _localDataSource.saveCartItems(
+        userId: guestCartUserId,
+        items: const [],
+      ),
+    );
+    if (notify) notifyListeners();
+  }
 
   bool _isCheckingOut = false;
   String? _errorMessage;
@@ -84,12 +216,17 @@ class CartController extends ChangeNotifier {
   }
 
   void setAuthController(AuthController controller) {
-    _authController = controller;
+    if (!identical(_authController, controller)) {
+      _authController.removeListener(_onAuthChanged);
+      _authController = controller;
+      _authController.addListener(_onAuthChanged);
+    }
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
     notifyListeners();
   }
 
-  /// User ID aktif dari sesi autentikasi
-  String get activeUserId => _authController.currentUser?.id ?? '';
+  /// User ID aktif dari sesi autentikasi, atau keranjang lokal Guest sebelum login.
+  String get activeUserId => _resolveAuthenticatedUserId() ?? guestCartUserId;
 
   /// Daftar item keranjang khusus untuk pengguna yang sedang aktif
   List<CartItemModel> get items {
@@ -121,15 +258,8 @@ class CartController extends ChangeNotifier {
 
   bool isInCart(String productId) => getQuantityForProduct(productId) > 0;
 
-  /// Tambah produk ke keranjang belanja pembeli
+  /// Tambah produk ke keranjang belanja lokal (Guest maupun Pembeli terautentikasi)
   AddToCartResult addToCart(ProductModel product, {int quantity = 1}) {
-    if (!_authController.isAuthenticated) {
-      return const AddToCartResult(
-        status: AddToCartStatus.unauthenticated,
-        message: 'Silakan masuk ke akun Anda untuk mulai berbelanja.',
-      );
-    }
-
     // Ambil data stok terkini dari ProductController
     final currentProduct = _productController.allProducts.firstWhere(
       (p) => p.id == product.id,
@@ -170,6 +300,7 @@ class CartController extends ChangeNotifier {
         quantity: safeQty,
       );
 
+      _persistCart(uid);
       notifyListeners();
 
       if (targetQty > currentProduct.stock) {
@@ -194,6 +325,7 @@ class CartController extends ChangeNotifier {
         quantity: safeQty,
       ));
 
+      _persistCart(uid);
       notifyListeners();
 
       if (quantity > currentProduct.stock) {
@@ -226,6 +358,7 @@ class CartController extends ChangeNotifier {
 
     if (newQuantity <= 0) {
       cartList.removeAt(index);
+      _persistCart(uid);
       notifyListeners();
       return true;
     }
@@ -240,6 +373,7 @@ class CartController extends ChangeNotifier {
         product: currentProduct,
         quantity: currentProduct.stock,
       );
+      _persistCart(uid);
       notifyListeners();
       return false; // Ditahan pada batas maksimal
     }
@@ -248,6 +382,7 @@ class CartController extends ChangeNotifier {
       product: currentProduct,
       quantity: newQuantity,
     );
+    _persistCart(uid);
     notifyListeners();
     return true;
   }
@@ -269,6 +404,7 @@ class CartController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.isEmpty) return;
     _userCarts[uid]?.removeWhere((i) => i.product.id == productId);
+    _persistCart(uid);
     notifyListeners();
   }
 
@@ -277,25 +413,45 @@ class CartController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.isEmpty) return;
     _userCarts[uid]?.clear();
+    _persistCart(uid);
+    notifyListeners();
+  }
+
+  /// Bersihkan state transien checkout/order saat pergantian peran tanpa
+  /// menghapus bucket keranjang terisolasi milik masing-masing pengguna.
+  void clearTransientState() {
+    _isCheckingOut = false;
+    _errorMessage = null;
+    _lastCreatedOrder = null;
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
     notifyListeners();
   }
 
   /// Bersihkan seluruh data memori keranjang (untuk teardown pengujian)
   void clearAll() {
     _userCarts.clear();
+    _hydratedUserCarts.clear();
+    _persistedInCurrentRun.clear();
     _isCheckingOut = false;
     _errorMessage = null;
     _lastCreatedOrder = null;
+    _lastAuthenticatedUserId = _resolveAuthenticatedUserId();
     notifyListeners();
   }
 
-  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54)
+  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54 / TMG-75)
   Future<OrderModel> checkout({
     required String deliveryType, // 'pickup', 'store_delivery', 'courier'
     required String shippingAddress,
     int shippingCost = 0,
+    int discount = 0,
+    int otherFee = 0,
+    String? courierCode,
+    String? rateQuoteId,
     String? paymentMethod = 'qris',
     String? notes,
+    String? buyerName,
+    String? buyerPhone,
   }) async {
     _errorMessage = null;
 
@@ -306,6 +462,16 @@ class CartController extends ChangeNotifier {
       throw Exception(msg);
     }
 
+    if (_orderRepository is OrderRepositoryImpl &&
+        (_authController.accessToken == null ||
+            _authController.accessToken!.trim().isEmpty)) {
+      const msg =
+          'Sesi login Anda tidak valid atau kedaluwarsa. Silakan masuk ulang.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw const ClientException(message: msg, statusCode: 401);
+    }
+
     final uid = activeUserId;
     final currentItems = List<CartItemModel>.from(_userCarts[uid] ?? []);
 
@@ -314,6 +480,31 @@ class CartController extends ChangeNotifier {
       _errorMessage = msg;
       notifyListeners();
       throw Exception(msg);
+    }
+
+    final user = _authController.currentUser!;
+    final resolvedName = (buyerName != null && buyerName.trim().isNotEmpty)
+        ? buyerName.trim()
+        : user.name.trim();
+    final resolvedPhone = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
+        ? buyerPhone.trim()
+        : (user.phoneNumber?.trim() ?? '');
+
+    if (deliveryType != 'pickup') {
+      if (shippingAddress.trim().isEmpty) {
+        const msg = 'Alamat pengantaran wajib diisi.';
+        _errorMessage = msg;
+        notifyListeners();
+        throw Exception(msg);
+      }
+      final digits = resolvedPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+      if (digits.length < 10 || digits.length > 15) {
+        const msg =
+            'Nomor HP aktif wajib diisi dengan benar sebelum checkout pengantaran.';
+        _errorMessage = msg;
+        notifyListeners();
+        throw Exception(msg);
+      }
     }
 
     // Validasi ketersediaan stok aktual sebelum submit
@@ -341,25 +532,26 @@ class CartController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final user = _authController.currentUser!;
       final subtotal = currentItems.fold(0, (sum, i) => sum + i.subtotal);
-      final total = subtotal + shippingCost;
+      final rawTotal = subtotal - discount + otherFee + shippingCost;
+      final total = rawTotal < 0 ? 0 : rawTotal;
       final idempotencyKey =
           'idemp-$uid-${DateTime.now().millisecondsSinceEpoch}';
 
       final order = await _orderRepository.createOrder(
         buyerId: uid,
-        buyerName: user.name,
-        buyerPhone:
-            (user.phoneNumber != null && user.phoneNumber!.trim().isNotEmpty)
-                ? user.phoneNumber!.trim()
-                : '081298765432',
+        buyerName: resolvedName,
+        buyerPhone: resolvedPhone,
         deliveryType: deliveryType,
         shippingAddress: shippingAddress,
         items: currentItems,
         subtotal: subtotal,
         shippingCost: shippingCost,
         totalAmount: total,
+        discount: discount,
+        otherFee: otherFee,
+        courierCode: courierCode,
+        rateQuoteId: rateQuoteId,
         paymentMethod: paymentMethod,
         notes: notes,
         idempotencyKey: idempotencyKey,
@@ -373,6 +565,7 @@ class CartController extends ChangeNotifier {
 
       // Kosongkan keranjang belanja pengguna yang berhasil checkout
       _userCarts[uid]?.clear();
+      _persistCart(uid);
       _lastCreatedOrder = order;
       _isCheckingOut = false;
       notifyListeners();

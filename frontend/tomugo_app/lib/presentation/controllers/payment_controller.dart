@@ -16,17 +16,20 @@ class PaymentController extends ChangeNotifier {
 
   PaymentRepository _repository;
   DuitkuInvoiceModel? _currentInvoice;
+  String? _currentOrderId;
   bool _isLoading = false;
   String? _errorMessage;
   bool _isPaid = false;
 
   DuitkuInvoiceModel? get currentInvoice => _currentInvoice;
+  String? get currentOrderId => _currentOrderId;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isPaid => _isPaid;
 
   void reset() {
     _currentInvoice = null;
+    _currentOrderId = null;
     _isLoading = false;
     _errorMessage = null;
     _isPaid = false;
@@ -42,6 +45,7 @@ class PaymentController extends ChangeNotifier {
     String? token,
   }) async {
     _isLoading = true;
+    _currentOrderId = orderId;
     _errorMessage = null;
     _isPaid = false;
     notifyListeners();
@@ -75,12 +79,18 @@ class PaymentController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final lookupId = (_currentOrderId != null && _currentOrderId!.isNotEmpty)
+          ? _currentOrderId!
+          : _currentInvoice!.reference;
       final paid = await _repository.checkTransactionStatus(
-        _currentInvoice!.reference,
+        lookupId,
         token: token,
       );
       _isPaid = paid;
       return paid;
+    } catch (e) {
+      _errorMessage = 'Gagal memeriksa status pembayaran: $e';
+      return false;
     } finally {
       _isLoading = false;
       notifyListeners();

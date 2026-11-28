@@ -6,14 +6,17 @@ enum UserRole {
   buyer('buyer', 'Pembeli'),
   owner('owner', 'Pemilik Toko'),
   cashier('cashier', 'Kasir'),
-  admin('admin', 'Administrator');
+  admin('admin', 'Administrator'),
+  unknown('unknown', 'Tidak Dikenal');
 
   final String value;
   final String label;
   const UserRole(this.value, this.label);
 
+  /// Mengubah string peran dari server menjadi enum secara fail-closed.
+  /// Nilai `null`, kosong, atau tidak dikenal dikembalikan sebagai [UserRole.unknown].
   static UserRole fromString(String? role) {
-    switch (role?.toLowerCase()) {
+    switch (role?.trim().toLowerCase()) {
       case 'pemilik':
       case 'owner':
         return UserRole.owner;
@@ -24,8 +27,9 @@ enum UserRole {
         return UserRole.admin;
       case 'pembeli':
       case 'buyer':
-      default:
         return UserRole.buyer;
+      default:
+        return UserRole.unknown;
     }
   }
 }

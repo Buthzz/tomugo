@@ -129,38 +129,40 @@ class PosProductGridCard extends StatelessWidget {
           ),
 
           // Deskripsi Produk (Nama, Kategori/Satuan, Harga Jual)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${product.name} ${product.unit}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: isOutOfStock
-                        ? AppColors.textMuted
-                        : AppColors.textPrimary,
-                    height: 1.2,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${product.name} ${product.unit}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: isOutOfStock
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  product.formattedSellingPrice,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                  const SizedBox(height: 4),
+                  Text(
+                    product.formattedSellingPrice,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-
-          const Spacer(),
 
           // Aksi Keranjang Kasir (Tombol Tambah atau Counter Qty)
           Padding(
@@ -187,23 +189,33 @@ class PosProductGridCard extends StatelessWidget {
                     ? SizedBox(
                         width: double.infinity,
                         height: 34,
-                        child: ElevatedButton.icon(
+                        child: ElevatedButton(
                           onPressed: canAddMore ? onAddToCart : null,
-                          icon: const Icon(Icons.add_shopping_cart_rounded,
-                              size: 14),
-                          label: const Text(
-                            'Tambah',
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
-                            padding: EdgeInsets.zero,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
                             elevation: 0,
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.add_shopping_cart_rounded, size: 14),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Tambah',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       )

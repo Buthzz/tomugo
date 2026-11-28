@@ -72,19 +72,22 @@ func main() {
 	var transactionRepo = repositoryimpl.NewTransactionRepository(db)
 	var storeRepo = repositoryimpl.NewStoreRepository(db)
 	var orderRepo = repositoryimpl.NewOrderRepository(db)
+	var weeklySalesRepo = repositoryimpl.NewWeeklySalesRepository(db)
+	var reportRepo = repositoryimpl.NewReportRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
 	userService := service.NewUserService(userRepo)
 	storeService := service.NewStoreService(storeRepo)
-	productService := service.NewProductService(productRepo)
+	productService := service.NewProductServiceWithSales(productRepo, weeklySalesRepo)
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
 	paymentService := service.NewPaymentService(duitkuClient, orderRepo, stockRepo)
 	storageService := storage.NewR2Storage(&cfg.R2)
 	orderService := service.NewOrderService(orderRepo, productRepo, stockRepo, userRepo)
+	reportService := service.NewReportService(reportRepo)
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
@@ -99,6 +102,7 @@ func main() {
 	transactionHandler := v1.NewTransactionHandler(transactionService)
 	paymentHandler := v1.NewPaymentHandler(paymentService)
 	orderHandler := v1.NewOrderHandler(orderService)
+	reportHandler := v1.NewReportHandler(reportService)
 
 	// 8. Daftarkan router
 	router := v1.SetupRouter(v1.RouterConfig{
@@ -110,6 +114,7 @@ func main() {
 		TransactionHandler: transactionHandler,
 		PaymentHandler:     paymentHandler,
 		OrderHandler:       orderHandler,
+		ReportHandler:      reportHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,
 		AuthMiddleware:     authMiddleware,
