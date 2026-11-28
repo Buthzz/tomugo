@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
-import '../../../controllers/auth_controller.dart';
 import '../../../controllers/cart_controller.dart';
+import '../../../widgets/cart_feedback_snackbar.dart';
 import 'product_thumbnail.dart';
 
 /// Kartu Produk Pembeli untuk Tampilan Daftar / List View (TMG-44 / TMG-45 / TMG-54)
@@ -225,13 +224,9 @@ class BuyerProductListCard extends StatelessWidget {
                                 onTap: () {
                                   final ok = cart.incrementQuantity(product.id);
                                   if (!ok) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Maksimal stok tercapai (${product.stock} ${product.unit}).',
-                                        ),
-                                        duration: const Duration(seconds: 1),
-                                      ),
+                                    CartFeedbackSnackBar.showError(
+                                      context,
+                                      'Maksimal stok tercapai (${product.stock} ${product.unit}).',
                                     );
                                   }
                                 },
@@ -263,27 +258,14 @@ class BuyerProductListCard extends StatelessWidget {
                               return;
                             }
 
-                            final auth = AuthController();
-                            if (!auth.isAuthenticated) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text(
-                                    'Silakan masuk terlebih dahulu untuk belanja.',
-                                  ),
-                                  action: SnackBarAction(
-                                    label: 'Masuk',
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(AppRouter.login),
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-
                             final res = cart.addToCart(product);
-                            if (!res.isSuccess) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(res.message)),
+                            if (!context.mounted) return;
+                            if (res.isSuccess) {
+                              CartFeedbackSnackBar.showAddedToCart(context);
+                            } else {
+                              CartFeedbackSnackBar.showError(
+                                context,
+                                res.message,
                               );
                             }
                           },

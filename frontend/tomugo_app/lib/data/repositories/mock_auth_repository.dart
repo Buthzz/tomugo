@@ -116,6 +116,25 @@ class MockAuthRepository implements AuthRepository {
     );
   }
 
+  /// Pergantian peran demonstrasi lokal terisolasi (tanpa kredensial di lapisan UI).
+  Future<AuthResult> switchDemoRole(UserRole targetRole) async {
+    await Future<void>.delayed(Duration.zero);
+    final match = _registeredAccounts.values.where(
+      (entry) => entry.user.isActive && entry.user.role == targetRole,
+    );
+    if (match.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Peran demonstrasi tidak tersedia pada repositori lokal.',
+      );
+    }
+    _currentUser = match.first.user;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: _currentUser,
+    );
+  }
+
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
@@ -124,45 +143,35 @@ class MockAuthRepository implements AuthRepository {
     // Simulasi interaksi Google Account Picker
     await Future.delayed(const Duration(milliseconds: 350));
 
-    if (emailOrToken != null && emailOrToken.isNotEmpty) {
-      final clean = emailOrToken.toLowerCase();
-      if (clean.contains('owner') || clean.contains('pemilik')) {
-        const user = AuthUser(
-          id: 'usr-google-owner-001',
-          email: 'owner@tomugo.com',
-          name: 'Pemilik Toko',
-          role: UserRole.owner,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
-        _currentUser = user;
-        return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else if (clean.contains('kasir') || clean.contains('cashier')) {
-        const user = AuthUser(
-          id: 'usr-google-cashier-001',
-          email: 'kasir@tomugo.com',
-          name: 'Kasir Toko',
-          role: UserRole.cashier,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
-        _currentUser = user;
-        return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else {
-        final emailPart = emailOrToken.contains('@')
-            ? emailOrToken.split('@')[0]
-            : emailOrToken;
-        final user = AuthUser(
-          id: 'usr-google-buyer-001',
-          email: emailOrToken,
-          name: emailPart,
-          role: UserRole.buyer,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
+    if (emailOrToken != null && emailOrToken.trim().isNotEmpty) {
+      final clean = emailOrToken.trim().toLowerCase();
+      final registered = _registeredAccounts[clean];
+      if (registered != null) {
+        if (!registered.user.isActive) {
+          return const AuthResult(
+            status: AuthStatus.accountDisabled,
+            errorMessage:
+                'Akun Anda telah dinonaktifkan oleh pemilik toko. Hubungi pemilik untuk mengaktifkan kembali akses.',
+          );
+        }
+        final user =
+            registered.user.copyWith(authProvider: AuthProvider.google);
         _currentUser = user;
         return AuthResult(status: AuthStatus.authenticated, user: user);
       }
+
+      // Tidak pernah menentukan role Owner/Kasir dari substring email dummy
+      final emailPart = clean.contains('@') ? clean.split('@').first : clean;
+      final user = AuthUser(
+        id: 'usr-google-buyer-001',
+        email: clean,
+        name: emailPart,
+        role: UserRole.buyer,
+        isProfileComplete: true,
+        authProvider: AuthProvider.google,
+      );
+      _currentUser = user;
+      return AuthResult(status: AuthStatus.authenticated, user: user);
     }
 
     final selectedCase = mockCase ?? _activeMockCase;
@@ -411,6 +420,11 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> getCurrentUser() async {
+    return _currentUser;
+  }
+
+  @override
+  Future<AuthUser?> fetchProfile() async {
     return _currentUser;
   }
 

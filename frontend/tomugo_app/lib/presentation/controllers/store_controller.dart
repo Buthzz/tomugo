@@ -25,13 +25,33 @@ class StoreController extends ChangeNotifier {
   StoreModel get store => _store;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  bool get hasSyncedFromServer => _repository is StoreRepositoryImpl
+      ? (_repository as StoreRepositoryImpl).hasSyncedFromServer
+      : _errorMessage == null && _store.id.isNotEmpty;
+
+  void setRepository(StoreRepository repository) {
+    _repository = repository;
+  }
+
+  @visibleForTesting
+  void resetForTesting({StoreRepository? repository}) {
+    _repository = repository ?? StoreRepositoryImpl();
+    _store = const StoreModel();
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   Future<StoreModel> loadStoreInfo() async {
     _isLoading = true;
     try {
       final info = await _repository.getStoreInfo();
       _store = info;
-      _errorMessage = null;
+      if (_repository is StoreRepositoryImpl) {
+        _errorMessage = (_repository as StoreRepositoryImpl).lastErrorMessage;
+      } else {
+        _errorMessage = null;
+      }
     } catch (e) {
       _errorMessage = 'Gagal memuat informasi toko: $e';
     } finally {
@@ -74,7 +94,10 @@ class StoreController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal menyimpan perubahan informasi toko: $e';
+      _errorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+      if (_errorMessage!.isEmpty) {
+        _errorMessage = 'Gagal menyimpan perubahan informasi toko.';
+      }
       _isLoading = false;
       notifyListeners();
       return false;

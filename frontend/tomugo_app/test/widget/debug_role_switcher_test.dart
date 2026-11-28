@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/network/api_client.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
@@ -7,6 +8,7 @@ import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
@@ -60,6 +62,9 @@ class _FakeProdAuthRepository implements AuthRepository {
   Future<AuthUser?> getCurrentUser() async => null;
 
   @override
+  Future<AuthUser?> fetchProfile() async => null;
+
+  @override
   Future<AuthUser?> updateProfile(
           {String? name, String? phoneNumber, String? avatarUrl}) async =>
       null;
@@ -108,12 +113,71 @@ class _FakeProdAuthRepository implements AuthRepository {
       true;
 }
 
+/// Stub ApiClient untuk memverifikasi alur debug role switch melalui AuthRepositoryImpl
+class _StubDebugApiClient implements ApiClient {
+  @override
+  Future<Map<String, dynamic>> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    final map = body as Map<String, dynamic>? ?? {};
+    final token = (map['id_token'] ?? '').toString();
+    final email = token.replaceFirst('mock-google-', '');
+    final role = email.startsWith('owner@')
+        ? 'pemilik'
+        : (email.startsWith('kasir@') ? 'kasir' : 'pembeli');
+    return {
+      'success': true,
+      'data': {
+        'access_token': 'jwt-debug-$role',
+        'refresh_token': 'ref-debug-$role',
+        'user': {
+          'id': 'usr-debug-$role',
+          'email': email,
+          'name': 'Akun Uji $role',
+          'role': role,
+          'is_active': true,
+        },
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(String endpoint,
+          {Map<String, String>? queryParameters,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> put(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> patch(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> delete(String endpoint,
+          {Map<String, String>? headers, Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+}
+
 void main() {
   late AuthController authController;
 
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   void configureViewport(WidgetTester tester,
@@ -447,8 +511,11 @@ void main() {
         (WidgetTester tester) async {
       configureViewport(tester);
 
-      // Pasang AuthRepositoryImpl dengan fallback aktif
-      final prodRepo = AuthRepositoryImpl();
+      // Pasang AuthRepositoryImpl mode non-produksi terisolasi (tanpa menyentuh host produksi)
+      final prodRepo = AuthRepositoryImpl(
+        apiClient: _StubDebugApiClient(),
+        enableDebugRoleSwitch: true,
+      );
       authController.setRepository(prodRepo);
 
       // Mulai sebagai Owner
@@ -505,6 +572,49 @@ void main() {
       expect(authController.userRole, UserRole.buyer);
       expect(authController.currentUser?.email, 'buyer@tomugo.com');
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets(
+        '11. AuthRepositoryImpl default (konfigurasi produksi) menolak mock switch peran dan tidak mengirim token mock-*',
+        (WidgetTester tester) async {
+      configureViewport(tester);
+
+      final prodDefaultRepo =
+          AuthRepositoryImpl(apiClient: _StubDebugApiClient());
+      authController.setRepository(prodDefaultRepo);
+
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-owner-real',
+        email: 'owner@tomugo.com',
+        name: 'Pemilik Toko',
+        role: UserRole.owner,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: OwnerHeader(
+              title: 'Dashboard Toko',
+              subtitle: 'Ringkasan operasional',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Mode mock tidak tersedia pada lingkungan ini'),
+        findsOneWidget,
+      );
+      expect(find.text('Uji sebagai Kasir'), findsNothing);
+
+      final directResult =
+          await authController.debugSwitchRole(email: 'owner@tomugo.com');
+      expect(directResult.status, AuthStatus.authFailed);
     });
   });
 }

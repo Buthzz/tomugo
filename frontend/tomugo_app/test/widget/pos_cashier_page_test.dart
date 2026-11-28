@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/theme/app_theme.dart';
+import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/pos_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/owner/pos_cashier_page.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
+    final auth = AuthController(repository: MockAuthRepository());
+    auth.reset();
+    await auth.loginWithEmailPassword(
+      email: 'kasir@tomugo.com',
+      password: 'password123',
+    );
     ProductController().resetDefaultProducts();
     PosController().resetDemoData();
+  });
+
+  tearDown(() {
+    AuthController().reset();
   });
 
   testWidgets('Memuat PosCashierPage dan menambahkan produk ke keranjang',

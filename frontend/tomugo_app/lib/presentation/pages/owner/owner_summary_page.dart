@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/guided_tour_model.dart';
+import '../../controllers/auth_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/guided_tour_scope.dart';
+import '../auth/access_denied_page.dart';
 import 'pos_cashier_page.dart';
 import 'widgets/owner_header.dart';
 
@@ -12,6 +17,15 @@ class OwnerSummaryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/dashboard')) {
+      return const AccessDeniedPage(
+        featureName: 'Ringkasan Omzet Toko',
+        requiredRole: 'Pemilik Toko',
+      );
+    }
+
     final productController = ProductController();
     final posController = PosController();
 
@@ -29,17 +43,21 @@ class OwnerSummaryPage extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
-          body: Column(
-            children: [
-              // Header Ringkasan
-              const OwnerHeader(
-                title: 'Selamat pagi, Ibu Muttayah',
-                subtitle: 'Ringkasan toko hari ini',
-              ),
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                // Header Ringkasan
+                OwnerHeader(
+                  title: 'Selamat pagi, Ibu Muttayah',
+                  subtitle: 'Ringkasan toko hari ini',
+                  settingsButtonKey: GuidedTourScope.keyOf(
+                    context,
+                    TourTargetId.ownerSettingsButton,
+                  ),
+                ),
 
-              // Konten Ringkasan
-              Expanded(
-                child: SingleChildScrollView(
+                // Konten Ringkasan
+                Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,6 +93,10 @@ class OwnerSummaryPage extends StatelessWidget {
 
                       // Kartu Penjualan Hari Ini (Dinamis dari PosController)
                       Container(
+                        key: GuidedTourScope.keyOf(
+                          context,
+                          TourTargetId.ownerSummarySalesCard,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(16),
@@ -335,8 +357,8 @@ class OwnerSummaryPage extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

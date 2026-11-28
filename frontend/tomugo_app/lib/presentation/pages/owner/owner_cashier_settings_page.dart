@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
+import '../auth/access_denied_page.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / TMG-15)
@@ -34,7 +39,11 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
-    _loadCashiers();
+    if (_authController.isAuthenticated &&
+        RouteGuard.hasPermission(
+            _authController.userRole, '/owner/cashier_settings')) {
+      _loadCashiers();
+    }
   }
 
   void _loadCashiers() async {
@@ -842,7 +851,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         return;
                       }
 
-                      await _storeController.updateStoreInfo(
+                      final saved = await _storeController.updateStoreInfo(
                         name: name,
                         address: address,
                         phone: phone,
@@ -851,6 +860,13 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                       );
 
                       if (!mounted) return;
+                      if (!saved) {
+                        setSheetState(() {
+                          validationError = _storeController.errorMessage ??
+                              'Gagal menyimpan perubahan informasi toko.';
+                        });
+                        return;
+                      }
                       Navigator.of(ctx).pop();
                       setState(() {});
 
@@ -1079,6 +1095,14 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.hasPermission(
+            _authController.userRole, '/owner/cashier_settings')) {
+      return const AccessDeniedPage(
+        featureName: 'Pengaturan Akun Kasir & Toko',
+        requiredRole: 'Pemilik Toko',
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Column(
@@ -1158,7 +1182,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   if (_selectedTab == 1) ...[
                     _buildStoreInfoSection(),
                   ] else ...[
-                    // Tombol + Buat Akun
+                    // Tombol Buat Akun
                     const Text(
                       'Hanya pemilik yang dapat membuat akun',
                       style: TextStyle(
@@ -1168,13 +1192,21 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
+                        key: const ValueKey('owner_create_cashier_button'),
                         onPressed: _showAddCashierDialog,
                         icon: const Icon(Icons.add, size: 20),
-                        label: const Text('+ Buat akun'),
+                        label: const Text(
+                          'Buat akun',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -1194,11 +1226,17 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Akun kasir',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              const Expanded(
+                                child: Text(
+                                  'Akun kasir',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
@@ -1323,38 +1361,39 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                   ),
                                   const SizedBox(height: 14),
 
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
-                                      Expanded(
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            if (isActive) {
-                                              _showDeactivateConfirmationDialog(
-                                                  cashier);
-                                            } else {
-                                              _showActivateConfirmationDialog(
-                                                  cashier);
-                                            }
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isActive
-                                                ? AppColors.danger
-                                                : AppColors.primary,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 10),
-                                          ),
-                                          child: Text(
-                                            isActive
-                                                ? 'Nonaktifkan akun'
-                                                : 'Aktifkan akun',
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.bold),
-                                          ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          if (isActive) {
+                                            _showDeactivateConfirmationDialog(
+                                                cashier);
+                                          } else {
+                                            _showActivateConfirmationDialog(
+                                                cashier);
+                                          }
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: isActive
+                                              ? AppColors.danger
+                                              : AppColors.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 10),
+                                        ),
+                                        child: Text(
+                                          isActive
+                                              ? 'Nonaktifkan akun'
+                                              : 'Aktifkan akun',
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       OutlinedButton.icon(
                                         onPressed: () =>
                                             _showEditCashierDialog(cashier),
@@ -1370,7 +1409,6 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                               horizontal: 10, vertical: 10),
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
                                       IconButton(
                                         onPressed: () =>
                                             _showDeleteConfirmationDialog(
@@ -1421,53 +1459,113 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                         ),
                       ],
                     ),
-                  ],
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 18),
 
-                  // Kartu Reset Data Pengujian (Demo Tool)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
+                    // Kartu Putar Ulang Panduan Penggunaan dari Pengaturan (TMG-88)
+                    Material(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Alat Pengujian Demo Frontend',
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        key: const ValueKey('settings_guided_tour_tile'),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.explore_outlined,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          'Panduan Penggunaan',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
+                        subtitle: const Text(
+                          'Buka kembali tur fitur toko untuk Pemilik Toko',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _resetDemoState,
-                          icon: const Icon(Icons.restart_alt_rounded,
-                              size: 18, color: AppColors.danger),
-                          label: const Text('Reset Data Demo ke Kondisi Awal'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.danger,
-                            side: const BorderSide(color: AppColors.danger),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                          ),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textSecondary,
                         ),
-                      ],
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                          GuidedTourController().startManualReplay(
+                            allowedShellRoles: const {TourRole.owner},
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                  ],
+                  // Kartu Reset Data Pengujian (Demo Tool - hanya debug/non-release)
+                  if (!kReleaseMode && kDebugMode) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Alat Pengujian Demo Frontend',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _resetDemoState,
+                              icon: const Icon(Icons.restart_alt_rounded,
+                                  size: 18, color: AppColors.danger),
+                              label: const Text(
+                                'Reset Data Demo ke Kondisi Awal',
+                                softWrap: true,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.danger,
+                                side: const BorderSide(color: AppColors.danger),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 10),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/address_model.dart';
 import 'auth_controller.dart';
 
@@ -20,9 +22,27 @@ class AddressController extends ChangeNotifier {
     return _instance;
   }
 
-  AddressController._internal() : _authController = AuthController();
+  AddressController._internal() : _authController = AuthController() {
+    _lastActiveUserId = activeUserId;
+    _authController.addListener(_onAuthChanged);
+  }
 
   AuthController _authController;
+  final AuthLocalDataSource _localDataSource = AuthLocalDataSource();
+  String _lastActiveUserId = '';
+
+  void _onAuthChanged() {
+    final currentId = activeUserId;
+    if (currentId == _lastActiveUserId) return;
+    _lastActiveUserId = currentId;
+    _deliveryMethod = DeliveryMethod.delivery;
+    if (currentId.isNotEmpty &&
+        _localDataSource.isEnabled &&
+        !_userAddresses.containsKey(currentId)) {
+      unawaited(restoreFromStorage());
+    }
+    notifyListeners();
+  }
 
   /// Penyimpanan alamat per user id
   final Map<String, List<AddressModel>> _userAddresses = {};
@@ -33,12 +53,50 @@ class AddressController extends ChangeNotifier {
   /// Metode pengantaran aktif: Diantar atau Ambil di Toko
   DeliveryMethod _deliveryMethod = DeliveryMethod.delivery;
 
-  void setAuthController(AuthController controller) {
-    _authController = controller;
+  void _persistAddresses(String uid) {
+    if (uid.trim().isEmpty) return;
+    unawaited(_localDataSource.saveAddresses(
+      userId: uid,
+      addresses: List<AddressModel>.from(_userAddresses[uid] ?? const []),
+      selectedAddressId: _selectedAddressIds[uid],
+      deliveryMethod: _deliveryMethod.name,
+    ));
+  }
+
+  /// Memulihkan alamat dan preferensi pengiriman milik pengguna aktif.
+  Future<void> restoreFromStorage() async {
+    final uid = activeUserId;
+    if (uid.trim().isEmpty) return;
+    final state = await _localDataSource.loadAddresses(uid);
+    if (state.addresses.isNotEmpty) {
+      _userAddresses[uid] = List<AddressModel>.from(state.addresses);
+    }
+    if (state.selectedAddressId != null &&
+        state.selectedAddressId!.trim().isNotEmpty) {
+      _selectedAddressIds[uid] = state.selectedAddressId!.trim();
+    }
+    if (state.deliveryMethod == DeliveryMethod.pickup.name) {
+      _deliveryMethod = DeliveryMethod.pickup;
+    } else if (state.deliveryMethod == DeliveryMethod.delivery.name) {
+      _deliveryMethod = DeliveryMethod.delivery;
+    }
     notifyListeners();
   }
 
-  String get activeUserId => _authController.currentUser?.id ?? 'DEFAULT-USER';
+  void setAuthController(AuthController controller) {
+    if (!identical(_authController, controller)) {
+      _authController.removeListener(_onAuthChanged);
+      _authController = controller;
+      _authController.addListener(_onAuthChanged);
+    }
+    _lastActiveUserId = activeUserId;
+    notifyListeners();
+  }
+
+  String get activeUserId =>
+      (_authController.isAuthenticated && _authController.currentUser != null)
+          ? _authController.currentUser!.id
+          : '';
 
   DeliveryMethod get deliveryMethod => _deliveryMethod;
   bool get isDelivery => _deliveryMethod == DeliveryMethod.delivery;
@@ -47,20 +105,21 @@ class AddressController extends ChangeNotifier {
   void setDeliveryMethod(DeliveryMethod method) {
     if (_deliveryMethod != method) {
       _deliveryMethod = method;
+      _persistAddresses(activeUserId);
       notifyListeners();
     }
   }
 
-  /// Mengambil daftar alamat tersimpan untuk pembeli aktif
+  /// Mengambil daftar alamat tersimpan untuk pembeli aktif.
+  /// Selalu kosong bagi pengguna baru hingga pengguna menambahkan alamat sendiri
+  /// (tidak ada alamat dummy Rumah/Kost bawaan).
   List<AddressModel> get addresses {
     final uid = activeUserId;
-    if (!_userAddresses.containsKey(uid) || _userAddresses[uid]!.isEmpty) {
-      _seedDefaultAddresses(uid);
-    }
-    return List.unmodifiable(_userAddresses[uid] ?? []);
+    if (uid.isEmpty) return const [];
+    return List.unmodifiable(_userAddresses[uid] ?? const []);
   }
 
-  /// Mengambil alamat yang sedang dipilih saat ini
+  /// Mengambil alamat yang sedang dipilih saat ini (null bila pengguna belum memiliki alamat)
   AddressModel? get selectedAddress {
     final list = addresses;
     if (list.isEmpty) return null;
@@ -72,7 +131,7 @@ class AddressController extends ChangeNotifier {
       if (match.isNotEmpty) return match.first;
     }
 
-    // Fallback ke alamat utama (default)
+    // Fallback ke alamat utama (default) milik pengguna
     final defaultMatch = list.where((a) => a.isDefault);
     if (defaultMatch.isNotEmpty) {
       return defaultMatch.first;
@@ -84,13 +143,16 @@ class AddressController extends ChangeNotifier {
   /// Memilih alamat tertentu
   void selectAddress(String addressId) {
     final uid = activeUserId;
+    if (uid.isEmpty) return;
     _selectedAddressIds[uid] = addressId;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
-  /// Tambah alamat baru
+  /// Tambah alamat baru yang terikat pada akun pengguna aktif
   void addAddress(AddressModel newAddress) {
     final uid = activeUserId;
+    if (uid.isEmpty) return;
     _userAddresses.putIfAbsent(uid, () => []);
     var list = _userAddresses[uid]!;
 
@@ -99,18 +161,22 @@ class AddressController extends ChangeNotifier {
       list = list.map((a) => a.copyWith(isDefault: false)).toList();
     }
 
-    final finalAddress =
-        list.isEmpty ? newAddress.copyWith(isDefault: true) : newAddress;
+    final finalAddress = newAddress.copyWith(
+      userId: uid,
+      isDefault: list.isEmpty ? true : newAddress.isDefault,
+    );
 
     list.insert(0, finalAddress);
     _userAddresses[uid] = list;
     _selectedAddressIds[uid] = finalAddress.id;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
   /// Perbarui alamat yang sudah ada
   void updateAddress(AddressModel updatedAddress) {
     final uid = activeUserId;
+    if (uid.isEmpty) return;
     var list = _userAddresses[uid];
     if (list == null) return;
 
@@ -121,14 +187,16 @@ class AddressController extends ChangeNotifier {
       list = list.map((a) => a.copyWith(isDefault: false)).toList();
     }
 
-    list[index] = updatedAddress;
+    list[index] = updatedAddress.copyWith(userId: uid);
     _userAddresses[uid] = list;
+    _persistAddresses(uid);
     notifyListeners();
   }
 
   /// Hapus alamat
   void deleteAddress(String addressId) {
     final uid = activeUserId;
+    if (uid.isEmpty) return;
     final list = _userAddresses[uid];
     if (list == null) return;
 
@@ -144,12 +212,14 @@ class AddressController extends ChangeNotifier {
       }
     }
 
+    _persistAddresses(uid);
     notifyListeners();
   }
 
   /// Tetapkan sebagai alamat utama (default)
   void setDefaultAddress(String addressId) {
     final uid = activeUserId;
+    if (uid.isEmpty) return;
     var list = _userAddresses[uid];
     if (list == null) return;
 
@@ -159,45 +229,8 @@ class AddressController extends ChangeNotifier {
 
     _userAddresses[uid] = list;
     _selectedAddressIds[uid] = addressId;
+    _persistAddresses(uid);
     notifyListeners();
-  }
-
-  /// Inisialisasi data awal demo untuk pengalaman pengguna instan
-  void _seedDefaultAddresses(String uid) {
-    final rawName = _authController.currentUser?.name;
-    final userName = (rawName != null && rawName.trim().isNotEmpty)
-        ? rawName.trim()
-        : 'Rina Pembeli';
-    final rawPhone = _authController.currentUser?.phoneNumber;
-    final userPhone = (rawPhone != null && rawPhone.trim().isNotEmpty)
-        ? rawPhone.trim()
-        : '0812 9876 5432';
-
-    _userAddresses[uid] = [
-      AddressModel(
-        id: 'addr-seed-1-$uid',
-        userId: uid,
-        label: 'Rumah',
-        recipientName: userName,
-        phoneNumber: userPhone,
-        fullAddress: 'Jl. Raya Telang No. 45 RT 02 / RW 01',
-        district: 'Desa Kamal, Kec. Kamal, Bangkalan',
-        benchmark: 'Pagar hitam depan Musholla Al-Ikhlas',
-        isDefault: true,
-      ),
-      AddressModel(
-        id: 'addr-seed-2-$uid',
-        userId: uid,
-        label: 'Kost',
-        recipientName: userName,
-        phoneNumber: userPhone,
-        fullAddress: 'Gang Mawar No. 12 RT 01 / RW 03',
-        district: 'Desa Kamal, Kec. Kamal, Bangkalan',
-        benchmark: 'Rumah cat hijau dekat warung kopi pojok',
-        isDefault: false,
-      ),
-    ];
-    _selectedAddressIds[uid] = 'addr-seed-1-$uid';
   }
 
   /// Reset semua data untuk keperluan pengujian

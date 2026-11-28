@@ -60,6 +60,7 @@ class AppRouter {
             routeKey: '/buyer/home',
             featureName: 'Beranda Belanja Pembeli',
             requiredRoleName: 'Pembeli / Pemilik',
+            allowGuest: true,
             child: const BuyerMainScreen(),
           ),
         );
@@ -126,14 +127,14 @@ class AppRouter {
             routeKey: '/cart',
             featureName: 'Keranjang Belanja',
             requiredRoleName: 'Pembeli / Pemilik',
+            allowGuest: true,
             child: const CartPage(),
           ),
         );
 
       case checkout:
         return MaterialPageRoute(
-          builder: (ctx) => RouteGuard.protect(
-            context: ctx,
+          builder: (_) => RouteGuard.protectWithLoginGate(
             routeKey: '/checkout',
             featureName: 'Checkout Belanja',
             requiredRoleName: 'Pembeli / Pemilik',
@@ -143,8 +144,7 @@ class AppRouter {
 
       case orders:
         return MaterialPageRoute(
-          builder: (ctx) => RouteGuard.protect(
-            context: ctx,
+          builder: (_) => RouteGuard.protectWithLoginGate(
             routeKey: '/orders',
             featureName: 'Riwayat Pesanan',
             requiredRoleName: 'Pembeli / Pemilik',
@@ -192,8 +192,7 @@ class AppRouter {
           );
         }
         return MaterialPageRoute(
-          builder: (ctx) => RouteGuard.protect(
-            context: ctx,
+          builder: (_) => RouteGuard.protectWithLoginGate(
             routeKey: '/payment-instruction',
             featureName: 'Instruksi Pembayaran',
             requiredRoleName: 'Pembeli / Pemilik',
