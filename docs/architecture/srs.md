@@ -136,6 +136,14 @@ Dokumen ini disusun menjadi empat bab utama:
 - **Bab 3**: Menjabarkan seluruh kebutuhan teknis spesifik mencakup antarmuka eksternal, kebutuhan fungsional per modul, formula komputasi berbasis aturan (*rule-based*), spesifikasi skema basis data, dan atribut non-fungsional.
 - **Bab 4**: Menyajikan lampiran pendukung berupa matriks ketertelusuran kebutuhan (traceability matrix), model diagram analisis, dan notula konfirmasi wawancara pemilik toko (*Appendix C*).
 
+#### Tabel 2: Konvensi Penamaan Kode Keterlacakan (`TMG-114`)
+| Kode | Arti & Sumber | Penggunaan Wajib |
+| :--- | :--- | :--- |
+| **`PPL-xx`** | Kode *User Story* kebutuhan proyek (`PPL-01` s.d. `PPL-32`) | Judul dan label kartu Jira serta acuan skenario UAT |
+| **`REQ-x`** | Kode *Requirement* fungsional pada dokumen SRS (`REQ-AUTH-01` s.d. `REQ-DOC-02`) | Spesifikasi kebutuhan sistem & matriks keterlacakan |
+| **`TMG-xx`** | Kode kartu Jira resmi proyek TOMUGO (`TMG-10` s.d. `TMG-141`) | Nama branch kerja, pesan commit, dan judul Pull Request agar tertaut otomatis ke Jira |
+| **`TC-x` / `UAT-xx`** | Kode skenario pengujian QA (`docs/qa/test-cases.md`) dan UAT (`docs/qa/uat-script.md`) | Verifikasi acceptance criteria pada pengujian otomatis & lapangan |
+
 ---
 
 ## 2. DESKRIPSI KESELURUHAN (OVERALL DESCRIPTION)
@@ -506,29 +514,39 @@ Basis data relasional PostgreSQL v18 mengelola **9 tabel inti terpadu**:
 
 ## 4. INFORMASI PENDUKUNG (SUPPORTING INFORMATION)
 
-### Lampiran A: Matriks Ketertelusuran Kebutuhan (Traceability Matrix)
+### Lampiran A / Appendix B.5: Matriks Keterlacakan (`PPL-xx`, `REQ-x`, `TMG-xx`, dan Pengujian) (`TMG-114`)
 
-| ID Kebutuhan IEEE | Tiket Jira | Modul Teknis | Target Verifikasi / Test Suite | Status Siklus |
-| :--- | :--- | :--- | :--- | :---: |
-| **REQ-AUTH-01** | `TMG-18` | Auth Service / Controller | `TC-AUTH-001`, `auth_integration_test.go`, `auth_controller_test.dart` | **Done** |
-| **REQ-AUTH-02** | `TMG-19` | Middleware RBAC | `TC-AUTH-005`, `TC-AUTH-006`, `auth_role_test.go`, `rbac_navigation_test.dart`| **Done** |
-| **REQ-STORE-01**| `TMG-20` | Store Service / Handler | `store_test.go`, `01 - Get Store Info.bru`, `seed_store.sql` | **Done** |
-| **REQ-USER-02** | `TMG-20` | Cashier Service / Handler | `01 - List Cashiers.bru`, `02 - Create Cashier.bru` | **Done** |
-| **REQ-PROD-01**| `TMG-23` | Product Service / Repo | `catalog_test.go`, `product_model_regression_test.dart` | **Done** |
-| **REQ-PROD-02**| `TMG-23` | S3 Storage Client | `s3_test.go`, `imageutil/webp_converter.go` | **Done** |
-| **REQ-STK-01** | `TMG-32` | Stock Repo Atomik | `TC-STK-001`, `stock_test.go`, `stock_integration_test.go` | **Done** |
-| **REQ-STK-02** | `TMG-33` | Stock Movement Audit | `TC-STK-003`, `stock_handler_test.go` | **Done** |
-| **REQ-RULE-01**| `TMG-36` | Rule Engine Restock Alert | `TC-STK-005`, `low_stock_alert_test.go` | **Done** |
-| **REQ-POS-01** | `TMG-38` | Transaction Service | `TC-POS-001`, `transaction_pos_test.go`, `pos_controller_test.dart` | **Done** |
-| **REQ-POS-02** | `TMG-39` | Transaction Domain | `TC-POS-002`, `transaction_integration_test.go` | **Done** |
-| **REQ-POS-03** | `TMG-42` | Thermal Printing ESC/POS | `TC-POS-005`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
-| **REQ-ORD-01** | `TMG-44` | Public Catalog API | `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
-| **REQ-ORD-02** | `TMG-54` | Cart & Checkout Controller| `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
-| **REQ-PAY-01** | `TMG-111`| Duitku Sandbox Gateway | `payment_duitku_test.go`, `payment_integration_test.go`, Spike ADR-006 | **Done** |
-| **REQ-PAY-02** | `TMG-64` | Webhook Callback Handler | `02 - Duitku Webhook Callback Simulation.bru`, `duitku_client.go` | **Done** |
-| **REQ-PAY-03** | `TMG-63` | Desain State Machine & Rollback | `payment-gateway-design.md`, SRS Bab 3.2.7 & Lampiran B.3-B.4 | **Done** |
-| **REQ-DOC-01** | `TMG-30` | Dokumentasi SRS IEEE 830 | `docs/architecture/srs.md`, `SRS.md` | **Done** |
-| **REQ-DOC-02** | `TMG-101`| Scalar Docs & Bruno Bru | `docs_handler.go`, `/docs`, `docs/api/bruno/` | **Done** |
+Matriks berikut memetakan keterlacakan menyeluruh dari *User Story* (`PPL-xx`) $\rightarrow$ *Requirement* (`REQ-x`) $\rightarrow$ Kartu Jira (`TMG-xx`) $\rightarrow$ Skenario Pengujian (`TC-x` / `UAT-xx` / Test Suite):
+
+| User Story (`PPL-xx`) | ID Kebutuhan (`REQ-x`) | Kartu Jira (`TMG-xx`) | Modul Teknis | Skenario Pengujian / Test Suite | Status Siklus |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| `PPL-02`, `PPL-03` | **REQ-AUTH-01** | `TMG-15`, `TMG-17`, `TMG-18` | Auth Service / Controller | `TC-AUTH-001`, `UAT-10`, `auth_integration_test.go`, `auth_controller_test.dart` | **Done** |
+| `PPL-02`, `PPL-03` | **REQ-AUTH-02** | `TMG-15`, `TMG-19` | Middleware RBAC | `TC-AUTH-005`, `TC-AUTH-006`, `UAT-10`, `auth_role_test.go`, `rbac_navigation_test.dart` | **Done** |
+| `PPL-01`, `PPL-04` | **REQ-STORE-01** | `TMG-10`, `TMG-20` | Store Service / Handler | `UAT-10`, `store_test.go`, `01 - Get Store Info.bru`, `seed_store.sql` | **Done** |
+| `PPL-02`, `PPL-03` | **REQ-USER-01** | `TMG-15`, `TMG-18` | User Profile Service / Handler | `TC-AUTH-001`, `user_test.go`, `user_integration_test.go` | **Done** |
+| `PPL-02`, `PPL-03` | **REQ-USER-02** | `TMG-15`, `TMG-20` | Cashier Service / Handler | `user_test.go`, `01 - List Cashiers.bru`, `02 - Create Cashier.bru` | **Done** |
+| `PPL-05` | **REQ-PROD-01** | `TMG-23`, `TMG-24`, `TMG-25`, `TMG-26` | Product Service / Repo | `UAT-03`, `catalog_test.go`, `product_model_regression_test.dart` | **Done** |
+| `PPL-05` | **REQ-PROD-02** | `TMG-23`, `TMG-25`, `TMG-134`, `TMG-135` | S3 / R2 Storage Client | `UAT-03`, `s3_test.go`, `imageutil/webp_converter.go` | **Done** |
+| `PPL-06`, `PPL-07` | **REQ-STK-01** | `TMG-32`, `TMG-35`, `TMG-119` | Stock Repo Atomik | `TC-STK-001`, `TC-DB-006`, `UAT-04`, `stock_test.go`, `stock_integration_test.go` | **Done** |
+| `PPL-06`, `PPL-07` | **REQ-STK-02** | `TMG-32`, `TMG-33` | Stock Movement Audit | `TC-STK-003`, `UAT-04`, `stock_handler_test.go` | **Done** |
+| `PPL-08` | **REQ-RULE-01** | `TMG-36`, `TMG-37` | Rule Engine Restock Alert | `TC-STK-005`, `UAT-05`, `low_stock_alert_test.go` | **Done** |
+| `PPL-08` | **REQ-RULE-02** | `TMG-121` | Rekomendasi Restock SMA-3 | `restock_sma_test.go` (`TestCalculateSMA3`, `TestGetLowStockAlerts_WithSMA3Recommendation`) | **In Progress** |
+| `PPL-09`, `PPL-10` | **REQ-POS-01** | `TMG-38`, `TMG-40`, `TMG-41` | Transaction Service | `TC-POS-001`, `UAT-01`, `transaction_pos_test.go`, `pos_controller_test.dart` | **Done** |
+| `PPL-09`, `PPL-10` | **REQ-POS-02** | `TMG-38`, `TMG-39` | Transaction Domain | `TC-POS-002`, `UAT-01`, `transaction_integration_test.go` | **Done** |
+| `PPL-11` | **REQ-POS-03** | `TMG-42`, `TMG-43` | Thermal Printing ESC/POS | `TC-POS-005`, `UAT-02`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
+| `PPL-12` | **REQ-ORD-01** | `TMG-44`, `TMG-45`, `TMG-46`, `TMG-47` | Public Catalog API | `UAT-06`, `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
+| `PPL-13` s.d. `PPL-16` | **REQ-ORD-02** | `TMG-54`, `TMG-58`, `TMG-59` | Cart & Checkout Controller | `UAT-07`, `order_test.go`, `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
+| `PPL-21` s.d. `PPL-25` | **REQ-ORD-03** | `TMG-73`, `TMG-77`, `TMG-112`, `TMG-118` | Pengiriman, Ongkir & Resi | `UAT-09`, `shipping-rates-spike.md`, Bruno Orders | **To Do** |
+| `PPL-17` s.d. `PPL-20` | **REQ-PAY-01** | `TMG-62`, `TMG-64`, `TMG-111` | Duitku Sandbox Gateway | `UAT-08`, `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
+| `PPL-17` s.d. `PPL-20` | **REQ-PAY-02** | `TMG-62`, `TMG-64`, `TMG-120` | Webhook Callback Handler | `UAT-08`, `payment_duitku_test.go`, `02 - Duitku Webhook Callback Simulation.bru` | **Done** |
+| `PPL-17` s.d. `PPL-20` | **REQ-PAY-03** | `TMG-63` | State Machine Status Pesanan | `UAT-08`, `payment-gateway-design.md`, SRS Lampiran B.3-B.4 | **Done** |
+| `PPL-17` s.d. `PPL-20` | **REQ-PAY-04** | `TMG-63`, `TMG-120` | Rollback Stok Kedaluwarsa | `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
+| `PPL-17` s.d. `PPL-20` | **REQ-PAY-05** | `TMG-63`, `TMG-120` | Anti-Data Leakage Transaksi | `payment_duitku_test.go`, Security Scan CI | **Done** |
+| `PPL-26`, `PPL-27` | **REQ-REP-01** | `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82` | Laporan Penjualan & Laba | `UAT-11`, `TMG-82` (Unit & Integration Testing Laporan) | **To Do** |
+| `PPL-28` | **REQ-REP-02** | `TMG-83`, `TMG-84` | Produk Terlaris (5 Teratas) | `UAT-12`, `top_products_test.go` | **In Progress** |
+| `PPL-30` | **REQ-DOC-01** | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-114` | Dokumentasi SRS IEEE 830 | Review silang tim & verifikasi keterlacakan (`TMG-94`) | **In Progress** |
+| `PPL-29`, `PPL-30` | **REQ-DOC-02** | `TMG-101` | Scalar Docs & Bruno Bru | `docs_handler.go`, `/docs`, `docs/api/bruno/` | **Done** |
+| `PPL-32` | **REQ-UAT-01** | `TMG-85`, `TMG-86`, `TMG-116` | Uji Penerimaan Pemilik Toko | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`) | **In Progress** |
 
 ---
 
