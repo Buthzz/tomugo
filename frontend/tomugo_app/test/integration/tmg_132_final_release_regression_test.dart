@@ -895,7 +895,7 @@ void main() {
           name: 'User pembeli',
           role: UserRole.buyer,
           isProfileComplete: true,
-          token: 'jwt-pembeli-v100',
+          token: 'jwt-pembeli-v100', // gitleaks:allow
         ),
         refreshToken: 'ref-pembeli-v100',
       );
@@ -1046,7 +1046,7 @@ void main() {
         final transitioned = await orderRepo.updateOrderStatus(
           orderId: orderUuid,
           status: nextStatus,
-          token: 'jwt-kasir-v100',
+          token: 'jwt-kasir-v100', // gitleaks:allow
         );
         expect(transitioned?.status, equals(nextStatus));
       }
@@ -1124,7 +1124,7 @@ void main() {
       expect(pos.addToCart(targetProduct), isTrue);
       final tx = await pos.checkoutOnline(
         paidAmount: 10000,
-        token: 'jwt-kasir-v100',
+        token: 'jwt-kasir-v100', // gitleaks:allow
         paymentMethod: 'cash',
       );
       expect(tx?.totalAmount, equals(6200));
@@ -1156,7 +1156,7 @@ void main() {
         productId: prodUuid,
         newStock: 33,
         reason: 'Retest DEF-RC1-01',
-        token: 'jwt-pemilik-v100',
+        token: 'jwt-pemilik-v100', // gitleaks:allow
       );
       expect(ok, isTrue);
       final adjustCall = calls.lastWhere(
@@ -1322,11 +1322,13 @@ void main() {
         customerName: 'Rina',
         email: 'pembeli@tomugo.com',
         productDetails: 'Order Final',
-        token: 'jwt-pembeli-v100',
+        token: 'jwt-pembeli-v100', // gitleaks:allow
       );
       expect(inv?.reference, equals('DUITKU-REF-XYZ'));
 
-      final paid = await paymentCtrl.checkStatus(token: 'jwt-pembeli-v100');
+      final paid = await paymentCtrl.checkStatus(
+        token: 'jwt-pembeli-v100', // gitleaks:allow
+      );
       expect(paid, isTrue);
       expect(
         calls.any((c) =>
@@ -1354,7 +1356,7 @@ void main() {
           name: 'User pembeli',
           role: UserRole.buyer,
           isProfileComplete: true,
-          token: 'jwt-pembeli-v100',
+          token: 'jwt-pembeli-v100', // gitleaks:allow
         ),
         refreshToken: 'ref-valid',
       );
@@ -1367,7 +1369,7 @@ void main() {
           name: 'User pembeli',
           role: UserRole.buyer,
           isProfileComplete: true,
-          token: 'jwt-pembeli-v100',
+          token: 'jwt-pembeli-v100', // gitleaks:allow
         ),
       );
 
