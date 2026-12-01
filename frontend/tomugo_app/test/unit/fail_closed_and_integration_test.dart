@@ -110,17 +110,22 @@ void main() {
       expect(PaymentRepositoryImpl.resolveDuitkuMethodCode('va_bni'), 'I1');
       expect(PaymentRepositoryImpl.resolveDuitkuMethodCode('qris'), 'SP');
 
-      // Verify fallback endpoint parse
+      // Verify fallback endpoint & sandbox confirm payload
       apiClient.nextResponse = {
         'success': true,
         'data': {'is_paid': true, 'status': 'paid'},
       };
-      final paid = await repo.verifyOrderPayment('ord-uuid', token: 'jwt');
+      final paid = await repo.verifyOrderPayment(
+        'ord-uuid',
+        token: 'jwt',
+        confirmSandbox: true,
+      );
       expect(paid, isTrue);
       expect(
         apiClient.postEndpoints.last,
         ApiConstants.verifyOrderPayment('ord-uuid'),
       );
+      expect(apiClient.lastPostBody?['confirm_sandbox'], isTrue);
 
       // Fail closed on network failure
       apiClient.errorToThrow =

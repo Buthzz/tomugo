@@ -52,6 +52,10 @@ func (m *mockPaymentDuitkuClient) GetPaymentMethods(ctx context.Context, amount 
 	return []response.PaymentMethodItem{}, nil
 }
 
+func (m *mockPaymentDuitkuClient) Env() string {
+	return "sandbox"
+}
+
 func (m *mockPaymentDuitkuClient) CalculateCallbackSignature(amountStr, merchantOrderId string) string {
 	return "mock-sig"
 }

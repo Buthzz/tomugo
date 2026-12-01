@@ -2,6 +2,8 @@
 package v1
 
 import (
+	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -13,6 +15,15 @@ import (
 	"tomugo/backend/internal/pkg/response"
 	"tomugo/backend/internal/service"
 )
+
+func respondPaymentError(c *gin.Context, err error) {
+	var appErr *appErrors.AppError
+	if errors.As(err, &appErr) {
+		response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+		return
+	}
+	response.InternalServerError(c, "terjadi kesalahan pada layanan pembayaran")
+}
 
 // PaymentHandler mengelola seluruh endpoint transaksi pembayaran online Duitku.
 type PaymentHandler struct {
@@ -31,13 +42,13 @@ func NewPaymentHandler(svc service.PaymentService) *PaymentHandler {
 func (h *PaymentHandler) CreateInvoice(c *gin.Context) {
 	var req request.CreateInvoiceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		_ = c.Error(appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "payload pembuatan invoice tidak valid"))
+		respondPaymentError(c, appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "payload pembuatan invoice tidak valid"))
 		return
 	}
 
 	result, err := h.paymentService.CreateInvoice(c.Request.Context(), req)
 	if err != nil {
-		_ = c.Error(err)
+		respondPaymentError(c, err)
 		return
 	}
 
@@ -89,13 +100,13 @@ func (h *PaymentHandler) Callback(c *gin.Context) {
 func (h *PaymentHandler) CheckStatus(c *gin.Context) {
 	orderId := c.Param("orderId")
 	if orderId == "" {
-		_ = c.Error(appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "orderId tidak boleh kosong"))
+		respondPaymentError(c, appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "orderId tidak boleh kosong"))
 		return
 	}
 
 	status, err := h.paymentService.CheckStatus(c.Request.Context(), orderId)
 	if err != nil {
-		_ = c.Error(err)
+		respondPaymentError(c, err)
 		return
 	}
 
@@ -113,25 +124,31 @@ func (h *PaymentHandler) GetPaymentMethods(c *gin.Context) {
 
 	methods, err := h.paymentService.GetPaymentMethods(c.Request.Context(), amount)
 	if err != nil {
-		_ = c.Error(err)
+		respondPaymentError(c, err)
 		return
 	}
 
 	response.Success(c, http.StatusOK, "daftar metode pembayaran berhasil diambil", methods)
 }
 
-// VerifyOrderPayment adalah endpoint fallback untuk verifikasi status pembayaran pesanan secara proaktif ke Duitku.
+// VerifyOrderPayment adalah endpoint fallback untuk verifikasi status pembayaran pesanan ke Duitku atau konfirmasi Sandbox.
 // POST /api/v1/orders/:id/verify-payment
 func (h *PaymentHandler) VerifyOrderPayment(c *gin.Context) {
 	orderID, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		_ = c.Error(appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "ID pesanan tidak valid"))
+		respondPaymentError(c, appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "ID pesanan tidak valid"))
 		return
 	}
 
-	res, svcErr := h.paymentService.VerifyOrderPayment(c.Request.Context(), orderID)
+	var req request.VerifyOrderPaymentRequest
+	if bindErr := c.ShouldBindJSON(&req); bindErr != nil && !errors.Is(bindErr, io.EOF) {
+		respondPaymentError(c, appErrors.BadRequest(appErrors.ErrCodeInvalidRequest, "payload verifikasi pembayaran tidak valid"))
+		return
+	}
+
+	res, svcErr := h.paymentService.VerifyOrderPayment(c.Request.Context(), orderID, req.ConfirmSandbox)
 	if svcErr != nil {
-		_ = c.Error(svcErr)
+		respondPaymentError(c, svcErr)
 		return
 	}
 

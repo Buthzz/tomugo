@@ -1076,8 +1076,8 @@ paths:
     post:
       tags:
         - Orders (Pembeli)
-      summary: Verifikasi fallback status pembayaran order langsung ke Duitku
-      description: Melakukan pengecekan status tagihan langsung ke Duitku apabila callback webhook terlambat dan menyinkronkan status pesanan.
+      summary: Verifikasi status pembayaran order ke Duitku atau konfirmasi Sandbox
+      description: Melakukan pengecekan status tagihan ke Duitku apabila callback webhook terlambat, serta mendukung konfirmasi pelunasan langsung via `confirm_sandbox=true` khusus mode non-produksi (`DUITKU_ENV != production`) untuk tombol **Sudah Bayar**.
       security:
         - BearerAuth: []
       parameters:
@@ -1087,11 +1087,25 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOrderPaymentRequest"
       responses:
         "200":
-          description: Status pembayaran berhasil diverifikasi
+          description: Status pembayaran berhasil diverifikasi atau dikonfirmasi pada mode Sandbox
+        "400":
+          $ref: "#/components/responses/400BadRequest"
         "401":
           $ref: "#/components/responses/401Unauthorized"
+        "403":
+          description: Konfirmasi sandbox ditolak pada mode produksi (`DUITKU_ENV=production`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           $ref: "#/components/responses/404NotFound"
         "500":
@@ -2595,6 +2609,14 @@ components:
                 $ref: "#/components/schemas/StoreOrderSummaryItem"
             pagination:
               $ref: "#/components/schemas/PaginationMeta"
+
+    VerifyOrderPaymentRequest:
+      type: object
+      properties:
+        confirm_sandbox:
+          type: boolean
+          default: false
+          description: Jika `true` dan backend berjalan di mode non-produksi (`DUITKU_ENV != production`), menandai pesanan `pending_payment` menjadi `paid` di PostgreSQL untuk alur uji tombol Sudah Bayar. Ditolak dengan HTTP 403 pada mode produksi.
 
   responses:
     400BadRequest:

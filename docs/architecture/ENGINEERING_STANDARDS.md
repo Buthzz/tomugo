@@ -112,9 +112,9 @@ Seluruh nilai `amount` wajib diformat sebagai string bilangan bulat Rupiah tanpa
   - Transisi dari `pending_payment` ke `paid` hanya dieksekusi **satu kali** (idempoten). Webhook ganda tidak boleh memicu mutasi status atau efek samping berulang.
   - **Skenario Callback Terlambat**: Jika webhook valid dengan status `00` tiba ketika pesanan telah otomatis dibatalkan (`cancelled`), ubah status pesanan menjadi `paid_need_review` untuk audit pemilik toko, hindari mutasi status gagal buta atau overselling.
 
-### 4.3. Endpoint Fallback Verifikasi Status
+### 4.3. Endpoint Fallback Verifikasi & Konfirmasi Sandbox
 - Sediakan endpoint aktif bagi klien Flutter: `POST /api/v1/orders/:id/verify-payment`.
-- Endpoint ini memanggil langsung Duitku `transactionStatus` API untuk memastikan status pembayaran apabila callback webhook dari internet mengalami hambatan jaringan.
+- Endpoint ini memanggil langsung Duitku `transactionStatus` API untuk memastikan status pembayaran apabila callback webhook dari internet mengalami hambatan jaringan, dan mendukung `{ "confirm_sandbox": true }` khusus ketika `DUITKU_ENV != "production"` (wajib ditolak HTTP `403` saat `DUITKU_ENV == "production"`) untuk mempercepat alur uji tombol **"Sudah Bayar"**.
 
 ---
 

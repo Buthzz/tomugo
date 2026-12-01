@@ -171,8 +171,8 @@ flowchart TD
      - Langkah 4: Pastikan nama merchant adalah **TOKO MUTTOYAH / TOMUGO RETAIL** dan nominal pas `Rp38.500`.
      - Langkah 5: Masukkan PIN Anda. Notifikasi lunas akan otomatis diterima sistem.
   6. **Bottom Sticky Bar (SafeArea)**:
-     - Tombol Primer: `[ Cek Status Pembayaran ]` (ElevatedButton `#019FDE`, tinggi 48 dp, teks putih).
-     - Tombol Sekunder: `[ Batal & Kembali ke Beranda ]` (TextButton `#64748B`, 13 sp).
+     - Tombol Primer: `[ Sudah Bayar ]` (ElevatedButton `#019FDE`, tinggi 48 dp, teks putih; memanggil `POST /api/v1/orders/:id/verify-payment` dengan `confirm_sandbox: true` pada mode Sandbox sehingga pesanan tercatat `paid` dan langsung masuk ke antrean Kasir/Owner).
+     - Tombol Sekunder: `[ Lihat Rincian Pesanan ]` / `[ Batal & Kembali ke Beranda ]` (TextButton `#64748B`, 13 sp).
 
 ```text
 +-------------------------------------------------------+
@@ -191,7 +191,7 @@ flowchart TD
 |              NMID: ID1020000000001                    |
 |             TOKO MUTTOYAH (TOMUGO)                    |
 |                                                       |
-|             [ 📥 Unduh Gambar QR Code ]               |
+|           [ 📥 Simpan QR ]    [ Salin NMID ]          |
 +-------------------------------------------------------+
 | Cara Pembayaran:                                      |
 | 1. Buka aplikasi mobile banking / e-wallet Anda       |
@@ -200,8 +200,8 @@ flowchart TD
 | 4. Periksa nama merchant: TOKO MUTTOYAH               |
 | 5. Masukkan PIN dan selesaikan pembayaran             |
 +-------------------------------------------------------+
-| [             Cek Status Pembayaran                 ] |
-|              Batal & Kembali ke Beranda               |
+| [                   Sudah Bayar                     ] |
+|                 Lihat Rincian Pesanan                 |
 +-------------------------------------------------------+
 ```
 
@@ -231,7 +231,7 @@ flowchart TD
        4. Pastikan nama tertera: **TOMUGO - Budi Santoso** dan nominal pas `Rp38.500`.
        5. Masukkan PIN m-BCA untuk menyelesaikan transaksi.
   5. **Bottom Sticky Bar (SafeArea)**:
-     - Tombol Primer: `[ Cek Status Pembayaran ]` (ElevatedButton `#019FDE`, tinggi 48 dp).
+     - Tombol Primer: `[ Sudah Bayar ]` (ElevatedButton `#019FDE`, tinggi 48 dp).
 
 ```text
 +-------------------------------------------------------+
@@ -258,7 +258,7 @@ flowchart TD
 | 4. Periksa nama: TOMUGO - Budi Santoso                |
 | 5. Masukkan PIN m-BCA untuk menyelesaikan             |
 +-------------------------------------------------------+
-| [             Cek Status Pembayaran                 ] |
+| [                   Sudah Bayar                     ] |
 +-------------------------------------------------------+
 ```
 
@@ -300,7 +300,7 @@ flowchart TD
 |                                                       |
 |         [         Lihat Kode QR / VA          ]       |
 |                                                       |
-|         [       Cek Status Pembayaran         ]       |
+|         [             Sudah Bayar             ]       |
 |                                                       |
 +-------------------------------------------------------+
 ```
