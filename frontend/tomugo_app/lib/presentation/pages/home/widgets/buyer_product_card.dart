@@ -128,43 +128,48 @@ class BuyerProductCard extends StatelessWidget {
           // Area Detail & Aksi Kartu
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // Nama Produk & Satuan (Klik membuka detail)
-                  InkWell(
-                    onTap: onTap,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: product.isOutOfStock
-                                ? AppColors.textSecondary
-                                : AppColors.textPrimary,
-                            height: 1.2,
-                          ),
-                        ),
-                        if (product.unit.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            product.unit,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              color: AppColors.textSecondary,
+                  Flexible(
+                    child: InkWell(
+                      onTap: onTap,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: product.isOutOfStock
+                                    ? AppColors.textSecondary
+                                    : AppColors.textPrimary,
+                                height: 1.15,
+                              ),
                             ),
                           ),
+                          if (product.unit.isNotEmpty) ...[
+                            const SizedBox(height: 1),
+                            Text(
+                              product.unit,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
 
@@ -183,7 +188,7 @@ class BuyerProductCard extends StatelessWidget {
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
 
                       // Tombol Tambah ke Keranjang / Stepper Kuantitas
                       AnimatedBuilder(

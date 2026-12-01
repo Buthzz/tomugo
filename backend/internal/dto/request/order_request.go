@@ -16,6 +16,9 @@ type OrderItemInput struct {
 type CreateOrderRequest struct {
 	Items                 []OrderItemInput    `json:"items" binding:"required,min=1,dive"`
 	DeliveryType          entity.DeliveryType `json:"delivery_type" binding:"required,oneof=pickup store_delivery courier"`
+	BuyerName             string              `json:"buyer_name"`
+	BuyerPhone            string              `json:"buyer_phone"`
+	PaymentMethod         string              `json:"payment_method"`
 	ShippingAddress       string              `json:"shipping_address"`
 	DestinationPostalCode string              `json:"destination_postal_code"`
 	DestinationDistrict   string              `json:"destination_district"`

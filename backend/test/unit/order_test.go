@@ -581,6 +581,24 @@ func TestOrderService_CreateOrder(t *testing.T) {
 		Unit:      "sak",
 	})
 
+	t.Run("Gagal jika nomor telepon penerima kosong", func(t *testing.T) {
+		noPhoneBuyerID := uuid.New()
+		_ = uRepo.Create(ctx, &entity.User{
+			ID:    noPhoneBuyerID,
+			Name:  "Pembeli Tanpa HP",
+			Email: "nophone@gmail.com",
+			Phone: "",
+			Role:  entity.RoleBuyer,
+		})
+		_, err := orderSvc.CreateOrder(ctx, noPhoneBuyerID, request.CreateOrderRequest{
+			Items:        []request.OrderItemInput{{ProductID: prod1ID, Quantity: 1}},
+			DeliveryType: entity.DeliveryTypePickup,
+		})
+		if err == nil {
+			t.Fatalf("seharusnya gagal jika nomor telepon penerima kosong")
+		}
+	})
+
 	t.Run("Gagal jika keranjang belanja kosong", func(t *testing.T) {
 		req := request.CreateOrderRequest{
 			Items:        []request.OrderItemInput{},
@@ -786,6 +804,7 @@ func TestOrderService_CancellationAndStockRollback(t *testing.T) {
 	order, err := orderSvc.CreateOrder(ctx, buyerID, request.CreateOrderRequest{
 		Items:        []request.OrderItemInput{{ProductID: prodID, Quantity: 3}},
 		DeliveryType: entity.DeliveryTypePickup,
+		BuyerPhone:   "081234567890",
 	})
 	if err != nil {
 		t.Fatalf("gagal membuat pesanan: %v", err)

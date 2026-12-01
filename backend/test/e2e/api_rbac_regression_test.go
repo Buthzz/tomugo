@@ -888,6 +888,7 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 	orderRec := doJSONReq(router, http.MethodPost, "/api/v1/orders", buyerTok, request.CreateOrderRequest{
 		Items:                 []request.OrderItemInput{{ProductID: prodID, Quantity: 2}},
 		DeliveryType:          entity.DeliveryTypeCourier,
+		BuyerPhone:            "081234567890",
 		ShippingAddress:       "Jl. Tunjungan No. 10 Surabaya",
 		DestinationPostalCode: "60111",
 		CourierCode:           "jne",

@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"tomugo/backend/internal/dto/request"
+	"tomugo/backend/internal/handler/http/middleware"
 	appErrors "tomugo/backend/internal/pkg/errors"
 	"tomugo/backend/internal/pkg/logger"
 	"tomugo/backend/internal/pkg/response"
@@ -146,7 +147,14 @@ func (h *PaymentHandler) VerifyOrderPayment(c *gin.Context) {
 		return
 	}
 
-	res, svcErr := h.paymentService.VerifyOrderPayment(c.Request.Context(), orderID, req.ConfirmSandbox)
+	callerID, idErr := middleware.GetUserIDFromContext(c)
+	callerRole, roleErr := middleware.GetUserRoleFromContext(c)
+	res, svcErr := func() (any, error) {
+		if idErr == nil && roleErr == nil {
+			return h.paymentService.VerifyOrderPaymentForCaller(c.Request.Context(), orderID, callerID, callerRole, req.ConfirmSandbox)
+		}
+		return h.paymentService.VerifyOrderPayment(c.Request.Context(), orderID, req.ConfirmSandbox)
+	}()
 	if svcErr != nil {
 		respondPaymentError(c, svcErr)
 		return

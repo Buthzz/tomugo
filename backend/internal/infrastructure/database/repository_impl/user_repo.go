@@ -223,6 +223,7 @@ func (r *userRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*en
 			role = 'kasir',
 			is_active = true,
 			updated_at = NOW()
+		WHERE users.role <> 'pemilik'::user_role
 		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
 	`
 	var u entity.User

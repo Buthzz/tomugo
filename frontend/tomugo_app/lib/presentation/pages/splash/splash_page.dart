@@ -70,7 +70,6 @@ class _SplashPageState extends State<SplashPage>
       } else {
         target = const BuyerMainScreen();
       }
-      unawaited(auth.refreshProfile());
     }
 
     Navigator.of(context).pushReplacement(
@@ -88,10 +87,11 @@ class _SplashPageState extends State<SplashPage>
     try {
       await auth.restoreSession();
       if (auth.isAuthenticated) {
-        await Future.wait([
-          CartController().restoreFromStorage(),
-          AddressController().restoreFromStorage(),
-        ]);
+        await auth.refreshProfile();
+      }
+      await CartController().restoreFromStorage();
+      if (auth.isAuthenticated) {
+        await AddressController().restoreFromStorage();
       }
     } catch (_) {
       // Abaikan kegagalan penyimpanan lokal agar alur masuk tetap berjalan sebagai tamu.

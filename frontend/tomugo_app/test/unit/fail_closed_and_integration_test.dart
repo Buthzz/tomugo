@@ -3,9 +3,14 @@ import 'package:tomugo_app/core/config/app_config.dart';
 import 'package:tomugo_app/core/constants/api_constants.dart';
 import 'package:tomugo_app/core/errors/app_exception.dart';
 import 'package:tomugo_app/core/network/api_client.dart';
+import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/models/product_model.dart';
+import 'package:tomugo_app/data/repositories/order_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/payment_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/sales_report_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/shipping_repository_impl.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 
 class _RecordingMockApiClient implements ApiClient {
   final List<String> getEndpoints = [];
@@ -233,6 +238,88 @@ void main() {
         () => repo.getPickupOption(),
         throwsA(isA<NetworkException>()),
       );
+    });
+
+    test(
+        'CartController mempertahankan keranjang Tamu setelah login Pembeli & OrderRepositoryImpl mengirim buyer_phone wajib',
+        () async {
+      final auth = AuthController();
+      await auth.logout();
+
+      const prod = ProductModel(
+        id: '00000000-0000-0000-0000-000000000068',
+        name: 'Indomie Goreng',
+        category: 'Sembako',
+        sellingPrice: 3200,
+        costPrice: 2700,
+        stock: 20,
+        unit: '85g',
+      );
+      final cart = CartController(authController: auth);
+      cart.clearCart();
+      cart.addToCart(prod, quantity: 4);
+      expect(cart.items.length, 1);
+      expect(cart.items.first.quantity, 4);
+
+      auth.setCurrentUser(const AuthUser(
+        id: 'buyer-guest-merge-01',
+        email: 'pembeli.uji@gmail.com',
+        name: 'Pembeli Uji',
+        role: UserRole.buyer,
+        isProfileComplete: true,
+      ));
+
+      expect(cart.items.length, 1);
+      expect(cart.items.first.product.id, prod.id);
+      expect(cart.items.first.quantity, 4);
+
+      final apiClient = _RecordingMockApiClient()
+        ..nextResponse = {
+          'success': true,
+          'data': {
+            'id': 'ord-uuid-phone-01',
+            'order_number': 'ORD-TEST-PHONE',
+            'buyer_id': 'buyer-guest-merge-01',
+            'status': 'pending_payment',
+            'delivery_type': 'pickup',
+            'shipping_address': '',
+            'subtotal': 12800,
+            'shipping_cost': 0,
+            'total_amount': 12800,
+            'created_at': '2026-12-01T17:00:00Z',
+          },
+        };
+      final orderRepo = OrderRepositoryImpl(apiClient: apiClient);
+      await orderRepo.createOrder(
+        buyerId: 'buyer-guest-merge-01',
+        buyerName: 'Pembeli Uji',
+        buyerPhone: '081234567890',
+        deliveryType: 'pickup',
+        shippingAddress: '',
+        items: cart.items,
+        subtotal: 12800,
+        shippingCost: 0,
+        totalAmount: 12800,
+        paymentMethod: 'qris',
+        token: 'jwt-buyer',
+      );
+      expect(apiClient.lastPostBody?['buyer_phone'], '081234567890');
+      expect(apiClient.lastPostBody?['payment_method'], 'qris');
+
+      await expectLater(
+        () => CartController(
+          authController: auth,
+          orderRepository: orderRepo,
+        ).checkout(
+          deliveryType: 'pickup',
+          shippingAddress: '',
+          shippingCost: 0,
+          buyerPhone: '',
+          paymentMethod: 'qris',
+        ),
+        throwsException,
+      );
+      await auth.logout();
     });
   });
 }

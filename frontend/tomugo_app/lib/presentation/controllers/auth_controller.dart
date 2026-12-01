@@ -694,6 +694,17 @@ class AuthController extends ChangeNotifier {
       }
       return freshUser;
     } on ClientException catch (e) {
+      if (e.statusCode == 401 && _repository is AuthRepositoryImpl) {
+        final refreshed =
+            await (_repository as AuthRepositoryImpl).refreshSession();
+        if (refreshed.status == AuthStatus.authenticated &&
+            refreshed.user != null) {
+          _currentUser = refreshed.user;
+          _persistSession(_currentUser);
+          notifyListeners();
+          return _currentUser;
+        }
+      }
       if (e.statusCode == 401 || e.statusCode == 403) {
         _currentUser = null;
         _pendingGoogleUser = null;
