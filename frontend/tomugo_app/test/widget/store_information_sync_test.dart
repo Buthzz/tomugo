@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/data/models/address_model.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/models/cart_item_model.dart';
+import 'package:tomugo_app/data/models/order_model.dart';
+import 'package:tomugo_app/data/models/product_model.dart';
 import 'package:tomugo_app/data/models/store_model.dart';
+import 'package:tomugo_app/data/models/transaction_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/store_repository.dart';
 import 'package:tomugo_app/presentation/controllers/address_controller.dart';
@@ -11,7 +15,9 @@ import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart'
 import 'package:tomugo_app/presentation/controllers/store_controller.dart';
 import 'package:tomugo_app/presentation/pages/checkout/widgets/delivery_address_sheet.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
+import 'package:tomugo_app/presentation/pages/orders/widgets/order_invoice_dialog.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_cashier_settings_page.dart';
+import 'package:tomugo_app/presentation/pages/owner/widgets/receipt_dialog.dart';
 import 'package:tomugo_app/presentation/pages/profile/profile_page.dart';
 
 class _InMemoryStoreRepository implements StoreRepository {
@@ -273,6 +279,88 @@ void main() {
           find.textContaining('Perum Graha Pelanggan Blok C-7'),
           findsNothing,
         );
+      },
+    );
+
+    testWidgets(
+      '2. Alamat default resmi Canditunggal Lamongan & sinkronisasi StoreController tampil di Invoice dan Nota POS tanpa alamat hardcoded usang',
+      (WidgetTester tester) async {
+        configureViewport(tester);
+
+        expect(
+          StoreModel.defaultStoreAddress,
+          'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan',
+        );
+
+        const product = ProductModel(
+          id: '00000000-0000-0000-0000-000000000068',
+          name: 'Golda Coffee',
+          unit: 'botol',
+          sellingPrice: 4000,
+          costPrice: 3000,
+          stock: 10,
+          category: 'Minuman',
+        );
+        final sampleOrder = OrderModel(
+          id: 'ord-sync-1',
+          orderNumber: 'ORD-SYNC-001',
+          buyerId: buyerUser.id,
+          buyerName: buyerUser.name,
+          buyerPhone: '081234567890',
+          deliveryType: 'pickup',
+          shippingAddress: '',
+          items: const [CartItemModel(product: product, quantity: 1)],
+          subtotal: 4000,
+          shippingCost: 0,
+          totalAmount: 4000,
+          status: OrderStatus.pendingPayment,
+          createdAt: DateTime(2026, 12, 1, 10, 0),
+          updatedAt: DateTime(2026, 12, 1, 10, 0),
+        );
+        final sampleTx = TransactionModel(
+          id: 'TX-SYNC-001',
+          timestamp: DateTime(2026, 12, 1, 10, 5),
+          items: const [CartItemModel(product: product, quantity: 1)],
+          totalAmount: 4000,
+          paidAmount: 5000,
+          changeAmount: 1000,
+          paymentMethod: 'cash',
+          cashierName: 'Kasir Uji',
+        );
+
+        // Sebelum sinkronisasi -> tampil alamat default resmi Canditunggal, Lamongan (bukan Sukamaju / Kamal)
+        await tester.pumpWidget(
+          MaterialApp(home: OrderInvoiceDialog(order: sampleOrder)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(StoreModel.defaultStoreAddress),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Jl. Raya Pertanian'), findsNothing);
+
+        // Setelah Owner update -> Invoice & ReceiptDialog langsung memakai alamat live
+        authController.setCurrentUser(ownerUser);
+        await storeController.updateStoreInfo(
+          name: 'TOMUGO (Toko Muttoyah Go)',
+          address:
+              'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan',
+          phone: '081234567890',
+          operatingHours: '07:00 - 21:00 WIB',
+          description: 'Mitra Resmi TOMUGO',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: ReceiptDialog(transaction: sampleTx)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Jl. Raya Kamal No. 15'), findsNothing);
       },
     );
   });

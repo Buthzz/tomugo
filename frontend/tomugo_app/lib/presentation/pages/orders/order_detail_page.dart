@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/order_model.dart';
 import '../../../data/models/product_model.dart';
+import '../../../data/models/store_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../../controllers/store_controller.dart';
@@ -387,16 +388,17 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 final store = storeCtrl.store;
                 final useLiveStore = storeCtrl.hasSyncedFromServer &&
                     store.name.trim().isNotEmpty;
-                final storeName =
-                    useLiveStore ? store.name.trim() : 'Toko Muttoyah';
-                final storeAddress = useLiveStore &&
-                        store.address.trim().isNotEmpty
-                    ? store.address.trim()
-                    : 'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura';
+                final storeName = useLiveStore
+                    ? store.name.trim()
+                    : StoreModel.defaultStoreName;
+                final storeAddress =
+                    useLiveStore && store.address.trim().isNotEmpty
+                        ? store.address.trim()
+                        : StoreModel.defaultStoreAddress;
                 final storeHours =
                     useLiveStore && store.operatingHours.trim().isNotEmpty
                         ? store.operatingHours.trim()
-                        : '07.00 - 21.00 WIB (Setiap Hari)';
+                        : '${StoreModel.defaultOperatingHours} (Setiap Hari)';
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

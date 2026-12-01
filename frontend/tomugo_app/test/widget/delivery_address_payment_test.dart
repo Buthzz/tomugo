@@ -123,7 +123,12 @@ void main() {
 
       expect(find.text('Toko Muttoyah'), findsOneWidget);
       expect(find.textContaining('Mitra Resmi Sembako TOMUGO'), findsOneWidget);
-      expect(find.textContaining('Jl. Raya Kamal No. 15'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Gratis (Rp0)'), findsOneWidget);
       expect(find.text('Panduan Ambil di Toko'), findsOneWidget);
 

@@ -4,6 +4,7 @@ import '../../../core/utils/checkout_form_validator.dart';
 import '../../../data/models/order_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/models/shipping_option_model.dart';
+import '../../../data/models/store_model.dart';
 import '../../controllers/address_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
@@ -543,19 +544,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
           final pickupStoreName =
               hasLiveStore && resolvedStore.name.trim().isNotEmpty
                   ? resolvedStore.name.trim()
-                  : 'Toko Muttoyah';
+                  : StoreModel.defaultStoreName;
           final pickupStoreAddress =
               hasLiveStore && resolvedStore.address.trim().isNotEmpty
                   ? resolvedStore.address.trim()
-                  : 'Jl. Raya Kamal No. 15, Bangkalan';
+                  : StoreModel.defaultStoreAddress;
           final pickupStoreHours =
               hasLiveStore && resolvedStore.operatingHours.trim().isNotEmpty
                   ? resolvedStore.operatingHours.trim()
-                  : '07.00 - 21.00 WIB';
+                  : StoreModel.defaultOperatingHours;
           final pickupStorePhone =
               hasLiveStore && resolvedStore.phone.trim().isNotEmpty
                   ? resolvedStore.phone.trim()
-                  : '0858-5573-1048';
+                  : StoreModel.defaultStorePhone;
 
           final canPressSubmit = !_isSubmitting &&
               !_cartController.isCheckingOut &&
