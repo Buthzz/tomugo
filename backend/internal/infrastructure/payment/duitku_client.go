@@ -98,18 +98,7 @@ func (c *duitkuClientImpl) calculatePaymentMethodSignature(amount int, datetime 
 // CreateInvoice mengirimkan HTTP request Inquiry v2 ke Duitku untuk membuat invoice tagihan.
 func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.CreateInvoiceRequest) (*response.CreateInvoiceResponse, error) {
 	if c.merchantCode == "" || c.apiKey == "" {
-		// Mock response untuk mode development lokal tanpa kredensial
-		logger.Warn("Duitku merchant credentials kosong, menggunakan simulasi invoice", "orderId", req.MerchantOrderId)
-		return &response.CreateInvoiceResponse{
-			MerchantCode:  "DS-MOCK",
-			Reference:     fmt.Sprintf("REF-%d", time.Now().UnixNano()),
-			PaymentURL:    fmt.Sprintf("https://sandbox.duitku.com/simulator?order=%s", req.MerchantOrderId),
-			VANumber:      "888801234567890",
-			QRString:      fmt.Sprintf("00020101021226670016ID.CO.DUITKU.WWW01189360001400000123450215%s", req.MerchantOrderId),
-			Amount:        req.PaymentAmount,
-			StatusCode:    "00",
-			StatusMessage: "SUCCESS (SIMULATION)",
-		}, nil
+		return nil, errors.Internal(errors.ErrCodeServiceUnavail, "kredensial merchant Duitku belum dikonfigurasi pada server", nil)
 	}
 
 	cbURL := req.CallbackURL
@@ -152,6 +141,7 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membuat request Duitku", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -174,14 +164,22 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		Amount        string `json:"amount"`
 		StatusCode    string `json:"statusCode"`
 		StatusMessage string `json:"statusMessage"`
+		Message       string `json:"Message"`
 	}
 
 	if err := json.Unmarshal(respBody, &duitkuResp); err != nil {
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "format respons Duitku tidak valid", err)
 	}
 
-	if duitkuResp.StatusCode != "00" && duitkuResp.StatusCode != "" {
-		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku error (%s): %s", duitkuResp.StatusCode, duitkuResp.StatusMessage))
+	if resp.StatusCode >= 400 || (duitkuResp.StatusCode != "00" && duitkuResp.StatusCode != "") {
+		msg := duitkuResp.StatusMessage
+		if msg == "" {
+			msg = duitkuResp.Message
+		}
+		if msg == "" {
+			msg = fmt.Sprintf("HTTP %d", resp.StatusCode)
+		}
+		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku error (%s): %s", duitkuResp.StatusCode, msg))
 	}
 
 	amountParsed, _ := strconv.Atoi(duitkuResp.Amount)
@@ -222,14 +220,7 @@ func (c *duitkuClientImpl) ValidateCallback(payload request.DuitkuCallbackPayloa
 // CheckTransactionStatus memeriksa status pembayaran aktual pesanan ke server Duitku.
 func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantOrderId string) (*response.CheckStatusResponse, error) {
 	if c.merchantCode == "" || c.apiKey == "" {
-		return &response.CheckStatusResponse{
-			MerchantOrderId: merchantOrderId,
-			Reference:       "REF-MOCK",
-			Amount:          "10000",
-			StatusCode:      "00",
-			StatusMessage:   "SUCCESS",
-			IsPaid:          true,
-		}, nil
+		return nil, errors.Internal(errors.ErrCodeServiceUnavail, "kredensial merchant Duitku belum dikonfigurasi pada server", nil)
 	}
 
 	signature := c.CalculateStatusSignature(merchantOrderId)
@@ -290,27 +281,27 @@ func (c *duitkuClientImpl) GetPaymentMethods(ctx context.Context, amount int) ([
 			TotalFee:      "0.7%",
 		},
 		{
-			PaymentMethod: "BK",
+			PaymentMethod: "BC",
 			PaymentName:   "BCA Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/bk.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/BCA.SVG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
 			PaymentMethod: "M2",
 			PaymentName:   "Mandiri Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/m2.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/MV.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
 			PaymentMethod: "BR",
 			PaymentName:   "BRI Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/br.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/BR.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
-			PaymentMethod: "BN",
+			PaymentMethod: "I1",
 			PaymentName:   "BNI Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/bn.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/I1.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{

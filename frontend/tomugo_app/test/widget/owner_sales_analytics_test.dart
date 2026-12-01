@@ -393,5 +393,56 @@ void main() {
             find.textContaining('persempit rentang tanggal'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      '6. Rentang 30 hari tidak menampilkan label sumbu-X bertabrakan tepat sebelum hari terakhir',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        setOwnerSession();
+        final start = DateTime(2026, 11, 2);
+        final points = List<DailySalesPoint>.generate(30, (index) {
+          final date = start.add(Duration(days: index));
+          return DailySalesPoint(
+            date: date,
+            revenue: index == 29 ? 10500 : 0,
+            transactionCount: index == 29 ? 1 : 0,
+            costOfGoods: index == 29 ? 8600 : 0,
+          );
+        });
+
+        fakeRepo.summaryToReturn = SalesReportSummary(
+          startDate: start,
+          endDate: DateTime(2026, 12, 1),
+          totalRevenue: 10500,
+          totalCost: 8600,
+          totalTransactions: 1,
+          posTransactionCount: 1,
+          onlineOrderCount: 0,
+          dailyPoints: points,
+          topProducts: const [],
+        );
+
+        final controller = SalesReportController(
+          repository: fakeRepo,
+          authController: authController,
+          nowProvider: () => DateTime(2026, 12, 1),
+        );
+
+        await tester.pumpWidget(
+          buildApp(OwnerReportPage(controller: controller)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 Nov'), findsNWidgets(2));
+        expect(find.text('1 Des'), findsNWidgets(2));
+        expect(find.text('30 Nov'), findsNothing);
+      },
+    );
   });
 }

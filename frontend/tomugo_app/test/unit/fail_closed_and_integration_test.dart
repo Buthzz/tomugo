@@ -105,8 +105,10 @@ void main() {
       );
 
       expect(apiClient.postEndpoints, [ApiConstants.duitkuInquiry]);
-      expect(apiClient.lastPostBody?['paymentMethod'], 'BK');
+      expect(apiClient.lastPostBody?['paymentMethod'], 'BC');
       expect(invoice?.vaNumber, '82770011223344');
+      expect(PaymentRepositoryImpl.resolveDuitkuMethodCode('va_bni'), 'I1');
+      expect(PaymentRepositoryImpl.resolveDuitkuMethodCode('qris'), 'SP');
 
       // Verify fallback endpoint parse
       apiClient.nextResponse = {

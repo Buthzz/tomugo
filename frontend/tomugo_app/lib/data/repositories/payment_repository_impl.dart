@@ -16,19 +16,23 @@ class PaymentRepositoryImpl implements PaymentRepository {
     final normalized = rawMethod.trim().toUpperCase();
     switch (normalized) {
       case 'SP':
-      case 'BK':
+      case 'BC':
       case 'M2':
       case 'BR':
-      case 'BN':
+      case 'I1':
       case 'OV':
       case 'DA':
         return normalized;
+      case 'BK':
+        return 'BC';
+      case 'BN':
+        return 'I1';
       default:
         final lower = rawMethod.trim().toLowerCase();
         if (lower.contains('mandiri')) return 'M2';
         if (lower.contains('bri')) return 'BR';
-        if (lower.contains('bni')) return 'BN';
-        if (lower.contains('bca') || lower.contains('va')) return 'BK';
+        if (lower.contains('bni')) return 'I1';
+        if (lower.contains('bca') || lower.contains('va')) return 'BC';
         if (lower.contains('ovo')) return 'OV';
         if (lower.contains('dana')) return 'DA';
         return 'SP'; // QRIS default
@@ -43,6 +47,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
     required String email,
     required String productDetails,
     String paymentMethod = 'SP',
+    String? phoneNumber,
     String? token,
   }) async {
     try {
@@ -63,6 +68,8 @@ class PaymentRepositoryImpl implements PaymentRepository {
           'email': email.isNotEmpty ? email : 'pelanggan@tomugo.com',
           'customerVaName':
               customerName.isNotEmpty ? customerName : 'Pelanggan TOMUGO',
+          if (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+            'phoneNumber': phoneNumber.trim(),
         },
         headers: headers.isNotEmpty ? headers : null,
       );

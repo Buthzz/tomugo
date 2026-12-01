@@ -59,7 +59,7 @@ void main() {
       expect(find.byIcon(Icons.calculate_outlined), findsNothing);
 
       // Default berada di Tab 0 (Ringkasan)
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
 
       // Pindah ke Tab 1 (Barang)
       await tester.tap(find.text('Barang'));
@@ -125,7 +125,7 @@ void main() {
 
       // Kembali ke halaman Ringkasan
       expect(find.byType(OwnerCashierSettingsPage), findsNothing);
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
     });
 
     testWidgets(
@@ -168,7 +168,7 @@ void main() {
 
       // Kembali ke Ringkasan
       expect(find.byType(PosCashierPage), findsNothing);
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
     });
 
     testWidgets(

@@ -43,8 +43,11 @@ func NewAuthService(
 }
 
 func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (*entity.GoogleUserInfo, error) {
-	// Dukungan mock token untuk pengujian lokal / automated testing
+	// Dukungan mock token HANYA untuk pengujian lokal / non-produksi
 	if strings.HasPrefix(idToken, "mock-google-") {
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production") {
+			return nil, appErrors.Unauthorized(appErrors.ErrCodeTokenInvalid, "mock Google token ditolak di lingkungan produksi")
+		}
 		subName := strings.TrimPrefix(idToken, "mock-google-")
 		email := subName + "@example.com"
 		name := "Pengguna " + subName
