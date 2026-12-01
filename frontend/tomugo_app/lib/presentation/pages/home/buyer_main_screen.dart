@@ -79,6 +79,7 @@ class _BuyerMainScreenState extends State<BuyerMainScreen> {
       // Tab 0: Beranda Belanja Pembeli (tanpa nested Scaffold agar SnackBar melayang di atas navbar)
       HomePage(
         onNavigateToProfile: () => _onTabSelected(1),
+        onOpenGuidedTour: _replayGuidedTour,
         showBottomNavInside: false,
         embedInShell: true,
       ),

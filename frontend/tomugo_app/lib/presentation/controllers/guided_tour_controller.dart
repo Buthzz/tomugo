@@ -83,7 +83,8 @@ class InMemoryGuidedTourStorage implements GuidedTourStorage {
 /// - State penyelesaian tersimpan per pengguna (`userId`), per `role`, dan per `tourVersion`.
 /// - Tidak pernah mengubah role pengguna (bukan role switcher).
 /// - Tidak memblokir transaksi aktif (POS atau proses checkout).
-/// - Dapat dibuka ulang kapan saja melalui Profil → Panduan Penggunaan.
+/// - Dapat dibuka ulang kapan saja melalui kartu Panduan Penggunaan di dashboard utama
+///   maupun akses ulang sekunder di Profil / Pengaturan dengan state tunggal yang sama.
 class GuidedTourController extends ChangeNotifier {
   static final GuidedTourController _instance =
       GuidedTourController._internal();

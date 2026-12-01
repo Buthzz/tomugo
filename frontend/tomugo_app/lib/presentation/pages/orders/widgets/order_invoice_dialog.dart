@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/order_model.dart';
+import '../../../../data/models/store_model.dart';
+import '../../../controllers/store_controller.dart';
 
 /// Dialog Faktur (Invoice) dan Kuitansi Pembayaran Resmi Belanja Online TOMUGO (TMG-118 / TMG-63)
 class OrderInvoiceDialog extends StatelessWidget {
@@ -80,25 +82,47 @@ class OrderInvoiceDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              const Center(
-                child: Text(
-                  'TOKO MUTTOYAH',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-              const Center(
-                child: Text(
-                  'Jl. Raya Pertanian No. 12, Ds. Sukamaju',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+              Builder(
+                builder: (context) {
+                  final storeCtrl = StoreController();
+                  final store = storeCtrl.store;
+                  final useLiveStore = storeCtrl.hasSyncedFromServer &&
+                      store.name.trim().isNotEmpty;
+                  final storeName = (useLiveStore
+                          ? store.name.trim()
+                          : StoreModel.defaultStoreName)
+                      .toUpperCase();
+                  final storeAddress =
+                      useLiveStore && store.address.trim().isNotEmpty
+                          ? store.address.trim()
+                          : StoreModel.defaultStoreAddress;
+                  return Column(
+                    children: [
+                      Center(
+                        child: Text(
+                          storeName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                      Center(
+                        child: Text(
+                          storeAddress,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 6),
               Center(

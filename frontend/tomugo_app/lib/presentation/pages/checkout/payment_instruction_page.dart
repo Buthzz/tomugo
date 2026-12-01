@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/qr_gallery_saver.dart';
 import '../../../data/models/duitku_invoice_model.dart';
 import '../../../data/models/order_model.dart';
 import '../../../data/repositories/payment_repository_impl.dart';
@@ -27,7 +27,7 @@ class PaymentInstructionPage extends StatefulWidget {
 class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
   late OrderModel _currentOrder;
   bool _isCheckingStatus = false;
-  bool _isSimulatingPayment = false;
+  bool _isSavingQr = false;
   DuitkuInvoiceModel? _invoice;
   bool _isLoadingInvoice = false;
   String? _invoiceError;
@@ -114,14 +114,28 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
       _currentOrder.status == OrderStatus.shipped ||
       _currentOrder.status == OrderStatus.delivered;
 
-  bool get _isQRIS =>
-      _currentOrder.paymentMethod.toLowerCase().contains('qris');
+  bool get _isQRIS {
+    final method = _currentOrder.paymentMethod.trim().toLowerCase();
+    // Kenali baik label aplikasi ('qris') maupun kode channel Duitku ('SP', 'NQ')
+    // yang disimpan backend pada `orders.payment_method` (TMG-88).
+    if (method.contains('qris') || method == 'sp' || method == 'nq') {
+      return true;
+    }
+    if (_invoice != null &&
+        _invoice!.qrString.isNotEmpty &&
+        (_invoice!.vaNumber == null || _invoice!.vaNumber!.isEmpty)) {
+      return true;
+    }
+    return false;
+  }
 
   String get _bankName {
-    final method = _currentOrder.paymentMethod.toLowerCase();
-    if (method.contains('mandiri')) return 'Mandiri';
-    if (method.contains('bri')) return 'BRI';
-    if (method.contains('bni')) return 'BNI';
+    final method = _currentOrder.paymentMethod.trim().toLowerCase();
+    if (method.contains('mandiri') || method == 'm2') return 'Mandiri';
+    if (method.contains('bri') || method == 'br') return 'BRI';
+    if (method.contains('bni') || method == 'i1' || method == 'bn') {
+      return 'BNI';
+    }
     return 'BCA';
   }
 
@@ -156,16 +170,82 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     );
   }
 
+  Future<void> _saveQrToGallery() async {
+    if (_isSavingQr) return;
+    final qrData = _invoice?.qrString.trim() ?? '';
+    if (qrData.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kode QR belum tersedia dari server. Muat ulang QRIS terlebih dahulu.',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSavingQr = true);
+    try {
+      await QrGallerySaver.saveQrToGallery(
+        qrData: qrData,
+        fileName: 'TOMUGO_QR_${_currentOrder.orderNumber}.png',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kode QR pembayaran berhasil disimpan ke Galeri (Pictures/TOMUGO).',
+          ),
+          backgroundColor: Color(0xFF16A34A),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final cleanMsg = e.toString().replaceFirst('Exception: ', '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cleanMsg.isNotEmpty
+                ? cleanMsg
+                : 'Gagal menyimpan kode QR ke galeri.',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingQr = false);
+      }
+    }
+  }
+
   Future<void> _checkPaymentStatus() async {
     setState(() => _isCheckingStatus = true);
 
+    String? verifyError;
     try {
       final token = AuthController().accessToken;
       if (!_currentOrder.isSimulated) {
-        await PaymentRepositoryImpl().verifyOrderPayment(
-          _currentOrder.id,
-          token: token,
-        );
+        // BACKEND TODO (Fajar / @Buthzz) [BE-06]:
+        // `backend/internal/handler/http/v1/payment_handler.go:125-138` memakai
+        // `_ = c.Error(svcErr)` tanpa error-handling middleware di `router.go`
+        // sehingga mengembalikan HTTP 200 body kosong saat error, dan
+        // `duitku_client.go:248-259` belum memeriksa `resp.StatusCode` sebelum
+        // json.Unmarshal. Frontend tetap menyinkronkan status pesanan melalui
+        // `GET /api/v1/orders/:id` dan menampilkan error ramah jika gagal.
+        try {
+          await PaymentRepositoryImpl().verifyOrderPayment(
+            _currentOrder.id,
+            token: token,
+          );
+        } catch (e) {
+          final raw = e.toString().replaceFirst('Exception: ', '').trim();
+          verifyError = raw.contains('FormatException') ||
+                  raw.contains('Unexpected end of input')
+              ? 'Server verifikasi pembayaran Duitku sedang terkendala. Silakan coba lagi beberapa saat.'
+              : raw;
+        }
       }
 
       final updated = await CartController().getOrderById(_currentOrder.id);
@@ -185,6 +265,13 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
               backgroundColor: Color(0xFF16A34A),
             ),
           );
+        } else if (verifyError != null && verifyError.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(verifyError),
+              backgroundColor: AppColors.danger,
+            ),
+          );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -199,49 +286,18 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _isCheckingStatus = false);
+        final raw = e.toString().replaceFirst('Exception: ', '').trim();
+        final friendly = raw.contains('FormatException') ||
+                raw.contains('Unexpected end of input')
+            ? 'Respons server pembayaran tidak lengkap. Silakan coba lagi.'
+            : raw;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Gagal memeriksa status pembayaran: ${e.toString().replaceFirst('Exception: ', '')}',
-            ),
+            content: Text('Gagal memeriksa status pembayaran: $friendly'),
             backgroundColor: AppColors.danger,
           ),
         );
       }
-    }
-  }
-
-  Future<void> _simulateSuccessfulPayment() async {
-    setState(() => _isSimulatingPayment = true);
-
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    try {
-      final cartController = CartController();
-      final updated = await cartController.updateOrderStatus(
-        _currentOrder.id,
-        OrderStatus.processing,
-      );
-
-      if (mounted) {
-        setState(() {
-          _isSimulatingPayment = false;
-          if (updated != null) {
-            _currentOrder = updated;
-          }
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Simulasi Webhook Berhasil: Pembayaran Lunas Diterima!',
-            ),
-            backgroundColor: Color(0xFF16A34A),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) setState(() => _isSimulatingPayment = false);
     }
   }
 
@@ -648,20 +704,24 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const ValueKey('save_qr_image_button'),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Kode QR pembayaran berhasil disimpan ke galeri foto!',
-                        ),
-                        backgroundColor: AppColors.primary,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text(
-                    'Simpan QR',
-                    style: TextStyle(fontSize: 12.5),
+                  onPressed: (_isSavingQr ||
+                          _invoice == null ||
+                          _invoice!.qrString.isEmpty)
+                      ? null
+                      : _saveQrToGallery,
+                  icon: _isSavingQr
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : const Icon(Icons.download_rounded, size: 16),
+                  label: Text(
+                    _isSavingQr ? 'Menyimpan...' : 'Simpan QR',
+                    style: const TextStyle(fontSize: 12.5),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primary,
@@ -1024,47 +1084,6 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             ),
           ),
           const SizedBox(height: 10),
-
-          // Tombol Simulasikan Pembayaran Lunas (Hanya aktif pada mode pengujian simulasi terisolasi di Debug Mode)
-          if (kDebugMode && _currentOrder.isSimulated) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey('simulate_payment_button'),
-                onPressed:
-                    _isSimulatingPayment ? null : _simulateSuccessfulPayment,
-                icon: _isSimulatingPayment
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFF16A34A),
-                        ),
-                      )
-                    : const Icon(Icons.verified_rounded,
-                        size: 18, color: Color(0xFF16A34A)),
-                label: Text(
-                  _isSimulatingPayment
-                      ? 'Memproses Simulasi...'
-                      : 'Simulasikan Pembayaran Lunas (Mode Demo)',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Color(0xFF16A34A),
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  side: const BorderSide(color: Color(0xFF16A34A)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
         ],
 
         // Tombol Lihat Detail Pesanan

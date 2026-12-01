@@ -123,7 +123,12 @@ void main() {
 
       expect(find.text('Toko Muttoyah'), findsOneWidget);
       expect(find.textContaining('Mitra Resmi Sembako TOMUGO'), findsOneWidget);
-      expect(find.textContaining('Jl. Raya Kamal No. 15'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Gratis (Rp0)'), findsOneWidget);
       expect(find.text('Panduan Ambil di Toko'), findsOneWidget);
 
@@ -135,7 +140,7 @@ void main() {
     });
 
     testWidgets(
-        '2. PaymentInstructionPage menampilkan instruksi QRIS dan aksi simulasi pembayaran lunas',
+        '2. PaymentInstructionPage menampilkan instruksi QRIS tanpa tombol simulasi demo dan mendukung cek status',
         (tester) async {
       tester.view.physicalSize = const Size(393, 852);
       tester.view.devicePixelRatio = 1.0;
@@ -178,16 +183,11 @@ void main() {
       await tester.tap(copyBtn);
       await tester.pump();
 
-      // Tap Simulasikan Pembayaran Lunas
-      final simBtn = find.byKey(const ValueKey('simulate_payment_button'));
-      await tester.ensureVisible(simBtn);
-      await tester.tap(simBtn);
-      await tester.pumpAndSettle();
-
-      // Status berubah menjadi Pembayaran Telah Diterima!
-      expect(find.text('Pembayaran Telah Diterima!'), findsOneWidget);
-      expect(find.byKey(const ValueKey('payment_success_badge_text')),
-          findsOneWidget);
+      // Tombol Simulasikan Pembayaran Lunas (Mode Demo) tidak lagi ditampilkan (TMG-88)
+      expect(
+          find.byKey(const ValueKey('simulate_payment_button')), findsNothing);
+      expect(find.textContaining('Simulasikan Pembayaran Lunas'), findsNothing);
+      expect(find.text('Cek Status Pembayaran'), findsOneWidget);
     });
 
     testWidgets(

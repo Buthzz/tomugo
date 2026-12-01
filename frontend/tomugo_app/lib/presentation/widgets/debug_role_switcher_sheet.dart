@@ -447,11 +447,11 @@ class _DebugRoleSwitcherContentState extends State<_DebugRoleSwitcherContent> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Mode Pengujian',
                           style: TextStyle(
                             fontSize: 18,
@@ -459,10 +459,12 @@ class _DebugRoleSwitcherContentState extends State<_DebugRoleSwitcherContent> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Simulasi peran mock untuk verifikasi UI/UX (Debug)',
-                          style: TextStyle(
+                          authController.isDemoAuthMode
+                              ? 'Mode Demo Lokal Terisolasi — tidak mengirim token ke produksi'
+                              : 'Lingkungan Pengujian Terotorisasi (Non-Produksi)',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
+import '../../../data/models/store_model.dart';
 import '../../controllers/address_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
@@ -175,7 +176,7 @@ class CartPage extends StatelessWidget {
             final pickupLabel = storeController.hasSyncedFromServer &&
                     store.name.trim().isNotEmpty
                 ? '${store.name.trim()} • ${store.address.trim()} (Gratis)'
-                : 'Toko Muttoyah • Jl. Raya Kamal No. 15 (Gratis)';
+                : '${StoreModel.defaultStoreName} • ${StoreModel.defaultStoreAddress} (Gratis)';
 
             return Container(
               width: double.infinity,

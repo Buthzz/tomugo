@@ -36,6 +36,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
   String _selectedFilter = 'Semua';
   String _searchQuery = '';
   bool _isMutatingStatus = false;
+  String? _mutatingOrderId;
 
   final List<String> _filters = [
     'Semua',
@@ -131,7 +132,12 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
               o.status == OrderStatus.paid)
           .toList();
     } else if (_selectedFilter == 'Perlu Diantar Desa') {
-      list = list.where((o) => o.deliveryType == 'store_delivery').toList();
+      list = list
+          .where((o) =>
+              o.deliveryType == 'store_delivery' &&
+              o.status != OrderStatus.delivered &&
+              o.status != OrderStatus.cancelled)
+          .toList();
     }
 
     if (_searchQuery.trim().isNotEmpty) {
@@ -184,7 +190,10 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
     if (confirmed != true || !mounted) return;
 
-    setState(() => _isMutatingStatus = true);
+    setState(() {
+      _isMutatingStatus = true;
+      _mutatingOrderId = order.id;
+    });
 
     try {
       await _cartController.updateOrderStatus(order.id, targetStatus);
@@ -210,7 +219,10 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isMutatingStatus = false);
+        setState(() {
+          _isMutatingStatus = false;
+          _mutatingOrderId = null;
+        });
       }
     }
   }
@@ -819,6 +831,8 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
       case OrderStatus.processing:
         final isPickup = order.deliveryType == 'pickup';
+        final isUpdatingThis =
+            _isMutatingStatus && _mutatingOrderId == order.id;
         actionButton = ElevatedButton.icon(
           key: ValueKey('quick_ship_order_${order.id}'),
           onPressed: _isMutatingStatus
@@ -832,10 +846,24 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
                         ? 'Tandai pesanan ${order.orderNumber} telah siap untuk diambil pembeli di toko?'
                         : 'Serahkan pesanan ${order.orderNumber} ke kurir untuk diantar ke pembeli?',
                   ),
-          icon: Icon(isPickup ? Icons.storefront_rounded : Icons.moped_rounded,
-              size: 16),
-          label:
-              Text(isPickup ? 'Tandai Siap Diambil' : 'Kirim / Antar Pesanan'),
+          icon: isUpdatingThis
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(
+                  isPickup ? Icons.storefront_rounded : Icons.moped_rounded,
+                  size: 16,
+                ),
+          label: Text(
+            isUpdatingThis
+                ? 'Memproses...'
+                : (isPickup ? 'Tandai Siap Diambil' : 'Kirim / Antar Pesanan'),
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF0284C7),
             foregroundColor: Colors.white,

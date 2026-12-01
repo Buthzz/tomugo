@@ -271,6 +271,11 @@ void main() {
         of: minyakCard,
         matching: find.byIcon(Icons.add),
       );
+      await tester.drag(
+        find.byKey(const ValueKey('pos_product_grid_view')),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(addBtn);
       await tester.pumpAndSettle();
 
@@ -325,6 +330,11 @@ void main() {
 
       final gulaCard =
           find.byKey(const ValueKey('pos_product_grid_card_PRD-002'));
+      await tester.drag(
+        find.byKey(const ValueKey('pos_product_grid_view')),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.descendant(
         of: gulaCard,
         matching: find.widgetWithText(ElevatedButton, 'Tambah'),

@@ -319,8 +319,7 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
                           decoration: const InputDecoration(
                             labelText:
                                 'Alamat Lengkap (Jalan, RT/RW, No. Rumah) *',
-                            hintText:
-                                'Contoh: Jl. Raya Telang No. 45 RT 02 / RW 01',
+                            hintText: 'Contoh: Jl. Wijaya Kusuma RT 02 / RW 01',
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
@@ -336,7 +335,8 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
                           controller: _districtController,
                           decoration: const InputDecoration(
                             labelText: 'Desa / Kecamatan *',
-                            hintText: 'Contoh: Desa Kamal, Bangkalan',
+                            hintText:
+                                'Contoh: Desa Canditunggal, Kalitengah, Lamongan',
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),

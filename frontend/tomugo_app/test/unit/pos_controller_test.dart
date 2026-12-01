@@ -105,7 +105,7 @@ void main() {
     });
 
     test(
-        'Reset data demo mengembalikan seluruh produk dan transaksi ke kondisi awal',
+        'Reset state lokal mengembalikan produk ke awal dan membersihkan transaksi lokal tanpa data dummy',
         () {
       // Ubah data
       productController.reduceStock('PRD-001', 10);
@@ -117,7 +117,8 @@ void main() {
 
       final resetProduct = productController.getProductById('PRD-001')!;
       expect(resetProduct.stock, 24);
-      expect(posController.todayTransactionCount, 2);
+      expect(posController.todayTransactionCount, 0);
+      expect(posController.todayTotalSales, 0);
     });
   });
 }

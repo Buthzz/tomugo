@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/router/route_guard.dart';
+import '../../data/models/auth_user_model.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository_impl.dart';
 import '../../domain/repositories/product_repository.dart';
@@ -113,11 +114,19 @@ class ProductController extends ChangeNotifier {
 
   /// Ambil produk berdasarkan ID
   ProductModel? getProductById(String id) {
+    final normalizedId = id.trim();
+    if (normalizedId.isEmpty) return null;
     try {
-      return _products.firstWhere((p) => p.id == id);
+      return _products.firstWhere((p) => p.id.trim() == normalizedId);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Ambil produk resmi dari katalog API berdasarkan exact ID (tanpa pencocokan nama).
+  ProductModel? findLiveProductById(String id) {
+    if (!_isFromApi) return null;
+    return getProductById(id);
   }
 
   /// Mengunggah foto produk dari galeri ke backend API & Cloudflare R2 (TMG-135).
@@ -262,7 +271,9 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  /// Mengambil daftar katalog produk dari backend RESTful API secara dinamis (TMG-46)
+  /// Mengambil daftar katalog produk dari backend RESTful API secara dinamis (TMG-46 / TMG-88)
+  /// Pembeli & Guest wajib menggunakan endpoint publik `/api/v1/catalog` agar tidak
+  /// terkena 403 Forbidden dari `/api/v1/products` (RBAC Owner/Kasir).
   Future<void> fetchCatalogProducts({bool forceRefresh = false}) async {
     if (_isLoading) return;
 
@@ -271,12 +282,27 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final token = AuthController().accessToken;
+      final auth = AuthController();
+      final token = auth.accessToken;
+      final canAccessAdminProducts = auth.isAuthenticated &&
+          token != null &&
+          token.trim().isNotEmpty &&
+          (auth.userRole == UserRole.owner ||
+              auth.userRole == UserRole.admin ||
+              auth.userRole == UserRole.cashier);
+
       List<ProductModel> items = [];
-      if (token != null && token.isNotEmpty) {
-        items = await _repository.getProducts(limit: 150, token: token);
-      }
-      if (items.isEmpty) {
+      if (canAccessAdminProducts) {
+        try {
+          items = await _repository.getProducts(limit: 150, token: token);
+        } on ClientException catch (e) {
+          if (e.statusCode == 401 || e.statusCode == 403) {
+            items = await _repository.getCatalogProducts(limit: 150);
+          } else {
+            rethrow;
+          }
+        }
+      } else {
         items = await _repository.getCatalogProducts(limit: 150);
       }
 
@@ -284,6 +310,9 @@ class ProductController extends ChangeNotifier {
         _products.clear();
         _products.addAll(items);
         _isFromApi = true;
+      } else if (_isFromApi) {
+        // Katalog live berhasil disinkronkan namun semua produk aktif kosong/dihapus.
+        _products.clear();
       }
       _errorMessage = null;
     } catch (e) {

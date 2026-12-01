@@ -22,6 +22,7 @@ import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
+import 'package:tomugo_app/presentation/widgets/debug_role_switcher_sheet.dart';
 import 'package:tomugo_app/presentation/widgets/tomugo_logo.dart';
 
 class _ControllableRoleSwitchRepository extends MockAuthRepository {
@@ -135,14 +136,10 @@ void main() {
   });
 
   Future<void> openRoleSwitcherFromHeaderDropdown(WidgetTester tester) async {
-    final dropdown = find.byKey(const ValueKey('owner_header_role_dropdown'));
-    expect(dropdown, findsOneWidget);
-    await tester.tap(dropdown);
-    await tester.pumpAndSettle();
-
-    final switchItem = find.text('Ganti Peran (Mode Uji)');
-    expect(switchItem, findsOneWidget);
-    await tester.tap(switchItem);
+    // Pastikan menu "Ganti Peran (Mode Uji)" tidak ditampilkan di UI publik/header (TMG-88),
+    // lalu buka sheet secara terisolasi untuk menguji lifecycle & isolasi sesi.
+    expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
+    showDebugRoleSwitcherSheet(tester.element(find.byType(Scaffold).first));
     await tester.pumpAndSettle();
   }
 

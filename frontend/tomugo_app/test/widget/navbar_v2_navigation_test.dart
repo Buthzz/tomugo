@@ -252,10 +252,11 @@ void main() {
       expect(find.text('Toko Muttoyah'), findsOneWidget);
       expect(find.text('owner@tomugo.com'), findsOneWidget);
 
-      // Opsi manajemen toko tersedia untuk owner
+      // Opsi manajemen toko tersedia untuk owner, tanpa alat demo/mode uji (TMG-88)
       expect(find.text('Manajemen Akun Kasir'), findsOneWidget);
       expect(find.text('Informasi Toko'), findsOneWidget);
-      expect(find.text('Reset Data Demo'), findsOneWidget);
+      expect(find.text('Reset Data Demo'), findsNothing);
+      expect(find.text('Ganti Peran Akun (Mode Uji)'), findsNothing);
 
       // Uji alur dialog logout
       final logoutTile = find.text('Keluar dari Akun');

@@ -6,7 +6,7 @@ class AddressModel {
   final String recipientName;
   final String phoneNumber;
   final String fullAddress;
-  final String district; // Misal: 'Desa Kamal, Bangkalan'
+  final String district; // Misal: 'Desa Canditunggal, Kalitengah, Lamongan'
   final String?
       postalCode; // Opsional untuk kalkulasi ongkir berbasis kode pos (Biteship)
   final String? benchmark; // Patokan kurir: 'Pagar hitam depan musholla'
@@ -19,7 +19,7 @@ class AddressModel {
     required this.recipientName,
     required this.phoneNumber,
     required this.fullAddress,
-    this.district = 'Desa Kamal, Bangkalan',
+    this.district = 'Desa Canditunggal, Kalitengah, Lamongan',
     this.postalCode,
     this.benchmark,
     this.isDefault = false,
@@ -93,7 +93,8 @@ class AddressModel {
       recipientName: json['recipient_name']?.toString() ?? '',
       phoneNumber: json['phone_number']?.toString() ?? '',
       fullAddress: json['full_address']?.toString() ?? '',
-      district: json['district']?.toString() ?? 'Desa Kamal, Bangkalan',
+      district: json['district']?.toString() ??
+          'Desa Canditunggal, Kalitengah, Lamongan',
       postalCode: json['postal_code']?.toString(),
       benchmark: json['benchmark']?.toString(),
       isDefault: json['is_default'] == true,
