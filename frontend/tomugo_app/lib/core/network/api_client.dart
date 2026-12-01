@@ -81,8 +81,21 @@ class HttpApiClient implements ApiClient {
       } catch (_) {}
       throw ClientException(message: errMsg, statusCode: response.statusCode);
     } else {
+      String errMsg =
+          'Server sedang mengalami kendala (${response.statusCode})';
+      if (response.statusCode > 500) {
+        try {
+          final errBody = jsonDecode(response.body);
+          if (errBody is Map && errBody['message'] != null) {
+            final parsed = errBody['message'].toString().trim();
+            if (parsed.isNotEmpty) {
+              errMsg = parsed;
+            }
+          }
+        } catch (_) {}
+      }
       throw ServerException(
-        message: 'Server sedang mengalami kendala (${response.statusCode})',
+        message: errMsg,
         statusCode: response.statusCode,
       );
     }

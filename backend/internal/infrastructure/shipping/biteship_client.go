@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/domain/entity"
 	appErrors "tomugo/backend/internal/pkg/errors"
+	"tomugo/backend/internal/pkg/logger"
 )
 
 const defaultBiteshipBaseURL = "https://api.biteship.com/v1"
@@ -58,24 +60,35 @@ type BiteshipRateOption struct {
 	IsFallback         bool   `json:"is_fallback,omitempty"`
 }
 
+// BiteshipCoordinate merepresentasikan objek koordinat sesuai skema POST /v1/orders Biteship.
+type BiteshipCoordinate struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
 // CreateShipmentRequest mendefinisikan payload booking pengiriman Biteship POST /v1/orders.
 type CreateShipmentRequest struct {
-	ReferenceID          string         `json:"reference_id"`
-	OriginContactName    string         `json:"origin_contact_name"`
-	OriginContactPhone   string         `json:"origin_contact_phone"`
-	OriginAddress        string         `json:"origin_address"`
-	OriginPostalCode     int            `json:"origin_postal_code"`
-	DestinationName      string         `json:"destination_contact_name"`
-	DestinationPhone     string         `json:"destination_contact_phone"`
-	DestinationAddress   string         `json:"destination_address"`
-	DestinationPostal    int            `json:"destination_postal_code,omitempty"`
-	DestinationLatitude  float64        `json:"destination_latitude,omitempty"`
-	DestinationLongitude float64        `json:"destination_longitude,omitempty"`
-	CourierCompany       string         `json:"courier_company"`
-	CourierType          string         `json:"courier_type"`
-	DeliveryType         string         `json:"delivery_type"`
-	OrderNote            string         `json:"order_note,omitempty"`
-	Items                []BiteshipItem `json:"items"`
+	ReferenceID           string              `json:"reference_id"`
+	ShipperContactName    string              `json:"shipper_contact_name,omitempty"`
+	ShipperContactPhone   string              `json:"shipper_contact_phone,omitempty"`
+	ShipperOrganization   string              `json:"shipper_organization,omitempty"`
+	OriginContactName     string              `json:"origin_contact_name"`
+	OriginContactPhone    string              `json:"origin_contact_phone"`
+	OriginContactEmail    string              `json:"origin_contact_email,omitempty"`
+	OriginAddress         string              `json:"origin_address"`
+	OriginPostalCode      int                 `json:"origin_postal_code"`
+	OriginCoordinate      *BiteshipCoordinate `json:"origin_coordinate,omitempty"`
+	DestinationName       string              `json:"destination_contact_name"`
+	DestinationPhone      string              `json:"destination_contact_phone"`
+	DestinationEmail      string              `json:"destination_contact_email,omitempty"`
+	DestinationAddress    string              `json:"destination_address"`
+	DestinationPostal     int                 `json:"destination_postal_code,omitempty"`
+	DestinationCoordinate *BiteshipCoordinate `json:"destination_coordinate,omitempty"`
+	CourierCompany        string              `json:"courier_company"`
+	CourierType           string              `json:"courier_type"`
+	DeliveryType          string              `json:"delivery_type"`
+	OrderNote             string              `json:"order_note,omitempty"`
+	Items                 []BiteshipItem      `json:"items"`
 }
 
 // BiteshipOrderResponse merepresentasikan respons booking resi Biteship.
@@ -259,7 +272,18 @@ func (c *biteshipClient) CreateShipmentOrder(ctx context.Context, reqBody Create
 		return nil, appErrors.New(http.StatusBadGateway, appErrors.ErrCodeServiceUnavail, "gagal membaca respons layanan kurir")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, appErrors.New(http.StatusBadGateway, appErrors.ErrCodeServiceUnavail, "permintaan booking resi ditolak oleh agregator kurir")
+		detail := extractBiteshipError(respBody)
+		logger.Warn("Biteship CreateShipmentOrder ditolak",
+			"status", resp.StatusCode,
+			"referenceId", reqBody.ReferenceID,
+			"courier", reqBody.CourierCompany+"/"+reqBody.CourierType,
+			"detail", detail,
+		)
+		msg := "permintaan booking resi ditolak oleh agregator kurir"
+		if detail != "" {
+			msg = fmt.Sprintf("permintaan booking resi ditolak oleh Biteship (%d): %s", resp.StatusCode, detail)
+		}
+		return nil, appErrors.New(http.StatusBadGateway, appErrors.ErrCodeServiceUnavail, msg)
 	}
 
 	var parsed struct {
@@ -284,6 +308,34 @@ func (c *biteshipClient) CreateShipmentOrder(ctx context.Context, reqBody Create
 		CourierType:     strings.ToLower(strings.TrimSpace(parsed.Courier.Type)),
 		Price:           parsed.Price,
 	}, nil
+}
+
+func extractBiteshipError(respBody []byte) string {
+	trimmed := strings.TrimSpace(string(respBody))
+	if trimmed == "" {
+		return ""
+	}
+	var errPayload struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+		Code    any    `json:"code"`
+	}
+	if err := json.Unmarshal(respBody, &errPayload); err == nil {
+		detail := strings.TrimSpace(errPayload.Error)
+		if detail == "" {
+			detail = strings.TrimSpace(errPayload.Message)
+		}
+		if detail != "" {
+			if errPayload.Code != nil && fmt.Sprintf("%v", errPayload.Code) != "" && fmt.Sprintf("%v", errPayload.Code) != "0" {
+				return fmt.Sprintf("%s [code %v]", detail, errPayload.Code)
+			}
+			return detail
+		}
+	}
+	if len(trimmed) > 200 {
+		trimmed = trimmed[:200] + "..."
+	}
+	return trimmed
 }
 
 // ValidateWebhookSignature memverifikasi header tanda tangan webhook Biteship memakai HMAC-SHA256 bila secret dikonfigurasi.
