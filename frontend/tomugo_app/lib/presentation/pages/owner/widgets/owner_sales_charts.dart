@@ -111,11 +111,8 @@ class RevenueTrendLineChartCard extends StatelessWidget {
                       return const SizedBox.shrink();
                     }
                     final idx = value.round();
-                    if (idx < 0 || idx >= points.length) {
-                      return const SizedBox.shrink();
-                    }
-                    final isEdge = idx == 0 || idx == points.length - 1;
-                    if (!isSinglePoint && !isEdge && idx % xLabelStep != 0) {
+                    if (!_shouldRenderDateTick(
+                        idx, points.length, xLabelStep)) {
                       return const SizedBox.shrink();
                     }
                     return SideTitleWidget(
@@ -319,11 +316,8 @@ class TransactionCountBarChartCard extends StatelessWidget {
                   reservedSize: 30,
                   getTitlesWidget: (value, meta) {
                     final idx = value.round();
-                    if (idx < 0 || idx >= points.length) {
-                      return const SizedBox.shrink();
-                    }
-                    final isEdge = idx == 0 || idx == points.length - 1;
-                    if (!isEdge && idx % xLabelStep != 0) {
+                    if (!_shouldRenderDateTick(
+                        idx, points.length, xLabelStep)) {
                       return const SizedBox.shrink();
                     }
                     return SideTitleWidget(
@@ -641,4 +635,15 @@ int _computeLabelStep(int totalDays) {
   if (totalDays <= 10) return 2;
   if (totalDays <= 21) return 4;
   return 7;
+}
+
+/// Menghindari label tanggal terakhir bertumpukan dengan tick interval di dekat tepi kanan.
+bool _shouldRenderDateTick(int idx, int totalDays, int step) {
+  if (idx < 0 || idx >= totalDays) return false;
+  if (totalDays <= 1) return idx == 0;
+  final last = totalDays - 1;
+  if (idx == 0 || idx == last) return true;
+  if (idx % step != 0) return false;
+  final minEdgeGap = math.max(2, (step / 2).ceil());
+  return (last - idx) >= minEdgeGap;
 }

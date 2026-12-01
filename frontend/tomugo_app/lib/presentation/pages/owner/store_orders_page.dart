@@ -233,6 +233,45 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
     await _loadOrders();
   }
 
+  Future<void> _bookBiteshipCourier(OrderModel order) async {
+    setState(() => _isMutatingStatus = true);
+    try {
+      final updated = await _cartController.bookCourierShipment(
+        orderId: order.id,
+        courierCode: order.courierCode,
+      );
+      if (mounted) {
+        final awb = updated?.waybillNumber ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              awb.isNotEmpty
+                  ? 'Booking Biteship berhasil! Resi: $awb'
+                  : 'Booking kurir Biteship berhasil diproses.',
+            ),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+      await _loadOrders();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Gagal booking Biteship: ${e.toString().replaceFirst('Exception: ', '')}',
+            ),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isMutatingStatus = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = AuthController();
@@ -841,6 +880,10 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
         (order.status == OrderStatus.paid ||
             order.status == OrderStatus.processing ||
             order.status == OrderStatus.shipped);
+    final showBiteshipBooking = order.deliveryType == 'courier' &&
+        !order.hasWaybill &&
+        (order.status == OrderStatus.paid ||
+            order.status == OrderStatus.processing);
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -850,6 +893,29 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
             width: double.infinity,
             child: actionButton,
           ),
+          if (showBiteshipBooking) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                key: ValueKey('quick_book_biteship_${order.id}'),
+                onPressed: _isMutatingStatus
+                    ? null
+                    : () => _bookBiteshipCourier(order),
+                icon: const Icon(Icons.local_shipping_outlined, size: 16),
+                label: const Text('Booking Kurir & Resi (Biteship)'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0369A1),
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
           if (showWaybillAction) ...[
             const SizedBox(height: 8),
             SizedBox(

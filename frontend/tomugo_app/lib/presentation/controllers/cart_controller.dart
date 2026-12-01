@@ -447,6 +447,11 @@ class CartController extends ChangeNotifier {
     int discount = 0,
     int otherFee = 0,
     String? courierCode,
+    String? courierServiceCode,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? destinationLatitude,
+    double? destinationLongitude,
     String? rateQuoteId,
     String? paymentMethod = 'qris',
     String? notes,
@@ -551,6 +556,11 @@ class CartController extends ChangeNotifier {
         discount: discount,
         otherFee: otherFee,
         courierCode: courierCode,
+        courierServiceCode: courierServiceCode,
+        destinationPostalCode: destinationPostalCode,
+        destinationDistrict: destinationDistrict,
+        destinationLatitude: destinationLatitude,
+        destinationLongitude: destinationLongitude,
         rateQuoteId: rateQuoteId,
         paymentMethod: paymentMethod,
         notes: notes,
@@ -657,5 +667,31 @@ class CartController extends ChangeNotifier {
       orderId,
       token: _authController.accessToken,
     );
+  }
+
+  /// Mem-booking kurir dan menerbitkan nomor resi Biteship pasca-pembayaran lunas oleh Kasir/Owner.
+  Future<OrderModel?> bookCourierShipment({
+    required String orderId,
+    String? courierCode,
+    String? courierServiceCode,
+    String? notes,
+  }) async {
+    final repo = _orderRepository;
+    if (repo is! OrderRepositoryImpl) {
+      throw Exception(
+          'Booking resi Biteship hanya tersedia pada mode server live.');
+    }
+    final updated = await repo.bookCourierShipment(
+      orderId: orderId,
+      courierCode: courierCode,
+      courierServiceCode: courierServiceCode,
+      notes: notes,
+      token: _authController.accessToken,
+    );
+    if (updated != null && _lastCreatedOrder?.id == orderId) {
+      _lastCreatedOrder = updated;
+    }
+    notifyListeners();
+    return updated;
   }
 }

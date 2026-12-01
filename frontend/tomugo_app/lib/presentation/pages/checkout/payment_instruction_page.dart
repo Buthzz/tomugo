@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,12 +31,41 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
   DuitkuInvoiceModel? _invoice;
   bool _isLoadingInvoice = false;
   String? _invoiceError;
+  Timer? _countdownTimer;
+  late DateTime _paymentDeadline;
+  Duration _remainingTime = const Duration(minutes: 60);
 
   @override
   void initState() {
     super.initState();
     _currentOrder = widget.order;
+    _paymentDeadline = _currentOrder.createdAt.add(const Duration(minutes: 60));
+    _updateRemainingTime();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) _updateRemainingTime();
+    });
     _fetchPaymentInvoice();
+  }
+
+  void _updateRemainingTime() {
+    final diff = _paymentDeadline.difference(DateTime.now());
+    setState(() {
+      _remainingTime = diff.isNegative ? Duration.zero : diff;
+    });
+  }
+
+  String _formatCountdown(Duration d) {
+    if (d <= Duration.zero) return 'Kedaluwarsa';
+    final hours = d.inHours.toString().padLeft(2, '0');
+    final mins = (d.inMinutes % 60).toString().padLeft(2, '0');
+    final secs = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$mins:$secs';
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchPaymentInvoice() async {
@@ -54,6 +84,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
         email: AuthController().currentUser?.email ?? '',
         productDetails: 'Pesanan #${_currentOrder.orderNumber}',
         paymentMethod: _currentOrder.paymentMethod,
+        phoneNumber: _currentOrder.buyerPhone,
         token: token,
       );
 
@@ -374,9 +405,9 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFFFED7AA)),
                 ),
-                child: const Text(
-                  '23:59:45',
-                  style: TextStyle(
+                child: Text(
+                  _formatCountdown(_remainingTime),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFC2410C),
@@ -402,7 +433,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
-                'Mode Demo • Duitku Sandbox Payment Gateway',
+                'Duitku Payment Gateway',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,

@@ -181,12 +181,16 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 	courierServiceCode := strings.TrimSpace(req.CourierServiceCode)
 	courierName := ""
 	rateQuoteID := strings.TrimSpace(req.RateQuoteID)
+	destinationPostal := strings.TrimSpace(req.DestinationPostalCode)
 	if resolvedQuote != nil {
 		if courierCode == "" {
 			courierCode = resolvedQuote.CourierCode
 		}
 		if courierServiceCode == "" {
 			courierServiceCode = resolvedQuote.CourierServiceCode
+		}
+		if destinationPostal == "" {
+			destinationPostal = resolvedQuote.DestinationPostalCode
 		}
 		courierName = resolvedQuote.CourierName
 	}
@@ -201,7 +205,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		Status:                entity.OrderStatusPendingPayment,
 		DeliveryType:          req.DeliveryType,
 		ShippingAddress:       req.ShippingAddress,
-		DestinationPostalCode: req.DestinationPostalCode,
+		DestinationPostalCode: destinationPostal,
 		DestinationDistrict:   req.DestinationDistrict,
 		DestinationLatitude:   req.DestinationLatitude,
 		DestinationLongitude:  req.DestinationLongitude,

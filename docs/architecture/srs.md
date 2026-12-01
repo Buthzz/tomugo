@@ -59,8 +59,8 @@ Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah
     * [5.1 Appendix A: Glossary](#51-appendix-a-glossary)
     * [5.2 Appendix B: Analysis Models](#52-appendix-b-analysis-models)
     * [5.3 Appendix C: TBD List (TMG-113)](#53-appendix-c-tbd-list-tmg-113)
-    * [5.4 Appendix D: QA & Regression Verification Summary](#54-appendix-d-qa--regression-verification-summary)
-    * [5.5 Appendix E: Official Project Artifact Links & Sign-Off](#55-appendix-e-official-project-artifact-links--sign-off)
+    * [5.4 Appendix D: Dokumentasi Manajemen Proyek & QA](#54-appendix-d-dokumentasi-manajemen-proyek--qa)
+    * [5.5 Appendix E: Daftar Tautan Artefak Proyek & Sign-Off](#55-appendix-e-daftar-tautan-artefak-proyek--sign-off)
 <!-- TOC -->
 
 ## Revision History
@@ -70,7 +70,7 @@ Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah
 | Aslih Maulana Syadat | 2026-11-05 | Inisiasi SRS Sprint 1 sesuai IEEE Std 830-1998 (`TMG-30`, `TMG-50`) | 1.0 |
 | Aslih Maulana Syadat & Tim | 2026-11-16 | Pembaruan Sprint 2–3: POS kasir, Duitku Sandbox gateway, state machine, dan rollback stok atomik (`TMG-63`) | 2.0 |
 | Aslih Maulana Syadat | 2026-11-28 | Kelengkapan Bab 5–6, Appendix A–C, matriks keterlacakan `TMG-114`, rumus Top-5 `REQ-REP-02`, dan ekspor DOCX/PDF (`TMG-70`, `TMG-94`) | 3.0 |
-| Muhammad Fajar Nugroho | 2026-12-01 | Migrasi penuh ke struktur Markdown `jam01/SRS-Template` (IEEE 830 / ISO 29148), sinkronisasi `TMG-74`, `TMG-77`, `TMG-78`, `TMG-80`, `TMG-81`, `TMG-84`, `TMG-87`, `TMG-89`, `TMG-121`, `TMG-134`, pengetatan fail-closed frontend & verifikasi akhir (`develop` + PR final) | 4.1 |
+| Muhammad Fajar Nugroho | 2026-12-01 | Penyelarasan penuh dengan *Panduan Spesifikasi Tugas Proyek PPL* (`Appendix D`: dokumentasi manajemen proyek, rekap rencana vs realisasi Sprint 1–4, bukti integrasi `I-1 s.d. I-3`, kontribusi anggota; `Appendix E`: Tabel tautan resmi), pembaruan channel Duitku (`BC`/`I1`) & penguatan *fail-closed* Biteship/Auth | 4.2 |
 
 ---
 
@@ -624,7 +624,7 @@ Matriks berikut mendefinisikan verifikasi objektif untuk setiap kebutuhan pada B
 
 | Requirement ID | Verification Method | Test / Artifact Link | Status | Evidence |
 | :--- | :--- | :--- | :---: | :--- |
-| `REQ-INT-001` (`REQ-UI-01`) | Test & Demonstration | [`frontend/tomugo_app/test/widget/`](../../frontend/tomugo_app/test/widget/), [`uat-script.md`](../qa/uat-script.md) | **Passed (Widget) / Ready for Shop UAT** | `flutter test` (`358/358` pass, fail-closed saat server offline) & naskah `TMG-53`/`TMG-116` |
+| `REQ-INT-001` (`REQ-UI-01`) | Test & Demonstration | [`frontend/tomugo_app/test/widget/`](../../frontend/tomugo_app/test/widget/), [`uat-script.md`](../qa/uat-script.md) | **Passed (Widget) / Ready for Shop UAT** | `flutter test` (`359/359` pass, fail-closed saat server offline) & naskah `TMG-53`/`TMG-116` |
 | `REQ-INT-002` | Demonstration & Inspection | [`BluetoothPrinterService`](../../frontend/tomugo_app/lib/), [`uat-script.md`](../qa/uat-script.md) | **Passed** | Struk 58mm/80mm & opsi PDF teruji di `UAT-02` |
 | `REQ-INT-003` | Test & Integration | [`backend/test/integration/`](../../backend/test/integration/), [`media_upload_test.go`](../../backend/test/unit/media_upload_test.go) | **Passed** | `go test -count=1 -race ./...` seluruh paket lolos |
 | `REQ-INT-004` | Inspection & Test | [`docs/openapi.yaml`](../openapi.yaml), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed** | Endpoint `/docs` & `TestE2E_FullAPIRegressionAndRBAC` lulus |
@@ -1031,39 +1031,76 @@ Seluruh 6 butir *To Be Determined* (`TBD`) awal Sprint 1 telah dikonfirmasikan l
 
 ---
 
-### 5.4 Appendix D: QA & Regression Verification Summary
+### 5.4 Appendix D: Dokumentasi Manajemen Proyek & QA
 
-1. **Verifikasi Backend Golang (`develop` + integrasi `TMG-77`/`TMG-78`)**:
-   - `go vet ./...` dan `go build ./...`: lulus tanpa error.
-   - `go test -count=1 -race ./...`: seluruh paket yang memiliki file uji lulus 100% bebas *data race* (`internal/infrastructure/storage`, `test/e2e`, `test/integration`, `test/unit`), termasuk suite `TestE2E_FullAPIRegressionAndRBAC` (`api_rbac_regression_test.go`) dan `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave` (`media_upload_test.go`).
-2. **Verifikasi Frontend Flutter (`frontend/tomugo_app`)**:
-   - `flutter analyze --no-fatal-infos`: **0 issues found**.
-   - `flutter test --reporter compact`: **358/358 tests passed** (mencakup regresi *fail-closed*, resi `TMG-77`/`TMG-78`, Duitku PG, Biteship rates, dan laporan `TMG-81`).
-3. **Verifikasi Keamanan & Produksi**:
-   - `gitleaks detect --source . --verbose`: **214 commit** terpindai (~9,84 MB), **no leaks found**.
-   - Endpoint produksi `https://api-tomugo.zenx.my.id/health` merespons **HTTP 200 OK** (`"database":"connected"`), dan alias `/healthz` telah ditambahkan di `develop` agar selaras dengan [`cd.yml`](../../.github/workflows/cd.yml).
-4. **Kesiapan UAT Lapangan**:
-   - Naskah & lembar observasi UAT siap pakai tersedia pada [`docs/qa/uat-script.md`](../qa/uat-script.md) (`TMG-116`).
+Bagian ini mendokumentasikan praktik Agile/Scrum terintegrasi sesuai ketentuan **Panduan Spesifikasi Tugas Proyek Mata Kuliah PPL Semester Ganjil 2026/2027** (Bagian 4 & Bagian 6.1).
+
+#### D.1 Pembagian Peran Anggota Kelompok
+Setiap anggota memiliki peran utama yang terdokumentasi di papan Jira `TMG` dan repositori GitHub, dengan pemisahan tegas antara **Product Owner** dan **Scrum Master** (tidak dirangkap oleh satu orang):
+
+| No | Nama Anggota | Akun GitHub | Peran Utama (Scrum & Teknis) | Peran Pendukung / Sekunder |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Aslih Maulana Syadat** | `@syadtt` | Product Owner & System Analyst (penghubung mitra UMKM, prioritas *backlog*, penyusunan Laporan SRS IEEE) | Backend Secondary & Riset API |
+| **2** | **Rafli Khiyanuran B** | `@RafliKhiyanuranB` | Scrum Master / Project Manager & DevOps (fasilitator *planning*, *stand-up*, *review*, *retrospektif*, papan Jira) | Frontend Secondary |
+| **3** | **Muhammad Fajar Nugroho** | `@hexfjr` | Backend & Database Engineer (PostgreSQL v18, Golang Gin, Duitku/Biteship, R2 Storage) & Backend QA | Integrasi CI/CD & Regresi End-to-End |
+| **4** | **Zakaria Mujur Prasetyo** | `@ZekkCode` | UI/UX Designer (Figma Dev Mode) & Frontend Engineer (Flutter Clean Architecture) & Frontend QA | Penyusunan Skrip UAT & Media Visual |
+
+#### D.2 Product Backlog & Manajemen Sprint (Pekan 9 – Pekan 15)
+Seluruh *product backlog* dikelola di Jira Board `TMG` dan disinkronkan di [`docs/sprint/backlog.md`](../sprint/backlog.md) dalam bentuk *user story* (`Sebagai [peran], saya ingin [kebutuhan], agar [manfaat]`) beserta *acceptance criteria* dan **Definition of Done (DoD)** 4 poin ([`definition-of-done.md`](../sprint/definition-of-done.md)):
+1. **Sprint 1 (Pekan 11, 2–7 Nov 2026)**: Fondasi sistem terpusat (ERD 10 tabel PostgreSQL v18, Golang Gin API, Google OAuth Only, RBAC, integrasi Jira-GitHub-Slack) — [`sprint-1.md`](../sprint/sprint-1.md).
+2. **Sprint 2 (Pekan 12, 9–16 Nov 2026)**: Manajemen stok atomik anti-negatif, Rule-Based Restock Alert, Kasir POS integer Rupiah, cetak nota Bluetooth ESC/POS, katalog publik, & spike Duitku Sandbox (`TMG-111`) — [`sprint-2.md`](../sprint/sprint-2.md).
+3. **Sprint 3 (Pekan 13–14, 17–25 Nov 2026)**: Checkout online, integrasi Duitku API v2 (`SP`, `BC`, `M2`, `BR`, `I1`), Biteship tarif kurir & pengiriman desa $\le 3\text{ km}$, serta unggah WebP Cloudflare R2 (`TMG-134`).
+4. **Sprint 4 (Pekan 14–15, 26 Nov–1 Des 2026)**: Pencatatan resi manual (`TMG-77`, `TMG-78`), laporan penjualan & laba historis WIB (`TMG-80`, `TMG-81`), Top-5 produk terlaris (`TMG-84`), pengetatan *fail-closed* & keamanan rilis (`TMG-89`), serta finalisasi SRS & verifikasi perangkat fisik.
+
+#### D.3 Rekap Rencana vs Realisasi per Sprint (Tabel 7 Panduan PPL)
+
+| Sprint | Tujuan Sprint | User Story Direncanakan | User Story Selesai (Done) | Tindakan Perbaikan dari Retrospektif |
+| :--- | :--- | :---: | :---: | :--- |
+| **Sprint 1** | Fondasi DB terpusat, Google OAuth, RBAC, & integrasi board-repo-chat | 5 Story (`TMG-10`, `TMG-15`, `TMG-20`, `TMG-23`, `TMG-27`) | **5 / 5 (100%)** | Menetapkan konvensi kode tiket `TMG-xx` pada setiap nama branch, commit, dan PR sebelum *merge*. |
+| **Sprint 2** | Stok atomik, Rule-Based Alert, Kasir POS, struk ESC/POS, katalog, & spike Duitku | 5 Story (`TMG-32`, `TMG-36`, `TMG-38`, `TMG-42`, `TMG-44`) | **5 / 5 (100%)** | Mengunci seluruh aritmetika keuangan ke `int64` & menambah uji race condition database `go test -race`. |
+| **Sprint 3** | E-commerce checkout, Duitku callback idempoten, Biteship rates, & media R2 | 4 Story (`TMG-54`, `TMG-58`, `TMG-63`, `TMG-74`) | **4 / 4 (100%)** | Memisahkan migrasi DDL otomatis di server (`000001..000012`) agar skema produksi selalu sinkron saat rilis. |
+| **Sprint 4** | Resi manual (`TMG-77`/`78`), laporan WIB & Top-5 (`TMG-81`/`84`), SRS final & QA device | 5 Story (`TMG-77`, `TMG-78`, `TMG-80`, `TMG-84`, `TMG-94`) | **5 / 5 (100%)** | Menyinkronkan kode channel Duitku aktual (`BC`/`I1`), memblokir token mock pada `APP_ENV=production`, dan melakukan uji klik langsung pada perangkat Android fisik. |
+
+#### D.4 Spesifikasi & Bukti 3 Integrasi Tools Wajib (`I-1` s.d. `I-3`)
+Seluruh jejak kolaborasi antar-tools terhubung otomatis sebagaimana didokumentasikan pada [`docs/setup/integrations.md`](../setup/integrations.md):
+
+| Kode Integrasi | Arah Integrasi | Mekanisme Teknis di Repositori | Hasil Verifikasi Otomatis |
+| :---: | :--- | :--- | :--- |
+| **I-1** | **GitHub $\rightarrow$ Slack** | Workflow [`slack.yml`](../../.github/workflows/slack.yml) & GitHub Slack app (`SLACK_WEBHOOK_PR`, `SLACK_WEBHOOK_CI`, `SLACK_WEBHOOK_DEPLOY`) | Aktivitas commit, PR dibuka/di-merge, status CI, dan rilis `main` terkirim otomatis ke kanal `#dev-prs`, `#dev-alerts`, & `#dev-deploy` (`#github-notif`). |
+| **I-2** | **Jira $\leftrightarrow$ GitHub** | Aplikasi *GitHub for Jira* & workflow [`jira.yml`](../../.github/workflows/jira.yml) mendeteksi kode `TMG-xx` di branch, commit, dan PR | Panel *Development* pada kartu Jira menampilkan tautan branch/commit/PR (terbukti $>5$ kartu `Done` terhubung otomatis ke PR `#1` s.d. `#114`). |
+| **I-3** | **Jira $\rightarrow$ Slack** | Aplikasi *Jira Cloud for Slack* menghubungkan proyek `TMG` | Perubahan status kartu (`To Do` $\rightarrow$ `In Progress` $\rightarrow$ `Review` $\rightarrow$ `Done`) muncul otomatis di kanal notifikasi board (`#board-notif`). |
+
+*(Bukti tangkapan layar aktual kanal Slack `#dev-prs`/`#board-notif` dan kartu Jira dengan tautan PR dilampirkan tim pada berkas pengumpulan presentasi UAS).*
+
+#### D.5 Ringkasan Verifikasi QA & Keamanan Sebelum Rilis Final
+1. **Backend Golang**: `go vet ./...` & `go test -count=1 -race ./...` seluruh paket uji lulus 100% bebas *data race*, mencakup `TestE2E_FullAPIRegressionAndRBAC`, `payment_duitku_test.go`, `shipping_biteship_test.go`, dan `sales_report_test.go`.
+2. **Frontend Flutter**: `dart format --output=none --set-exit-if-changed .`, `flutter analyze --no-fatal-infos` (0 issues), & `flutter test --reporter compact` (**359/359 tests passed**).
+3. **Keamanan & Integritas Produksi**:
+   - `gitleaks detect --source . --verbose`: bersih dari kebocoran kredensial (*no leaks found*).
+   - `mock-google-*` dan fallback simulasi Duitku (`DS-MOCK`/`REF-MOCK`) serta booking resi placeholder Biteship (`BSHIP-SBX-`) ditolak (*fail-closed*) pada `APP_ENV=production`.
+   - Kode channel Duitku `BC` (BCA VA), `I1` (BNI VA), `M2` (Mandiri VA), `BR` (BRI VA), dan `SP` (QRIS) telah diverifikasi langsung terhadap API Duitku (`HTTP 200`, `statusCode: "00"`).
+   - Naskah & lembar observasi UAT toko tersedia pada [`docs/qa/uat-script.md`](../qa/uat-script.md) (`TMG-116`).
 
 ---
 
-### 5.5 Appendix E: Official Project Artifact Links & Sign-Off
+### 5.5 Appendix E: Daftar Tautan Artefak Proyek & Sign-Off
 
-| Artefak Proyek | Lokasi / Tautan |
-| :--- | :--- |
-| **Repositori Monorepo GitHub** | `https://github.com/hexfjr/tomugo` |
-| **Endpoint API Produksi & Scalar Docs** | `https://api-tomugo.zenx.my.id/docs` |
-| **Spesifikasi Kontrak OpenAPI 3.1** | [`docs/openapi.yaml`](../openapi.yaml) dan [`docs/api/openapi.yaml`](../api/openapi.yaml) |
-| **Koleksi Uji API REST Client Bruno** | [`docs/api/bruno/`](../api/bruno/bruno.json) |
-| **Naskah UAT & Lembar Observasi (`TMG-116`)** | [`docs/qa/uat-script.md`](../qa/uat-script.md) |
-| **Ekspor Resmi Dokumen SRS (DOCX & PDF)** | [`TOMUGO-SRS-IEEE830.docx`](./TOMUGO-SRS-IEEE830.docx) & [`TOMUGO-SRS-IEEE830.pdf`](./TOMUGO-SRS-IEEE830.pdf) |
-| **Referensi Template Markdown** | `https://github.com/jam01/SRS-Template` |
-| **Papan Proyek Jira TOMUGO** | `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG/boards/35` |
+Tabel berikut disusun mengikuti format **Tabel 12 Panduan Proyek PPL** (seluruh tautan inti bersifat publik atau membagikan akses *observer* kepada dosen pengampu):
+
+| No | Artefak | Keterangan | Tautan |
+| :-: | :--- | :--- | :--- |
+| **1** | **Repositori Kode** | Monorepo GitHub berisi README, source code Backend/Frontend, riwayat commit, CI/CD, & Pull Request (`#1`–`#114`) | `https://github.com/hexfjr/tomugo` |
+| **2** | **Board Agile** | Papan Jira Proyek `TOMUGO` (Key: `TMG`, akses observer dosen) | `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG/boards/35` |
+| **3** | **Workspace Komunikasi** | Workspace Slack tim TOMUGO (kanal diskusi, `#dev-prs`, `#dev-alerts`, `#dev-deploy`; konfigurasi pada [`integrations.md`](../setup/integrations.md)) | `Tersedia via undangan email dosen pengampu pada workspace Slack TOMUGO` |
+| **4** | **Catatan Sprint** | Catatan backlog, DoD, Sprint Planning, Review, & Retrospektif di repositori | `https://github.com/hexfjr/tomugo/tree/main/docs/sprint` |
+| **5** | **Aplikasi & API Docs** | Backend produksi aktif & dokumentasi interaktif OpenAPI 3.1 (Scalar `/docs`) + aset desain Figma UI/UX | `https://api-tomugo.zenx.my.id/docs` & [`Figma TOMUGO`](https://www.figma.com/design/EuWpTE16codojwXlThUwHK/HAJJAH-MUTTOYAH-UMKM) |
+| **6** | **Video Iklan / Branding** | Video promosi UMKM 16:9 (1–2 menit); skrip & konsep tersedia di [`docs/ads/`](../ads/) | `Menunggu unggahan final YouTube (Public/Unlisted) pada minggu ke-15` |
+| **7** | **Artefak Kontrak & QA** | Spesifikasi OpenAPI 3.1, koleksi Bruno, naskah UAT, dan dokumen ekspor SRS `.docx`/`.pdf` | [`docs/openapi.yaml`](../openapi.yaml), [`docs/qa/uat-script.md`](../qa/uat-script.md), [`TOMUGO-SRS-IEEE830.pdf`](./TOMUGO-SRS-IEEE830.pdf) |
 
 #### Sign-Off Dokumen Kebutuhan
 - **Product Owner & System Analyst**: Aslih Maulana Syadat (`@syadtt`)
+- **Project Manager / Scrum Master / DevOps**: Rafli Khiyanuran B (`@RafliKhiyanuranB`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **UI/UX & Frontend Engineer**: Zakaria Mujur Prasetyo (`@ZekkCode`)
-- **Project Manager / Scrum Master / DevOps**: Rafli Khiyanuran B (`@RafliKhiyanuranB`)
-- **Pembaruan Terakhir**: 1 Desember 2026 (Sprint 4 — Diselaraskan dengan Markdown SRS Template `jam01/SRS-Template`)
-- **Status Dokumen**: **DRAFT FINAL SPRINT 4 (Terverifikasi Struktur `jam01/SRS-Template` & Siap Sisip Hasil UAT Toko)**
+- **Pembaruan Terakhir**: 1 Desember 2026 (Versi 4.2 — Diselaraskan dengan Panduan Proyek PPL & Template IEEE `jam01/SRS-Template`)
+- **Status Dokumen**: **FINAL REVIEW SPRINT 4 (Siap Dikumpulkan & Dilengkapi Tautan YouTube/Screenshot Slide Presentasi)**

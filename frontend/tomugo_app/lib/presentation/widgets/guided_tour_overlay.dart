@@ -221,22 +221,30 @@ class _GuidedTourOverlayState extends State<GuidedTourOverlay>
         activeRole != null &&
         widget.allowedRoles.contains(activeRole);
 
-    return GuidedTourScope(
-      registry: widget.registry,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (_) {
-          if (showOverlay) {
-            WidgetsBinding.instance
-                .addPostFrameCallback((_) => _measureTargetRect());
-          }
-          return false;
-        },
-        child: Stack(
-          key: _overlayStackKey,
-          children: [
-            widget.child,
-            if (showOverlay) _buildOverlayLayer(context, step, activeRole),
-          ],
+    return PopScope(
+      canPop: !showOverlay,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && showOverlay) {
+          _handleSkip();
+        }
+      },
+      child: GuidedTourScope(
+        registry: widget.registry,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (_) {
+            if (showOverlay) {
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => _measureTargetRect());
+            }
+            return false;
+          },
+          child: Stack(
+            key: _overlayStackKey,
+            children: [
+              widget.child,
+              if (showOverlay) _buildOverlayLayer(context, step, activeRole),
+            ],
+          ),
         ),
       ),
     );
