@@ -310,6 +310,11 @@ void main() {
       authController: authController,
     );
     cartController.clearAll();
+    ShippingCheckoutController.testDefaultRepository = ShippingRepositoryImpl(
+      apiClient: mockHttpApiClient,
+      storeRepository: StoreRepositoryImpl(apiClient: mockHttpApiClient),
+      useRemoteShippingApi: true,
+    );
   }
 
   setUp(() {
@@ -320,6 +325,7 @@ void main() {
   });
 
   tearDown(() {
+    ShippingCheckoutController.testDefaultRepository = null;
     AuthLocalDataSource().disableAndResetForTesting();
     GuidedTourController().resetForTesting(autoStartEnabled: false);
     GoogleSignInHelper.testSignInOverride = null;
@@ -446,10 +452,10 @@ void main() {
           .tap(find.byKey(const ValueKey('confirm_delivery_selection_btn')));
       await tester.pumpAndSettle();
 
-      // 5. Pilih metode Courier -> ongkir Rp10.000 -> total Rp147.000
+      // 5. Pilih metode Courier dinamis (JNE OKE) -> ongkir Rp18.000 -> total Rp155.000
       await tester
-          .ensureVisible(find.byKey(const ValueKey('delivery_option_courier')));
-      await tester.tap(find.byKey(const ValueKey('delivery_option_courier')));
+          .ensureVisible(find.byKey(const ValueKey('delivery_option_jne_oke')));
+      await tester.tap(find.byKey(const ValueKey('delivery_option_jne_oke')));
       await tester.pumpAndSettle();
 
       expect(
@@ -457,13 +463,13 @@ void main() {
             .widget<Text>(
                 find.byKey(const ValueKey('checkout_shipping_cost_text')))
             .data,
-        'Rp10.000',
+        'Rp18.000',
       );
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('checkout_total_text')))
             .data,
-        'Rp147.000',
+        'Rp155.000',
       );
 
       // 6. Tunggu snackbar info alamat hilang lalu konfirmasi pesanan -> periksa HTTP POST /api/v1/orders payload, response & UI
@@ -485,7 +491,7 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey('order_success_total')))
             .data,
-        'Rp147.000',
+        'Rp155.000',
       );
       expect(cartController.itemCount, 0);
 

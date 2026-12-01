@@ -4,6 +4,7 @@ import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/main.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
+import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
 
@@ -11,6 +12,7 @@ void main() {
   setUp(() {
     AuthController(repository: MockAuthRepository()).reset();
     GuidedTourController().resetForTesting(autoStartEnabled: false);
+    ProductController().resetDefaultProducts();
   });
 
   tearDown(() {

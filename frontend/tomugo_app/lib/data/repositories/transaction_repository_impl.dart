@@ -61,24 +61,20 @@ class TransactionRepositoryImpl implements TransactionRepository {
     String id, {
     String? token,
   }) async {
-    try {
-      final response = await _apiClient.get(
-        ApiConstants.transactionReceipt(id),
-        headers: _buildHeaders(token),
-      );
+    final response = await _apiClient.get(
+      ApiConstants.transactionReceipt(id),
+      headers: _buildHeaders(token),
+    );
 
-      final dynamic data = response['data'];
-      if (data is Map<String, dynamic>) {
-        if (data['transaction'] is Map<String, dynamic>) {
-          return TransactionModel.fromJson(
-              data['transaction'] as Map<String, dynamic>);
-        }
-        return TransactionModel.fromJson(data);
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      if (data['transaction'] is Map<String, dynamic>) {
+        return TransactionModel.fromJson(
+            data['transaction'] as Map<String, dynamic>);
       }
-      return null;
-    } catch (_) {
-      return null;
+      return TransactionModel.fromJson(data);
     }
+    return null;
   }
 
   @override
@@ -87,31 +83,27 @@ class TransactionRepositoryImpl implements TransactionRepository {
     int limit = 20,
     String? token,
   }) async {
-    try {
-      final response = await _apiClient.get(
-        ApiConstants.transactions,
-        queryParameters: {
-          'page': page.toString(),
-          'limit': limit.toString(),
-        },
-        headers: _buildHeaders(token),
-      );
+    final response = await _apiClient.get(
+      ApiConstants.transactions,
+      queryParameters: {
+        'page': page.toString(),
+        'limit': limit.toString(),
+      },
+      headers: _buildHeaders(token),
+    );
 
-      final dynamic data = response['data'];
-      List<dynamic> rawItems = [];
+    final dynamic data = response['data'];
+    List<dynamic> rawItems = [];
 
-      if (data is Map && data['items'] is List) {
-        rawItems = data['items'] as List<dynamic>;
-      } else if (data is List) {
-        rawItems = data;
-      }
-
-      return rawItems
-          .whereType<Map<String, dynamic>>()
-          .map((item) => TransactionModel.fromJson(item))
-          .toList();
-    } catch (_) {
-      return [];
+    if (data is Map && data['items'] is List) {
+      rawItems = data['items'] as List<dynamic>;
+    } else if (data is List) {
+      rawItems = data;
     }
+
+    return rawItems
+        .whereType<Map<String, dynamic>>()
+        .map((item) => TransactionModel.fromJson(item))
+        .toList();
   }
 }

@@ -70,7 +70,7 @@ Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah
 | Aslih Maulana Syadat | 2026-11-05 | Inisiasi SRS Sprint 1 sesuai IEEE Std 830-1998 (`TMG-30`, `TMG-50`) | 1.0 |
 | Aslih Maulana Syadat & Tim | 2026-11-16 | Pembaruan Sprint 2–3: POS kasir, Duitku Sandbox gateway, state machine, dan rollback stok atomik (`TMG-63`) | 2.0 |
 | Aslih Maulana Syadat | 2026-11-28 | Kelengkapan Bab 5–6, Appendix A–C, matriks keterlacakan `TMG-114`, rumus Top-5 `REQ-REP-02`, dan ekspor DOCX/PDF (`TMG-70`, `TMG-94`) | 3.0 |
-| Muhammad Fajar Nugroho | 2026-12-01 | Migrasi penuh ke struktur Markdown `jam01/SRS-Template` (IEEE 830 / ISO 29148), sinkronisasi `TMG-74`, `TMG-78`, `TMG-80`, `TMG-84`, `TMG-87`, `TMG-89`, `TMG-121`, `TMG-134` (`develop` `e318d85`) | 4.0 |
+| Muhammad Fajar Nugroho | 2026-12-01 | Migrasi penuh ke struktur Markdown `jam01/SRS-Template` (IEEE 830 / ISO 29148), sinkronisasi `TMG-74`, `TMG-77`, `TMG-78`, `TMG-80`, `TMG-81`, `TMG-84`, `TMG-87`, `TMG-89`, `TMG-121`, `TMG-134`, pengetatan fail-closed frontend & verifikasi akhir (`develop` + PR final) | 4.1 |
 
 ---
 
@@ -255,7 +255,7 @@ Batasan mutlak (*verifiable "must" constraints*) yang membentuk seluruh perancan
 | **Sprint 1 (`v0.1.0`) — Fondasi Sistem** | Pekan 11 (2–7 Nov) | `PPL-01..04`, `PPL-05`: Skema PostgreSQL, Google OAuth + JWT RBAC, CRUD Produk, Profil Toko & Kasir, CI/CD (`TMG-10..28`) | **Done & Released** |
 | **Sprint 2 (`v0.2.0`) — Kasir POS, Stok & Katalog** | Pekan 12 (9–14 Nov) | `PPL-06..12`: Stok atomik + audit mutasi, peringatan restock rule-based, POS & kembalian integer, cetak Bluetooth ESC/POS, katalog publik, Spike Duitku & Biteship (`TMG-32..49`, `TMG-111..119`) | **Done & Released** |
 | **Sprint 3 (`v0.3.0`) — Order Daring & Duitku** | Pekan 13 (16–21 Nov) | `PPL-13..20`: Keranjang & checkout pembeli, daftar pesanan kasir *Perlu Diantar*, Duitku Inquiry v2 & Webhook MD5 idempoten, state machine & rollback stok atomik (`TMG-54..64`, `TMG-120`) | **Done & Released** |
-| **Sprint 4 (`v1.0-rc1` -> `v1.0.0`) — Pengiriman, Analitik, R2 & UAT** | Pekan 14–15 (23 Nov–5 Des) | `PPL-21..32`: Ongkir desa vs Biteship + anti-spoofing (`TMG-74`), Resi manual (`TMG-78`), Laporan omzet/laba historis (`TMG-80`), Top-5 Terlaris (`TMG-84`), Restock SMA-3 (`TMG-121`), Proteksi HPP `buy_price` (`TMG-87`), R2 Presigned + Orphan Worker (`TMG-134`), Regresi E2E (`TMG-89`), UAT Toko (`TMG-85`), SRS Final (`TMG-94`) | **Backend & QA Done on `develop` (`e318d85`) / UI Laporan & UAT Toko Menunggu Penutupan** |
+| **Sprint 4 (`v1.0-rc1` -> `v1.0.0`) — Pengiriman, Analitik, R2 & UAT** | Pekan 14–15 (23 Nov–5 Des) | `PPL-21..32`: Ongkir desa vs Biteship + anti-spoofing (`TMG-74`), Resi manual (`TMG-77`, `TMG-78`), Laporan omzet/laba historis (`TMG-80`, `TMG-81`), Top-5 Terlaris (`TMG-84`), Restock SMA-3 (`TMG-121`), Proteksi HPP `buy_price` (`TMG-87`), R2 Presigned + Orphan Worker (`TMG-134`), Regresi E2E (`TMG-89`), UAT Toko (`TMG-85`), SRS Final (`TMG-94`) | **Implemented & Verified / Ready for Shop UAT (`TMG-85`)** |
 
 ---
 
@@ -501,7 +501,7 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
 
 - **ID**: `REQ-AVAIL-001`
 - **Title**: Ketersediaan Layanan Kontainer, Auto-Reconnect Database & Graceful Shutdown
-- **Statement**: Server backend wajib bersifat *stateless* di dalam kontainer Docker dengan dukungan *healthcheck* `/health` dan `/healthz`, pemulihan koneksi PostgreSQL otomatis di latar belakang (`db.Reconnect`), dan mekanisme *Graceful Shutdown* (`SIGINT`/`SIGTERM`, timeout 10 detik).
+- **Statement**: Server backend wajib bersifat *stateless* di dalam kontainer Docker dengan dukungan *healthcheck* `/health` (konvensi Docker/REST) dan `/healthz` (alias pola *z-pages* ala Kubernetes untuk memisahkan rute diagnostik dari rute bisnis serta kompatibel dengan pipeline CD), pemulihan koneksi PostgreSQL otomatis di latar belakang (`db.Reconnect`), dan mekanisme *Graceful Shutdown* (`SIGINT`/`SIGTERM`, timeout 10 detik).
 - **Rationale**: Menjamin ketersediaan layanan 24/7 serta menjaga proses rilis ulang kontainer tidak memutus paksa permintaan transaksi yang sedang berjalan.
 - **Acceptance Criteria**:
   1. Endpoint `/health` dan `/healthz` selalu merespons HTTP 200 beserta status koneksi database (`connected`/`disconnected`).
@@ -624,7 +624,7 @@ Matriks berikut mendefinisikan verifikasi objektif untuk setiap kebutuhan pada B
 
 | Requirement ID | Verification Method | Test / Artifact Link | Status | Evidence |
 | :--- | :--- | :--- | :---: | :--- |
-| `REQ-INT-001` (`REQ-UI-01`) | Test & Demonstration | [`frontend/tomugo_app/test/widget/`](../../frontend/tomugo_app/test/widget/), [`uat-script.md`](../qa/uat-script.md) | **Passed (Widget) / Ready for Shop UAT** | `flutter test` (`350/350` pass) & naskah `TMG-53`/`TMG-116` |
+| `REQ-INT-001` (`REQ-UI-01`) | Test & Demonstration | [`frontend/tomugo_app/test/widget/`](../../frontend/tomugo_app/test/widget/), [`uat-script.md`](../qa/uat-script.md) | **Passed (Widget) / Ready for Shop UAT** | `flutter test` (`358/358` pass, fail-closed saat server offline) & naskah `TMG-53`/`TMG-116` |
 | `REQ-INT-002` | Demonstration & Inspection | [`BluetoothPrinterService`](../../frontend/tomugo_app/lib/), [`uat-script.md`](../qa/uat-script.md) | **Passed** | Struk 58mm/80mm & opsi PDF teruji di `UAT-02` |
 | `REQ-INT-003` | Test & Integration | [`backend/test/integration/`](../../backend/test/integration/), [`media_upload_test.go`](../../backend/test/unit/media_upload_test.go) | **Passed** | `go test -count=1 -race ./...` seluruh paket lolos |
 | `REQ-INT-004` | Inspection & Test | [`docs/openapi.yaml`](../openapi.yaml), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed** | Endpoint `/docs` & `TestE2E_FullAPIRegressionAndRBAC` lulus |
@@ -637,8 +637,8 @@ Matriks berikut mendefinisikan verifikasi objektif untuk setiap kebutuhan pada B
 | `REQ-FUNC-007` (`REQ-POS-01..03`) | Test | [`transaction_pos_test.go`](../../backend/test/unit/transaction_pos_test.go), [`transaction_integration_test.go`](../../backend/test/integration/transaction_integration_test.go) | **Passed** | Kalkulasi kembalian integer & validasi uang kurang lulus |
 | `REQ-FUNC-008` (`REQ-ORD-01/02`) | Test | [`catalog_test.go`](../../backend/test/unit/catalog_test.go), [`order_test.go`](../../backend/test/unit/order_test.go) | **Passed** | Katalog publik + anti-IDOR pesanan teruji `-race` |
 | `REQ-FUNC-009` (`REQ-PAY-01..05`) | Test | [`payment_duitku_test.go`](../../backend/test/unit/payment_duitku_test.go), [`payment_integration_test.go`](../../backend/test/integration/payment_integration_test.go) | **Passed** | MD5 callback idempoten & rollback stok gagal bayar lulus |
-| `REQ-FUNC-010` (`REQ-ORD-03`) | Test | [`shipping_biteship_test.go`](../../backend/test/unit/shipping_biteship_test.go), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed (Backend) / UI Resi Pending** | Ongkir desa Rp0, anti-spoofing, resi manual `TMG-78`, webhook monoton lulus |
-| `REQ-FUNC-011` (`REQ-REP-01`) | Test | [`sales_report_test.go`](../../backend/test/unit/sales_report_test.go), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed (Backend) / UI Pending (`TMG-81`)** | Laporan WIB, HPP historis & `missing_cost_products` teruji `-race` |
+| `REQ-FUNC-010` (`REQ-ORD-03`) | Test | [`shipping_biteship_test.go`](../../backend/test/unit/shipping_biteship_test.go), [`tmg_78_waybill_widget_test.dart`](../../frontend/tomugo_app/test/widget/tmg_78_waybill_widget_test.dart), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed (Backend & Flutter UI)** | Ongkir desa Rp0, Biteship dinamis, resi manual Kasir & Pembeli (`TMG-77`, `TMG-78`) lulus |
+| `REQ-FUNC-011` (`REQ-REP-01`) | Test | [`sales_report_test.go`](../../backend/test/unit/sales_report_test.go), [`owner_sales_analytics_test.dart`](../../frontend/tomugo_app/test/widget/owner_sales_analytics_test.dart), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed (Backend & Flutter UI)** | Laporan WIB `GET /api/v1/reports/sales`, HPP historis & `missing_cost_products` (`TMG-80`, `TMG-81`) lulus |
 | `REQ-FUNC-012` (`REQ-REP-02`) | Test | [`top_products_test.go`](../../backend/test/unit/top_products_test.go), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed** | Top-5 terlaris gabungan POS+Online teruji `-race` |
 | `REQ-PERF-001` | Analysis & Test | `go test -race ./...`, [`database_test.go`](../../backend/test/unit/database_test.go) | **Passed** | Bebas data race & koneksi terindeks |
 | `REQ-SEC-001` | Inspection & Test | [`.github/workflows/security.yml`](../../.github/workflows/security.yml), [`api_rbac_regression_test.go`](../../backend/test/e2e/api_rbac_regression_test.go) | **Passed** | `gitleaks detect` 214 commit `no leaks found`, `govulncheck` hijau |
@@ -999,8 +999,8 @@ stateDiagram-v2
 | `PPL-11` | `REQ-INT-002` (`REQ-POS-03`) | `TMG-42`, `TMG-43` | Thermal Printing ESC/POS | `TC-POS-005`, `UAT-02`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
 | `PPL-12`–`PPL-16` | `REQ-FUNC-008` (`REQ-ORD-01/02`) | `TMG-44`–`TMG-47`, `TMG-54`, `TMG-58`, `TMG-59` | Public Catalog & Online Orders | `UAT-06`, `UAT-07`, `catalog_test.go`, `order_test.go`, `cart_controller_test.dart` | **Done** |
 | `PPL-17`–`PPL-20` | `REQ-FUNC-009` (`REQ-PAY-01..05`) | `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120` | Duitku Sandbox & Rollback | `UAT-08`, `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
-| `PPL-21`–`PPL-25` | `REQ-FUNC-010` (`REQ-ORD-03`) | `TMG-73`–`TMG-78`, `TMG-112`, `TMG-118` | Biteship Rates & Manual Waybill | `UAT-09`, `shipping_biteship_test.go`, `TestShippingService_ManualWaybillRecordingAndOwnership`, `TestE2E_FullAPIRegressionAndRBAC` | **Backend Done / UI Resi Pending** |
-| `PPL-26`, `PPL-27` | `REQ-FUNC-011` (`REQ-REP-01`) | `TMG-79`–`TMG-82` | Laporan Penjualan & Laba WIB | `UAT-11`, `sales_report_test.go`, `tmg_82_sales_report_integration_test.dart`, Bruno Reports | **Backend Done / UI Pending (`TMG-81`)** |
+| `PPL-21`–`PPL-25` | `REQ-FUNC-010` (`REQ-ORD-03`) | `TMG-73`–`TMG-78`, `TMG-112`, `TMG-118` | Biteship Rates & Manual Waybill | `UAT-09`, `shipping_biteship_test.go`, `tmg_78_waybill_widget_test.dart`, `TestShippingService_ManualWaybillRecordingAndOwnership`, `TestE2E_FullAPIRegressionAndRBAC` | **Done (Backend & Flutter UI)** |
+| `PPL-26`, `PPL-27` | `REQ-FUNC-011` (`REQ-REP-01`) | `TMG-79`–`TMG-82` | Laporan Penjualan & Laba WIB | `UAT-11`, `sales_report_test.go`, `owner_sales_analytics_test.dart`, `tmg_82_sales_report_integration_test.dart`, Bruno Reports | **Done (Backend & Flutter UI)** |
 | `PPL-28` | `REQ-FUNC-012` (`REQ-REP-02`) | `TMG-83`, `TMG-84` | Produk Terlaris 5 Teratas | `UAT-12`, `top_products_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, Bruno Reports | **Done (`TMG-84`) / In Review (`TMG-83`)** |
 | `PPL-29`, `PPL-30` | `REQ-INT-004`, Template IEEE/MSRS | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-92`–`TMG-94`, `TMG-101`, `TMG-114` | SRS `jam01/SRS-Template` & OpenAPI/Bruno | `docs/architecture/srs.md`, `export_srs_ieee.py`, `/docs`, `docs/api/bruno/` | **Done (`TMG-70`, `TMG-114`) / Review (`TMG-94`)** |
 | `PPL-31`, `PPL-32` | `REQ-SEC-001`, `REQ-AVAIL-001` | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-89`, `TMG-116`, `TMG-124`, `TMG-125` | QA Regresi, Video Iklan & UAT Toko | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`), `TestE2E_FullAPIRegressionAndRBAC` | **API Regresi Done / UAT Toko Menunggu** |
@@ -1033,12 +1033,12 @@ Seluruh 6 butir *To Be Determined* (`TBD`) awal Sprint 1 telah dikonfirmasikan l
 
 ### 5.4 Appendix D: QA & Regression Verification Summary
 
-1. **Verifikasi Backend Golang (`develop` `e318d85`)**:
+1. **Verifikasi Backend Golang (`develop` + integrasi `TMG-77`/`TMG-78`)**:
    - `go vet ./...` dan `go build ./...`: lulus tanpa error.
-   - `go test -count=1 -race ./...`: seluruh paket yang memiliki file uji lulus 100% bebas *data race* (`internal/infrastructure/storage`, `test/e2e`, `test/integration`, `test/unit`), termasuk suite baru `TestE2E_FullAPIRegressionAndRBAC` (`api_rbac_regression_test.go`) dan `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave` (`media_upload_test.go`).
+   - `go test -count=1 -race ./...`: seluruh paket yang memiliki file uji lulus 100% bebas *data race* (`internal/infrastructure/storage`, `test/e2e`, `test/integration`, `test/unit`), termasuk suite `TestE2E_FullAPIRegressionAndRBAC` (`api_rbac_regression_test.go`) dan `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave` (`media_upload_test.go`).
 2. **Verifikasi Frontend Flutter (`frontend/tomugo_app`)**:
    - `flutter analyze --no-fatal-infos`: **0 issues found**.
-   - `flutter test --reporter compact`: **350/350 tests passed**.
+   - `flutter test --reporter compact`: **358/358 tests passed** (mencakup regresi *fail-closed*, resi `TMG-77`/`TMG-78`, Duitku PG, Biteship rates, dan laporan `TMG-81`).
 3. **Verifikasi Keamanan & Produksi**:
    - `gitleaks detect --source . --verbose`: **214 commit** terpindai (~9,84 MB), **no leaks found**.
    - Endpoint produksi `https://api-tomugo.zenx.my.id/health` merespons **HTTP 200 OK** (`"database":"connected"`), dan alias `/healthz` telah ditambahkan di `develop` agar selaras dengan [`cd.yml`](../../.github/workflows/cd.yml).

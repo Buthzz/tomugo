@@ -5,10 +5,12 @@ import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/models/product_model.dart';
 import 'package:tomugo_app/data/repositories/fake_order_repository.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/data/repositories/shipping_repository_impl.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/controllers/shipping_checkout_controller.dart';
 import 'package:tomugo_app/presentation/pages/cart/cart_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/checkout_page.dart';
 import 'package:tomugo_app/presentation/pages/checkout/payment_instruction_page.dart';
@@ -44,6 +46,8 @@ void main() {
       authController = AuthController(repository: MockAuthRepository());
       productController = ProductController();
       fakeOrderRepository = FakeOrderRepository();
+      ShippingCheckoutController.testDefaultRepository =
+          ShippingRepositoryImpl(useRemoteShippingApi: false);
 
       cartController = CartController(
         orderRepository: fakeOrderRepository,
@@ -57,6 +61,7 @@ void main() {
     });
 
     tearDown(() {
+      ShippingCheckoutController.testDefaultRepository = null;
       cartController.clearAll();
       fakeOrderRepository.clear();
     });

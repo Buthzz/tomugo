@@ -542,8 +542,18 @@ void main() {
   testWidgets('7. Guest opening CheckoutPage directly is gated before submit',
       (tester) async {
     AuthController().reset();
+    final offlineController = ShippingCheckoutController(
+      repository: ShippingRepositoryImpl(
+        apiClient: fakeApiClient,
+        storeRepository: StoreRepositoryImpl(apiClient: fakeApiClient),
+        useRemoteShippingApi: false,
+      ),
+    );
+    addTearDown(offlineController.dispose);
 
-    await tester.pumpWidget(buildCheckoutApp());
+    await tester.pumpWidget(
+      buildCheckoutApp(shippingController: offlineController),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('checkout_guest_gate_banner')),

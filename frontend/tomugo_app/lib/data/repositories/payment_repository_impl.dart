@@ -11,6 +11,30 @@ class PaymentRepositoryImpl implements PaymentRepository {
   PaymentRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
 
+  /// Memetakan label/slug metode pembayaran aplikasi ke kode channel resmi Duitku.
+  static String resolveDuitkuMethodCode(String rawMethod) {
+    final normalized = rawMethod.trim().toUpperCase();
+    switch (normalized) {
+      case 'SP':
+      case 'BK':
+      case 'M2':
+      case 'BR':
+      case 'BN':
+      case 'OV':
+      case 'DA':
+        return normalized;
+      default:
+        final lower = rawMethod.trim().toLowerCase();
+        if (lower.contains('mandiri')) return 'M2';
+        if (lower.contains('bri')) return 'BR';
+        if (lower.contains('bni')) return 'BN';
+        if (lower.contains('bca') || lower.contains('va')) return 'BK';
+        if (lower.contains('ovo')) return 'OV';
+        if (lower.contains('dana')) return 'DA';
+        return 'SP'; // QRIS default
+    }
+  }
+
   @override
   Future<DuitkuInvoiceModel?> createQrisInvoice({
     required String orderId,
@@ -18,6 +42,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
     required String customerName,
     required String email,
     required String productDetails,
+    String paymentMethod = 'SP',
     String? token,
   }) async {
     try {
@@ -26,12 +51,13 @@ class PaymentRepositoryImpl implements PaymentRepository {
         headers['Authorization'] = 'Bearer $token';
       }
 
+      final channelCode = resolveDuitkuMethodCode(paymentMethod);
       final res = await _apiClient.post(
         ApiConstants.duitkuInquiry,
         body: {
           'merchantOrderId': orderId,
           'paymentAmount': amount,
-          'paymentMethod': 'SP', // QRIS ShopeePay / All e-Wallet
+          'paymentMethod': channelCode,
           'productDetails':
               productDetails.isNotEmpty ? productDetails : 'Belanja TOMUGO',
           'email': email.isNotEmpty ? email : 'pelanggan@tomugo.com',
@@ -48,11 +74,36 @@ class PaymentRepositoryImpl implements PaymentRepository {
             : data;
         return DuitkuInvoiceModel.fromJson(invoiceData);
       }
+      throw const FormatException(
+        'Format respons tagihan pembayaran dari server tidak valid.',
+      );
     } catch (e) {
       debugPrint('PaymentRepositoryImpl.createQrisInvoice error: $e');
+      rethrow;
     }
+  }
 
-    return null;
+  /// Memicu verifikasi fallback status pesanan langsung ke Duitku melalui backend.
+  Future<bool> verifyOrderPayment(String orderId, {String? token}) async {
+    final headers = <String, String>{};
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    final res = await _apiClient.post(
+      ApiConstants.verifyOrderPayment(orderId),
+      body: const {},
+      headers: headers.isNotEmpty ? headers : null,
+    );
+    final dynamic data = res['data'] ?? res;
+    if (data is Map<String, dynamic>) {
+      final statusData = data['data'] is Map<String, dynamic>
+          ? data['data'] as Map<String, dynamic>
+          : data;
+      return statusData['isPaid'] == true ||
+          statusData['is_paid'] == true ||
+          statusData['statusCode'] == '00';
+    }
+    return false;
   }
 
   @override
@@ -77,10 +128,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
             statusData['is_paid'] == true ||
             statusData['statusCode'] == '00';
       }
+      return false;
     } catch (e) {
       debugPrint('PaymentRepositoryImpl.checkTransactionStatus error: $e');
+      rethrow;
     }
-
-    return false;
   }
 }
