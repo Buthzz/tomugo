@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -486,5 +487,88 @@ func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
 	buildRoute(entity.RoleCashier).ServeHTTP(recCashier, reqCashier)
 	if recCashier.Code != http.StatusOK || !strings.Contains(recCashier.Body.String(), "POS11223344") {
 		t.Fatalf("expected HTTP 200 OK for cashier waybill update, got %d (%s)", recCashier.Code, recCashier.Body.String())
+	}
+}
+
+func TestBookCourierShipmentBiteshipPayloadAndErrors(t *testing.T) {
+	var capturedBody map[string]any
+	returnErr := false
+	biteshipSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/orders" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if returnErr {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"success":false,"error":"Insufficient Biteship credit","code":40200000}`))
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &capturedBody)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"id":"BSHIP-ORD-2","status":"confirmed","price":12000,"courier":{"company":"sicepat","type":"reg","waybill_id":"SICEPAT-123"}}`))
+	}))
+	defer biteshipSrv.Close()
+
+	client := shipping.NewBiteshipClientWithBaseURL(&config.BiteshipConfig{
+		APIKey:           "biteship-test-key",
+		Env:              "sandbox",
+		OriginPostalCode: "69112",
+	}, biteshipSrv.URL)
+
+	orderRepo := newMockOrderRepo()
+	orderID := uuid.New()
+	_ = orderRepo.Create(context.Background(), &entity.Order{
+		ID:                   orderID,
+		OrderNumber:          "ORD-BSHIP-2",
+		BuyerID:              uuid.New(),
+		BuyerName:            "Budi",
+		BuyerPhone:           "+62 812-3456-7890",
+		Status:               entity.OrderStatusPaid,
+		DeliveryType:         entity.DeliveryTypeCourier,
+		ShippingAddress:      "Jl. Tunjungan No. 10, Genteng, Surabaya 60275",
+		DestinationLatitude:  -7.2575,
+		DestinationLongitude: 112.7521,
+		CourierCode:          "sicepat",
+		CourierServiceCode:   "reg",
+	})
+
+	shipSvc := service.NewShippingService(client, cache.NewRateQuoteStore(), nil, orderRepo, nil)
+	booked, err := shipSvc.BookCourierShipment(context.Background(), orderID, request.BookCourierRequest{})
+	if err != nil {
+		t.Fatalf("expected booking success, got: %v", err)
+	}
+	if booked.WaybillNumber != "SICEPAT-123" {
+		t.Fatalf("expected SICEPAT-123, got %s", booked.WaybillNumber)
+	}
+	if capturedBody["shipper_contact_name"] == "" || capturedBody["shipper_contact_phone"] == "" {
+		t.Fatalf("expected shipper contact fields populated, got: %+v", capturedBody)
+	}
+	if capturedBody["destination_postal_code"] != float64(60275) {
+		t.Fatalf("expected postal fallback 60275 from shipping address, got: %v", capturedBody["destination_postal_code"])
+	}
+	if capturedBody["destination_contact_phone"] != "081234567890" {
+		t.Fatalf("expected normalized phone 081234567890, got: %v", capturedBody["destination_contact_phone"])
+	}
+	destCoord, ok := capturedBody["destination_coordinate"].(map[string]any)
+	if !ok || destCoord["latitude"] != -7.2575 || destCoord["longitude"] != 112.7521 {
+		t.Fatalf("expected nested destination_coordinate object, got: %+v", capturedBody["destination_coordinate"])
+	}
+
+	returnErr = true
+	orderID2 := uuid.New()
+	_ = orderRepo.Create(context.Background(), &entity.Order{
+		ID:                 orderID2,
+		OrderNumber:        "ORD-BSHIP-ERR",
+		BuyerID:            uuid.New(),
+		Status:             entity.OrderStatusPaid,
+		DeliveryType:       entity.DeliveryTypeCourier,
+		ShippingAddress:    "Jl. Surabaya",
+		CourierCode:        "sicepat",
+		CourierServiceCode: "reg",
+	})
+	_, err = shipSvc.BookCourierShipment(context.Background(), orderID2, request.BookCourierRequest{})
+	if err == nil || !strings.Contains(err.Error(), "Insufficient Biteship credit") {
+		t.Fatalf("expected detailed Biteship error surfaced, got: %v", err)
 	}
 }
