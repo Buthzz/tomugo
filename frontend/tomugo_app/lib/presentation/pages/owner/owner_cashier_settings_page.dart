@@ -9,8 +9,6 @@ import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/guided_tour_controller.dart';
-import '../../controllers/pos_controller.dart';
-import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/access_denied_page.dart';
 import 'widgets/owner_header.dart';
@@ -1123,42 +1121,6 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
-  void _resetDemoState() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reset Data Demo?'),
-        content: const Text(
-          'Seluruh data barang, stok, dan riwayat transaksi kasir akan dikembalikan ke kondisi awal pengujian.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              ProductController().resetDefaultProducts();
-              PosController().resetDemoData();
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.primary,
-                  content: Text('Data demo berhasil di-reset ke kondisi awal.'),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -1832,65 +1794,6 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   // Kartu Reset Data Pengujian (Demo Tool - hanya debug/non-release)
                   if (!kReleaseMode && kDebugMode) ...[
                     const SizedBox(height: 24),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Alat Pengujian Demo Frontend',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Kembalikan seluruh produk, jumlah stok, dan riwayat transaksi simulasi ke data awal.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: _resetDemoState,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.danger,
-                                side: const BorderSide(color: AppColors.danger),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 10),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.restart_alt_rounded,
-                                      size: 18, color: AppColors.danger),
-                                  SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      'Reset Data Demo ke Kondisi Awal',
-                                      softWrap: true,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ],
               ),

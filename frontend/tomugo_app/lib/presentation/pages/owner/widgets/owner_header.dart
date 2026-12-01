@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../controllers/auth_controller.dart';
-import '../../../widgets/debug_role_switcher_sheet.dart';
 import '../../../widgets/tomugo_logo.dart';
 import '../../auth/login_page.dart';
 import '../owner_cashier_settings_page.dart';
@@ -48,9 +46,6 @@ class OwnerHeader extends StatelessWidget {
     final isOwnerOrAdmin = isAuthenticated &&
         (authController.userRole == UserRole.owner ||
             authController.userRole == UserRole.admin);
-    final canShowRoleSwitcher = AppConfig.isRoleSwitcherAuthorized(
-      overrideDebugMode: debugModeOverride,
-    );
 
     return Container(
       color: AppColors.primary,
@@ -92,14 +87,6 @@ class OwnerHeader extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.end,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Kontrol Mode Uji Debug (TMG-18)
-                        if (canShowRoleSwitcher) ...[
-                          DebugTestModeButton(
-                            isWhite: true,
-                            overrideDebugMode: debugModeOverride,
-                          ),
-                          const SizedBox(width: 6),
-                        ],
                         // Ikon Pengaturan di sebelah dropdown peran (Owner/Admin)
                         if (showSettingsButton &&
                             isOwnerOrAdmin &&
@@ -162,12 +149,7 @@ class OwnerHeader extends StatelessWidget {
                               key: const ValueKey('owner_header_role_dropdown'),
                               padding: EdgeInsets.zero,
                               onSelected: (val) async {
-                                if (val == 'switch_role') {
-                                  showDebugRoleSwitcherSheet(
-                                    context,
-                                    overrideDebugMode: debugModeOverride,
-                                  );
-                                } else if (val == 'settings') {
+                                if (val == 'settings') {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) =>
@@ -215,31 +197,6 @@ class OwnerHeader extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                if (canShowRoleSwitcher)
-                                  const PopupMenuItem(
-                                    key: ValueKey('header_menu_switch_role'),
-                                    value: 'switch_role',
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.swap_horiz_rounded,
-                                          size: 18,
-                                          color: AppColors.primary,
-                                        ),
-                                        SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Ganti Peran (Mode Uji)',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                 if (isOwnerOrAdmin)
                                   const PopupMenuItem(
                                     value: 'settings',

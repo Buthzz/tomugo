@@ -36,11 +36,18 @@
 | Perintah / Gate | Hasil Aktual | Catatan |
 | :--- | :--- | :--- |
 | `git diff --check` & merge check vs `origin/develop` (`c96fcb8`) | **PASS** (0 whitespace error, 0 merge conflict) | Branch sinkron dengan `origin/develop` (`#109–#114`) |
-| `dart format --output=none --set-exit-if-changed .` | **PASS** (`201 files, 0 changed`, exit `0`) | Seluruh source Dart terformat baku |
+| `dart format --output=none --set-exit-if-changed lib test` | **PASS** (`203 files, 0 changed`, exit `0`) | Seluruh source Dart & test terformat baku |
 | `flutter analyze --no-pub` | **PASS** (`No issues found!`, exit `0`) | Nol error, nol warning, nol info |
-| `flutter test --no-pub -j 4 -r compact` | **PASS** (`+403: All tests passed!`, exit `0`) | Seluruh 403 unit, widget, dan integration test lulus pasca merge `origin/develop` |
-| `flutter build apk --release --dart-define-from-file=.env` | **PASS** (`app-release.apk`, `60.0 MB`, exit `0`) | Terverifikasi terpasang & berjalan pada emulator Android `tomugo_pixel` (layar Guest/Publik) |
-| UAT Manual Android (Role Login: Pembeli/Kasir/Owner) | **BELUM DIVERIFIKASI** | Memerlukan login Google Sign-In produksi pada perangkat/emulator Android |
+| `flutter test --no-pub -j 4 -r compact` | **PASS** (`+409: All tests passed!`, exit `0`) | Seluruh 409 unit, widget, dan integration test lulus (termasuk 6 tes regresi Post-UAT Round 2) |
+| `flutter build apk --release --dart-define-from-file=.env` | **PASS** (`app-release.apk`, `60.0 MB`, exit `0`) | Build sebelumnya terverifikasi pada emulator Android `tomugo_pixel` (layar Guest/Publik) |
+| UAT Manual Android (Role Login: Pembeli/Kasir/Owner, Simpan QR Galeri, Cek Status QRIS live) | **BELUM DIVERIFIKASI** | Memerlukan perangkat Android fisik/emulator dengan sesi Google Sign-In produksi |
+
+### Tambahan Perbaikan Post-UAT Round 2 (Belum di-commit / Siap Review)
+
+1. **Hapus Demo, Mockup, & Menu Ganti Peran Manual:** Menghapus `Reset Data Demo`, `Ganti Peran Akun (Mode Uji)`, `DebugTestModeButton`, `Simulasikan Pembayaran Lunas (Mode Demo)`, data dummy `TRX-1001`/`TRX-1002` (`Ibu Ratna`), serta hardcoded `1 pesanan` / `TG-260601-001 · Siti Aminah` dari UI runtime (`ProfilePage`, `OwnerCashierSettingsPage`, `OwnerHeader`, `HomePage`, `PaymentInstructionPage`, `PosController`, `OwnerSummaryPage`). RBAC & `RouteGuard` tetap utuh.
+2. **Perbaikan Toggle `Diantar` & Filter Pengiriman:** `ShippingCalculationResult.fromJson`, `ShippingCheckoutController`, dan `CheckoutPage` tidak lagi memantul ke `pickup` saat opsi antar belum terjangkau; default kecamatan `AddressModel` diubah ke `Desa Canditunggal, Kalitengah, Lamongan`; filter `Perlu Diantar Desa` pada `StoreOrdersPage` menyingkirkan status `delivered`/`cancelled` dan menambahkan loading spinner per-pesanan. (`BACKEND TODO [BE-07]` untuk Fajar).
+3. **Perbaikan QRIS `'SP'`, Simpan QR Nyata ke Galeri, & Hardening Cek Status:** `PaymentInstructionPage` mengenali kode Duitku `'SP'`/`'NQ'`/`'QRIS'` (tidak lagi jatuh ke `BCA Virtual Account`), merender PNG 800×800 via `QrGallerySaver` dan menyimpannya ke `Pictures/TOMUGO/` melalui Android `MediaStore` di `MainActivity.kt`, serta fallback sinkronisasi `getOrderById` secara jujur saat `verify-payment` gagal (`BACKEND TODO [BE-06]` untuk Fajar).
+4. **Statistik Penjualan Kasir POS & Sinkronisasi Live Ringkasan Owner:** Menambahkan strip kompak `Penjualan POS Hari Ini` + bottom sheet `Riwayat Transaksi POS` langsung dari `GET /api/v1/transactions` pada `PosCashierPage` (tanpa HPP/laba Owner, dengan `BACKEND TODO [BE-08]` untuk Fajar), serta menyambungkan `OwnerSummaryPage` ke live `CartController().getStoreOrders()` + `RefreshIndicator`.
 
 ---
 
@@ -57,7 +64,7 @@ Audit menyeluruh pada `frontend/tomugo_app/lib/` memverifikasi bahwa build produ
 
 ## 4. Regresi Seluruh Alur Frontend & Tiket Sprint 4
 
-Seluruh 393 unit, widget, dan integration test lulus penuh tanpa regresi pada fitur maupun tiket Sprint 4 sebelumnya yang berstatus **Done**:
+Seluruh 409 unit, widget, dan integration test lulus penuh tanpa regresi pada fitur maupun tiket Sprint 4 sebelumnya yang berstatus **Done**:
 
 - **Buyer:** Guest Catalog, Google Login, profil, alamat, katalog, keranjang, `CartFeedbackSnackBar`, opsi pengiriman & ongkir (`TMG-75`, `TMG-76`), checkout & validasi auto-scroll (`TMG-88`), pembayaran sandbox (`PaymentInstructionPage`), pesanan, informasi toko, dan Guided Tour dashboard & profil (`PASS` di suite otomatis).
 - **Kasir:** Google Login, role guard, dashboard POS, transaksi, kembalian, pemotongan stok, pesanan online, dan Guided Tour POS dengan guard transaksi aktif (`PASS` di suite otomatis).

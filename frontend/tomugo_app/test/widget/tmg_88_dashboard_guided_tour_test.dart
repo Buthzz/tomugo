@@ -360,12 +360,18 @@ void main() {
         await tester.pumpAndSettle();
         expect(tourController.isActive, isFalse);
 
-        // Ganti role ke Kasir lewat Mode Uji -> kartu dashboard berganti ke deskripsi Kasir
-        await tester.tap(find.byTooltip('Mode Uji'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Uji sebagai Kasir'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
+        // Pastikan tombol Mode Uji tidak tampil di header, lalu beralih sesi ke Kasir
+        expect(find.byTooltip('Mode Uji'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-cashier-dash-switch',
+          email: 'kasir@tomugo.com',
+          name: 'Dewi (Kasir Toko)',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+        ));
+        await tester
+            .pumpWidget(buildApp(const OwnerMainScreen(initialIndex: 1)));
         await tester.pumpAndSettle();
 
         expect(authController.userRole, UserRole.cashier);

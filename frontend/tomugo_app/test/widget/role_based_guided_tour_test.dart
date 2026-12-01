@@ -403,15 +403,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(tourController.activeRole, TourRole.owner);
 
-        // Lewati tour Owner terlebih dahulu, lalu buka Mode Uji dan ganti ke Kasir
+        // Lewati tour Owner terlebih dahulu, lalu beralih sesi ke akun Kasir (login akun lain)
         await tester.tap(find.byKey(const ValueKey('guided_tour_skip_button')));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Mode Uji'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Uji sebagai Kasir'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byTooltip('Mode Uji'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        authController.setCurrentUser(const AuthUser(
+          id: 'usr-cashier-001',
+          email: 'kasir@tomugo.com',
+          name: 'Dewi (Kasir Toko)',
+          role: UserRole.cashier,
+          isProfileComplete: true,
+        ));
+        await tester
+            .pumpWidget(buildApp(const OwnerMainScreen(initialIndex: 1)));
         await tester.pumpAndSettle();
 
         // Kini berada pada role Kasir dan menampilkan tour Kasir (bukan Owner)

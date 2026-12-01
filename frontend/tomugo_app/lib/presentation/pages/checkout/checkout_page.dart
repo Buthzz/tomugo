@@ -168,15 +168,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
       token: _authController.accessToken,
     );
     if (!mounted) return;
-    final deliveryChanged =
-        _shippingController.selectedDeliveryType != _deliveryType;
+    final resolvedType = _shippingController.selectedDeliveryType;
+    final shouldSyncDeliveryType = resolvedType != _deliveryType &&
+        !(targetType != 'pickup' && resolvedType == 'pickup');
     final shouldClearShippingErr = _shippingValidationError != null &&
         _shippingController.canProceedCheckout &&
         _shippingController.shippingCost != null;
-    if (deliveryChanged || shouldClearShippingErr) {
+    if (shouldSyncDeliveryType || shouldClearShippingErr) {
       setState(() {
-        if (deliveryChanged) {
-          _deliveryType = _shippingController.selectedDeliveryType;
+        if (shouldSyncDeliveryType) {
+          _deliveryType = resolvedType;
         }
         if (shouldClearShippingErr) {
           _shippingValidationError = null;

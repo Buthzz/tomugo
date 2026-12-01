@@ -194,10 +194,21 @@ class ShippingCalculationResult {
       throw const FormatException('Respon tarif pengiriman tidak valid.');
     }
 
-    final parsedOptions = rawList
+    final allParsedOptions = rawList
         .whereType<Map<String, dynamic>>()
         .map(ShippingOptionModel.fromJson)
         .toList(growable: false);
+
+    // Saat pengguna memilih mode Diantar (store_delivery / courier), saring keluar
+    // opsi pickup agar kalkulasi tarif tidak pernah memantulkan pilihan kembali ke
+    // "Ambil di Toko" ketika kurir desa tidak terjangkau (TMG-88).
+    final bool isDeliveryRequest =
+        preferredDeliveryType != null && preferredDeliveryType != 'pickup';
+    final parsedOptions = isDeliveryRequest
+        ? allParsedOptions
+            .where((o) => o.deliveryType != 'pickup')
+            .toList(growable: false)
+        : allParsedOptions;
 
     if (parsedOptions.isEmpty) {
       return ShippingCalculationResult.unreachable(
@@ -215,7 +226,7 @@ class ShippingCalculationResult {
       return ShippingCalculationResult.unreachable(
         options: parsedOptions,
         reason: firstReason ??
-            'Area tujuan tidak terjangkau untuk opsi pengiriman ini.',
+            'Area tujuan belum terjangkau layanan pengantaran. Periksa alamat/kode pos atau pilih Ambil di Toko.',
       );
     }
 
