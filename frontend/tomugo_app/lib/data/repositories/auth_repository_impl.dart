@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
+import '../../core/utils/cashier_form_validator.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_user_model.dart';
 
@@ -690,6 +691,10 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  // TODO(TMG-88) - Backend handoff: @Buthzz (PIC: Muhammad Fajar Nugroho).
+  // Expected: GET /api/v1/cashiers returns `"data": []` (empty JSON array) when no cashier exists.
+  // Actual: backend/internal/service/user_service.go:72 declares nil slice `var res []*response.UserResponse`
+  // which serializes as `"data": null`. Frontend treats `data == null` as `[]` until fixed on backend.
   @override
   Future<List<AuthUser>> getCashiers() async {
     final token = _accessToken?.trim() ?? '';
@@ -705,6 +710,9 @@ class AuthRepositoryImpl implements AuthRepository {
       headers: {'Authorization': 'Bearer $token'},
     );
     final dynamic data = response['data'];
+    if (data == null) {
+      return const [];
+    }
     if (data is List) {
       return data.map((item) {
         final map = item as Map<String, dynamic>;
@@ -714,6 +722,7 @@ class AuthRepositoryImpl implements AuthRepository {
           name: (map['name'] ?? 'Kasir').toString(),
           phoneNumber: map['phone'] as String?,
           role: UserRole.cashier,
+          authProvider: AuthProvider.google,
           isProfileComplete: true,
           isActive: map['is_active'] as bool? ?? true,
         );
@@ -724,6 +733,14 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
+  // TODO(TMG-88) - Backend handoff: @Buthzz (PIC: Muhammad Fajar Nugroho).
+  // Kontrak Google-only terkonfirmasi: `CreateCashierRequest` (`cashier_request.go:5-9`) hanya
+  // menerima `{name, email, phone}` tanpa password dan `UpsertFromGoogle` memetakan `google_id`
+  // saat pemilik akun login Google. Namun mohon tindak lanjuti dua edge case backend:
+  // 1. `user_repo.go:219` (`CreateCashier`) memakai `ON CONFLICT (email) DO UPDATE SET role = 'kasir'`
+  //    tanpa menolak email akun `pemilik` (berisiko menurunkan peran Owner) maupun mengembalikan 409.
+  // 2. `user_repo.go:254` (`UpdateCashier`) membungkus pelanggaran unique email sebagai HTTP 500
+  //    alih-alih HTTP 409 Conflict.
   @override
   Future<AuthUser?> createCashier({
     required String name,
@@ -740,12 +757,13 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     final cleanEmail = email.trim().toLowerCase();
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final response = await _apiClient.post(
       '/api/v1/cashiers',
       body: {
         'name': name.trim(),
         'email': cleanEmail,
-        'phone': phone.trim(),
+        'phone': normalizedPhone,
       },
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -755,8 +773,9 @@ class AuthRepositoryImpl implements AuthRepository {
         id: (data['id'] ?? '').toString(),
         email: (data['email'] ?? cleanEmail).toString(),
         name: (data['name'] ?? name).toString(),
-        phoneNumber: (data['phone'] ?? phone).toString(),
+        phoneNumber: (data['phone'] ?? normalizedPhone).toString(),
         role: UserRole.cashier,
+        authProvider: AuthProvider.google,
         isProfileComplete: true,
         isActive: data['is_active'] as bool? ?? true,
       );
@@ -782,12 +801,13 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     final cleanEmail = email.trim().toLowerCase();
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final response = await _apiClient.put(
       '/api/v1/cashiers/$id',
       body: {
         'name': name.trim(),
         'email': cleanEmail,
-        'phone': phone.trim(),
+        'phone': normalizedPhone,
       },
       headers: {'Authorization': 'Bearer $token'},
     );
@@ -797,8 +817,9 @@ class AuthRepositoryImpl implements AuthRepository {
         id: (data['id'] ?? id).toString(),
         email: (data['email'] ?? cleanEmail).toString(),
         name: (data['name'] ?? name).toString(),
-        phoneNumber: (data['phone'] ?? phone).toString(),
+        phoneNumber: (data['phone'] ?? normalizedPhone).toString(),
         role: UserRole.cashier,
+        authProvider: AuthProvider.google,
         isProfileComplete: true,
         isActive: data['is_active'] as bool? ?? true,
       );
@@ -807,8 +828,9 @@ class AuthRepositoryImpl implements AuthRepository {
       id: id,
       name: name.trim(),
       email: cleanEmail,
-      phoneNumber: phone.trim(),
+      phoneNumber: normalizedPhone,
       role: UserRole.cashier,
+      authProvider: AuthProvider.google,
       isProfileComplete: true,
     );
   }

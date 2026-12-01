@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../core/auth/google_sign_in_helper.dart';
 import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/router/route_guard.dart';
+import '../../core/utils/cashier_form_validator.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/auth_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
@@ -61,6 +63,7 @@ class AuthController extends ChangeNotifier {
   String? get successMessage => _successMessage;
   AuthResult? get lastResult => _lastResult;
   AuthRepository get repository => _repository;
+  bool get isDemoAuthMode => _repository is MockAuthRepository;
   String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>
@@ -889,17 +892,46 @@ class AuthController extends ChangeNotifier {
     return [];
   }
 
-  /// Membuat akun kasir baru (Phase 5 / CRUD Kasir)
+  void _ensureOwnerCashierAccess() {
+    if (isAuthenticated && !RouteGuard.canManageCashiers(userRole)) {
+      throw const ClientException(
+        message: 'Hanya Pemilik Toko yang berwenang mengelola akun kasir.',
+        statusCode: 403,
+      );
+    }
+    if (!isDemoAuthMode && !isAuthenticated) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko diperlukan untuk mengelola akun kasir.',
+        statusCode: 401,
+      );
+    }
+  }
+
+  /// Membuat akun kasir baru berbasis Google-only (Phase 5 / TMG-88)
   Future<AuthUser?> createCashier({
     required String name,
     required String email,
     required String phone,
     String? password,
   }) async {
+    _ensureOwnerCashierAccess();
+    final cleanEmail = email.trim().toLowerCase();
+    final ownerEmail = _currentUser?.email.trim().toLowerCase();
+    if (ownerEmail != null &&
+        ownerEmail.isNotEmpty &&
+        cleanEmail == ownerEmail) {
+      throw const ClientException(
+        message:
+            'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        statusCode: 409,
+      );
+    }
+
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final cashier = await _repository.createCashier(
-      name: name,
-      email: email,
-      phone: phone,
+      name: name.trim(),
+      email: cleanEmail,
+      phone: normalizedPhone,
       password: password,
     );
     await loadCashiers();
@@ -913,11 +945,13 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String phone,
   }) async {
+    _ensureOwnerCashierAccess();
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final cashier = await _repository.updateCashier(
       id: id,
-      name: name,
-      email: email,
-      phone: phone,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: normalizedPhone,
     );
     await loadCashiers();
     return cashier;
@@ -929,9 +963,10 @@ class AuthController extends ChangeNotifier {
     required String email,
     required bool isActive,
   }) async {
+    _ensureOwnerCashierAccess();
     final success = await _repository.setCashierStatus(
       id: id,
-      email: email,
+      email: email.trim().toLowerCase(),
       isActive: isActive,
     );
     await loadCashiers();
@@ -943,9 +978,10 @@ class AuthController extends ChangeNotifier {
     required String id,
     required String email,
   }) async {
+    _ensureOwnerCashierAccess();
     final success = await _repository.deleteCashier(
       id: id,
-      email: email,
+      email: email.trim().toLowerCase(),
     );
     await loadCashiers();
     return success;

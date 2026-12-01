@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/cashier_form_validator.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -46,241 +49,95 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     }
   }
 
-  void _loadCashiers() async {
-    final list = _authController.getCashiers();
-    if (list.isNotEmpty) {
-      _cashiers = list;
-      setState(() {});
+  String _formatCashierApiError(Object error) {
+    if (error is TimeoutException) {
+      return 'Waktu koneksi ke server habis. Silakan coba lagi.';
     }
-    final freshList = await _authController.loadCashiers();
-    if (freshList.isNotEmpty && mounted) {
+    if (error is NetworkException) {
+      return error.message;
+    }
+    if (error is ClientException) {
+      return error.message;
+    }
+    if (error is ServerException) {
+      return error.message;
+    }
+    final cleaned = error.toString().replaceFirst('Exception: ', '').trim();
+    return cleaned.isEmpty
+        ? 'Gagal memproses akun kasir. Silakan coba lagi.'
+        : cleaned;
+  }
+
+  Future<void> _loadCashiers() async {
+    final list = _authController.getCashiers();
+    if (list.isNotEmpty && mounted) {
       setState(() {
-        _cashiers = freshList;
+        _cashiers = list;
       });
+    }
+    try {
+      final freshList = await _authController.loadCashiers();
+      if (mounted) {
+        setState(() {
+          _cashiers = freshList;
+        });
+      }
+    } catch (e) {
+      debugPrint('Gagal memuat daftar kasir: $e');
     }
   }
 
-  /// Menampilkan lembar dialog buat akun kasir baru
+  /// Menampilkan lembar dialog buat akun kasir baru berbasis Google-only (TMG-88)
   void _showAddCashierDialog() {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
-    final phoneController = TextEditingController();
-    final passwordController = TextEditingController();
-    String? validationError;
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.canManageCashiers(_authController.userRole)) {
+      return;
+    }
 
-    showModalBottomSheet(
+    final isDemoMode = _authController.isDemoAuthMode;
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Buat akun kasir',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                // Penjelasan Hak Akses Kasir (TMG-15)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.2)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.shield_outlined,
-                          color: AppColors.primary, size: 20),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Akun kasir hanya memiliki akses ke Point of Sale (POS) & katalog tanpa informasi harga beli/modal.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.primary,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                if (validationError != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      validationError!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.danger,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                const Text('Nama lengkap kasir',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: Rina Melati',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                const Text('Alamat Email Login',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: rina.kasir@tomugo.com',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                const Text('Nomor HP',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: 0813 5555 6666',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                const Text('Kata sandi sementara',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Minimal 6 karakter',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final name = nameController.text.trim();
-                      final email = emailController.text.trim();
-                      final phone = phoneController.text.trim();
-                      final password = passwordController.text.trim();
-
-                      if (name.length < 3) {
-                        setSheetState(() {
-                          validationError =
-                              'Nama kasir minimal harus 3 karakter.';
-                        });
-                        return;
-                      }
-
-                      if (!email.contains('@') || !email.contains('.')) {
-                        setSheetState(() {
-                          validationError = 'Format email kasir tidak valid.';
-                        });
-                        return;
-                      }
-
-                      if (phone.length < 8) {
-                        setSheetState(() {
-                          validationError =
-                              'Nomor HP kasir minimal 8 karakter.';
-                        });
-                        return;
-                      }
-
-                      if (password.length < 6) {
-                        setSheetState(() {
-                          validationError =
-                              'Kata sandi sementara minimal 6 karakter.';
-                        });
-                        return;
-                      }
-
-                      await _authController.createCashier(
-                        name: name,
-                        email: email,
-                        phone: phone,
-                        password: password,
-                      );
-
-                      if (!mounted) return;
-                      Navigator.of(ctx).pop();
-                      _loadCashiers();
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                              'Akun kasir "$name" berhasil dibuat dan aktif.'),
-                          backgroundColor: AppColors.success,
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text('Buat akun kasir',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                ),
-              ],
+      builder: (ctx) => _CashierFormSheet(
+        title: 'Buat akun kasir',
+        submitLabel: 'Buat akun kasir',
+        showRoleAccessInfo: true,
+        isDemoMode: isDemoMode,
+        ownerEmail: _authController.currentUser?.email,
+        existingEmails: _cashiers.map((c) => c.email).toList(growable: false),
+        formatError: _formatCashierApiError,
+        onSubmit: ({
+          required String name,
+          required String email,
+          required String normalizedPhone,
+        }) async {
+          await _authController.createCashier(
+            name: name,
+            email: email,
+            phone: normalizedPhone,
+          );
+          if (!mounted) return;
+          if (ctx.mounted) {
+            Navigator.of(ctx).pop();
+          }
+          await _loadCashiers();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isDemoMode
+                    ? 'Simulasi akun kasir "$name" ditambahkan (Mode Uji — Belum tersimpan ke server).'
+                    : 'Akun kasir "$name" berhasil didaftarkan untuk login Google.',
+              ),
+              backgroundColor: AppColors.success,
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -430,178 +287,55 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
 
   /// Menampilkan lembar dialog untuk mengedit data kasir (nama, email, no hp)
   void _showEditCashierDialog(AuthUser cashier) {
-    final nameController = TextEditingController(text: cashier.name);
-    final emailController = TextEditingController(text: cashier.email);
-    final phoneController =
-        TextEditingController(text: cashier.phoneNumber ?? '');
-    String? validationError;
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.canManageCashiers(_authController.userRole)) {
+      return;
+    }
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Ubah Data Kasir',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Perbarui nama, email login, atau nomor HP kasir. Perubahan email akan otomatis disesuaikan dengan akun Google kasir.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (validationError != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      validationError!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.danger,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                const Text('Nama lengkap kasir',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: Rina Melati',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text('Alamat Email Login',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: rina.kasir@tomugo.com',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text('Nomor HP',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: 0813 5555 6666',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final name = nameController.text.trim();
-                      final email = emailController.text.trim();
-                      final phone = phoneController.text.trim();
-
-                      if (name.length < 3) {
-                        setSheetState(() {
-                          validationError =
-                              'Nama kasir minimal harus 3 karakter.';
-                        });
-                        return;
-                      }
-
-                      if (!email.contains('@') || !email.contains('.')) {
-                        setSheetState(() {
-                          validationError = 'Format email kasir tidak valid.';
-                        });
-                        return;
-                      }
-
-                      if (phone.length < 8) {
-                        setSheetState(() {
-                          validationError =
-                              'Nomor HP kasir minimal 8 karakter.';
-                        });
-                        return;
-                      }
-
-                      await _authController.updateCashier(
-                        id: cashier.id,
-                        name: name,
-                        email: email,
-                        phone: phone,
-                      );
-
-                      if (!mounted) return;
-                      Navigator.of(ctx).pop();
-                      _loadCashiers();
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content:
-                              Text('Data kasir "$name" berhasil diperbarui.'),
-                          backgroundColor: AppColors.success,
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text('Simpan Perubahan',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, color: Colors.white)),
-                  ),
-                ),
-              ],
+      builder: (ctx) => _CashierFormSheet(
+        title: 'Ubah Data Kasir',
+        submitLabel: 'Simpan Perubahan',
+        showRoleAccessInfo: false,
+        isDemoMode: _authController.isDemoAuthMode,
+        initialName: cashier.name,
+        initialEmail: cashier.email,
+        initialPhone: cashier.phoneNumber ?? '',
+        ownerEmail: _authController.currentUser?.email,
+        existingEmails: _cashiers.map((c) => c.email).toList(growable: false),
+        ignoreEmail: cashier.email,
+        formatError: _formatCashierApiError,
+        onSubmit: ({
+          required String name,
+          required String email,
+          required String normalizedPhone,
+        }) async {
+          await _authController.updateCashier(
+            id: cashier.id,
+            name: name,
+            email: email,
+            phone: normalizedPhone,
+          );
+          if (!mounted) return;
+          if (ctx.mounted) {
+            Navigator.of(ctx).pop();
+          }
+          await _loadCashiers();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Data kasir "$name" berhasil diperbarui.'),
+              backgroundColor: AppColors.success,
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -1095,14 +829,23 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_authController.isAuthenticated ||
-        !RouteGuard.hasPermission(
-            _authController.userRole, '/owner/cashier_settings')) {
-      return const AccessDeniedPage(
-        featureName: 'Pengaturan Akun Kasir & Toko',
-        requiredRole: 'Pemilik Toko',
-      );
-    }
+    return ListenableBuilder(
+      listenable: _authController,
+      builder: (context, _) {
+        if (!_authController.isAuthenticated ||
+            !RouteGuard.hasPermission(
+                _authController.userRole, '/owner/cashier_settings')) {
+          return const AccessDeniedPage(
+            featureName: 'Pengaturan Akun Kasir & Toko',
+            requiredRole: 'Pemilik Toko',
+          );
+        }
+        return _buildSettingsScaffold(context);
+      },
+    );
+  }
+
+  Widget _buildSettingsScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Column(
@@ -1546,19 +1289,29 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                           const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
-                            child: OutlinedButton.icon(
+                            child: OutlinedButton(
                               onPressed: _resetDemoState,
-                              icon: const Icon(Icons.restart_alt_rounded,
-                                  size: 18, color: AppColors.danger),
-                              label: const Text(
-                                'Reset Data Demo ke Kondisi Awal',
-                                softWrap: true,
-                              ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.danger,
                                 side: const BorderSide(color: AppColors.danger),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 10),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.restart_alt_rounded,
+                                      size: 18, color: AppColors.danger),
+                                  SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'Reset Data Demo ke Kondisi Awal',
+                                      softWrap: true,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -1571,6 +1324,384 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sheet formulir akun kasir Google-only yang mengelola siklus hidup
+/// `TextEditingController` sendiri agar bebas dari error use-after-dispose
+/// saat animasi penutupan bottom sheet berlangsung (TMG-88).
+class _CashierFormSheet extends StatefulWidget {
+  final String title;
+  final String submitLabel;
+  final bool showRoleAccessInfo;
+  final bool isDemoMode;
+  final String initialName;
+  final String initialEmail;
+  final String initialPhone;
+  final String? ownerEmail;
+  final List<String> existingEmails;
+  final String? ignoreEmail;
+  final String Function(Object error) formatError;
+  final Future<void> Function({
+    required String name,
+    required String email,
+    required String normalizedPhone,
+  }) onSubmit;
+
+  const _CashierFormSheet({
+    required this.title,
+    required this.submitLabel,
+    required this.showRoleAccessInfo,
+    required this.isDemoMode,
+    this.initialName = '',
+    this.initialEmail = '',
+    this.initialPhone = '',
+    required this.ownerEmail,
+    required this.existingEmails,
+    this.ignoreEmail,
+    required this.formatError,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_CashierFormSheet> createState() => _CashierFormSheetState();
+}
+
+class _CashierFormSheetState extends State<_CashierFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+
+  String? _submitError;
+  bool _isSubmitting = false;
+  bool _hasAttemptedSubmit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _emailController = TextEditingController(text: widget.initialEmail);
+    _phoneController = TextEditingController(text: widget.initialPhone);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _clearSubmitError() {
+    if (_submitError != null) {
+      setState(() => _submitError = null);
+    }
+  }
+
+  Future<void> _handleSubmit() async {
+    setState(() {
+      _hasAttemptedSubmit = true;
+      _submitError = null;
+    });
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    final normalizedPhone = CashierFormValidator.normalizePhone(
+      _phoneController.text,
+    );
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      await widget.onSubmit(
+        name: name,
+        email: email,
+        normalizedPhone: normalizedPhone,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          _submitError = widget.formatError(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 120),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _hasAttemptedSubmit
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (widget.isDemoMode) ...[
+                Container(
+                  key: const ValueKey('cashier_demo_mode_banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8E1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.science_outlined,
+                        color: Color(0xFFB45309),
+                        size: 18,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Mode Uji — Belum tersimpan ke server',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Akun simulasi tidak mendapatkan peran Kasir resmi di server.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF92400E),
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (widget.showRoleAccessInfo) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Akun kasir hanya memiliki akses ke Point of Sale (POS) & katalog tanpa informasi harga beli/modal.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ] else ...[
+                const Text(
+                  'Kasir akan masuk menggunakan akun Google yang didaftarkan oleh pemilik toko.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (_submitError != null) ...[
+                Container(
+                  key: const ValueKey('cashier_form_error_banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _submitError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              const Text(
+                'Nama lengkap kasir',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: const ValueKey('cashier_name_field'),
+                controller: _nameController,
+                enabled: !_isSubmitting,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 120),
+                onChanged: (_) => _clearSubmitError(),
+                validator: CashierFormValidator.validateName,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Rina Melati',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Email akun Google',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: const ValueKey('cashier_email_field'),
+                controller: _emailController,
+                enabled: !_isSubmitting,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                scrollPadding: const EdgeInsets.only(bottom: 120),
+                onChanged: (_) => _clearSubmitError(),
+                validator: (value) => CashierFormValidator.validateGoogleEmail(
+                  value,
+                  ownerEmail: widget.ownerEmail,
+                  existingEmails: widget.existingEmails,
+                  ignoreEmail: widget.ignoreEmail,
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: nama.kasir@gmail.com',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (widget.showRoleAccessInfo) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Kasir akan masuk menggunakan akun Google yang didaftarkan oleh pemilik toko.',
+                  key: ValueKey('cashier_google_email_helper'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              const Text(
+                'Nomor HP',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: const ValueKey('cashier_phone_field'),
+                controller: _phoneController,
+                enabled: !_isSubmitting,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                inputFormatters: CashierFormValidator.phoneInputFormatters,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
+                onChanged: (_) => _clearSubmitError(),
+                validator: CashierFormValidator.validatePhone,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: 0813 5555 6666',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  key: const ValueKey('submit_create_cashier_button'),
+                  onPressed: _isSubmitting ? null : _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          key: ValueKey('create_cashier_loading'),
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          widget.submitLabel,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,4 +1,6 @@
 // Implementasi mock autentikasi untuk pengujian & demo frontend TOMUGO
+import '../../core/errors/app_exception.dart';
+import '../../core/utils/cashier_form_validator.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_user_model.dart';
 
@@ -476,7 +478,8 @@ class MockAuthRepository implements AuthRepository {
     return getCashiersSync();
   }
 
-  /// Membuat akun kasir baru oleh Owner (Scenario 9)
+  /// Membuat akun kasir baru oleh Owner dalam mode uji terisolasi (Scenario 9 / TMG-88)
+  /// Akun uji tidak disimpan ke server dan menggunakan alur Google-only tanpa password baru.
   @override
   Future<AuthUser> createCashier({
     required String name,
@@ -486,19 +489,38 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 250));
     final normalizedEmail = email.trim().toLowerCase();
+    final existing = _registeredAccounts[normalizedEmail];
+    if (existing != null) {
+      if (existing.user.role == UserRole.owner ||
+          existing.user.role == UserRole.admin) {
+        throw const ClientException(
+          statusCode: 409,
+          message:
+              'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        );
+      }
+      if (existing.user.role == UserRole.cashier) {
+        throw const ClientException(
+          statusCode: 409,
+          message: 'Email akun Google tersebut sudah terdaftar sebagai kasir.',
+        );
+      }
+    }
+
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final newCashier = AuthUser(
       id: 'usr-cashier-${DateTime.now().millisecondsSinceEpoch}',
       email: normalizedEmail,
       name: name.trim(),
-      phoneNumber: phone.trim(),
+      phoneNumber: normalizedPhone,
       role: UserRole.cashier,
       isProfileComplete: true,
-      authProvider: AuthProvider.emailPassword,
+      authProvider: AuthProvider.google,
       isActive: true,
     );
 
     _registeredAccounts[normalizedEmail] = _MockAccountData(
-      password: password ?? 'password123',
+      password: password ?? '',
       user: newCashier,
     );
 

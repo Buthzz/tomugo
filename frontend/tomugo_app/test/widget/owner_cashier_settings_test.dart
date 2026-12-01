@@ -115,11 +115,18 @@ void main() {
     await tester.tap(addBtn);
     await tester.pumpAndSettle();
 
-    // Memeriksa formulir pembuatan akun kasir terbuka
+    // Memeriksa formulir pembuatan akun kasir Google-only terbuka tanpa kolom kata sandi
     expect(find.text('Nama lengkap kasir'), findsOneWidget);
-    expect(find.text('Alamat Email Login'), findsOneWidget);
+    expect(find.text('Email akun Google'), findsOneWidget);
+    expect(
+      find.text(
+        'Kasir akan masuk menggunakan akun Google yang didaftarkan oleh pemilik toko.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Nomor HP'), findsOneWidget);
-    expect(find.text('Kata sandi sementara'), findsOneWidget);
+    expect(find.text('Kata sandi sementara'), findsNothing);
+    expect(find.text('Mode Uji — Belum tersimpan ke server'), findsOneWidget);
     expect(
       find.text(
         'Akun kasir hanya memiliki akses ke Point of Sale (POS) & katalog tanpa informasi harga beli/modal.',
