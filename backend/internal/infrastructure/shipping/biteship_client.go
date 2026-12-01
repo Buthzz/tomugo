@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -152,7 +153,13 @@ func (c *biteshipClient) GetCourierRates(ctx context.Context, query CourierRateQ
 		query.Couriers = "jne,jnt,sicepat"
 	}
 
-	// Jika menggunakan host produksi/sandbox tanpa API key riil, gunakan kalkulasi fallback sandbox lokal agar checkout tidak macet.
+	// Pada lingkungan produksi wajib memiliki API key Biteship aktif (tolak fallback placeholder).
+	isProd := strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production")
+	if isProd && c.isPlaceholderKey() {
+		return nil, false, appErrors.New(http.StatusServiceUnavailable, appErrors.ErrCodeServiceUnavail, "kredensial API Biteship belum dikonfigurasi pada server produksi")
+	}
+
+	// Untuk pengembangan lokal tanpa API key riil, gunakan kalkulasi fallback sandbox lokal agar checkout lokal tidak macet.
 	if c.baseURL == defaultBiteshipBaseURL && c.isPlaceholderKey() {
 		return c.buildSandboxFallbackRates(query.Items), true, nil
 	}
@@ -167,19 +174,25 @@ func (c *biteshipClient) GetCourierRates(ctx context.Context, query CourierRateQ
 		return nil, false, appErrors.Internal(appErrors.ErrCodeInternalServer, "gagal membuat request Biteship", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 	if c.cfg != nil && strings.TrimSpace(c.cfg.APIKey) != "" {
 		req.Header.Set("Authorization", strings.TrimSpace(c.cfg.APIKey))
 	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		// Resiliensi HTTP: fallback ramah tanpa memblokir checkout jika API Biteship timeout/unreachable.
+		if isProd {
+			return nil, false, appErrors.New(http.StatusBadGateway, appErrors.ErrCodeServiceUnavail, "gagal menghubungi layanan tarif pengiriman Biteship")
+		}
 		return c.buildSandboxFallbackRates(query.Items), true, nil
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		if isProd {
+			return nil, false, appErrors.New(http.StatusBadGateway, appErrors.ErrCodeServiceUnavail, "permintaan tarif ongkos kirim ditolak oleh Biteship")
+		}
 		return c.buildSandboxFallbackRates(query.Items), true, nil
 	}
 
@@ -216,8 +229,8 @@ func (c *biteshipClient) GetCourierRates(ctx context.Context, query CourierRateQ
 
 // CreateShipmentOrder melakukan booking resi/waybill pada Biteship /v1/orders setelah pembayaran lunas/diproses.
 func (c *biteshipClient) CreateShipmentOrder(ctx context.Context, reqBody CreateShipmentRequest) (*BiteshipOrderResponse, error) {
-	if c.baseURL == defaultBiteshipBaseURL && c.isPlaceholderKey() {
-		return c.buildSandboxFallbackOrder(reqBody), nil
+	if c.isPlaceholderKey() {
+		return nil, appErrors.New(http.StatusServiceUnavailable, appErrors.ErrCodeServiceUnavail, "kredensial API Biteship belum dikonfigurasi untuk booking resi")
 	}
 
 	payloadBytes, err := json.Marshal(reqBody)
@@ -230,6 +243,7 @@ func (c *biteshipClient) CreateShipmentOrder(ctx context.Context, reqBody Create
 		return nil, appErrors.Internal(appErrors.ErrCodeInternalServer, "gagal membuat request booking kurir", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 	if c.cfg != nil && strings.TrimSpace(c.cfg.APIKey) != "" {
 		req.Header.Set("Authorization", strings.TrimSpace(c.cfg.APIKey))
 	}

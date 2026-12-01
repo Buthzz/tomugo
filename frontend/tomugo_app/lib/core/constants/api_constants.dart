@@ -74,6 +74,7 @@ class ApiConstants {
       '/api/v1/orders/store/$id/status';
   static String storeOrderWaybill(String id) =>
       '/api/v1/orders/store/$id/waybill';
+  static String bookCourier(String id) => '/api/v1/orders/$id/book-courier';
 
   // Endpoint Server Health & Dokumentasi Scalar
   static const String health = '/health';

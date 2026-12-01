@@ -42,6 +42,9 @@ class GoogleSignInOutcome {
 class GoogleSignInHelper {
   GoogleSignInHelper._();
 
+  static String? _lastSignedInPhotoUrl;
+  static String? get lastSignedInPhotoUrl => _lastSignedInPhotoUrl;
+
   /// Hook khusus pengujian otomatis (unit/widget test).
   /// Tidak pernah diset pada alur runtime aplikasi produksi.
   @visibleForTesting
@@ -92,6 +95,11 @@ class GoogleSignInHelper {
           errorMessage:
               'Masuk dengan Google gagal memverifikasi token perangkat. Periksa konfigurasi OAuth aplikasi atau coba lagi.',
         );
+      }
+
+      final trimmedPhoto = account.photoUrl?.trim();
+      if (trimmedPhoto != null && trimmedPhoto.isNotEmpty) {
+        _lastSignedInPhotoUrl = trimmedPhoto;
       }
 
       return GoogleSignInOutcome(
