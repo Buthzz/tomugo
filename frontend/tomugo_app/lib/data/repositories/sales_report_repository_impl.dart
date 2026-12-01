@@ -40,6 +40,13 @@ class SalesReportRepositoryImpl implements SalesReportRepository {
   SalesReportRepositoryImpl({ApiClient? apiClient})
       : _apiClient = apiClient ?? HttpApiClient();
 
+  String _formatApiDate(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   Map<String, String> _buildAuthHeaders(String token) => {
         'Authorization': 'Bearer ${token.trim()}',
       };
@@ -62,7 +69,33 @@ class SalesReportRepositoryImpl implements SalesReportRepository {
     final normalizedStart = SalesReportSummary.normalizeDate(startDate);
     final normalizedEnd = SalesReportSummary.normalizeDate(endDate);
 
-    // Jalankan pengambilan transaksi POS, pesanan toko, dan katalog harga beli secara paralel
+    // Prioritaskan endpoint agregasi server resmi GET /api/v1/reports/sales (TMG-80 / TMG-81)
+    try {
+      final response = await _apiClient.get(
+        ApiConstants.salesReport,
+        queryParameters: {
+          'start_date': _formatApiDate(normalizedStart),
+          'end_date': _formatApiDate(normalizedEnd),
+        },
+        headers: headers,
+      );
+
+      final dynamic rawData = response['data'] ?? response;
+      if (rawData is Map<String, dynamic> &&
+          rawData.containsKey('total_revenue') &&
+          rawData.containsKey('daily_points')) {
+        return SalesReportSummary.fromApiJson(
+          rawData,
+          fallbackStartDate: normalizedStart,
+          fallbackEndDate: normalizedEnd,
+        );
+      }
+    } on ClientException catch (e) {
+      // Hanya izinkan fallback ke agregasi 3-endpoint jika endpoint server mengembalikan 404.
+      if (e.statusCode != 404) rethrow;
+    }
+
+    // Fallback kompatibilitas bila endpoint agregasi belum tersedia (HTTP 404)
     final results = await Future.wait<dynamic>([
       _fetchAllTransactions(headers),
       _fetchAllStoreOrders(headers),

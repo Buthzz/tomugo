@@ -34,6 +34,20 @@ class StoreRepositoryImpl implements StoreRepository {
     return _cachedStore;
   }
 
+  /// Mengambil informasi toko langsung dari server tanpa mengembalikan cache saat server down.
+  Future<StoreModel> getStoreInfoStrict() async {
+    final response = await _apiClient.get('/api/v1/store');
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      _cachedStore = StoreModel.fromJson(data);
+      _hasSyncedFromServer = true;
+      _lastErrorMessage = null;
+      return _cachedStore;
+    }
+    throw const FormatException(
+        'Format informasi toko dari server tidak valid.');
+  }
+
   @override
   Future<StoreModel> updateStoreInfo({
     required StoreModel store,

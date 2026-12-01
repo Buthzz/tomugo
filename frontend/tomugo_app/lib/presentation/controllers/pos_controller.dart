@@ -13,9 +13,7 @@ class PosController extends ChangeNotifier {
 
   TransactionRepository _txRepo = TransactionRepositoryImpl();
 
-  PosController._internal() {
-    _initDefaultTransactions();
-  }
+  PosController._internal();
 
   /// Memungkinkan injeksi repository untuk pengujian unit atau integrasi API
   void setTransactionRepository(TransactionRepository repo) {
@@ -206,14 +204,20 @@ class PosController extends ChangeNotifier {
 
   /// Memuat riwayat transaksi dari backend API
   Future<List<TransactionModel>> loadTransactions({String? token}) async {
+    _lastErrorMessage = null;
     try {
       final list = await _txRepo.getTransactions(token: token);
-      if (list.isNotEmpty) {
-        _transactions.clear();
-        _transactions.addAll(list);
-        notifyListeners();
+      _transactions
+        ..clear()
+        ..addAll(list);
+      notifyListeners();
+    } catch (e) {
+      _lastErrorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+      if (_lastErrorMessage!.isEmpty) {
+        _lastErrorMessage = 'Gagal memuat riwayat transaksi dari server.';
       }
-    } catch (_) {}
+      notifyListeners();
+    }
     return List.unmodifiable(_transactions);
   }
 

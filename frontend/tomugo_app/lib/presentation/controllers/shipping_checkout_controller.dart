@@ -9,12 +9,16 @@ import '../../domain/repositories/shipping_repository.dart';
 /// Controller reaktif kalkulasi metode pengiriman dan biaya ongkir di Checkout (TMG-75).
 /// Menjaga anti-stale response (sequence guard) serta menolak menganggap error sebagai ongkir gratis.
 class ShippingCheckoutController extends ChangeNotifier {
+  @visibleForTesting
+  static ShippingRepository? testDefaultRepository;
+
   final ShippingRepository _repository;
 
   ShippingCheckoutController({
     ShippingRepository? repository,
     String initialDeliveryType = 'store_delivery',
-  })  : _repository = repository ?? ShippingRepositoryImpl(),
+  })  : _repository =
+            repository ?? testDefaultRepository ?? ShippingRepositoryImpl(),
         _selectedDeliveryType = initialDeliveryType;
 
   String _selectedDeliveryType;

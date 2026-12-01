@@ -54,4 +54,14 @@ abstract class OrderRepository {
     String? notes,
     String? token,
   });
+
+  /// Mencatat atau mengubah nomor resi pengiriman kurir manual oleh Kasir/Owner (PPL-24, TMG-77, TMG-78)
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
+    String? notes,
+    String? token,
+  });
 }

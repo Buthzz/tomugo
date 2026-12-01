@@ -961,6 +961,7 @@ void main() {
       final shippingRepo = ShippingRepositoryImpl(
         apiClient: apiClient,
         storeRepository: storeRepo,
+        useRemoteShippingApi: false,
       );
       final pickup = await shippingRepo.getPickupOption();
       expect(pickup.shippingCost, equals(0));

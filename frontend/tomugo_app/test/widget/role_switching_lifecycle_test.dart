@@ -120,7 +120,7 @@ void main() {
     GuidedTourController().resetForTesting(autoStartEnabled: false);
     PosController().clearCart();
     PaymentController().reset();
-    ProductController().resetFilters();
+    ProductController().resetDefaultProducts();
     CartController().clearTransientState();
   });
 
@@ -130,7 +130,7 @@ void main() {
     GuidedTourController().resetForTesting(autoStartEnabled: false);
     PosController().clearCart();
     PaymentController().reset();
-    ProductController().resetFilters();
+    ProductController().resetDefaultProducts();
     CartController().clearTransientState();
   });
 

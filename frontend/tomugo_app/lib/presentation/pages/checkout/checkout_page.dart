@@ -709,7 +709,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                     ],
                                   ),
                                   const SizedBox(height: 8),
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       ElevatedButton.icon(
                                         key: const ValueKey(
@@ -726,7 +730,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                           elevation: 0,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       TextButton(
                                         onPressed: () =>
                                             _onDeliveryTypeChanged('pickup'),
