@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -716,11 +717,33 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 	buyerTok, _ := tokenSvc.GenerateAccessToken(buyer)
 	otherBuyerTok, _ := tokenSvc.GenerateAccessToken(otherBuyer)
 
-	// 1. Health & Scalar/OpenAPI Endpoints (/health dan /healthz)
+	// 1. Health & Scalar/OpenAPI Endpoints (/health dan /healthz + sinkronisasi container OpenAPI)
 	for _, p := range []string{"/health", "/healthz"} {
 		rec := doJSONReq(router, http.MethodGet, p, "", nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected 200 on %s, got %d", p, rec.Code)
+		}
+	}
+	backendSpec, err := os.ReadFile("../../docs/openapi.yaml")
+	if err != nil {
+		t.Fatalf("failed reading backend/docs/openapi.yaml: %v", err)
+	}
+	rootSpec, err := os.ReadFile("../../../docs/openapi.yaml")
+	if err != nil {
+		t.Fatalf("failed reading docs/openapi.yaml: %v", err)
+	}
+	if !bytes.Equal(backendSpec, rootSpec) {
+		t.Fatalf("backend/docs/openapi.yaml drifted from root docs/openapi.yaml; Docker container will serve stale API docs")
+	}
+	for _, requiredPath := range []string{
+		"/api/v1/shipping/rates:",
+		"/api/v1/orders/store/{id}/waybill:",
+		"/api/v1/reports/sales:",
+		"/api/v1/reports/top-products:",
+		"/api/v1/media/presign-upload:",
+	} {
+		if !bytes.Contains(backendSpec, []byte(requiredPath)) {
+			t.Fatalf("backend/docs/openapi.yaml missing Sprint 4 path %s", requiredPath)
 		}
 	}
 
