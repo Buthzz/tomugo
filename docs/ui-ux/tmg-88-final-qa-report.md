@@ -1,0 +1,126 @@
+# TOMUGO — TMG-88 Final Post-UAT QA Report & PR Handover
+
+- **Tanggal Laporan:** 1 Desember 2026
+- **Developer / QA Frontend:** Zakaria Mujur Prasetyo (`@ZekkCode`)
+- **Repository:** `hexfjr/tomugo`
+- **Jira:** `TMG-88` — Perbaikan Bug Frontend (Sprint 4)
+- **Branch Aktif:** `fix/TMG-88-post-uat-frontend-fixes`
+- **Base Branch Awal:** `3e97647` (`origin/develop` saat percabangan; `origin/develop` terbaru saat audit final: `55830b0` pasca PR `#109–#112`)
+- **PR Existing (`#97`):** **MERGED & CLOSED** (squash merge `52923a3` ke `develop`, remote branch `fix/TMG-18-relokasi-mockup-login-settings` sudah dihapus)
+- **Versi Aplikasi:** `tomugo_app` (`applicationId: id.tomugo.app`, `pubspec.yaml` tanpa field `version` eksplisit — memakai default Flutter `1.0.0+1`)
+- **API Environment:** `https://api-tomugo.zenx.my.id` (default `AppConfig.apiBaseUrl`)
+- **Build Mode Diuji:** Unit/Widget/Integration (`flutter test --coverage`), Static Analysis (`flutter analyze`), Release APK (`flutter build apk --release --dart-define-from-file=.env`)
+- **Perangkat Terdeteksi (`flutter devices`):** `Windows (desktop)`, `Chrome (web)`, `Edge (web)` — **tidak ada emulator Android maupun HP Android fisik yang terhubung saat sesi QA ini.**
+
+---
+
+## 1. Matriks Hasil Verifikasi 6 Kelompok Revisi TMG-88
+
+> Membedakan secara tegas **Frontend Selesai** vs **Backend Integration Selesai**. Karena belum ada perangkat/emulator Android terhubung pada sesi ini, kolom `Android` dicatat jujur sebagai **`NOT TESTED`**.
+
+| Revisi | Root Cause | Commit | Unit/Widget | Integration | Android | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Product ID & Checkout Integrity** | **(Backend Primary Blocker `BE-01`):** `GET /api/v1/catalog/:id` mengembalikan HTTP `500` karena DB produksi belum menjalankan migrasi `000012` (`products.image_path`), dan `order_service.go:98-101` menyamarkannya sebagai `404 produk dengan ID <uuid> tidak ditemukan`. **(Frontend):** `ProductController` memanggil `/api/v1/products` (`403` untuk Buyer), tidak ada validasi UUID sebelum submit, dan error mentah ber-UUID tampil ke pengguna. | `fe5ceae` | **PASS** | **PASS** *(11/11 di `tmg_88_checkout_product_integrity_test.dart`, HTTP mock)* | **NOT TESTED** | **BLOCKED** *(Frontend: PASS; Backend Prod Integration: BLOCKED oleh `BE-01`)* |
+| **2. Google-Only Cashier Provisioning & Validasi Nomor HP** | Form buat kasir sebelumnya meminta `Kata sandi sementara` (bertentangan dengan kontrak Google-only), tidak menggunakan `Form`/`TextFormField` dengan reset error live, dan tidak menormalisasi nomor HP. | `9434386` | **PASS** *(12/12 di `tmg_88_google_only_cashier_provisioning_test.dart`)* | **PASS** *(mock HTTP API)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED; Backend guard `BE-02` masih workaround)* |
+| **3. Cashier Account CRUD & Backend Integration** | Dialog Nonaktifkan/Aktifkan tidak mengirim `id: cashier.id` ke `setCashierStatus`, dialog ditutup sebelum respon server tanpa `try/catch`/loading, dan `GET /api/v1/cashiers` mengembalikan `"data": null` saat kosong (`BE-03`). | `2d962c4` | **PASS** *(termasuk `owner_cashier_settings_test.dart`)* | **PASS** *(6/6 di `tmg_88_cashier_crud_integration_test.dart`)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED; Backend `BE-03`/`BE-04`/`BE-05` terbuka)* |
+| **4. Restore Authorized Role Switching** | `HomePage` Pembeli tidak memiliki dropdown peran rata kanan `"Ganti Peran (Mode Uji)"` seperti `OwnerHeader`, serta guard flag non-release belum selaras di `AuthController` & `AuthRepositoryImpl` (sementara release produksi tetap fail-closed). | `a877bd5` | **PASS** *(termasuk `debug_role_switcher_test.dart` & `role_switching_lifecycle_test.dart`)* | **PASS** *(6 transisi peran + fail-closed release)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED)* |
+| **5. Checkout Form Validation & Auto-Scroll** | `CheckoutPage` tidak memiliki `ScrollController`, `FocusNode`, `GlobalKey` terurut visual, maupun `AutovalidateMode`, sehingga submit invalid dari bawah halaman diam tanpa scroll, fokus, atau umpan balik jelas. | `5f2e5f8` | **PASS** *(7/7 di `tmg_88_checkout_validation_autoscroll_test.dart` + 30/30 regresi checkout)* | **PASS** *(termasuk `tmg_76_shipping_integration_test.dart`)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED)* |
+| **6. Guided Tour pada Dashboard Utama** | Akses `Panduan Penggunaan` sebelumnya hanya ada di Profil/Pengaturan; belum ada kartu kompak di dashboard utama Guest/Buyer, Kasir POS, dan Owner dengan state tunggal `GuidedTourController`. | `6b24910` | **PASS** *(5/5 di `tmg_88_dashboard_guided_tour_test.dart` + 12/12 `role_based_guided_tour_test.dart`)* | **PASS** *(lintas peran, restart, logout, guard transaksi aktif)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED)* |
+
+> **Catatan Audit Bug #9 (Informasi Toko Hardcoded Usang):** Sesuai audit awal (`docs/ui-ux/tmg-88-post-uat-audit.md`), backend `GET/PUT /api/v1/store` sudah sinkron & sehat (`BE-06: VERIFIED OK`), namun penyapuan sisa alamat fallback lama di `order_invoice_dialog.dart`, `receipt_dialog.dart`, dan sinkronisasi refresh `StoreController` di semua layar belum termasuk dalam 6 kelompok revisi Prompt 01–06 dan tetap tercatat terbuka pada dokumen audit.
+
+---
+
+## 2. Hasil Pengujian Flutter Aktual & Bukti Eksekusi
+
+| Perintah / Gate | Hasil Aktual | Catatan |
+| :--- | :--- | :--- |
+| `flutter devices` | Windows, Chrome, Edge | **Tidak ada emulator/HP Android terhubung** |
+| `dart format --output=none --set-exit-if-changed lib test` | **PASS** (`198 files, 0 changed`, exit `0`) | Seluruh `lib/` dan `test/` terformat baku |
+| `flutter analyze --no-pub` | **PASS** (`No issues found!`, exit `0`) | Nol error, nol warning, nol info |
+| `flutter test --coverage --no-pub -j 4 -r compact` | **PASS** (`+393: All tests passed!`, exit `0`) | Cakupan LCOV aktual: **`10.743 / 13.061` baris (`82.25%`)** |
+| `flutter build apk --release --dart-define-from-file=.env` | **BLOCKED / FAIL (exit `1`)** — **Environment Windows File Lock** | Kompilasi Dart AOT & tree-shaking font berhasil (`98.6%` reduksi), namun Gradle `:app:extractReleaseNativeSymbolTables` gagal `java.nio.file.AccessDeniedException` pada `build\app\intermediates\native_symbol_tables\release\...\arm64-v8a` karena folder `build\` sedang terkunci oleh proses/tab IDE terbuka (`build\app\outputs\flutter-apk\app-release.apk.sha1`). Perlu ditutup & dibangun ulang di mesin lokal. |
+
+---
+
+## 3. Audit Dummy Data & Keamanan Jalur Produksi
+
+Audit menyeluruh pada `frontend/tomugo_app/lib/` memverifikasi bahwa build produksi (`kReleaseMode == true`, default `AppConfig`) **tidak pernah** menggunakan jalur simulasi palsu:
+
+- **Dummy Account sebagai Akun Nyata:** **AMAN** — `MockAuthRepository` hanya diinisialisasi jika `!kReleaseMode && USE_ISOLATED_DEMO_AUTH=true` (`app_config.dart:54`, `auth_controller.dart:32-33`), dan UI menampilkan banner eksplisit `"Mode Uji — Belum tersimpan ke server"`.
+- **Token Mock sebagai Autentikasi:** **AMAN** — `AuthRepositoryImpl` secara eksplisit menolak `mock-google-*` pada login Google resmi, pada `kReleaseMode == true`, maupun pada host produksi `api-tomugo.zenx.my.id` (`auth_repository_impl.dart:39,108,313`).
+- **Product ID Buatan:** **AMAN** — `CartController` dan `OrderRepositoryImpl` mewajibkan `ProductModel.isValidBackendUuid` serta memblokir ID lokal `PRD-*` / `mock-*` sebelum `POST /api/v1/orders`.
+- **Fake Order / Payment / Upload / Cashier CRUD Success:** **AMAN** — `OrderRepositoryImpl` (`useFakeOnly = false` default), `PaymentRepositoryImpl` (mengembalikan `null`/`false` saat gagal), `ProductRepositoryImpl.uploadProductImage` (presigned R2 live tanpa URL palsu), dan `AuthRepositoryImpl` (CRUD Kasir live) seluruhnya **fail-closed** dan melempar error jujur tanpa fabrikasi sukses.
+
+---
+
+## 4. Regresi Seluruh Alur Frontend & Tiket Sprint 4
+
+Seluruh 393 unit, widget, dan integration test lulus penuh tanpa regresi pada fitur maupun tiket Sprint 4 sebelumnya yang berstatus **Done**:
+
+- **Buyer:** Guest Catalog, Google Login, profil, alamat, katalog, keranjang, `CartFeedbackSnackBar`, opsi pengiriman & ongkir (`TMG-75`, `TMG-76`), checkout & validasi auto-scroll (`TMG-88`), pembayaran sandbox (`PaymentInstructionPage`), pesanan, informasi toko, dan Guided Tour dashboard & profil (`PASS` di suite otomatis).
+- **Kasir:** Google Login, role guard, dashboard POS, transaksi, kembalian, pemotongan stok, pesanan online, dan Guided Tour POS dengan guard transaksi aktif (`PASS` di suite otomatis).
+- **Owner:** Dashboard ringkasan, akun Kasir Google-only & CRUD (`TMG-88`), manajemen produk, upload foto R2 (`TMG-135`), stok, laporan penjualan & laba (`TMG-82`), informasi toko, dan Guided Tour dashboard & pengaturan (`PASS` di suite otomatis).
+- **Tiket Sprint 4 Done Lainnya (`TMG-75`, `TMG-76`, `TMG-82`, `TMG-130`, `TMG-132`, `TMG-135`):** **Tidak ada regresi** — seluruh suite terkait lulus 100%, sehingga **keenam tiket tersebut tidak perlu dibuka kembali**.
+
+---
+
+## 5. Kepatuhan CODEOWNERS & Sinkronisasi Branch Sebelum Push
+
+- **Kepatuhan `.github/CODEOWNERS`:** **100% PATUH** — seluruh perubahan di branch `fix/TMG-88-post-uat-frontend-fixes` hanya berada pada `/frontend/` dan `/docs/ui-ux/`. Tidak ada perubahan pada `/backend/` maupun `/.github/`.
+- **Peringatan Sinkronisasi `origin/develop`:** Selama pengerjaan, `origin/develop` maju dari `3e97647` ke **`55830b0`** (PR `#109–#112`, termasuk PR `#112` yang menyentuh `app_config.dart`, `cart_controller.dart`, `order_repository_impl.dart`, `product_controller.dart`, dan `checkout_page.dart`). Sebelum push & pembuatan PR lanjutan (karena PR `#97` sudah merged & closed), branch perlu di-merge/rebase bersih terhadap `origin/develop` (`55830b0`) lalu diuji ulang.
+
+---
+
+## 6. Draf Deskripsi PR (Siap Tempel Setelah Disetujui untuk Push)
+
+```markdown
+## Post-UAT Frontend Bug Fixes — TMG-88
+
+> Mempertahankan seluruh referensi tiket Sprint 4 yang telah terverifikasi pada integrasi sebelumnya:
+> `TMG-18`, `TMG-75`, `TMG-76`, `TMG-82`, `TMG-88`, `TMG-130`, `TMG-132`, `TMG-135`.
+
+### Ringkasan Perubahan
+1. **Product ID & Checkout Integrity (`fe5ceae`)**:
+   - Memperbaiki `ProductController.fetchCatalogProducts()` agar Pembeli/Guest selalu memakai `GET /api/v1/catalog` dan fallback aman pada `401/403`.
+   - Validasi ketat UUID backend (`ProductModel.isValidBackendUuid`), sinkronisasi harga/stok pra-checkout, dan terjemahan error mentah/UUID menjadi pesan ramah pengguna tanpa menghapus keranjang.
+2. **Google-Only Cashier Provisioning & Validasi HP (`9434386`)**:
+   - Menghapus kolom `Kata sandi sementara` dari form otorisasi Kasir agar selaras kontrak Google-only.
+   - Menambahkan `CashierFormValidator` + `AutovalidateMode.onUserInteraction` dan normalisasi digit HP.
+3. **Cashier Account CRUD & Backend Integration (`2d962c4`)**:
+   - Memperbaiki bug `setCashierStatus` yang sebelumnya tidak mengirim `id: cashier.id`.
+   - Menambahkan state loading per-tindakan, `try/catch` jujur, empty/error+retry state, isolasi cache lintas akun Owner, dan penanganan `"data": null`.
+4. **Restore Authorized Role Switching (`a877bd5`)**:
+   - Menambahkan dropdown peran rata kanan `"Ganti Peran (Mode Uji)"` pada `HomePage` Pembeli, selaras dengan `OwnerHeader` dan tetap 100% fail-closed pada `kReleaseMode` & host produksi.
+5. **Checkout Form Validation & Auto-Scroll (`5f2e5f8`)**:
+   - Menambahkan `CheckoutFormValidator`, `ScrollController`, `FocusNode`, `GlobalKey` terurut visual, smooth auto-scroll (`Scrollable.ensureVisible`), smart focus (tanpa membuka keyboard pada error non-teks), dan pembersihan error otomatis saat diperbaiki.
+6. **Guided Tour pada Dashboard Utama (`6b24910`)**:
+   - Menambahkan kartu kompak responsif `DashboardGuidedTourCard` pada dashboard Guest/Buyer (`HomePage`), Kasir (`PosCashierPage`), dan Owner (`OwnerSummaryPage`) dengan state tunggal `GuidedTourController`.
+
+### Daftar Commit
+- `fe5ceae` — `fix(checkout): preserve backend product identity and resolve order validation [TMG-88]`
+- `9434386` — `fix(auth): align cashier provisioning with Google-only authentication [TMG-88]`
+- `2d962c4` — `fix(owner): connect cashier management to authorized backend operations [TMG-88]`
+- `a877bd5` — `fix(auth): restore role-switching controls for authorized demo sessions [TMG-88]`
+- `5f2e5f8` — `fix(checkout): auto-scroll to invalid fields and improve validation feedback [TMG-88]`
+- `6b24910` — `fix(ux): surface role-based user guides on main dashboards [TMG-88]`
+
+### Hasil Testing
+- `dart format --output=none --set-exit-if-changed lib test`: PASS (198 files, 0 changed)
+- `flutter analyze --no-pub`: PASS (No issues found)
+- `flutter test --coverage --no-pub -j 4`: PASS (393/393 tests, line coverage 82.25%)
+- `flutter build apk --release`: Perlu diulang setelah menutup file lock lokal di folder `build/`
+- Manual Android UAT: Belum dijalankan (tidak ada perangkat/emulator Android terhubung pada sesi QA)
+
+### Backend Dependencies (PIC: @Buthzz)
+Lihat detail lengkap di `docs/ui-ux/tmg-88-backend-handoff.md`:
+- **BE-01 (Critical Blocker)**: Jalankan migrasi DB `000012` (`products.image_path`) pada `api-tomugo.zenx.my.id` & bedakan error DB `500` vs `sql.ErrNoRows` `404` pada `order_service.go:98-101`.
+- **BE-02 / BE-03 / BE-04 / BE-05**: Proteksi email Owner pada `POST /api/v1/cashiers`, kembalikan `"data": []` pada `GET /api/v1/cashiers`, HTTP `409` duplikasi email pada `PUT /api/v1/cashiers/:id`, serta pembersihan record seed `mock-google-kasir`.
+
+### Reviewer Checklist
+- [ ] Seluruh perubahan hanya berada dalam scope `/frontend/` dan `/docs/ui-ux/` sesuai `.github/CODEOWNERS`.
+- [ ] Branch sudah di-merge/rebase bersih dengan `origin/develop` (`55830b0`+) tanpa konflik.
+- [ ] CI (`dart format`, `flutter analyze`, `flutter test`, `flutter build apk --release`) hijau penuh.
+- [ ] UAT manual pada perangkat Android fisik/emulator telah dijalankan pasca deploy `BE-01`.
+- [ ] Tidak ada data mock, token palsu, atau fake success pada jalur produksi.
+```

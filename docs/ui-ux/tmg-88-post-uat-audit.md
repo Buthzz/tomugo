@@ -6,7 +6,7 @@
 - **Jira Terkait:** `TMG-88` — Perbaikan Bug Frontend (Sprint 4)
 - **PIC Backend:** Muhammad Fajar Nugroho (`@Buthzz`)
 - **Branch Kerja Aktif:** `fix/TMG-88-post-uat-frontend-fixes` (dibuat dari `origin/develop` @ `3e97647` karena PR `#97` / `fix/TMG-18-relokasi-mockup-login-settings` sudah squash-merged & dihapus di remote)
-- **Status Tahap Ini:** **Prompt 00–06 (Audit + Checkout Product ID + Google-Only Cashier + Cashier CRUD + Authorized Role Switching + Checkout Validation & Auto-Scroll + Dashboard Guided Tour Access) selesai secara lokal** (belum push/merge)
+- **Status Tahap Ini:** **Prompt 00–07 (Audit + 6 Kelompok Revisi Frontend + Final QA Report & Backend Handoff) selesai secara lokal** (belum push/merge; lihat `docs/ui-ux/tmg-88-backend-handoff.md` & `docs/ui-ux/tmg-88-final-qa-report.md`)
 
 ---
 
