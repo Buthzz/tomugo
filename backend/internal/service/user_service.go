@@ -81,7 +81,7 @@ func (s *userService) ListCashiers(ctx context.Context) ([]*response.UserRespons
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar kasir", err)
 	}
 
-	var res []*response.UserResponse
+	res := make([]*response.UserResponse, 0, len(cashiers))
 	for _, c := range cashiers {
 		userRes := response.FromUserEntity(c)
 		res = append(res, &userRes)
@@ -91,6 +91,14 @@ func (s *userService) ListCashiers(ctx context.Context) ([]*response.UserRespons
 
 func (s *userService) CreateCashier(ctx context.Context, req request.CreateCashierRequest) (*response.UserResponse, error) {
 	cleanEmail := strings.ToLower(strings.TrimSpace(req.Email))
+	existing, findErr := s.userRepo.FindByEmail(ctx, cleanEmail)
+	if findErr != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memeriksa akun pengguna", findErr)
+	}
+	if existing != nil && entity.NormalizeRole(existing.Role) == entity.RolePemilik {
+		return nil, appErrors.Conflict(appErrors.ErrCodeUserAlreadyExists, "email milik Pemilik Toko tidak dapat didaftarkan sebagai akun Kasir")
+	}
+
 	newCashier := &entity.User{
 		Email:    cleanEmail,
 		Name:     strings.TrimSpace(req.Name),
@@ -117,8 +125,17 @@ func (s *userService) UpdateCashier(ctx context.Context, cashierID uuid.UUID, re
 		return nil, appErrors.NotFound(appErrors.ErrCodeUserNotFound, "akun kasir tidak ditemukan")
 	}
 
+	cleanEmail := strings.ToLower(strings.TrimSpace(req.Email))
+	duplicate, dupErr := s.userRepo.FindByEmail(ctx, cleanEmail)
+	if dupErr != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memeriksa duplikasi email", dupErr)
+	}
+	if duplicate != nil && duplicate.ID != cashierID {
+		return nil, appErrors.Conflict(appErrors.ErrCodeUserAlreadyExists, "email sudah digunakan oleh pengguna lain")
+	}
+
 	existing.Name = strings.TrimSpace(req.Name)
-	existing.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	existing.Email = cleanEmail
 	existing.Phone = strings.TrimSpace(req.Phone)
 
 	if err := s.userRepo.UpdateCashier(ctx, existing); err != nil {

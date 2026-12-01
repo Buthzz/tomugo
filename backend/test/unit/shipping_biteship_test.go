@@ -218,6 +218,7 @@ func TestShippingService_CalculateRatesWithRealDimensionsAndFallback(t *testing.
 	createdOrder, err := orderSvc.CreateOrder(context.Background(), buyerID, request.CreateOrderRequest{
 		Items:                 []request.OrderItemInput{{ProductID: prodID, Quantity: 1}},
 		DeliveryType:          entity.DeliveryTypeCourier,
+		BuyerPhone:            "081234567890",
 		ShippingAddress:       "Jl. Ahmad Yani Surabaya",
 		DestinationPostalCode: "60111",
 		CourierCode:           "jne",

@@ -611,4 +611,51 @@ func TestDuitku_VerifyOrderPayment_SandboxConfirmAndHandlerError(t *testing.T) {
 			t.Fatalf("respons error order not found harus berupa JSON valid: %v", err)
 		}
 	})
+
+	t.Run("BOLA Guard: Pembeli B Ditolak 403 Mengonfirmasi Pesanan Pembeli A", func(t *testing.T) {
+		cfg := &config.DuitkuConfig{
+			MerchantCode: "DS12345",
+			APIKey:       "my-secret-duitku-key",
+			Env:          "sandbox",
+		}
+		client := payment.NewDuitkuClient(cfg)
+		orderRepo := newMockOrderRepo()
+		svc := service.NewPaymentService(client, orderRepo, nil)
+		handler := v1.NewPaymentHandler(svc)
+
+		buyerA := uuid.New()
+		buyerB := uuid.New()
+		orderID := uuid.New()
+		_ = orderRepo.Create(ctx, &entity.Order{
+			ID:            orderID,
+			OrderNumber:   "ORD-BOLA-001",
+			BuyerID:       buyerA,
+			Status:        entity.OrderStatusPendingPayment,
+			PaymentMethod: "qris",
+			TotalAmount:   15000,
+			CreatedAt:     time.Now(),
+			UpdatedAt:     time.Now(),
+		})
+
+		r := gin.New()
+		r.POST("/api/v1/orders/:id/verify-payment", func(c *gin.Context) {
+			c.Set("user_id", buyerB)
+			c.Set("user_role", entity.RolePembeli)
+			c.Next()
+		}, handler.VerifyOrderPayment)
+
+		body, _ := json.Marshal(map[string]any{"confirm_sandbox": true})
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", orderID), bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("ekspektasi 403 Forbidden untuk BOLA lintas pembeli, didapat %d: %s", w.Code, w.Body.String())
+		}
+		unchanged, _ := orderRepo.FindByID(ctx, orderID)
+		if unchanged.Status != entity.OrderStatusPendingPayment {
+			t.Fatalf("pesanan Pembeli A tidak boleh termutasi oleh Pembeli B, status: %s", unchanged.Status)
+		}
+	})
 }

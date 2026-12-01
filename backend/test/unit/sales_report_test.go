@@ -112,6 +112,7 @@ func TestSalesReport_HistoricalCostSnapshotInTransactionAndOrder(t *testing.T) {
 	ord, err := orderSvc.CreateOrder(context.Background(), uuid.New(), request.CreateOrderRequest{
 		Items:           []request.OrderItemInput{{ProductID: prodID, Quantity: 2}},
 		DeliveryType:    entity.DeliveryTypePickup,
+		BuyerPhone:      "081234567890",
 		ShippingAddress: "Ambil di Toko",
 	})
 	if err != nil {

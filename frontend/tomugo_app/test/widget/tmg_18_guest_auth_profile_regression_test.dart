@@ -133,7 +133,7 @@ class _MockBackendApiClient implements ApiClient {
     if (simulateNetworkError) {
       throw const NetworkException(message: 'Koneksi jaringan terputus.');
     }
-    if (simulateAuth401) {
+    if (simulateAuth401 || simulateExpiredSession) {
       throw const ClientException(
         message: 'Google ID token tidak sah atau telah kadaluarsa',
         statusCode: 401,
