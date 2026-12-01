@@ -18,6 +18,8 @@ import (
 type productService struct {
 	productRepo repository.ProductRepository
 	salesRepo   repository.WeeklySalesRepository
+	mediaRepo   repository.MediaRepository
+	cdnBaseURL  string
 }
 
 // NewProductService membuat implementasi ProductUsecase.
@@ -30,6 +32,21 @@ func NewProductServiceWithSales(productRepo repository.ProductRepository, salesR
 	return &productService{
 		productRepo: productRepo,
 		salesRepo:   salesRepo,
+	}
+}
+
+// NewProductServiceWithMedia membuat implementasi ProductUsecase lengkap dengan dukungan SMA-3 dan auto-attach media R2.
+func NewProductServiceWithMedia(
+	productRepo repository.ProductRepository,
+	salesRepo repository.WeeklySalesRepository,
+	mediaRepo repository.MediaRepository,
+	cdnBaseURL string,
+) usecase.ProductUsecase {
+	return &productService{
+		productRepo: productRepo,
+		salesRepo:   salesRepo,
+		mediaRepo:   mediaRepo,
+		cdnBaseURL:  cdnBaseURL,
 	}
 }
 
@@ -65,6 +82,7 @@ func (s *productService) CreateProduct(
 	if err := s.productRepo.Create(ctx, product); err != nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menyimpan produk", err)
 	}
+	attachTrackedMedia(ctx, s.mediaRepo, s.cdnBaseURL, product.ImageURL)
 
 	res := response.FromProductEntity(product)
 	return &res, nil
@@ -133,6 +151,7 @@ func (s *productService) UpdateProduct(
 	if err := s.productRepo.Update(ctx, product); err != nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memperbarui produk", err)
 	}
+	attachTrackedMedia(ctx, s.mediaRepo, s.cdnBaseURL, product.ImageURL)
 
 	res := response.FromProductEntity(product)
 	return &res, nil

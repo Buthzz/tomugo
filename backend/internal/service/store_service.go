@@ -13,12 +13,23 @@ import (
 )
 
 type storeService struct {
-	storeRepo repository.StoreRepository
+	storeRepo  repository.StoreRepository
+	mediaRepo  repository.MediaRepository
+	cdnBaseURL string
 }
 
 // NewStoreService membuat instance usecase StoreUsecase baru.
 func NewStoreService(storeRepo repository.StoreRepository) usecase.StoreUsecase {
 	return &storeService{storeRepo: storeRepo}
+}
+
+// NewStoreServiceWithMedia membuat instance StoreUsecase dengan dukungan auto-attach logo R2.
+func NewStoreServiceWithMedia(storeRepo repository.StoreRepository, mediaRepo repository.MediaRepository, cdnBaseURL string) usecase.StoreUsecase {
+	return &storeService{
+		storeRepo:  storeRepo,
+		mediaRepo:  mediaRepo,
+		cdnBaseURL: cdnBaseURL,
+	}
 }
 
 func (s *storeService) GetStore(ctx context.Context) (*response.StoreResponse, error) {
@@ -60,6 +71,7 @@ func (s *storeService) UpdateStore(ctx context.Context, req request.UpdateStoreR
 	if err != nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menyimpan informasi toko", err)
 	}
+	attachTrackedMedia(ctx, s.mediaRepo, s.cdnBaseURL, saved.LogoURL)
 
 	res := response.FromStoreEntity(saved)
 	return &res, nil

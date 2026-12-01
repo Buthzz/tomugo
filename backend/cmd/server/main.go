@@ -81,20 +81,25 @@ func main() {
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
-	userService := service.NewUserService(userRepo)
-	storeService := service.NewStoreService(storeRepo)
-	productService := service.NewProductServiceWithSales(productRepo, weeklySalesRepo)
+	storageService := storage.NewR2Storage(&cfg.R2)
+	userService := service.NewUserServiceWithMedia(userRepo, mediaRepo, storageService.PublicBaseURL())
+	storeService := service.NewStoreServiceWithMedia(storeRepo, mediaRepo, storageService.PublicBaseURL())
+	productService := service.NewProductServiceWithMedia(productRepo, weeklySalesRepo, mediaRepo, storageService.PublicBaseURL())
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
 	paymentService := service.NewPaymentService(duitkuClient, orderRepo, stockRepo)
-	storageService := storage.NewR2Storage(&cfg.R2)
 	quoteStore := cache.NewRateQuoteStore()
 	biteshipClient := shipping.NewBiteshipClient(&cfg.Biteship)
 	shippingService := service.NewShippingService(biteshipClient, quoteStore, productRepo, orderRepo, storeRepo)
 	orderService := service.NewOrderServiceWithShipping(orderRepo, productRepo, stockRepo, userRepo, shippingService)
 	mediaService := service.NewMediaService(mediaRepo, storageService)
 	reportService := service.NewReportService(reportRepo)
+
+	// Background job pembersihan berkas media yatim (PENDING > 24 jam) di Cloudflare R2 (TMG-134)
+	service.StartOrphanCleanupWorker(ctx, time.Hour, mediaService, func() bool {
+		return db != nil && db.GetPool() != nil
+	})
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
