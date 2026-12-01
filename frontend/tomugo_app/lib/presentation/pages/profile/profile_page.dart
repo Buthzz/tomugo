@@ -13,6 +13,7 @@ import '../auth/login_page.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
+import '../owner/owner_main_screen.dart';
 import '../owner/widgets/owner_header.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/guided_tour_scope.dart';
@@ -892,7 +893,30 @@ class _ProfilePageState extends State<ProfilePage> {
                         height: 46,
                         child: ElevatedButton.icon(
                           key: const ValueKey('profile_guest_login_button'),
-                          onPressed: () => LoginGateBottomSheet.show(context),
+                          onPressed: () async {
+                            final loggedIn =
+                                await LoginGateBottomSheet.show(context);
+                            if (!loggedIn || !context.mounted) return;
+                            final role = AuthController().userRole;
+                            if (role == UserRole.owner ||
+                                role == UserRole.admin) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const OwnerMainScreen(initialIndex: 0),
+                                ),
+                                (route) => false,
+                              );
+                            } else if (role == UserRole.cashier) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const OwnerMainScreen(initialIndex: 1),
+                                ),
+                                (route) => false,
+                              );
+                            }
+                          },
                           icon: const Icon(Icons.login_rounded, size: 18),
                           label: const Text(
                             'Masuk dengan Google',
