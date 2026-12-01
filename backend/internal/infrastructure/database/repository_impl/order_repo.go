@@ -693,6 +693,33 @@ func (r *orderRepo) UpdateShippingWebhook(ctx context.Context, id uuid.UUID, shi
 	return nil
 }
 
+// UpdateManualWaybill menyimpan atau memperbarui nomor resi & nama kurir oleh Kasir dan memindahkan status ke Dikirim (TMG-78).
+func (r *orderRepo) UpdateManualWaybill(ctx context.Context, id uuid.UUID, courierCode, courierName, waybillNumber string, newStatus entity.OrderStatus, notes string) error {
+	p, poolErr := r.pool()
+	if poolErr != nil {
+		return poolErr
+	}
+	tag, err := p.Exec(ctx, `
+		UPDATE orders
+		SET courier_code = CASE WHEN $1 <> '' THEN $1 ELSE courier_code END,
+		    courier_name = CASE WHEN $2 <> '' THEN $2 ELSE courier_name END,
+		    waybill_number = $3,
+		    status = $4,
+		    shipping_status = CASE WHEN COALESCE(shipping_status, '') = '' THEN 'allocated' ELSE shipping_status END,
+		    shipping_status_weight = GREATEST(shipping_status_weight, 2),
+		    notes = CASE WHEN $5 <> '' THEN $5 ELSE notes END,
+		    updated_at = NOW()
+		WHERE id = $6
+	`, courierCode, courierName, waybillNumber, string(newStatus), notes, id)
+	if err != nil {
+		return fmt.Errorf("gagal memperbarui nomor resi manual pesanan: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	return nil
+}
+
 // loadOrderItems memuat daftar item barang untuk satu pesanan.
 func (r *orderRepo) loadOrderItems(ctx context.Context, orderID uuid.UUID) ([]entity.OrderItem, error) {
 	p, poolErr := r.pool()
