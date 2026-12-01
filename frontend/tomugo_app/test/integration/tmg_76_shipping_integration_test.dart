@@ -47,7 +47,7 @@ class _RecordedHttpCall {
 
 void main() {
   const fixtureProduct = ProductModel(
-    id: 'prd-int-beras',
+    id: '00000000-0000-0000-0000-000000000078',
     name: 'Beras Integration 5kg',
     unit: 'sak',
     sellingPrice: 68500,
@@ -388,12 +388,13 @@ void main() {
 
       // 2. Katalog -> tambah produk qty 2 -> Subtotal independen 2 * 68.500 = 137.000
       final addBtn =
-          find.byKey(const ValueKey('add_to_cart_btn_prd-int-beras'));
+          find.byKey(ValueKey('add_to_cart_btn_${fixtureProduct.id}'));
       await tester.ensureVisible(addBtn);
       await tester.tap(addBtn);
       await tester.pumpAndSettle();
 
-      final incBtn = find.byKey(const ValueKey('card_increment_prd-int-beras'));
+      final incBtn =
+          find.byKey(ValueKey('card_increment_${fixtureProduct.id}'));
       await tester.ensureVisible(incBtn);
       await tester.tap(incBtn);
       await tester.pumpAndSettle();
@@ -497,7 +498,7 @@ void main() {
       expect(orderCall.body?['shipping_address'], contains('Sukolilo'));
       expect(orderCall.body?['shipping_address'], contains('60111'));
       expect(orderCall.body?['items'], [
-        {'product_id': 'prd-int-beras', 'quantity': 2},
+        {'product_id': fixtureProduct.id, 'quantity': 2},
       ]);
     });
 

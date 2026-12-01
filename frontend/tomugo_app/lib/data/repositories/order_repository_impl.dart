@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import '../../core/constants/api_constants.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../models/cart_item_model.dart';
 import '../models/order_model.dart';
+import '../models/product_model.dart';
 import 'fake_order_repository.dart';
 
 /// Implementasi OrderRepository untuk integrasi API pemesanan online (TMG-55 / TMG-56)
@@ -36,6 +38,19 @@ class OrderRepositoryImpl implements OrderRepository {
     return headers;
   }
 
+  // TODO(TMG-88): Backend Blocker Handoff untuk PIC Backend Muhammad Fajar Nugroho (@Buthzz).
+  // Hasil verifikasi endpoint produksi https://api-tomugo.zenx.my.id (2026-12-01):
+  // - GET /api/v1/catalog?search=Golda&limit=10 -> HTTP 200 dengan UUID resmi
+  //   00000000-0000-0000-0000-000000000068 (Golda Coffee Cappuccino Botol, stock 20, active).
+  // - GET /api/v1/catalog/00000000-0000-0000-0000-000000000068 -> HTTP 500 Internal Server Error.
+  // - GET /api/v1/catalog/00000000-0000-0000-0000-000000000007 -> HTTP 500 Internal Server Error.
+  // - Penyebab di backend: `product_repo.go:FindByID` memilih kolom `COALESCE(image_path, '')`
+  //   (dari PR #106 / migrasi 000012), sedangkan database server produksi belum menjalankan
+  //   migrasi 000012 (`FindAll` pada list katalog tidak memilih `image_path` sehingga tetap 200).
+  // - Selanjutnya `order_service.go:CreateOrder` mengubah semua `err != nil` dari `FindByID`
+  //   menjadi HTTP 404 "produk dengan ID <uuid> tidak ditemukan" sehingga error SQL tersamarkan.
+  // - Frontend mempertahankan UUID produk identik dari katalog tanpa mutasi; mohon jalankan
+  //   migrasi 000012 di server produksi dan bedakan error DB (500) vs sql.ErrNoRows (404).
   @override
   Future<OrderModel> createOrder({
     required String buyerId,
@@ -77,11 +92,23 @@ class OrderRepositoryImpl implements OrderRepository {
       );
     }
 
+    for (final item in items) {
+      final rawId = item.product.id.trim();
+      if (!ProductModel.isValidBackendUuid(rawId) ||
+          ProductModel.isLocalMockId(rawId)) {
+        throw ClientException(
+          statusCode: 400,
+          message:
+              '${item.product.name} belum tersinkronisasi dengan katalog server. Perbarui keranjang sebelum melanjutkan.',
+        );
+      }
+    }
+
     try {
       final payload = {
         'items': items
             .map((i) => {
-                  'product_id': i.product.id,
+                  'product_id': i.product.id.trim(),
                   'quantity': i.quantity,
                 })
             .toList(),

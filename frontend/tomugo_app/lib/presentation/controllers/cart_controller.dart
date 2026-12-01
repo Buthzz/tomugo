@@ -16,6 +16,7 @@ enum AddToCartStatus {
   unauthenticated,
   outOfStock,
   exceedsStock,
+  invalidProduct,
 }
 
 class AddToCartResult {
@@ -75,6 +76,7 @@ class CartController extends ChangeNotifier {
   final Map<String, List<CartItemModel>> _userCarts = {};
   final Set<String> _hydratedUserCarts = {};
   final Set<String> _persistedInCurrentRun = {};
+  final Map<String, Future<void>> _activeRestores = {};
 
   String? _resolveAuthenticatedUserId() {
     if (!_authController.isAuthenticated ||
@@ -99,11 +101,16 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _persistChain = Future<void>.value();
+
   void _persistCart(String uid) {
     if (uid.trim().isEmpty) return;
     _persistedInCurrentRun.add(uid);
     final list = List<CartItemModel>.from(_userCarts[uid] ?? const []);
-    unawaited(_localDataSource.saveCartItems(userId: uid, items: list));
+    _persistChain = _persistChain.then(
+      (_) => _localDataSource.saveCartItems(userId: uid, items: list),
+    );
+    unawaited(_persistChain);
   }
 
   /// Memulihkan keranjang tersimpan milik pengguna aktif (atau keranjang lokal Guest) saat app restart.
@@ -111,6 +118,23 @@ class CartController extends ChangeNotifier {
     final uid = activeUserId;
     if (uid.trim().isEmpty) return;
 
+    final inFlight = _activeRestores[uid];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = _restoreFromStorageInternal(uid);
+    _activeRestores[uid] = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_activeRestores[uid], future)) {
+        _activeRestores.remove(uid);
+      }
+    }
+  }
+
+  Future<void> _restoreFromStorageInternal(String uid) async {
     var changed = false;
     if (!_hydratedUserCarts.contains(uid) &&
         !_persistedInCurrentRun.contains(uid)) {
@@ -260,7 +284,24 @@ class CartController extends ChangeNotifier {
 
   /// Tambah produk ke keranjang belanja lokal (Guest maupun Pembeli terautentikasi)
   AddToCartResult addToCart(ProductModel product, {int quantity = 1}) {
-    // Ambil data stok terkini dari ProductController
+    if (product.id.trim().isEmpty) {
+      return const AddToCartResult(
+        status: AddToCartStatus.invalidProduct,
+        message:
+            'Produk tidak memiliki identitas yang valid. Muat ulang katalog sebelum melanjutkan.',
+      );
+    }
+
+    if (_productController.isFromApi &&
+        ProductModel.isLocalMockId(product.id)) {
+      return AddToCartResult(
+        status: AddToCartStatus.invalidProduct,
+        message:
+            '${product.name} belum tersinkronisasi dengan katalog server. Muat ulang katalog sebelum menambahkan ke keranjang.',
+      );
+    }
+
+    // Ambil data stok terkini dari ProductController berdasarkan exact ID
     final currentProduct = _productController.allProducts.firstWhere(
       (p) => p.id == product.id,
       orElse: () => product,
@@ -432,6 +473,8 @@ class CartController extends ChangeNotifier {
     _userCarts.clear();
     _hydratedUserCarts.clear();
     _persistedInCurrentRun.clear();
+    _activeRestores.clear();
+    _persistChain = Future<void>.value();
     _isCheckingOut = false;
     _errorMessage = null;
     _lastCreatedOrder = null;
@@ -439,7 +482,77 @@ class CartController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54 / TMG-75)
+  static const Set<String> _supportedDeliveryTypes = {
+    'pickup',
+    'store_delivery',
+    'courier',
+  };
+
+  static final RegExp _productNotFoundIdPattern = RegExp(
+    r'produk dengan ID\s+([0-9a-fA-F-]+|[^\s]+)\s+tidak ditemukan',
+    caseSensitive: false,
+  );
+  static final RegExp _rawUuidPattern = RegExp(
+    r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
+  );
+
+  /// Menerjemahkan error mentah server/UUID menjadi pesan ramah pengguna berbahasa Indonesia
+  /// tanpa mengekspos UUID atau stack trace mentah, menggunakan nama produk sah di keranjang.
+  static String formatCheckoutError(
+    Object error,
+    List<CartItemModel> cartItems,
+  ) {
+    if (error is NetworkException) {
+      return error.message;
+    }
+
+    if (error is ServerException) {
+      return 'Pesanan belum dapat diproses karena gangguan server. Silakan coba lagi beberapa saat.';
+    }
+
+    final raw = error
+        .toString()
+        .replaceFirst('Exception: ', '')
+        .replaceFirst('ClientException: ', '')
+        .trim();
+
+    final notFoundMatch = _productNotFoundIdPattern.firstMatch(raw);
+    if (notFoundMatch != null) {
+      final missingId = (notFoundMatch.group(1) ?? '').trim().toLowerCase();
+      for (final item in cartItems) {
+        if (item.product.id.trim().toLowerCase() == missingId) {
+          return '${item.product.name} tidak tersedia lagi. Perbarui keranjang sebelum melanjutkan.';
+        }
+      }
+      return 'Salah satu produk di keranjang tidak tersedia lagi. Perbarui keranjang sebelum melanjutkan.';
+    }
+
+    final lower = raw.toLowerCase();
+    if (error is ClientException &&
+        error.statusCode == 404 &&
+        (lower.contains('produk') || lower.contains('product'))) {
+      return 'Salah satu produk di keranjang tidak tersedia lagi. Perbarui keranjang sebelum melanjutkan.';
+    }
+
+    if (lower.contains('product_id') &&
+        (lower.contains('uuid') ||
+            lower.contains('valid') ||
+            lower.contains('invalid'))) {
+      return 'Salah satu produk di keranjang belum tersinkronisasi dengan katalog server. Perbarui keranjang sebelum melanjutkan.';
+    }
+
+    if (_rawUuidPattern.hasMatch(raw)) {
+      return 'Pesanan tidak dapat diproses karena data produk di keranjang perlu diperbarui. Periksa kembali keranjang Anda.';
+    }
+
+    if (raw.isEmpty) {
+      return 'Pesanan belum dapat diproses. Silakan coba lagi.';
+    }
+
+    return raw;
+  }
+
+  /// Proses Checkout Keranjang Belanja Menjadi Pesanan (TMG-54 / TMG-75 / TMG-88)
   Future<OrderModel> checkout({
     required String deliveryType, // 'pickup', 'store_delivery', 'courier'
     required String shippingAddress,
@@ -462,7 +575,10 @@ class CartController extends ChangeNotifier {
       throw Exception(msg);
     }
 
-    if (_orderRepository is OrderRepositoryImpl &&
+    final isLiveOrderApi = _orderRepository is OrderRepositoryImpl &&
+        !(_orderRepository as OrderRepositoryImpl).useFakeOnly;
+
+    if (isLiveOrderApi &&
         (_authController.accessToken == null ||
             _authController.accessToken!.trim().isEmpty)) {
       const msg =
@@ -470,6 +586,14 @@ class CartController extends ChangeNotifier {
       _errorMessage = msg;
       notifyListeners();
       throw const ClientException(message: msg, statusCode: 401);
+    }
+
+    if (!_supportedDeliveryTypes.contains(deliveryType)) {
+      const msg =
+          'Metode pengiriman tidak valid. Silakan pilih metode pengiriman yang tersedia.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw Exception(msg);
     }
 
     final uid = activeUserId;
@@ -480,6 +604,20 @@ class CartController extends ChangeNotifier {
       _errorMessage = msg;
       notifyListeners();
       throw Exception(msg);
+    }
+
+    if (isLiveOrderApi) {
+      for (final item in currentItems) {
+        final rawId = item.product.id.trim();
+        if (!ProductModel.isValidBackendUuid(rawId) ||
+            ProductModel.isLocalMockId(rawId)) {
+          final msg =
+              '${item.product.name} belum tersinkronisasi dengan katalog server. Muat ulang katalog dan perbarui keranjang sebelum melanjutkan.';
+          _errorMessage = msg;
+          notifyListeners();
+          throw ClientException(message: msg, statusCode: 400);
+        }
+      }
     }
 
     final user = _authController.currentUser!;
@@ -507,22 +645,6 @@ class CartController extends ChangeNotifier {
       }
     }
 
-    // Validasi ketersediaan stok aktual sebelum submit
-    for (final item in currentItems) {
-      final currentProd = _productController.allProducts.firstWhere(
-        (p) => p.id == item.product.id,
-        orElse: () => item.product,
-      );
-
-      if (currentProd.isOutOfStock || item.quantity > currentProd.stock) {
-        final msg =
-            'Stok produk ${item.product.name} tidak mencukupi (sisa ${currentProd.stock}).';
-        _errorMessage = msg;
-        notifyListeners();
-        throw Exception(msg);
-      }
-    }
-
     // Mencegah submit ganda saat tombol ditekan berulang
     if (_isCheckingOut) {
       throw Exception('Proses pesanan sedang berlangsung. Mohon tunggu.');
@@ -532,7 +654,62 @@ class CartController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final subtotal = currentItems.fold(0, (sum, i) => sum + i.subtotal);
+      if (isLiveOrderApi) {
+        await _productController.fetchCatalogProducts(forceRefresh: true);
+      }
+
+      final syncedItems = <CartItemModel>[];
+      final bucket = _userCarts[uid];
+      var cartSnapshotChanged = false;
+
+      for (final item in currentItems) {
+        ProductModel resolvedProd;
+        if (isLiveOrderApi && _productController.isFromApi) {
+          final liveProd =
+              _productController.findLiveProductById(item.product.id);
+          if (liveProd == null) {
+            throw ClientException(
+              statusCode: 404,
+              message:
+                  '${item.product.name} tidak tersedia lagi. Perbarui keranjang sebelum melanjutkan.',
+            );
+          }
+          resolvedProd = liveProd;
+        } else {
+          resolvedProd = _productController.allProducts.firstWhere(
+            (p) => p.id == item.product.id,
+            orElse: () => item.product,
+          );
+        }
+
+        if (bucket != null) {
+          final idx = bucket.indexWhere((b) => b.product.id == item.product.id);
+          if (idx >= 0 &&
+              (bucket[idx].product.sellingPrice != resolvedProd.sellingPrice ||
+                  bucket[idx].product.stock != resolvedProd.stock ||
+                  bucket[idx].product.name != resolvedProd.name)) {
+            bucket[idx] = bucket[idx].copyWith(product: resolvedProd);
+            cartSnapshotChanged = true;
+          }
+        }
+
+        if (item.quantity <= 0 ||
+            resolvedProd.isOutOfStock ||
+            item.quantity > resolvedProd.stock) {
+          final msg = isLiveOrderApi
+              ? 'Stok ${resolvedProd.name} tidak mencukupi (tersisa ${resolvedProd.stock}). Perbarui keranjang sebelum melanjutkan.'
+              : 'Stok produk ${resolvedProd.name} tidak mencukupi (sisa ${resolvedProd.stock}).';
+          throw ClientException(statusCode: 400, message: msg);
+        }
+
+        syncedItems.add(item.copyWith(product: resolvedProd));
+      }
+
+      if (cartSnapshotChanged) {
+        _persistCart(uid);
+      }
+
+      final subtotal = syncedItems.fold(0, (sum, i) => sum + i.subtotal);
       final rawTotal = subtotal - discount + otherFee + shippingCost;
       final total = rawTotal < 0 ? 0 : rawTotal;
       final idempotencyKey =
@@ -544,7 +721,7 @@ class CartController extends ChangeNotifier {
         buyerPhone: resolvedPhone,
         deliveryType: deliveryType,
         shippingAddress: shippingAddress,
-        items: currentItems,
+        items: syncedItems,
         subtotal: subtotal,
         shippingCost: shippingCost,
         totalAmount: total,
@@ -559,11 +736,11 @@ class CartController extends ChangeNotifier {
       );
 
       // Pengurangan stok otomatis di sisi client (menjaga konsistensi data)
-      for (final item in currentItems) {
+      for (final item in syncedItems) {
         _productController.reduceStock(item.product.id, item.quantity);
       }
 
-      // Kosongkan keranjang belanja pengguna yang berhasil checkout
+      // Kosongkan keranjang belanja hanya jika pesanan benar-benar berhasil dibuat
       _userCarts[uid]?.clear();
       _persistCart(uid);
       _lastCreatedOrder = order;
@@ -573,9 +750,25 @@ class CartController extends ChangeNotifier {
       return order;
     } catch (e) {
       _isCheckingOut = false;
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      final friendlyMessage = formatCheckoutError(e, currentItems);
+      _errorMessage = friendlyMessage;
       notifyListeners();
-      rethrow;
+      if (e is ClientException) {
+        throw ClientException(
+          message: friendlyMessage,
+          statusCode: e.statusCode,
+        );
+      }
+      if (e is ServerException) {
+        throw ServerException(
+          message: friendlyMessage,
+          statusCode: e.statusCode,
+        );
+      }
+      if (e is NetworkException) {
+        rethrow;
+      }
+      throw Exception(friendlyMessage);
     }
   }
 

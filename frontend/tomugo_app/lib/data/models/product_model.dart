@@ -22,6 +22,27 @@ class ProductModel {
     this.imagePath,
   });
 
+  static final RegExp _backendUuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+  static final RegExp _localMockIdPattern = RegExp(
+    r'^(PRD-\d+|LOCAL-|MOCK-|TEMP-|DUMMY-)',
+    caseSensitive: false,
+  );
+
+  /// Memvalidasi apakah [id] merupakan UUID resmi backend (RFC 4122).
+  static bool isValidBackendUuid(String id) =>
+      _backendUuidPattern.hasMatch(id.trim());
+
+  /// Mendeteksi ID seed/mock lokal yang tidak boleh dikirim ke API order produksi.
+  static bool isLocalMockId(String id) {
+    final trimmed = id.trim();
+    return trimmed.isEmpty || _localMockIdPattern.hasMatch(trimmed);
+  }
+
+  bool get hasValidBackendId => isValidBackendUuid(id);
+  bool get isLocalMockProduct => isLocalMockId(id);
+
   bool get isOutOfStock => stock <= 0;
   bool get isLowStock => stock > 0 && stock <= 5;
   bool get hasImage => imagePath != null && imagePath!.trim().isNotEmpty;
@@ -101,7 +122,7 @@ class ProductModel {
     final stockRaw = json['stock'];
 
     return ProductModel(
-      id: (json['id'] ?? '').toString(),
+      id: (json['id'] ?? '').toString().trim(),
       name: (json['name'] ?? '').toString(),
       unit: (json['unit'] as String?) ?? '',
       sellingPrice: _parseInt(sellPriceRaw, 0),

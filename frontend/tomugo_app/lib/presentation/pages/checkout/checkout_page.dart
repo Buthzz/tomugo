@@ -240,9 +240,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
         });
       }
     } catch (e) {
+      final errText = e
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('ClientException: ', '');
       if (mounted) {
         setState(() => _isSubmitting = false);
-        final errText = e.toString().replaceFirst('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errText),
@@ -322,6 +325,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   : '0858-5573-1048';
 
           final canPressSubmit = !_isSubmitting &&
+              !_cartController.isCheckingOut &&
+              (isGuest || items.isNotEmpty) &&
               shippingStatus != ShippingCalculationStatus.loading &&
               shippingStatus != ShippingCalculationStatus.error &&
               shippingStatus != ShippingCalculationStatus.unreachable;
