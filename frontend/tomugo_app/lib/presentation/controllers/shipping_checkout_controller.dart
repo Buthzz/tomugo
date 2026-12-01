@@ -148,6 +148,11 @@ class ShippingCheckoutController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // BACKEND TODO (Fajar / @hexfjr) [BE-07]:
+      // `backend/internal/domain/entity/shipping.go:10,54-66` masih hardcoded
+      // DefaultOriginPostalCode = "69112" & IsInStoreVillage ("telang").
+      // Perlu diperbarui ke alamat resmi toko (Desa Canditunggal, Kec. Kalitengah,
+      // Kab. Lamongan) agar store_delivery dalam desa bernilai is_reachable: true.
       final deliveryRes = await _repository.calculateDeliveryOptions(
         preferredDeliveryType: _selectedDeliveryType,
         items: items,
@@ -160,7 +165,10 @@ class ShippingCheckoutController extends ChangeNotifier {
       if (deliveryRes.status == ShippingCalculationStatus.ready &&
           _selectedOptionId != null) {
         final matching = deliveryRes.options.where(
-          (o) => o.id == _selectedOptionId && o.isReachable,
+          (o) =>
+              o.id == _selectedOptionId &&
+              o.isReachable &&
+              o.deliveryType != 'pickup',
         );
         if (matching.isNotEmpty) {
           final chosen = matching.first;
@@ -182,7 +190,8 @@ class ShippingCheckoutController extends ChangeNotifier {
         }
       }
 
-      if (deliveryRes.selectedOption != null) {
+      if (deliveryRes.selectedOption != null &&
+          deliveryRes.selectedOption!.deliveryType != 'pickup') {
         _selectedDeliveryType = deliveryRes.selectedOption!.deliveryType;
         _selectedOptionId = deliveryRes.selectedOption!.id;
       }

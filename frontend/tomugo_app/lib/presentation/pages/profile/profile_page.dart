@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/auth/google_sign_in_helper.dart';
@@ -7,8 +6,6 @@ import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/guided_tour_controller.dart';
-import '../../controllers/pos_controller.dart';
-import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/login_page.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
@@ -16,7 +13,6 @@ import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
 import '../owner/owner_main_screen.dart';
 import '../owner/widgets/owner_header.dart';
-import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/login_gate_bottom_sheet.dart';
 
@@ -65,9 +61,6 @@ class _ProfilePageState extends State<ProfilePage> {
     final storeAddress = store.address.trim();
     return storeAddress.isNotEmpty ? '$storeName · $storeAddress' : storeName;
   }
-
-  bool get _isDebugToolsEnabled =>
-      !kReleaseMode && (widget.debugModeOverride ?? kDebugMode);
 
   @override
   Widget build(BuildContext context) {
@@ -508,23 +501,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                 );
                               },
                             ),
-                            const Divider(height: 1, indent: 56, endIndent: 20),
-                            ListTile(
-                              leading: const Icon(Icons.restart_alt_rounded,
-                                  color: AppColors.warning),
-                              title: const Text('Reset Data Demo',
-                                  style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600)),
-                              subtitle: const Text(
-                                  'Kembalikan persediaan stok & kasir ke kondisi awal',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary)),
-                              trailing: const Icon(Icons.chevron_right,
-                                  color: AppColors.textSecondary),
-                              onTap: () => _showResetDemoDialog(context),
-                            ),
                           ] else if (isCashier) ...[
                             ListTile(
                               leading: const Icon(Icons.point_of_sale_rounded,
@@ -714,58 +690,6 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
-                    // Section: Ganti Peran / Role Akun Cepat (Hanya Mode Debug / Pengujian Terotorisasi)
-                    if (_isDebugToolsEnabled) ...[
-                      Material(
-                        key: const ValueKey('profile_debug_role_switcher'),
-                        color: AppColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: AppColors.primary.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: ListTile(
-                          leading: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.swap_horiz_rounded,
-                              color: AppColors.primary,
-                              size: 22,
-                            ),
-                          ),
-                          title: const Text(
-                            'Ganti Peran Akun (Mode Uji)',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: const Text(
-                            'Beralih peran pengujian (Khusus Mode Debug)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: AppColors.primary,
-                          ),
-                          onTap: () => showDebugRoleSwitcherSheet(
-                            context,
-                            overrideDebugMode: widget.debugModeOverride,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
 
                     // Section 3: Tombol Keluar dari Akun
                     Material(
@@ -1382,45 +1306,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text('Mengerti'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showResetDemoDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Reset Data Demo?',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text(
-          'Seluruh data barang, stok, dan riwayat transaksi kasir akan dikembalikan ke kondisi awal pengujian.',
-          style: TextStyle(fontSize: 13, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              ProductController().resetDefaultProducts();
-              PosController().resetDemoData();
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.primary,
-                  content: Text('Data demo berhasil di-reset ke kondisi awal.'),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.warning,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Reset'),
           ),
         ],
       ),

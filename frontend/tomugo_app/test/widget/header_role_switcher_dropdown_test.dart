@@ -9,8 +9,6 @@ import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/widgets/google_account_picker_sheet.dart';
-import 'package:tomugo_app/presentation/pages/home/home_page.dart';
-import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/owner/widgets/owner_header.dart';
 
 class _CountingMockAuthRepository extends MockAuthRepository {
@@ -77,9 +75,9 @@ void main() {
     });
   }
 
-  group('TMG-18 Authorized Role Switcher in Header Dropdown', () {
+  group('TMG-88 Header Dropdown Tanpa Ganti Peran Manual & RBAC Boundary', () {
     testWidgets(
-      '1. Dropdown Pembeli menampilkan akun, peran aktif, Ganti Peran (Mode Uji), dan membuka bottom sheet dengan Pembeli Sedang Aktif',
+      '1. Dropdown Pembeli menampilkan akun, peran aktif, dan Keluar tanpa Ganti Peran (Mode Uji)',
       (WidgetTester tester) async {
         configureViewport(tester);
         authController.setCurrentUser(buyerUser);
@@ -98,41 +96,22 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.byTooltip('Mode Uji'), findsNothing);
+
         await tester
             .tap(find.byKey(const ValueKey('owner_header_role_dropdown')));
         await tester.pumpAndSettle();
 
         expect(find.text('Akun: Rina Pembeli'), findsOneWidget);
         expect(find.text('Peran aktif: Pembeli'), findsOneWidget);
-        expect(find.text('Ganti Peran (Mode Uji)'), findsOneWidget);
+        expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
         expect(find.text('Pengaturan Kasir'), findsNothing);
         expect(find.text('Keluar'), findsOneWidget);
-
-        await tester.tap(find.text('Ganti Peran (Mode Uji)'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Mode Pengujian'), findsOneWidget);
-        expect(find.text('Uji sebagai Pembeli'), findsOneWidget);
-        expect(find.text('Uji sebagai Kasir'), findsOneWidget);
-        expect(find.text('Uji sebagai Pemilik Toko'), findsOneWidget);
-        expect(find.text('Sedang Aktif'), findsOneWidget);
-        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
-
-        // Mengetuk peran yang sudah aktif tidak mengirim request baru
-        await tester.tap(find.byKey(const ValueKey('debug_switch_to_buyer')));
-        await tester.pumpAndSettle();
-        expect(countingRepo.switchDemoRoleCalls, 0);
-        expect(find.text('Mode Pengujian'), findsOneWidget);
-
-        // Tutup bottom sheet
-        await tester.tap(find.byKey(const ValueKey('debug_close_button')));
-        await tester.pumpAndSettle();
-        expect(find.text('Mode Pengujian'), findsNothing);
       },
     );
 
     testWidgets(
-      '2. Dropdown Kasir menampilkan Ganti Peran (Mode Uji) tanpa Pengaturan Kasir dan menandai Kasir Sedang Aktif',
+      '2. Dropdown Kasir menampilkan akun, peran aktif, dan Keluar tanpa Ganti Peran (Mode Uji) maupun Pengaturan Kasir',
       (WidgetTester tester) async {
         configureViewport(tester);
         authController.setCurrentUser(cashierUser);
@@ -151,50 +130,22 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.byTooltip('Mode Uji'), findsNothing);
+
         await tester
             .tap(find.byKey(const ValueKey('owner_header_role_dropdown')));
         await tester.pumpAndSettle();
 
         expect(find.text('Akun: Dewi (Kasir Toko)'), findsOneWidget);
         expect(find.text('Peran aktif: Kasir'), findsOneWidget);
-        expect(find.text('Ganti Peran (Mode Uji)'), findsOneWidget);
+        expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
         expect(find.text('Pengaturan Kasir'), findsNothing);
         expect(find.text('Keluar'), findsOneWidget);
-
-        await tester.tap(find.text('Ganti Peran (Mode Uji)'));
-        await tester.pumpAndSettle();
-
-        final cashierTile =
-            find.byKey(const ValueKey('debug_switch_to_cashier'));
-        expect(
-          find.descendant(
-            of: cashierTile,
-            matching: find.text('Sedang Aktif'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: cashierTile,
-            matching: find.byIcon(Icons.check_circle_rounded),
-          ),
-          findsOneWidget,
-        );
-
-        // Mengetuk peran aktif Kasir tidak memicu request baru
-        await tester.tap(cashierTile);
-        await tester.pumpAndSettle();
-        expect(countingRepo.switchDemoRoleCalls, 0);
-
-        // Tutup sheet
-        await tester.tap(find.text('Tutup'));
-        await tester.pumpAndSettle();
-        expect(find.text('Mode Pengujian'), findsNothing);
       },
     );
 
     testWidgets(
-      '3. Dropdown Owner menampilkan Ganti Peran (Mode Uji) dan Pengaturan Kasir serta dapat beralih Owner -> Kasir -> Pembeli tanpa logout',
+      '3. Dropdown Owner menampilkan akun, peran aktif, Pengaturan Kasir, dan Keluar tanpa Ganti Peran (Mode Uji)',
       (WidgetTester tester) async {
         configureViewport(tester);
         authController.setCurrentUser(ownerUser);
@@ -212,60 +163,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.byTooltip('Mode Uji'), findsNothing);
+
         await tester
             .tap(find.byKey(const ValueKey('owner_header_role_dropdown')));
         await tester.pumpAndSettle();
 
         expect(find.text('Akun: Muttayah (Pemilik Toko)'), findsOneWidget);
         expect(find.text('Peran aktif: Pemilik Toko'), findsOneWidget);
-        expect(find.text('Ganti Peran (Mode Uji)'), findsOneWidget);
+        expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
         expect(find.text('Pengaturan Kasir'), findsOneWidget);
         expect(find.text('Keluar'), findsOneWidget);
-
-        await tester.tap(find.text('Ganti Peran (Mode Uji)'));
-        await tester.pumpAndSettle();
-
-        final ownerTile = find.byKey(const ValueKey('debug_switch_to_owner'));
-        expect(
-          find.descendant(
-            of: ownerTile,
-            matching: find.text('Sedang Aktif'),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: ownerTile,
-            matching: find.byIcon(Icons.check_circle_rounded),
-          ),
-          findsOneWidget,
-        );
-
-        // Ganti ke Kasir lewat bottom sheet
-        await tester.tap(find.byKey(const ValueKey('debug_switch_to_cashier')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pumpAndSettle();
-
-        expect(countingRepo.switchDemoRoleCalls, 1);
-        expect(authController.userRole, UserRole.cashier);
-        expect(find.byType(OwnerMainScreen), findsOneWidget);
-
-        // Dari Kasir, buka dropdown header Kasir -> Ganti Peran -> Pembeli
-        await tester
-            .tap(find.byKey(const ValueKey('owner_header_role_dropdown')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Ganti Peran (Mode Uji)'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const ValueKey('debug_switch_to_buyer')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pumpAndSettle();
-
-        expect(countingRepo.switchDemoRoleCalls, 2);
-        expect(authController.userRole, UserRole.buyer);
-        expect(find.byType(HomePage), findsOneWidget);
       },
     );
 

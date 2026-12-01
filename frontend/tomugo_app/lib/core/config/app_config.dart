@@ -49,6 +49,10 @@ class AppConfig {
     defaultValue: false,
   );
 
+  /// Menentukan apakah aplikasi berjalan dalam mode demo lokal terisolasi
+  /// (`--dart-define=USE_ISOLATED_DEMO_AUTH=true`) pada build non-release.
+  static bool get isIsolatedDemoMode => !kReleaseMode && useIsolatedDemoAuth;
+
   /// Menentukan apakah lingkungan saat ini diotorisasi untuk menampilkan
   /// kontrol Ganti Peran (Mode Uji).
   /// Tidak pernah aktif pada production release (`kReleaseMode == true`).
@@ -57,6 +61,6 @@ class AppConfig {
       return false;
     }
     final isDebug = overrideDebugMode ?? kDebugMode;
-    return isDebug || enableAuthorizedTestRoleSwitcher;
+    return isDebug || enableAuthorizedTestRoleSwitcher || useIsolatedDemoAuth;
   }
 }

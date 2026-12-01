@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../core/auth/google_sign_in_helper.dart';
 import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/router/route_guard.dart';
+import '../../core/utils/cashier_form_validator.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
 import '../../data/models/auth_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
@@ -27,14 +29,12 @@ class AuthController extends ChangeNotifier {
     return _instance;
   }
   AuthController._internal()
-      : _repository =
-            (!kReleaseMode && kDebugMode && AppConfig.useIsolatedDemoAuth)
-                ? MockAuthRepository()
-                : AuthRepositoryImpl(
-                    enableDebugRoleSwitch: !kReleaseMode &&
-                        kDebugMode &&
-                        AppConfig.enableAuthorizedTestRoleSwitcher,
-                  ),
+      : _repository = AppConfig.isIsolatedDemoMode
+            ? MockAuthRepository()
+            : AuthRepositoryImpl(
+                enableDebugRoleSwitch:
+                    !kReleaseMode && AppConfig.enableAuthorizedTestRoleSwitcher,
+              ),
         _localDataSource = AuthLocalDataSource();
 
   AuthRepository _repository;
@@ -61,6 +61,20 @@ class AuthController extends ChangeNotifier {
   String? get successMessage => _successMessage;
   AuthResult? get lastResult => _lastResult;
   AuthRepository get repository => _repository;
+  bool get isDemoAuthMode => _repository is MockAuthRepository;
+  bool canSwitchDemoRole({bool? overrideDebugMode}) {
+    if (!AppConfig.isRoleSwitcherAuthorized(
+      overrideDebugMode: overrideDebugMode,
+    )) {
+      return false;
+    }
+    if (_repository is MockAuthRepository) return true;
+    if (_repository is AuthRepositoryImpl) {
+      return (_repository as AuthRepositoryImpl).canDebugRoleSwitch;
+    }
+    return false;
+  }
+
   String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>
@@ -98,6 +112,7 @@ class AuthController extends ChangeNotifier {
     }
 
     _currentUser = session.user;
+    _cachedCashiers = [];
     if (_repository is AuthRepositoryImpl) {
       (_repository as AuthRepositoryImpl).restoreSession(
         session.user,
@@ -748,6 +763,9 @@ class AuthController extends ChangeNotifier {
 
   /// Set user aktif secara manual (untuk pengujian role switching / re-login)
   void setCurrentUser(AuthUser? user) {
+    if (_currentUser?.id != user?.id || _currentUser?.role != user?.role) {
+      _cachedCashiers = [];
+    }
     _currentUser = user;
     _persistSession(user);
     notifyListeners();
@@ -872,34 +890,67 @@ class AuthController extends ChangeNotifier {
 
   /// Memuat daftar akun kasir secara asynchronous
   Future<List<AuthUser>> loadCashiers() async {
+    _ensureOwnerCashierAccess();
     final list = await _repository.getCashiers();
     _cachedCashiers = list;
     notifyListeners();
     return list;
   }
 
-  /// Mendapatkan daftar akun kasir (Phase 5 / CRUD Kasir)
+  /// Mendapatkan daftar akun kasir dari cache memori (hanya fallback sinkron pada mode demo)
   List<AuthUser> getCashiers() {
-    if (_cachedCashiers.isNotEmpty) return _cachedCashiers;
+    if (isAuthenticated && !RouteGuard.canManageCashiers(userRole)) {
+      return const [];
+    }
+    if (_cachedCashiers.isNotEmpty) return List.unmodifiable(_cachedCashiers);
     if (_repository is MockAuthRepository) {
       final list = (_repository as MockAuthRepository).getCashiersSync();
       _cachedCashiers = list;
-      return list;
+      return List.unmodifiable(list);
     }
-    return [];
+    return const [];
   }
 
-  /// Membuat akun kasir baru (Phase 5 / CRUD Kasir)
+  void _ensureOwnerCashierAccess() {
+    if (isAuthenticated && !RouteGuard.canManageCashiers(userRole)) {
+      throw const ClientException(
+        message: 'Hanya Pemilik Toko yang berwenang mengelola akun kasir.',
+        statusCode: 403,
+      );
+    }
+    if (!isDemoAuthMode && !isAuthenticated) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko diperlukan untuk mengelola akun kasir.',
+        statusCode: 401,
+      );
+    }
+  }
+
+  /// Membuat akun kasir baru berbasis Google-only (Phase 5 / TMG-88)
   Future<AuthUser?> createCashier({
     required String name,
     required String email,
     required String phone,
     String? password,
   }) async {
+    _ensureOwnerCashierAccess();
+    final cleanEmail = email.trim().toLowerCase();
+    final ownerEmail = _currentUser?.email.trim().toLowerCase();
+    if (ownerEmail != null &&
+        ownerEmail.isNotEmpty &&
+        cleanEmail == ownerEmail) {
+      throw const ClientException(
+        message:
+            'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        statusCode: 409,
+      );
+    }
+
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final cashier = await _repository.createCashier(
-      name: name,
-      email: email,
-      phone: phone,
+      name: name.trim(),
+      email: cleanEmail,
+      phone: normalizedPhone,
       password: password,
     );
     await loadCashiers();
@@ -913,11 +964,13 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String phone,
   }) async {
+    _ensureOwnerCashierAccess();
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final cashier = await _repository.updateCashier(
       id: id,
-      name: name,
-      email: email,
-      phone: phone,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: normalizedPhone,
     );
     await loadCashiers();
     return cashier;
@@ -929,9 +982,10 @@ class AuthController extends ChangeNotifier {
     required String email,
     required bool isActive,
   }) async {
+    _ensureOwnerCashierAccess();
     final success = await _repository.setCashierStatus(
       id: id,
-      email: email,
+      email: email.trim().toLowerCase(),
       isActive: isActive,
     );
     await loadCashiers();
@@ -943,9 +997,10 @@ class AuthController extends ChangeNotifier {
     required String id,
     required String email,
   }) async {
+    _ensureOwnerCashierAccess();
     final success = await _repository.deleteCashier(
       id: id,
-      email: email,
+      email: email.trim().toLowerCase(),
     );
     await loadCashiers();
     return success;

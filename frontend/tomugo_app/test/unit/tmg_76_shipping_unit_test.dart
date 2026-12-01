@@ -29,7 +29,7 @@ void main() {
   // Item 2: 1 x Rp34.000 = Rp34.000
   // Subtotal independen = 137.000 + 34.000 = Rp171.000
   const productBeras = ProductModel(
-    id: 'prd-fix-beras',
+    id: '00000000-0000-0000-0000-000000000076',
     name: 'Beras Setra Ramos 5kg',
     unit: 'sak',
     sellingPrice: 68500,
@@ -38,7 +38,7 @@ void main() {
     category: 'Sembako',
   );
   const productMinyak = ProductModel(
-    id: 'prd-fix-minyak',
+    id: '00000000-0000-0000-0000-000000000077',
     name: 'Minyak Goreng 2L',
     unit: 'pouch',
     sellingPrice: 34000,

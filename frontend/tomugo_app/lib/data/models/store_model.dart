@@ -3,6 +3,14 @@ import 'package:flutter/foundation.dart';
 
 @immutable
 class StoreModel {
+  static const String defaultStoreName = 'Toko Muttoyah';
+  static const String defaultStoreAddress =
+      'Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan';
+  static const String defaultStorePhone = '081234567890';
+  static const String defaultOperatingHours = '07:00 - 21:00 WIB';
+  static const String defaultStoreDescription =
+      'Mitra Resmi TOMUGO (Toko Muttoyah Go)';
+
   final String id;
   final String name;
   final String address;
@@ -13,27 +21,23 @@ class StoreModel {
 
   const StoreModel({
     this.id = 'default',
-    this.name = 'Toko Muttoyah',
-    this.address = 'Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura',
-    this.phone = '081234567890',
-    this.operatingHours = '07:00 - 21:00 WIB',
-    this.description = 'Mitra Resmi TOMUGO (Toko Muttoyah Go)',
+    this.name = defaultStoreName,
+    this.address = defaultStoreAddress,
+    this.phone = defaultStorePhone,
+    this.operatingHours = defaultOperatingHours,
+    this.description = defaultStoreDescription,
     this.logoUrl,
   });
 
   factory StoreModel.fromJson(Map<String, dynamic> json) {
     return StoreModel(
       id: (json['id'] ?? 'default').toString(),
-      name: (json['name'] ?? 'Toko Muttoyah').toString(),
-      address: (json['address'] ??
-              'Jl. Raya Telang No. 12, Kamal, Bangkalan, Madura')
-          .toString(),
-      phone: (json['phone'] ?? '081234567890').toString(),
+      name: (json['name'] ?? defaultStoreName).toString(),
+      address: (json['address'] ?? defaultStoreAddress).toString(),
+      phone: (json['phone'] ?? defaultStorePhone).toString(),
       operatingHours:
-          (json['operating_hours'] ?? '07:00 - 21:00 WIB').toString(),
-      description:
-          (json['description'] ?? 'Mitra Resmi TOMUGO (Toko Muttoyah Go)')
-              .toString(),
+          (json['operating_hours'] ?? defaultOperatingHours).toString(),
+      description: (json['description'] ?? defaultStoreDescription).toString(),
       logoUrl: json['logo_url'] as String?,
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/address_model.dart';
+import '../../../../data/models/store_model.dart';
 import '../../../controllers/address_controller.dart';
 import '../../../controllers/store_controller.dart';
 import 'address_form_sheet.dart';
@@ -584,16 +585,16 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
     final store = _storeController.store;
     final storeName = useLiveStore && store.name.trim().isNotEmpty
         ? store.name.trim()
-        : 'Toko Muttoyah';
+        : StoreModel.defaultStoreName;
     final storeAddress = useLiveStore && store.address.trim().isNotEmpty
         ? store.address.trim()
-        : 'Jl. Raya Kamal No. 15, Kec. Kamal, Bangkalan, Madura (69162)';
+        : StoreModel.defaultStoreAddress;
     final storeHours = useLiveStore && store.operatingHours.trim().isNotEmpty
         ? store.operatingHours.trim()
-        : '07.00 - 21.00 WIB (Buka Setiap Hari)';
+        : '${StoreModel.defaultOperatingHours} (Buka Setiap Hari)';
     final storePhone = useLiveStore && store.phone.trim().isNotEmpty
         ? store.phone.trim()
-        : '0812-3456-7890 (Ibu Hajjah Muttoyah)';
+        : StoreModel.defaultStorePhone;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),

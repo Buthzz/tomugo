@@ -1,13 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
-import '../../widgets/debug_role_switcher_sheet.dart';
+import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/cart_badge_button.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/tomugo_logo.dart';
@@ -21,12 +21,14 @@ import 'widgets/product_detail_bottom_sheet.dart';
 /// Memungkinkan pembeli melihat daftar harga jual dan ketersediaan stok barang dari rumah.
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
+  final VoidCallback? onOpenGuidedTour;
   final bool showBottomNavInside;
   final bool embedInShell;
 
   const HomePage({
     super.key,
     this.onNavigateToProfile,
+    this.onOpenGuidedTour,
     this.showBottomNavInside = false,
     this.embedInShell = false,
   });
@@ -78,24 +80,30 @@ class _HomePageState extends State<HomePage> {
     return ListenableBuilder(
       listenable: Listenable.merge([authController, _storeController]),
       builder: (context, _) {
+        final currentUser = authController.currentUser;
+        final isAuthenticated =
+            authController.isAuthenticated && currentUser != null;
+
         final appBar = AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
-          title: const TomugoLogo(height: 30),
+          titleSpacing: 10,
+          title: const TomugoLogo(height: 24),
           actions: [
-            if (!kReleaseMode && kDebugMode)
-              const DebugTestModeButton(iconColor: AppColors.primary),
             KeyedSubtree(
               key: GuidedTourScope.keyOf(context, TourTargetId.buyerCartBadge),
               child:
                   const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
             ),
-            if (authController.isAuthenticated &&
+            if (isAuthenticated &&
                 RouteGuard.canManageCashiers(authController.userRole))
               IconButton(
                 icon: const Icon(Icons.dashboard_rounded,
-                    color: AppColors.primary),
+                    color: AppColors.primary, size: 21),
                 tooltip: 'Mode Pemilik',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                padding: EdgeInsets.zero,
                 onPressed: () {
                   RouteGuard.checkAccessOrDeny(
                     context,
@@ -109,14 +117,20 @@ class _HomePageState extends State<HomePage> {
             else
               IconButton(
                 icon: const Icon(Icons.storefront_rounded,
-                    color: AppColors.primary),
+                    color: AppColors.primary, size: 21),
                 tooltip: 'Informasi Toko',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                padding: EdgeInsets.zero,
                 onPressed: () => _showStoreInfoDialog(context),
               ),
             IconButton(
               icon: const Icon(Icons.person_outline_rounded,
-                  color: AppColors.textSecondary),
+                  color: AppColors.textSecondary, size: 21),
               tooltip: 'Profil Saya',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+              padding: EdgeInsets.zero,
               onPressed: () {
                 if (widget.onNavigateToProfile != null) {
                   widget.onNavigateToProfile!();
@@ -152,9 +166,9 @@ class _HomePageState extends State<HomePage> {
                   // 1. Header Informasi Toko Kelontong
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                       child: Container(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [AppColors.primary, Color(0xFF0077A8)],
@@ -212,11 +226,11 @@ class _HomePageState extends State<HomePage> {
                                 const Icon(
                                   Icons.storefront_rounded,
                                   color: Colors.white,
-                                  size: 28,
+                                  size: 26,
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             Text(
                               _storeController.hasSyncedFromServer &&
                                       _storeController.store.name
@@ -249,13 +263,13 @@ class _HomePageState extends State<HomePage> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 2),
                             Text(
                               'Pantau ketersediaan barang dan harga resmi langsung dari rumah.',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: 12.5,
-                                height: 1.35,
+                                fontSize: 12,
+                                height: 1.3,
                               ),
                             ),
                           ],
@@ -263,6 +277,33 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
+
+                  // 1b. Akses Utama Panduan Penggunaan (Kompak, tepat sebelum pencarian & katalog — TMG-88)
+                  if (GuidedTourController()
+                              .resolveRoleForSession(authController) ==
+                          TourRole.guest ||
+                      GuidedTourController()
+                              .resolveRoleForSession(authController) ==
+                          TourRole.buyer)
+                    SliverToBoxAdapter(
+                      child: DashboardGuidedTourCard(
+                        role: GuidedTourController()
+                            .resolveRoleForSession(authController),
+                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        onTap: () {
+                          if (widget.onOpenGuidedTour != null) {
+                            widget.onOpenGuidedTour!();
+                          } else {
+                            GuidedTourController().startManualReplay(
+                              allowedShellRoles: const {
+                                TourRole.guest,
+                                TourRole.buyer,
+                              },
+                            );
+                          }
+                        },
+                      ),
+                    ),
 
                   // 2. Kolom Pencarian Barang Real-Time
                   SliverToBoxAdapter(
@@ -303,7 +344,7 @@ class _HomePageState extends State<HomePage> {
                                 : null,
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 14),
+                                horizontal: 16, vertical: 11),
                           ),
                         ),
                       ),
@@ -313,7 +354,7 @@ class _HomePageState extends State<HomePage> {
                   // 3. Kategori Chips Filter Horizontal
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 14, bottom: 8),
+                      padding: const EdgeInsets.only(top: 10, bottom: 6),
                       child: SizedBox(
                         key: GuidedTourScope.keyOf(
                           context,

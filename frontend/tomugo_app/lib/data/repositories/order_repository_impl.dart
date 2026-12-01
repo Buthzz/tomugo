@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import '../../core/constants/api_constants.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../models/cart_item_model.dart';
 import '../models/order_model.dart';
+import '../models/product_model.dart';
 import 'fake_order_repository.dart';
 
 /// Implementasi OrderRepository untuk integrasi API pemesanan online (TMG-55 / TMG-56)
@@ -36,6 +38,15 @@ class OrderRepositoryImpl implements OrderRepository {
     return headers;
   }
 
+  // TODO(BACKEND - Fajar / @hexfjr) [TMG-88]:
+  // Migrasi DB 000012 (products.image_path) sudah dijalankan via PR #113 sehingga
+  // GET /api/v1/catalog/00000000-0000-0000-0000-000000000068 kini mengembalikan HTTP 200 OK.
+  // Tindak lanjut tersisa di backend: `backend/internal/service/order_service.go:98-101`
+  // masih memetakan semua `err != nil` dari `FindByID` menjadi HTTP 404
+  // ("produk dengan ID <uuid> tidak ditemukan"). Mohon pisahkan `sql.ErrNoRows` / produk
+  // tidak ada (HTTP 404) dari error database/SQL lain (HTTP 500).
+  // Frontend tetap memvalidasi UUID produk resmi sebelum submit dan menampilkan pesan
+  // error ramah pengguna jika produk tidak ditemukan.
   @override
   Future<OrderModel> createOrder({
     required String buyerId,
@@ -87,11 +98,23 @@ class OrderRepositoryImpl implements OrderRepository {
       );
     }
 
+    for (final item in items) {
+      final rawId = item.product.id.trim();
+      if (!ProductModel.isValidBackendUuid(rawId) ||
+          ProductModel.isLocalMockId(rawId)) {
+        throw ClientException(
+          statusCode: 400,
+          message:
+              '${item.product.name} belum tersinkronisasi dengan katalog server. Perbarui keranjang sebelum melanjutkan.',
+        );
+      }
+    }
+
     try {
       final payload = {
         'items': items
             .map((i) => {
-                  'product_id': i.product.id,
+                  'product_id': i.product.id.trim(),
                   'quantity': i.quantity,
                 })
             .toList(),
