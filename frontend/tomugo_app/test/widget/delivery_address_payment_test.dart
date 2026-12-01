@@ -187,7 +187,7 @@ void main() {
       expect(
           find.byKey(const ValueKey('simulate_payment_button')), findsNothing);
       expect(find.textContaining('Simulasikan Pembayaran Lunas'), findsNothing);
-      expect(find.text('Cek Status Pembayaran'), findsOneWidget);
+      expect(find.text('Sudah Bayar'), findsOneWidget);
     });
 
     testWidgets(

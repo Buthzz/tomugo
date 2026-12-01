@@ -90,15 +90,19 @@ class PaymentRepositoryImpl implements PaymentRepository {
     }
   }
 
-  /// Memicu verifikasi fallback status pesanan langsung ke Duitku melalui backend.
-  Future<bool> verifyOrderPayment(String orderId, {String? token}) async {
+  /// Memicu verifikasi status pesanan ke Duitku atau konfirmasi Sandbox melalui backend.
+  Future<bool> verifyOrderPayment(
+    String orderId, {
+    String? token,
+    bool confirmSandbox = false,
+  }) async {
     final headers = <String, String>{};
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
     final res = await _apiClient.post(
       ApiConstants.verifyOrderPayment(orderId),
-      body: const {},
+      body: confirmSandbox ? const {'confirm_sandbox': true} : const {},
       headers: headers.isNotEmpty ? headers : null,
     );
     final dynamic data = res['data'] ?? res;

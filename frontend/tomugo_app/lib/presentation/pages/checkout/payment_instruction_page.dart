@@ -220,30 +220,25 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     }
   }
 
-  Future<void> _checkPaymentStatus() async {
+  Future<void> _confirmSandboxOrCheckPayment() async {
     setState(() => _isCheckingStatus = true);
 
     String? verifyError;
+    bool verified = false;
     try {
       final token = AuthController().accessToken;
       if (!_currentOrder.isSimulated) {
-        // BACKEND TODO (Fajar / @Buthzz) [BE-06]:
-        // `backend/internal/handler/http/v1/payment_handler.go:125-138` memakai
-        // `_ = c.Error(svcErr)` tanpa error-handling middleware di `router.go`
-        // sehingga mengembalikan HTTP 200 body kosong saat error, dan
-        // `duitku_client.go:248-259` belum memeriksa `resp.StatusCode` sebelum
-        // json.Unmarshal. Frontend tetap menyinkronkan status pesanan melalui
-        // `GET /api/v1/orders/:id` dan menampilkan error ramah jika gagal.
         try {
-          await PaymentRepositoryImpl().verifyOrderPayment(
+          verified = await PaymentRepositoryImpl().verifyOrderPayment(
             _currentOrder.id,
             token: token,
+            confirmSandbox: true,
           );
         } catch (e) {
           final raw = e.toString().replaceFirst('Exception: ', '').trim();
           verifyError = raw.contains('FormatException') ||
                   raw.contains('Unexpected end of input')
-              ? 'Server verifikasi pembayaran Duitku sedang terkendala. Silakan coba lagi beberapa saat.'
+              ? 'Server pembayaran Duitku sedang terkendala. Silakan coba lagi beberapa saat.'
               : raw;
         }
       }
@@ -261,7 +256,18 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
         if (_isPaid) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Pembayaran berhasil diverifikasi!'),
+              content: Text(
+                'Pembayaran berhasil dikonfirmasi! Pesanan siap diproses toko.',
+              ),
+              backgroundColor: Color(0xFF16A34A),
+            ),
+          );
+        } else if (verified) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Pembayaran terkonfirmasi di server. Memuat ulang status pesanan...',
+              ),
               backgroundColor: Color(0xFF16A34A),
             ),
           );
@@ -276,7 +282,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Pembayaran belum terdeteksi. Silakan selesaikan pembayaran.',
+                'Pembayaran belum terdeteksi. Silakan coba lagi atau periksa koneksi.',
               ),
               backgroundColor: Color(0xFFEA580C),
             ),
@@ -293,7 +299,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             : raw;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal memeriksa status pembayaran: $friendly'),
+            content: Text('Gagal mengonfirmasi pembayaran: $friendly'),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -1049,12 +1055,13 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     return Column(
       children: [
         if (!_isPaid) ...[
-          // Tombol Cek Status Pembayaran
+          // Tombol konfirmasi pembayaran Sandbox / verifikasi ke server
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               key: const ValueKey('check_payment_status_button'),
-              onPressed: _isCheckingStatus ? null : _checkPaymentStatus,
+              onPressed:
+                  _isCheckingStatus ? null : _confirmSandboxOrCheckPayment,
               icon: _isCheckingStatus
                   ? const SizedBox(
                       width: 16,
@@ -1064,11 +1071,9 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.refresh_rounded, size: 18),
+                  : const Icon(Icons.check_circle_outline_rounded, size: 18),
               label: Text(
-                _isCheckingStatus
-                    ? 'Sedang Memeriksa...'
-                    : 'Cek Status Pembayaran',
+                _isCheckingStatus ? 'Memproses Pembayaran...' : 'Sudah Bayar',
                 style:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),

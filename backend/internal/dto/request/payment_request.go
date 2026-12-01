@@ -44,3 +44,8 @@ type DuitkuCallbackPayload struct {
 type CheckStatusRequest struct {
 	MerchantOrderId string `json:"merchantOrderId" binding:"required"`
 }
+
+// VerifyOrderPaymentRequest adalah payload opsional verifikasi/konfirmasi pembayaran pesanan.
+type VerifyOrderPaymentRequest struct {
+	ConfirmSandbox bool `json:"confirm_sandbox"`
+}
