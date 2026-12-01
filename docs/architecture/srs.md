@@ -77,7 +77,7 @@ APPENDIX C: DAFTAR KEBUTUHAN TERBUKA (TBD LIST - TMG-113)
 Dokumen **Spesifikasi Kebutuhan Perangkat Lunak (*Software Requirements Specification* - SRS)** ini disusun berdasarkan acuan standar internasional **IEEE Std 830-1998** (*Recommended Practice for Software Requirements Specifications*). Dokumen ini bertujuan untuk:
 1. Mendefinisikan secara menyeluruh kebutuhan fungsional, kebutuhan antarmuka eksternal, performa, batasan rancangan, serta atribut kualitas perangkat lunak dari sistem **TOMUGO (Toko Muttoyah Go)**.
 2. Menjadi kontrak teknis dan tolok ukur verifikasi (*acceptance criteria*) antara mitra pemilik toko (Toko Muttoyah), System Analyst, tim pengembang perangkat lunak (*Frontend Flutter & Backend Golang*), serta Quality Assurance (QA).
-3. Mendokumentasikan status implementasi perangkat lunak di mana **seluruh target fungsionalitas Sprint 1 dan Sprint 2 telah selesai diimplementasikan 100% (*Closed & Done*)**.
+3. Mendokumentasikan status implementasi perangkat lunak hingga **Sprint 4** di mana fitur inti kasir POS, stok atomik, *payment gateway* Duitku Sandbox, agregator kurir Biteship Sandbox, unggah presigned Cloudflare R2, serta laporan penjualan & laba historis telah selesai diimplementasikan dan lulus pengujian otomatis.
 
 ### 1.2. Cakupan Produk (Scope of Product)
 **TOMUGO (Toko Muttoyah Go)** adalah platform digital terpadu berbasis aplikasi *mobile* dan *cloud backend* yang menggabungkan dua domain operasional utama ritel kelontong:
@@ -131,7 +131,7 @@ Dokumen ini disusun menjadi enam bab utama dan tiga lampiran sesuai standar IEEE
 - **Bab 4**: Merinci fitur sistem dan kebutuhan fungsional per modul (`REQ-x`), skema basis data logis, serta batasan desain rekayasa.
 - **Bab 5**: Mendefinisikan kebutuhan non-fungsional lainnya mencakup performa, keselamatan, keamanan, atribut kualitas, dan aturan bisnis (`BR-x`).
 - **Bab 6**: Menjelaskan kebutuhan khusus lainnya (penyelarasan stok, cetak thermal, lokalisasi WIB, serta kepatuhan lisensi).
-- **Appendix A–C**: Menyajikan Glosarium, Model Analisis Sistem (Use Case, Alur Kasir & Checkout, ERD, State Machine, Matriks Keterlacakan `TMG-114`, serta Ringkasan Wawancara), dan Daftar TBD (`TMG-113`).
+- **Appendix A–E**: Menyajikan Glosarium (`Appendix A`), Model Analisis Sistem — Use Case, Alur Kasir & Checkout, ERD, State Machine, Matriks Keterlacakan `TMG-114`, Ringkasan Wawancara Q1–Q23 (`Appendix B`), Daftar TBD `TMG-113` (`Appendix C`), Ringkasan Verifikasi QA & Gladi UAT (`Appendix D`), serta Tautan Artefak Proyek (`Appendix E`).
 
 #### Tabel 2: Konvensi Penamaan Kode Keterlacakan (`TMG-114`)
 | Kode | Arti & Sumber | Penggunaan Wajib |
@@ -263,26 +263,28 @@ Matriks fungsi produk mengelompokkan fungsionalitas sistem berdasarkan pemetaan 
 
 ### 2.4. Batasan-Batasan Perancangan (Design Constraints)
 1. **Kebijakan Autentikasi Tunggal**: Sistem murni mengandalkan Google Sign-In via Google OAuth 2.0. Sistem tidak menyimpan kata sandi lokal (*passwordless*), mengeliminasi risiko kebocoran kredensial *hash* pada basis data.
-2. **Kepatuhan Nilai Mata Uang Integer Rupiah**: Untuk mencegah galat presisi pecahan desimal (*floating-point rounding error*) pada transaksi kasir POS, seluruh kalkulasi moneter wajib dihitung menggunakan bilangan bulat (`int64` / integer Rupiah).
+2. **Kepatuhan Nilai Mata Uang Integer Rupiah**: Untuk mencegah galat presisi pecahan desimal (*floating-point rounding error*) pada transaksi kasir POS, seluruh kalkulasi moneter dan laporan keuangan wajib dihitung menggunakan bilangan bulat (`BIGINT` / `int64` Rupiah) dengan standarisasi zona waktu **`Asia/Jakarta` (WIB / UTC+7)**.
 3. **Platform Sasaran Android-Only**: Aplikasi klien dikembangkan khusus untuk platform Android (Android SDK 24 s.d. Android 14+) dalam format distribusi APK dan AAB.
-4. **Pencegahan Kebocoran Rahasia (Zero Secret Leakage)**: Tidak boleh ada token akses, kunci privat API, kata sandi basis data, maupun alamat email personal yang tertulis permanen (*hardcoded*) di dalam repositori publik GitHub.
-5. **Kepatuhan Hak Cipta & Brand**: Nama resmi aplikasi adalah **TOMUGO (Toko Muttoyah Go)**. Seluruh teks, aset gambar, dan dokumentasi wajib selaras dengan identitas brand mitra resmi.
-6. **Kebijakan Retur & Pengembalian Dana (Out of Scope v1.0)**: Sistem tidak memfasilitasi pengembalian dana (*refund*) uang secara otomatis via gateway. Pengembalian atau penukaran barang rusak dilakukan secara fisik langsung di toko dalam kurun 1x24 jam dengan membawa struk nota sah.
+4. **Pencegahan Kebocoran Rahasia & Isolasi Data Sensitif**: Tidak boleh ada token akses, kunci privat API, kata sandi basis data, maupun email personal yang tertulis permanen (*hardcoded*) di repositori; serta field sensitif harga beli modal (`buy_price`) di-redaksi untuk peran non-Pemilik dan dilindungi RBAC (`TMG-87`).
+5. **Integritas Pengiriman & Penyimpanan Media**: Tarif kurir ekspedisi luar desa dikunci via `rate_quote_id` server TTL (*Zero-Trust Payload*, `TMG-74`) dengan pemisahan bucket Cloudflare R2 publik (`public-assets`) vs privat (`private-docs`) via Presigned PUT/GET URL dan hanya menyimpan path relatif `object_key` di PostgreSQL (`TMG-134`).
+6. **Kepatuhan Hak Cipta & Brand**: Nama resmi aplikasi adalah **TOMUGO (Toko Muttoyah Go)**. Seluruh teks, aset gambar, dan dokumentasi wajib selaras dengan identitas brand mitra resmi.
+7. **Kebijakan Retur & Pengembalian Dana (Out of Scope v1.0)**: Sistem tidak memfasilitasi pengembalian dana (*refund*) uang secara otomatis via gateway. Pengembalian atau penukaran barang rusak dilakukan secara fisik langsung di toko dalam kurun 1x24 jam dengan membawa struk nota sah.
 
 ---
 
 ### 2.5. Asumsi dan Ketergantungan (Assumptions and Dependencies)
 1. Perangkat tablet/ponsel kasir fisik di toko terhubung dengan jaringan internet yang stabil (koneksi WiFi toko atau paket data seluler 4G).
 2. Printer kasir thermal Bluetooth berada dalam kondisi baterai/daya cukup dan telah berpasangan (*paired*) dengan perangkat kasir sebelum proses pencetakan dilakukan.
-3. Server cloud hosting PostgreSQL v18 dan runtime Go aktif dengan uptime minimal 99,5%.
-4. Layanan eksternal Google OAuth Console dan Duitku Payment Gateway Sandbox beroperasi normal dan dapat dijangkau oleh server backend.
+3. Server cloud hosting PostgreSQL v18, Redis/cache kuotasi, dan runtime Go aktif dengan uptime minimal 99,5%.
+4. Layanan eksternal Google OAuth Console, Duitku Payment Gateway Sandbox, Biteship Agregator Kurir Sandbox (`Timeout: 10s`), serta Cloudflare R2 Object Storage beroperasi normal dan dapat dijangkau oleh server backend.
 
 ---
 
 ### 2.6. Pembagian Tahapan Kebutuhan (Apportioning of Requirements)
-- **Sprint 1 (Fondasi Sistem - 100% Selesai)**: Skema basis data terpusat PostgreSQL v18, otentikasi Google OAuth, otorisasi RBAC (Pemilik, Kasir, Pembeli), dasbor dasar Flutter, CRUD master produk dan foto WebP Cloudflare R2, serta setup CI/CD GitHub Actions.
-- **Sprint 2 (Alur Kasir POS, Stok Atomik & Spike Duitku - 100% Selesai)**: Transaksi kasir POS dengan total dan kembalian otomatis integer Rupiah, pemotongan stok atomik (anti-negatif), pencatatan audit mutasi stok, modul komputasi *rule-based low stock alert*, katalog online publik, integrasi printer Bluetooth ESC/POS, migrasi domain `zenx.my.id`, serta riset spike Duitku Sandbox.
-- **Pasca-Sprint 2**: Integrasi kurir ekspedisi pihak ketiga otomatis (*Biteship live*) dan implementasi gateway pembayaran Duitku mode produksi (*Production live credentials*).
+- **Sprint 1 (Fondasi Sistem — Selesai)**: Skema basis data terpusat PostgreSQL v18, otentikasi Google OAuth, otorisasi RBAC (Pemilik, Kasir, Pembeli), dasbor dasar Flutter, CRUD master produk dan foto WebP Cloudflare R2, serta setup CI/CD GitHub Actions.
+- **Sprint 2 (Alur Kasir POS, Stok Atomik & Spike Duitku — Selesai)**: Transaksi kasir POS dengan total dan kembalian otomatis integer Rupiah, pemotongan stok atomik (anti-negatif), audit mutasi stok, *rule-based low stock alert*, katalog online publik, printer Bluetooth ESC/POS, migrasi domain `zenx.my.id`, dan riset spike Duitku & Biteship Sandbox.
+- **Sprint 3 (Pemesanan Online & Pembayaran Otomatis — Selesai)**: Keranjang belanja dan checkout daring (`TMG-54`, `TMG-58`, `TMG-59`), integrasi Duitku Sandbox inquiry & webhook callback bertanda tangan (`TMG-62`, `TMG-64`, `TMG-120`), serta *state machine* pembatalan dan rollback stok atomik (`TMG-63`).
+- **Sprint 4 (Pengiriman, Laporan, Analitik, R2 Presigned & Kesiapan UAT — Fitur & Backend Selesai)**: Kalkulasi ongkir desa gratis (`Rp0`) vs Biteship Sandbox anti-spoofing + webhook monoton (`TMG-74`), laporan penjualan & laba historis berbasis `cost_price_snapshot` zona WIB (`TMG-80`), daftar 5 produk terlaris (`TMG-84`), rekomendasi restock $\text{SMA}_3$ (`TMG-121`), proteksi HPP `buy_price` non-Owner (`TMG-87`), presigned upload Cloudflare R2 & pembersihan berkas yatim (`TMG-134`), serta persiapan naskah UAT (`TMG-116`) menuju UAT pemilik toko & rilis final `v1.0.0` (`TMG-124`, `TMG-125`).
 
 ---
 
@@ -449,9 +451,16 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
 - **REQ-PAY-05 (Perlindungan Data Sensitif Transaksi / Anti-Data Leakage - TMG-63)**:
   - *Deskripsi*: Sistem secara mutlak dilarang menyimpan nomor kartu perbankan (PAN), kode keamanan CVV/CVC, OTP, atau PIN konsumen. Server hanya diizinkan menyimpan data referensi non-sensitif (`merchant_order_id`, `payment_ref`, `va_number`, `qr_string`, `amount`, `payment_status`). API key dan kredensial rahasia merchant dilindungi di environment variable dan dilarang terekspos ke respon JSON publik.
 
-#### 3.2.8. Modul Laporan Penjualan & Margin Keuntungan (REQ-REP)
-- **REQ-REP-01 (Rekapitulasi Omzet & Laba Kotor)**:
-  - *Deskripsi*: Sistem menghitung total omzet penjualan, total modal terpakai, dan margin laba kotor toko dalam kurun waktu harian, mingguan, maupun bulanan khusus untuk akun Pemilik.
+#### 3.2.8. Modul Laporan Penjualan, Laba & Produk Terlaris (`REQ-REP`)
+- **REQ-REP-01 (Rekapitulasi Omzet & Laba Kotor Historis — `TMG-79`, `TMG-80`)**:
+  - *Deskripsi*: Endpoint khusus Pemilik (`GET /api/v1/reports/sales?period=daily|weekly|monthly|custom`) mengagregasi omzet kasir POS langsung (memisahkan **tunai** vs **non-tunai**), omzet pesanan daring berstatus sah (`paid`, `processing`, `shipped`, `delivered`), total HPP historis menggunakan kolom `cost_price_snapshot` (sehingga perubahan `buy_price` produk di masa depan tidak mendistorsi laporan lampau), serta menandai `missing_cost_products` jika ada barang terjual tanpa HPP. Seluruh kalkulasi memakai bilangan bulat `BIGINT`/`int64` Rupiah dalam zona waktu **`Asia/Jakarta` (WIB / UTC+7)**.
+- **REQ-REP-02 (Pemeringkatan Produk Terlaris 5 Teratas — `TMG-83`, `TMG-84`)**:
+  - *Deskripsi*: Endpoint khusus Pemilik (`GET /api/v1/reports/top-products?period=week|month&limit=5`) mengidentifikasi 5 produk dengan jumlah unit terjual terbanyak dari gabungan transaksi POS sah (`status <> 'cancelled'`) dan pesanan daring sah (`status IN ('paid','processing','shipped','delivered')`) sebagai komponen *scoring* sederhana keputusan *restock*.
+  - *Rumus Pemeringkatan*:
+    $$\text{TotalSold}(p) = \sum_{t \in \text{POS}_{\text{valid}}} Q_{t,p} + \sum_{o \in \text{Online}_{\text{valid}}} Q_{o,p}$$
+    $$\text{TotalRevenue}(p) = \sum_{t \in \text{POS}_{\text{valid}}} \text{Subtotal}_{t,p} + \sum_{o \in \text{Online}_{\text{valid}}} \text{Subtotal}_{o,p}$$
+    Hasil diurutkan menurun berdasarkan $\text{TotalSold}(p)$ (*tie-breaker* $\text{TotalRevenue}(p)$ menurun, kemudian nama menaik) dengan `LIMIT 5`.
+  - *Contoh Perhitungan (Periode Mingguan)*: Dalam 7 hari terakhir tercatat penjualan gabungan (POS + Online): Beras Ramos 5kg terjual 45 unit (Rp 3.150.000), Minyak Goreng 1L = 38 unit (Rp 684.000), Gula Pasir 1kg = 30 unit (Rp 510.000), Telur Ayam 1kg = 24 unit (Rp 672.000), Mi Instan Goreng = 20 unit (Rp 60.000), dan Tepung Terigu 1kg = 12 unit (Rp 144.000). Sistem mengambil **5 besar** dari rank 1 (Beras Ramos 5kg, 45 unit) hingga rank 5 (Mi Instan Goreng, 20 unit), sedangkan Tepung Terigu (12 unit) berada di peringkat ke-6 dan dikeluarkan dari hasil 5 teratas.
 
 #### 3.2.9. Modul Dokumentasi & Pengujian API (REQ-DOC)
 - **REQ-DOC-01 (Penyajian Scalar API Reference)**:
@@ -462,16 +471,17 @@ Antarmuka pengguna dibangun menggunakan Flutter dengan desain responsif:
 ---
 
 ### 4.2. Kebutuhan Basis Data Logis (Logical Database Requirements)
-Basis data relasional PostgreSQL v18 mengelola **9 tabel inti terpadu**:
+Basis data relasional PostgreSQL v18 mengelola **10 tabel inti terpadu**:
 1. `users`: Menyimpan profil pengguna, identitas Google OAuth (`google_id`), peran (`pemilik`, `kasir`, `pembeli`), dan nomor telepon.
 2. `sessions`: Menyimpan refresh token aktif, masa berlaku, dan pencabutan sesi (*revocation*).
-3. `products`: Menyimpan katalog komoditas barang sembako, harga modal, harga jual, kuantitas stok fisik, dan batas minimum restock (`CHECK (stock >= 0)`).
+3. `products`: Menyimpan katalog komoditas barang sembako, harga modal, harga jual, kuantitas stok fisik, batas minimum restock (`CHECK (stock >= 0)`), dimensi fisik pengiriman (`weight_gram`, `length_cm`, `width_cm`, `height_cm`), serta path relatif R2 `image_path` (`TMG-74`, `TMG-134`).
 4. `stock_movements`: Menyimpan histori mutasi penambahan stok, pengurangan kasir, dan penyesuaian manual.
 5. `transactions`: Menyimpan data induk struk transaksi kasir fisik POS, total belanja, nominal bayar, dan nominal kembalian.
-6. `transaction_items`: Menyimpan rincian item komoditas yang terjual pada transaksi kasir POS.
-7. `orders`: Menyimpan data induk pesanan daring pembeli ecommerce, nomor pesanan, `idempotency_key` unik, metode bayar Duitku, dan status pengiriman.
-8. `order_items`: Menyimpan rincian item komoditas yang dibeli pada pesanan online pembeli beserta *snapshot* historis (`product_name_snapshot`, `price_snapshot`, `weight_snapshot`).
+6. `transaction_items`: Menyimpan rincian item komoditas POS beserta `cost_price_snapshot` historis (`TMG-80`).
+7. `orders`: Menyimpan data induk pesanan daring pembeli ecommerce, nomor pesanan, `idempotency_key` unik, metode bayar Duitku, metadata kurir/kuotasi Biteship (`rate_quote_id`, `waybill_number`, `biteship_order_id`, `shipping_status_weight`, `actual_shipping_cost`), dan status pengiriman (`TMG-74`).
+8. `order_items`: Menyimpan rincian item komoditas pesanan online beserta *snapshot* historis (`price_snapshot`, `cost_price_snapshot`, `weight_snapshot`).
 9. `store_settings`: Menyimpan profil resmi toko (nama toko, alamat, kontak WhatsApp, jam operasional, dan logo).
+10. `media_uploads`: Menyimpan rekam jejak presigned upload Cloudflare R2 (`object_key`, `bucket`, `visibility`, `status` `PENDING`/`ATTACHED`/`DELETED`) untuk pembersihan file yatim > 24 jam (`TMG-134`).
 
 ---
 
@@ -897,8 +907,8 @@ Matriks berikut memetakan keterlacakan menyeluruh dari *User Story* (`PPL-xx`) $
 | `PPL-01`, `PPL-04` | **REQ-STORE-01** | `TMG-10`, `TMG-20` | Store Service / Handler | `UAT-10`, `store_test.go`, `01 - Get Store Info.bru`, `seed_store.sql` | **Done** |
 | `PPL-02`, `PPL-03` | **REQ-USER-01** | `TMG-15`, `TMG-18` | User Profile Service / Handler | `TC-AUTH-001`, `user_test.go`, `user_integration_test.go` | **Done** |
 | `PPL-02`, `PPL-03` | **REQ-USER-02** | `TMG-15`, `TMG-20` | Cashier Service / Handler | `user_test.go`, `01 - List Cashiers.bru`, `02 - Create Cashier.bru` | **Done** |
-| `PPL-05` | **REQ-PROD-01** | `TMG-23`, `TMG-24`, `TMG-25`, `TMG-26` | Product Service / Repo | `UAT-03`, `catalog_test.go`, `product_model_regression_test.dart` | **Done** |
-| `PPL-05` | **REQ-PROD-02** | `TMG-23`, `TMG-25`, `TMG-134`, `TMG-135` | S3 / R2 Storage Client | `UAT-03`, `s3_test.go`, `imageutil/webp_converter.go`, `product_image_upload_test.dart` | **Done** |
+| `PPL-05` | **REQ-PROD-01** | `TMG-23`, `TMG-24`, `TMG-25`, `TMG-26`, `TMG-87` | Product Service / RBAC | `UAT-03`, `catalog_test.go`, `product_rbac_test.go`, `product_model_regression_test.dart` | **Done** |
+| `PPL-05` | **REQ-PROD-02** | `TMG-23`, `TMG-25`, `TMG-134`, `TMG-135` | S3 / R2 Presigned Client | `UAT-03`, `s3_test.go`, `media_upload_test.go`, `cmd/migrate-r2`, `product_image_upload_test.dart` | **Done** |
 | `PPL-06`, `PPL-07` | **REQ-STK-01** | `TMG-32`, `TMG-35`, `TMG-119` | Stock Repo Atomik | `TC-STK-001`, `TC-DB-006`, `UAT-04`, `stock_test.go`, `stock_integration_test.go` | **Done** |
 | `PPL-06`, `PPL-07` | **REQ-STK-02** | `TMG-32`, `TMG-33` | Stock Movement Audit | `TC-STK-003`, `UAT-04`, `stock_handler_test.go` | **Done** |
 | `PPL-08` | **REQ-RULE-01** | `TMG-36`, `TMG-37` | Rule Engine Restock Alert | `TC-STK-005`, `UAT-05`, `low_stock_alert_test.go` | **Done** |
@@ -908,17 +918,17 @@ Matriks berikut memetakan keterlacakan menyeluruh dari *User Story* (`PPL-xx`) $
 | `PPL-11` | **REQ-POS-03** | `TMG-42`, `TMG-43` | Thermal Printing ESC/POS | `TC-POS-005`, `UAT-02`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
 | `PPL-12` | **REQ-ORD-01** | `TMG-44`, `TMG-45`, `TMG-46`, `TMG-47` | Public Catalog API | `UAT-06`, `catalog_test.go`, `buyer_navigation_test.dart` | **Done** |
 | `PPL-13` s.d. `PPL-16` | **REQ-ORD-02** | `TMG-54`, `TMG-58`, `TMG-59` | Cart & Checkout Controller | `UAT-07`, `order_test.go`, `cart_controller_test.dart`, `buyer_cart_checkout_test.dart` | **Done** |
-| `PPL-21` s.d. `PPL-25` | **REQ-ORD-03** | `TMG-73`, `TMG-75`, `TMG-76`, `TMG-77`, `TMG-112`, `TMG-118` | Pengiriman, Ongkir & Resi | `UAT-09`, `shipping-rates-spike.md`, `tmg_76_shipping_integration_test.dart`, Bruno Orders | **In Progress** |
+| `PPL-21` s.d. `PPL-25` | **REQ-ORD-03** | `TMG-73`, `TMG-74`, `TMG-75`, `TMG-76`, `TMG-77`, `TMG-112`, `TMG-118` | Pengiriman, Ongkir Biteship & Resi | `UAT-09`, `shipping_biteship_test.go`, `tmg_76_shipping_integration_test.dart`, Bruno Shipping/Orders | **Done (Backend & QA) / In Review (`TMG-73`)** |
 | `PPL-17` s.d. `PPL-20` | **REQ-PAY-01** | `TMG-62`, `TMG-64`, `TMG-111` | Duitku Sandbox Gateway | `UAT-08`, `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
 | `PPL-17` s.d. `PPL-20` | **REQ-PAY-02** | `TMG-62`, `TMG-64`, `TMG-120` | Webhook Callback Handler | `UAT-08`, `payment_duitku_test.go`, `02 - Duitku Webhook Callback Simulation.bru` | **Done** |
 | `PPL-17` s.d. `PPL-20` | **REQ-PAY-03** | `TMG-63` | State Machine Status Pesanan | `UAT-08`, `payment-gateway-design.md`, SRS Appendix B.4 | **Done** |
 | `PPL-17` s.d. `PPL-20` | **REQ-PAY-04** | `TMG-63`, `TMG-120` | Rollback Stok Kedaluwarsa | `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
 | `PPL-17` s.d. `PPL-20` | **REQ-PAY-05** | `TMG-63`, `TMG-120` | Anti-Data Leakage Transaksi | `payment_duitku_test.go`, Security Scan CI | **Done** |
-| `PPL-26`, `PPL-27` | **REQ-REP-01** | `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82` | Laporan Penjualan & Laba | `UAT-11`, `tmg_82_sales_report_integration_test.dart` | **In Progress** |
-| `PPL-28` | **REQ-REP-02** | `TMG-83`, `TMG-84` | Produk Terlaris (5 Teratas) | `UAT-12`, `top_products_test.go` | **Done** |
-| `PPL-29`, `PPL-30` | **REQ-DOC-01** | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-114` | Dokumentasi SRS IEEE 830 | Review silang tim & verifikasi keterlacakan (`TMG-94`) | **Done** |
+| `PPL-26`, `PPL-27` | **REQ-REP-01** | `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82` | Laporan Penjualan & Laba WIB | `UAT-11`, `sales_report_test.go`, `tmg_82_sales_report_integration_test.dart`, Bruno Reports | **Done (`TMG-80`, `TMG-82`) / UI Pending (`TMG-81`)** |
+| `PPL-28` | **REQ-REP-02** | `TMG-83`, `TMG-84` | Produk Terlaris (5 Teratas) | `UAT-12`, `top_products_test.go`, Bruno Reports | **Done (`TMG-84`) / In Review (`TMG-83`)** |
+| `PPL-29`, `PPL-30` | **REQ-DOC-01** | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-94`, `TMG-114` | Dokumentasi SRS IEEE 830 | Review silang tim & ekspor `.docx`/`.pdf` (`TMG-94`) | **Done (`TMG-70`, `TMG-114`) / In Review (`TMG-94`)** |
 | `PPL-29`, `PPL-30` | **REQ-DOC-02** | `TMG-101` | Scalar Docs & Bruno Bru | `docs_handler.go`, `/docs`, `docs/api/bruno/` | **Done** |
-| `PPL-31`, `PPL-32` | **REQ-UAT-01** | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-116` | Video Iklan & UAT Pemilik | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`) | **In Progress** |
+| `PPL-31`, `PPL-32` | **REQ-UAT-01** | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-116`, `TMG-131` | Video Iklan & UAT Pemilik | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`) | **Siap Uji (`TMG-116` Done) / Menunggu Sesi Toko (`TMG-85`)** |
 
 ---
 
@@ -949,10 +959,39 @@ Pada tahap awal perancangan Sprint 1, terdapat 6 butir kebutuhan terbuka (*To Be
 
 ---
 
+## APPENDIX D: RINGKASAN VERIFIKASI QA & PENGUJIAN REGRESI (`TMG-89`, `TMG-124`, `TMG-131`)
+
+1. **Verifikasi Backend Golang (`go vet ./...`, `go build ./...`, `go test -count=1 -race ./...`)**:
+   - Seluruh suite paket unit (`backend/test/unit`), integrasi (`backend/test/integration`), penyimpanan R2 (`backend/internal/infrastructure/storage`), dan E2E (`backend/test/e2e`) lulus 100% dengan detektor *race condition* aktif (`-race`).
+   - Cakupan kritis yang teruji otomatis meliputi: RBAC proteksi `buy_price` (`TMG-87`), ongkos kirim lokal vs Biteship + anti-spoofing kuotasi TTL & webhook monoton (`TMG-74`), laporan penjualan/laba berbasis `cost_price_snapshot` zona `Asia/Jakarta` (`TMG-80`), pemeringkatan 5 produk terlaris (`TMG-84`), rekomendasi restock $\text{SMA}_3$ (`TMG-121`), dan R2 presigned PUT/GET URL + *orphan cleanup* (`TMG-134`).
+2. **Verifikasi Frontend Flutter (`dart format`, `flutter analyze`, `flutter test`)**:
+   - Seluruh **190 berkas Dart** terformat bersih, `flutter analyze --no-fatal-infos` **0 isu**, dan **350/350** pengujian unit, widget, dan integrasi Flutter lulus 100%.
+3. **Verifikasi Keamanan (`Gitleaks` & `govulncheck`)**:
+   - Pemindaian rahasia Gitleaks di seluruh riwayat Git (208+ *commit*) bersih (*no leaks found*) serta `govulncheck` CI GitHub lulus tanpa kerentanan kritikal.
+4. **Checklist UAT Lapangan & Rilis Produksi**:
+   - Naskah & lembar observasi UAT siap pakai tersedia pada [`docs/qa/uat-script.md`](../qa/uat-script.md) (`TMG-116`), siap diisi tanda tangan/catatan pemilik toko pada sesi UAT (`TMG-85`, `TMG-86`) dan rilis `v1.0.0` (`TMG-125`).
+
+---
+
+## APPENDIX E: TAUTAN ARTEFAK RESMI PROYEK (`TMG-94`, `TMG-125`)
+
+| Artefak Proyek | Lokasi / Tautan |
+| :--- | :--- |
+| **Repositori Monorepo GitHub** | `https://github.com/hexfjr/tomugo` |
+| **Endpoint API Produksi & Scalar Docs** | `https://api-tomugo.zenx.my.id/docs` |
+| **Spesifikasi Kontrak OpenAPI 3.1** | [`docs/openapi.yaml`](../openapi.yaml) dan [`docs/api/openapi.yaml`](../api/openapi.yaml) |
+| **Koleksi Uji API REST Client Bruno** | [`docs/api/bruno/`](../api/bruno/bruno.json) |
+| **Naskah UAT & Lembar Observasi (`TMG-116`)** | [`docs/qa/uat-script.md`](../qa/uat-script.md) |
+| **Ekspor Resmi Dokumen SRS IEEE 830** | [`TOMUGO-SRS-IEEE830.docx`](./TOMUGO-SRS-IEEE830.docx) & [`TOMUGO-SRS-IEEE830.pdf`](./TOMUGO-SRS-IEEE830.pdf) |
+| **Papan Proyek Jira TOMUGO** | `https://raflikhiyanuran.atlassian.net/jira/software/projects/TMG/boards/35` |
+
+---
+
 ### Pengesahan Dokumen Kebutuhan (Sign-Off)
 - **Product Owner & System Analyst**: Aslih Maulana Syadat (`@syadtt`)
 - **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
-- **UI/UX & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
+- **UI/UX & Frontend Engineer**: Zakaria Mujur Prasetyo (`@ZekkCode`)
+- **Project Manager / DevOps**: Rafli Khiyanuran B (`@RafliKhiyanuranB`)
 - **Scrum Master**: Rafli Khiyanuran B (`@raflikhiyanuran`)
 - **Pembaruan Terakhir**: 28 November 2026 (Sprint 4 — Pembaruan Bab 5–6 & Appendix A–C, `TMG-70`)
 - **Status Dokumen**: **DRAFT FINAL SPRINT 4 (Siap Review Silang Tim & Penyisipan Hasil UAT)**
