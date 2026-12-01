@@ -29,14 +29,12 @@ class AuthController extends ChangeNotifier {
     return _instance;
   }
   AuthController._internal()
-      : _repository =
-            (!kReleaseMode && kDebugMode && AppConfig.useIsolatedDemoAuth)
-                ? MockAuthRepository()
-                : AuthRepositoryImpl(
-                    enableDebugRoleSwitch: !kReleaseMode &&
-                        kDebugMode &&
-                        AppConfig.enableAuthorizedTestRoleSwitcher,
-                  ),
+      : _repository = AppConfig.isIsolatedDemoMode
+            ? MockAuthRepository()
+            : AuthRepositoryImpl(
+                enableDebugRoleSwitch:
+                    !kReleaseMode && AppConfig.enableAuthorizedTestRoleSwitcher,
+              ),
         _localDataSource = AuthLocalDataSource();
 
   AuthRepository _repository;
@@ -64,6 +62,19 @@ class AuthController extends ChangeNotifier {
   AuthResult? get lastResult => _lastResult;
   AuthRepository get repository => _repository;
   bool get isDemoAuthMode => _repository is MockAuthRepository;
+  bool canSwitchDemoRole({bool? overrideDebugMode}) {
+    if (!AppConfig.isRoleSwitcherAuthorized(
+      overrideDebugMode: overrideDebugMode,
+    )) {
+      return false;
+    }
+    if (_repository is MockAuthRepository) return true;
+    if (_repository is AuthRepositoryImpl) {
+      return (_repository as AuthRepositoryImpl).canDebugRoleSwitch;
+    }
+    return false;
+  }
+
   String? get accessToken => _currentUser?.token;
 
   bool get isAuthenticated =>

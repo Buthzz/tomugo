@@ -35,6 +35,13 @@ class OwnerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authController = AuthController();
+    return ListenableBuilder(
+      listenable: authController,
+      builder: (context, _) => _buildHeader(context, authController),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, AuthController authController) {
     final user = authController.currentUser;
     final isAuthenticated = authController.isAuthenticated && user != null;
     final roleLabel = isAuthenticated ? user.role.label : 'Tamu';

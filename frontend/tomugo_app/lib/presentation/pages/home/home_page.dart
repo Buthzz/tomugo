@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/guided_tour_model.dart';
@@ -11,6 +11,7 @@ import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/cart_badge_button.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/tomugo_logo.dart';
+import '../auth/login_page.dart';
 import '../owner/owner_main_screen.dart';
 import '../profile/profile_page.dart';
 import 'widgets/buyer_product_card.dart';
@@ -78,24 +79,33 @@ class _HomePageState extends State<HomePage> {
     return ListenableBuilder(
       listenable: Listenable.merge([authController, _storeController]),
       builder: (context, _) {
+        final canShowRoleSwitcher = AppConfig.isRoleSwitcherAuthorized();
+        final currentUser = authController.currentUser;
+        final isAuthenticated =
+            authController.isAuthenticated && currentUser != null;
+
         final appBar = AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
-          title: const TomugoLogo(height: 30),
+          titleSpacing: 10,
+          title: const TomugoLogo(height: 24),
           actions: [
-            if (!kReleaseMode && kDebugMode)
+            if (canShowRoleSwitcher)
               const DebugTestModeButton(iconColor: AppColors.primary),
             KeyedSubtree(
               key: GuidedTourScope.keyOf(context, TourTargetId.buyerCartBadge),
               child:
                   const CartBadgeButton(key: ValueKey('home_cart_badge_btn')),
             ),
-            if (authController.isAuthenticated &&
+            if (isAuthenticated &&
                 RouteGuard.canManageCashiers(authController.userRole))
               IconButton(
                 icon: const Icon(Icons.dashboard_rounded,
-                    color: AppColors.primary),
+                    color: AppColors.primary, size: 21),
                 tooltip: 'Mode Pemilik',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                padding: EdgeInsets.zero,
                 onPressed: () {
                   RouteGuard.checkAccessOrDeny(
                     context,
@@ -109,14 +119,20 @@ class _HomePageState extends State<HomePage> {
             else
               IconButton(
                 icon: const Icon(Icons.storefront_rounded,
-                    color: AppColors.primary),
+                    color: AppColors.primary, size: 21),
                 tooltip: 'Informasi Toko',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+                padding: EdgeInsets.zero,
                 onPressed: () => _showStoreInfoDialog(context),
               ),
             IconButton(
               icon: const Icon(Icons.person_outline_rounded,
-                  color: AppColors.textSecondary),
+                  color: AppColors.textSecondary, size: 21),
               tooltip: 'Profil Saya',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+              padding: EdgeInsets.zero,
               onPressed: () {
                 if (widget.onNavigateToProfile != null) {
                   widget.onNavigateToProfile!();
@@ -129,6 +145,138 @@ class _HomePageState extends State<HomePage> {
                 }
               },
             ),
+            if (canShowRoleSwitcher && isAuthenticated)
+              Padding(
+                padding: const EdgeInsets.only(right: 10, left: 2),
+                child: PopupMenuButton<String>(
+                  key: const ValueKey('buyer_header_role_dropdown'),
+                  padding: EdgeInsets.zero,
+                  onSelected: (val) async {
+                    if (val == 'switch_role') {
+                      showDebugRoleSwitcherSheet(context);
+                    } else if (val == 'logout') {
+                      await authController.logout();
+                      if (!context.mounted) return;
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) => const LoginPage(),
+                        ),
+                        (route) => false,
+                      );
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem<String>(
+                      value: 'role',
+                      enabled: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Akun: ${currentUser.name.isNotEmpty ? currentUser.name : currentUser.email}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Peran aktif: ${currentUser.role.label}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem<String>(
+                      key: ValueKey('header_menu_switch_role'),
+                      value: 'switch_role',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Ganti Peran (Mode Uji)',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem<String>(
+                      value: 'logout',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.logout_rounded,
+                            size: 18,
+                            color: AppColors.danger,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Keluar',
+                            style: TextStyle(
+                              color: AppColors.danger,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  child: Container(
+                    key: const ValueKey('buyer_header_role_badge'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 74),
+                          child: Text(
+                            currentUser.role.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.primary,
+                          size: 14,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
 

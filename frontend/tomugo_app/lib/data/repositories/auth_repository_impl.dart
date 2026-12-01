@@ -36,7 +36,7 @@ class AuthRepositoryImpl implements AuthRepository {
   /// Mode switch peran via backend HANYA boleh aktif pada environment pengujian
   /// non-produksi yang secara eksplisit diizinkan (bukan build release / API produksi).
   bool get canDebugRoleSwitch {
-    if (kReleaseMode || !kDebugMode || !_enableDebugRoleSwitch) {
+    if (kReleaseMode || !_enableDebugRoleSwitch) {
       return false;
     }
     final client = _apiClient;

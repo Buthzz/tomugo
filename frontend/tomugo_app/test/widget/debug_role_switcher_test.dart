@@ -616,5 +616,77 @@ void main() {
           await authController.debugSwitchRole(email: 'owner@tomugo.com');
       expect(directResult.status, AuthStatus.authFailed);
     });
+
+    testWidgets(
+        '12. Header Beranda Pembeli (HomePage) menampilkan dropdown peran rata kanan dengan "Ganti Peran (Mode Uji)"',
+        (WidgetTester tester) async {
+      configureViewport(tester, size: const Size(393, 844));
+
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-buyer-home',
+        email: 'buyer@tomugo.com',
+        name: 'Rina Pembeli',
+        role: UserRole.buyer,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: AppRouter.generateRoute,
+          home: const HomePage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dropdown = find.byKey(const ValueKey('buyer_header_role_dropdown'));
+      expect(dropdown, findsOneWidget);
+      final badgeRect =
+          tester.getRect(find.byKey(const ValueKey('buyer_header_role_badge')));
+      expect(393.0 - badgeRect.right, lessThanOrEqualTo(16.0));
+
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('header_menu_switch_role')),
+          findsOneWidget);
+      expect(find.text('Ganti Peran (Mode Uji)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('header_menu_switch_role')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mode Pengujian'), findsOneWidget);
+      expect(find.text('Uji sebagai Kasir'), findsOneWidget);
+
+      await tester.tap(find.text('Uji sebagai Kasir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(authController.userRole, UserRole.cashier);
+      expect(find.byType(OwnerMainScreen), findsOneWidget);
+    });
+
+    test(
+        '13. Security boundary: host produksi dan mode non-debug menolak role switching secara fail-closed',
+        () async {
+      final prodHostRepo = AuthRepositoryImpl(
+        apiClient: HttpApiClient(baseUrl: 'https://api-tomugo.zenx.my.id'),
+        enableDebugRoleSwitch: true,
+      );
+      expect(prodHostRepo.canDebugRoleSwitch, isFalse);
+
+      authController.setRepository(prodHostRepo);
+      expect(authController.canSwitchDemoRole(), isFalse);
+
+      authController.setRepository(MockAuthRepository());
+      expect(
+          authController.canSwitchDemoRole(overrideDebugMode: false), isFalse);
+      final blocked = await authController.debugSwitchToRole(
+        UserRole.owner,
+        overrideDebugMode: false,
+      );
+      expect(blocked.status, AuthStatus.authFailed);
+      expect(authController.userRole, isNot(UserRole.owner));
+    });
   });
 }
