@@ -79,8 +79,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
               SliverToBoxAdapter(
                 child: OwnerHeader(
                   title: 'Kasir Toko (POS)',
-                  subtitle:
-                      'Simulasi transaksi kasir · Sinkron stok & penjualan',
+                  subtitle: 'Transaksi kasir POS · Sinkron stok & penjualan',
                   showBackButton: widget.showBackButton,
                   onBack: widget.onBack,
                   actionButton: KeyedSubtree(
@@ -891,29 +890,47 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         ),
                       ),
                     ] else if (_payment.currentInvoice != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                      if (_payment.currentInvoice!.qrString.isNotEmpty ||
+                          _payment.currentInvoice!.paymentUrl.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: QrImageView(
+                            data: _payment.currentInvoice!.qrString.isNotEmpty
+                                ? _payment.currentInvoice!.qrString
+                                : _payment.currentInvoice!.paymentUrl,
+                            version: QrVersions.auto,
+                            size: 160,
+                            backgroundColor: Colors.white,
+                          ),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.dangerLight,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Kode QRIS belum tersedia dari server Duitku. Silakan muat ulang tagihan.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.danger,
                             ),
-                          ],
+                          ),
                         ),
-                        child: QrImageView(
-                          data: _payment.currentInvoice!.qrString.isNotEmpty
-                              ? _payment.currentInvoice!.qrString
-                              : 'https://sandbox.duitku.com',
-                          version: QrVersions.auto,
-                          size: 160,
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
                       const SizedBox(height: 10),
                       Text(
                         'Ref: ${_payment.currentInvoice!.reference}',

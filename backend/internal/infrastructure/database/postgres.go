@@ -27,6 +27,15 @@ var seedProductsSQL string
 //go:embed seeds/seed_pos_ecommerce.sql
 var seedPosEcommerceSQL string
 
+//go:embed migrations/000010_add_shipping_and_biteship_columns.up.sql
+var migration010SQL string
+
+//go:embed migrations/000011_add_cost_price_snapshot.up.sql
+var migration011SQL string
+
+//go:embed migrations/000012_add_media_uploads_and_product_image_path.up.sql
+var migration012SQL string
+
 // PostgresDB membungkus pgxpool.Pool untuk koneksi terpusat dan resiliensi pemulihan otomatis.
 type PostgresDB struct {
 	Pool *pgxpool.Pool
@@ -340,6 +349,34 @@ func (db *PostgresDB) runMigrations(ctx context.Context, pool *pgxpool.Pool) {
 	// Pastikan enum payment_method dan transaction_status ada (TMG-38, TMG-39)
 	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE payment_method AS ENUM ('cash', 'online', 'qris', 'transfer'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
 	_, _ = pool.Exec(ctx, "DO $$ BEGIN CREATE TYPE transaction_status AS ENUM ('pending', 'completed', 'cancelled'); EXCEPTION WHEN duplicate_object THEN null; END $$;")
+
+	// Pastikan fungsi trigger updated_at tersedia sebelum migrasi media_uploads (000012)
+	_, _ = pool.Exec(ctx, `
+		CREATE OR REPLACE FUNCTION trigger_set_timestamp()
+		RETURNS TRIGGER AS $$
+		BEGIN
+			NEW.updated_at = NOW();
+			RETURN NEW;
+		END;
+		$$ LANGUAGE plpgsql;
+	`)
+
+	// Pastikan migrasi Sprint 4 (000010 Biteship/Resi, 000011 HPP Snapshot, 000012 R2 Media) selalu tereksekusi idempoten
+	for _, mig := range []struct {
+		name string
+		sql  string
+	}{
+		{name: "000010_add_shipping_and_biteship_columns", sql: migration010SQL},
+		{name: "000011_add_cost_price_snapshot", sql: migration011SQL},
+		{name: "000012_add_media_uploads_and_product_image_path", sql: migration012SQL},
+	} {
+		if strings.TrimSpace(mig.sql) == "" {
+			continue
+		}
+		if _, errMig := pool.Exec(ctx, mig.sql); errMig != nil {
+			logger.Warn("eksekusi migrasi otomatis gagal", "migration", mig.name, "err", errMig)
+		}
+	}
 
 	// 2. Seed pengaturan toko TOMUGO (Toko Muttoyah Go)
 	if seedStoreSQL != "" {

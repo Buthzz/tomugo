@@ -22,6 +22,14 @@ class OwnerSummaryPage extends StatelessWidget {
     this.onOpenGuidedTour,
   });
 
+  static String _greetingPrefix(DateTime now) {
+    final hour = now.hour;
+    if (hour >= 4 && hour < 11) return 'Selamat pagi';
+    if (hour >= 11 && hour < 15) return 'Selamat siang';
+    if (hour >= 15 && hour < 19) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = AuthController();
@@ -35,9 +43,12 @@ class OwnerSummaryPage extends StatelessWidget {
 
     final productController = ProductController();
     final posController = PosController();
+    final rawName = auth.currentUser?.name.trim() ?? '';
+    final ownerName = rawName.isNotEmpty ? rawName : 'Pemilik Toko';
+    final greetingTitle = '${_greetingPrefix(DateTime.now())}, $ownerName';
 
     return ListenableBuilder(
-      listenable: Listenable.merge([productController, posController]),
+      listenable: Listenable.merge([auth, productController, posController]),
       builder: (context, _) {
         final lowStock = productController.lowStockCount;
         final outOfStock = productController.outOfStockCount;
@@ -55,7 +66,7 @@ class OwnerSummaryPage extends StatelessWidget {
               children: [
                 // Header Ringkasan
                 OwnerHeader(
-                  title: 'Selamat pagi, Ibu Muttayah',
+                  title: greetingTitle,
                   subtitle: 'Ringkasan toko hari ini',
                   settingsButtonKey: GuidedTourScope.keyOf(
                     context,

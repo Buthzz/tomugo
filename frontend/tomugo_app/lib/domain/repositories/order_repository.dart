@@ -19,6 +19,11 @@ abstract class OrderRepository {
     String? paymentMethod,
     String? notes,
     String? courierCode,
+    String? courierServiceCode,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? destinationLatitude,
+    double? destinationLongitude,
     String? rateQuoteId,
     String? idempotencyKey,
     String? token,
@@ -51,6 +56,16 @@ abstract class OrderRepository {
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
+    String? notes,
+    String? token,
+  });
+
+  /// Mencatat atau mengubah nomor resi pengiriman kurir manual oleh Kasir/Owner (PPL-24, TMG-77, TMG-78)
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
     String? notes,
     String? token,
   });

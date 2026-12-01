@@ -33,6 +33,11 @@ class FakeOrderRepository implements OrderRepository {
     String? paymentMethod,
     String? notes,
     String? courierCode,
+    String? courierServiceCode,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? destinationLatitude,
+    double? destinationLongitude,
     String? rateQuoteId,
     String? idempotencyKey,
     String? token,
@@ -171,6 +176,89 @@ class FakeOrderRepository implements OrderRepository {
       createdAt: existing.createdAt,
       updatedAt: DateTime.now(),
       isSimulated: existing.isSimulated,
+      courierName: existing.courierName,
+      courierCode: existing.courierCode,
+      courierService: existing.courierService,
+      estimatedDelivery: existing.estimatedDelivery,
+      waybillNumber: existing.waybillNumber,
+      waybillStatusLabel: status == OrderStatus.delivered
+          ? (existing.hasWaybill ? 'Sudah diterima' : 'Belum dikirim')
+          : existing.waybillStatusLabel,
+    );
+
+    _orders[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
+    String? notes,
+    String? token,
+  }) async {
+    if (simulateNetworkError) {
+      throw Exception('Gagal menyimpan nomor resi: masalah jaringan.');
+    }
+    final trimmed = waybillNumber.trim();
+    if (trimmed.length < 4 || trimmed.length > 100) {
+      throw Exception('Nomor resi wajib terdiri dari 4 hingga 100 karakter.');
+    }
+    final index = _orders.indexWhere((o) => o.id == orderId);
+    if (index == -1) return null;
+
+    final existing = _orders[index];
+    if (existing.deliveryType != 'courier') {
+      throw Exception(
+          'Pencatatan nomor resi hanya berlaku untuk metode pengiriman kurir ekspedisi.');
+    }
+    if (existing.status != OrderStatus.paid &&
+        existing.status != OrderStatus.processing &&
+        existing.status != OrderStatus.shipped) {
+      throw Exception(
+          'Nomor resi hanya dapat diisi pada pesanan berstatus Pembayaran Diterima, Diproses, atau Dikirim.');
+    }
+
+    final resolvedCourierName =
+        (courierName != null && courierName.trim().isNotEmpty)
+            ? courierName.trim()
+            : existing.courierName;
+    final resolvedCourierCode =
+        (courierCode != null && courierCode.trim().isNotEmpty)
+            ? courierCode.trim().toLowerCase()
+            : existing.courierCode;
+
+    final updated = OrderModel(
+      id: existing.id,
+      orderNumber: existing.orderNumber,
+      buyerId: existing.buyerId,
+      buyerName: existing.buyerName,
+      buyerPhone: existing.buyerPhone,
+      deliveryType: existing.deliveryType,
+      shippingAddress: existing.shippingAddress,
+      items: existing.items,
+      subtotal: existing.subtotal,
+      shippingCost: existing.shippingCost,
+      discount: existing.discount,
+      otherFee: existing.otherFee,
+      totalAmount: existing.totalAmount,
+      status: OrderStatus.shipped,
+      paymentMethod: existing.paymentMethod,
+      paymentRef: existing.paymentRef,
+      notes: (notes != null && notes.trim().isNotEmpty)
+          ? notes.trim()
+          : 'Nomor resi dicatat kasir ($trimmed)',
+      createdAt: existing.createdAt,
+      updatedAt: DateTime.now(),
+      isSimulated: existing.isSimulated,
+      courierName: resolvedCourierName,
+      courierCode: resolvedCourierCode,
+      courierService: existing.courierService,
+      estimatedDelivery: existing.estimatedDelivery,
+      waybillNumber: trimmed,
+      waybillStatusLabel: 'Dikirim',
     );
 
     _orders[index] = updated;

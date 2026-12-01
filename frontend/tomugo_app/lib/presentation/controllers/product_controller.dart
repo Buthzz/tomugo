@@ -20,8 +20,7 @@ class ProductController extends ChangeNotifier {
   }
 
   ProductController._internal() {
-    _initDefaultProducts();
-    // Sinkronisasi dinamis produk langsung dari backend RESTful API
+    // Memuat katalog langsung dari backend RESTful API tanpa seed produk palsu
     fetchCatalogProducts();
   }
 

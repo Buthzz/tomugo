@@ -444,6 +444,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       final shippingAddr =
           _deliveryType == 'pickup' ? '' : _addressTextController.text.trim();
       final selectedOption = _shippingController.selectedOption;
+      final selectedAddr = _addressController.selectedAddress;
 
       final order = await _cartController.checkout(
         deliveryType: _deliveryType,
@@ -452,6 +453,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         discount: _shippingController.discount,
         otherFee: _shippingController.otherFee,
         courierCode: selectedOption?.courierCode,
+        courierServiceCode: selectedOption?.serviceCode,
+        destinationPostalCode: selectedAddr?.postalCode,
+        destinationDistrict: selectedAddr?.district,
         rateQuoteId: selectedOption?.rateQuoteId,
         paymentMethod: _paymentMethod,
         buyerName: _nameController.text.trim(),

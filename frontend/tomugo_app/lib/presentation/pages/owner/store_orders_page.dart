@@ -10,6 +10,7 @@ import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/order_status_badge.dart';
 import '../auth/access_denied_page.dart';
 import '../orders/order_detail_page.dart';
+import '../orders/widgets/waybill_form_dialog.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengelolaan Pesanan Toko bagi Kasir dan Pemilik Toko (TMG-59 / PPL-16, PPL-17)
@@ -203,6 +204,63 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
           SnackBar(
             content: Text(
                 'Gagal memperbarui status: ${e.toString().replaceFirst('Exception: ', '')}'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isMutatingStatus = false);
+      }
+    }
+  }
+
+  Future<void> _openWaybillModal(OrderModel order) async {
+    final updated = await WaybillFormDialog.show(
+      context,
+      order: order,
+      cartController: _cartController,
+    );
+    if (updated == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Nomor resi pesanan ${updated.orderNumber} tersimpan (${updated.waybillNumber ?? ''}). Status kini Dikirim.',
+        ),
+        backgroundColor: AppColors.success,
+      ),
+    );
+    await _loadOrders();
+  }
+
+  Future<void> _bookBiteshipCourier(OrderModel order) async {
+    setState(() => _isMutatingStatus = true);
+    try {
+      final updated = await _cartController.bookCourierShipment(
+        orderId: order.id,
+        courierCode: order.courierCode,
+      );
+      if (mounted) {
+        final awb = updated?.waybillNumber ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              awb.isNotEmpty
+                  ? 'Booking Biteship berhasil! Resi: $awb'
+                  : 'Booking kurir Biteship berhasil diproses.',
+            ),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+      await _loadOrders();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Gagal booking Biteship: ${e.toString().replaceFirst('Exception: ', '')}',
+            ),
             backgroundColor: AppColors.danger,
           ),
         );
@@ -611,6 +669,53 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
                   ),
                 ),
               ),
+              if (order.deliveryType == 'courier') ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: order.hasWaybill
+                        ? const Color(0xFFF0F9FF)
+                        : const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: order.hasWaybill
+                          ? AppColors.primary.withValues(alpha: 0.3)
+                          : const Color(0xFFFDBA74),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.qr_code_2_rounded,
+                        size: 15,
+                        color: order.hasWaybill
+                            ? AppColors.primary
+                            : const Color(0xFFC2410C),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          order.hasWaybill
+                              ? 'Resi${(order.courierName ?? '').isNotEmpty ? ' (${order.courierName})' : ''}: ${order.waybillNumber}'
+                              : 'Resi: Belum dikirim',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: order.hasWaybill
+                                ? AppColors.primaryDark
+                                : const Color(0xFFC2410C),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 12),
               // Footer Kartu: Status Badge & Total
@@ -771,11 +876,71 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
         return const SizedBox.shrink();
     }
 
+    final showWaybillAction = order.deliveryType == 'courier' &&
+        (order.status == OrderStatus.paid ||
+            order.status == OrderStatus.processing ||
+            order.status == OrderStatus.shipped);
+    final showBiteshipBooking = order.deliveryType == 'courier' &&
+        !order.hasWaybill &&
+        (order.status == OrderStatus.paid ||
+            order.status == OrderStatus.processing);
+
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: SizedBox(
-        width: double.infinity,
-        child: actionButton,
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: actionButton,
+          ),
+          if (showBiteshipBooking) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                key: ValueKey('quick_book_biteship_${order.id}'),
+                onPressed: _isMutatingStatus
+                    ? null
+                    : () => _bookBiteshipCourier(order),
+                icon: const Icon(Icons.local_shipping_outlined, size: 16),
+                label: const Text('Booking Kurir & Resi (Biteship)'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0369A1),
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (showWaybillAction) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: ValueKey('quick_waybill_order_${order.id}'),
+                onPressed:
+                    _isMutatingStatus ? null : () => _openWaybillModal(order),
+                icon: const Icon(Icons.qr_code_2_rounded, size: 16),
+                label: Text(
+                  order.hasWaybill ? 'Ubah Nomor Resi' : 'Catat Nomor Resi',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

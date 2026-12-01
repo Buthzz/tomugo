@@ -55,6 +55,12 @@ class ApiConstants {
   static const String duitkuMethods = '/api/v1/payments/duitku/methods';
   static String duitkuStatus(String orderId) =>
       '/api/v1/payments/duitku/status/$orderId';
+  static String verifyOrderPayment(String orderId) =>
+      '/api/v1/orders/$orderId/verify-payment';
+
+  // Endpoint Laporan & Analitik Owner (TMG-80, TMG-84)
+  static const String salesReport = '/api/v1/reports/sales';
+  static const String topProducts = '/api/v1/reports/top-products';
 
   // Endpoint Toko & Pengiriman (TMG-20, TMG-74 / TMG-75)
   static const String store = '/api/v1/store';
@@ -66,6 +72,9 @@ class ApiConstants {
   static const String storeOrders = '/api/v1/orders/store';
   static String storeOrderStatus(String id) =>
       '/api/v1/orders/store/$id/status';
+  static String storeOrderWaybill(String id) =>
+      '/api/v1/orders/store/$id/waybill';
+  static String bookCourier(String id) => '/api/v1/orders/$id/book-courier';
 
   // Endpoint Server Health & Dokumentasi Scalar
   static const String health = '/health';

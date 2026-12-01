@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
@@ -12,6 +13,7 @@ import '../auth/access_denied_page.dart';
 import '../checkout/payment_instruction_page.dart';
 import '../home/widgets/product_thumbnail.dart';
 import 'widgets/order_invoice_dialog.dart';
+import 'widgets/waybill_form_dialog.dart';
 
 /// Halaman Detail Pesanan Belanja Pembeli (TMG-118 Frame 06 / SRS Bab 3.1)
 class OrderDetailPage extends StatefulWidget {
@@ -64,6 +66,120 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 
   bool get _isPendingPayment => _order.status == OrderStatus.pendingPayment;
+
+  bool get _canViewCourierWaybill {
+    final auth = AuthController();
+    final role = auth.userRole;
+    if (role == UserRole.cashier ||
+        role == UserRole.owner ||
+        role == UserRole.admin) {
+      return true;
+    }
+    final uid = auth.currentUser?.id ?? '';
+    return _order.buyerId.isEmpty || uid.isEmpty || _order.buyerId == uid;
+  }
+
+  void _copyToClipboard(String value, String successMessage) {
+    Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(successMessage),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+
+  Future<void> _openWaybillForm() async {
+    final updated = await WaybillFormDialog.show(context, order: _order);
+    if (updated == null || !mounted) return;
+    setState(() => _order = updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Nomor resi #${updated.waybillNumber ?? ''} tersimpan. Status pesanan kini Dikirim.',
+        ),
+        backgroundColor: AppColors.success,
+      ),
+    );
+    await _refreshOrder();
+  }
+
+  Future<void> _showCourierTrackingDialog() async {
+    final url = _order.courierTrackingUrl;
+    _copyToClipboard(
+      url,
+      'Tautan situs pelacakan kurir disalin ke clipboard.',
+    );
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.open_in_browser_rounded, color: AppColors.primary),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Situs Pelacakan Kurir',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Buka tautan berikut di browser untuk melacak resi ${_order.waybillNumber ?? ''}:',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundLight,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: SelectableText(
+                url,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: url));
+              Navigator.of(ctx).pop();
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Salin Tautan'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _mutateStatus(
     OrderStatus targetStatus, {
@@ -370,12 +486,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 color: AppColors.primary,
               ),
               const SizedBox(width: 8),
-              Text(
-                isPickup ? 'Metode Pengambilan' : 'Informasi Pengantaran',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  isPickup ? 'Metode Pengambilan' : 'Informasi Pengantaran',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -448,6 +566,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 height: 1.35,
               ),
             ),
+            if (_order.deliveryType == 'courier' && _canViewCourierWaybill) ...[
+              const SizedBox(height: 12),
+              _buildWaybillSection(),
+            ],
           ],
           if (_order.notes != null && _order.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -472,6 +594,149 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWaybillSection() {
+    final hasWaybill = _order.hasWaybill;
+    final waybillStatus = _order.effectiveWaybillStatusLabel;
+    final courierLabel = (_order.courierName ?? '').trim().isNotEmpty
+        ? _order.courierName!.trim()
+        : (_order.courierCode ?? '').trim().isNotEmpty
+            ? _order.courierCode!.trim().toUpperCase()
+            : 'Kurir Ekspedisi';
+
+    return Container(
+      key: const ValueKey('order_waybill_section'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hasWaybill ? const Color(0xFFF0F9FF) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: hasWaybill
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : AppColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.local_shipping_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Resi Pengiriman ($courierLabel)',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: hasWaybill
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  waybillStatus,
+                  key: const ValueKey('order_waybill_status_label'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: hasWaybill
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFFC2410C),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (hasWaybill) ...[
+            SelectableText(
+              _order.waybillNumber!,
+              key: const ValueKey('order_waybill_number_text'),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('copy_waybill_button'),
+                    onPressed: () => _copyToClipboard(
+                      _order.waybillNumber!,
+                      'Nomor resi disalin ke clipboard.',
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 15),
+                    label: const Text(
+                      'Salin Nomor',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 8, horizontal: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    key: const ValueKey('open_courier_site_button'),
+                    onPressed: _showCourierTrackingDialog,
+                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                    label: const Text(
+                      'Buka Situs Kurir',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 8, horizontal: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            const Text(
+              'Belum dikirim — nomor resi akan muncul setelah kasir memproses pengiriman kurir.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
               ),
             ),
           ],
@@ -656,19 +921,27 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12.5,
-            color: AppColors.textSecondary,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
           ),
         ),
       ],
@@ -919,6 +1192,31 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           ),
           const SizedBox(height: 14),
           _buildStaffButtons(),
+          if (_order.deliveryType == 'courier' &&
+              (_order.status == OrderStatus.paid ||
+                  _order.status == OrderStatus.processing ||
+                  _order.status == OrderStatus.shipped)) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('staff_waybill_button'),
+                onPressed: _isMutating ? null : _openWaybillForm,
+                icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                label: Text(
+                  _order.hasWaybill ? 'Ubah Nomor Resi' : 'Catat Nomor Resi',
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

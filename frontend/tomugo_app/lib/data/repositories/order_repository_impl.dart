@@ -67,6 +67,11 @@ class OrderRepositoryImpl implements OrderRepository {
     String? paymentMethod,
     String? notes,
     String? courierCode,
+    String? courierServiceCode,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? destinationLatitude,
+    double? destinationLongitude,
     String? rateQuoteId,
     String? idempotencyKey,
     String? token,
@@ -87,6 +92,11 @@ class OrderRepositoryImpl implements OrderRepository {
         paymentMethod: paymentMethod,
         notes: notes,
         courierCode: courierCode,
+        courierServiceCode: courierServiceCode,
+        destinationPostalCode: destinationPostalCode,
+        destinationDistrict: destinationDistrict,
+        destinationLatitude: destinationLatitude,
+        destinationLongitude: destinationLongitude,
         rateQuoteId: rateQuoteId,
         idempotencyKey: idempotencyKey,
       );
@@ -117,6 +127,18 @@ class OrderRepositoryImpl implements OrderRepository {
         if (notes != null && notes.isNotEmpty) 'notes': notes,
         if (courierCode != null && courierCode.isNotEmpty)
           'courier_code': courierCode,
+        if (courierServiceCode != null && courierServiceCode.isNotEmpty)
+          'courier_service_code': courierServiceCode,
+        if (destinationPostalCode != null &&
+            destinationPostalCode.trim().isNotEmpty)
+          'destination_postal_code': destinationPostalCode.trim(),
+        if (destinationDistrict != null &&
+            destinationDistrict.trim().isNotEmpty)
+          'destination_district': destinationDistrict.trim(),
+        if (destinationLatitude != null)
+          'destination_latitude': destinationLatitude,
+        if (destinationLongitude != null)
+          'destination_longitude': destinationLongitude,
         if (rateQuoteId != null && rateQuoteId.isNotEmpty)
           'rate_quote_id': rateQuoteId,
       };
@@ -352,6 +374,97 @@ class OrderRepositoryImpl implements OrderRepository {
           notes: notes,
         );
       }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
+    String? notes,
+    String? token,
+  }) async {
+    if (_useFakeOnly) {
+      return _fallbackRepo.updateOrderWaybill(
+        orderId: orderId,
+        waybillNumber: waybillNumber,
+        courierName: courierName,
+        courierCode: courierCode,
+        notes: notes,
+      );
+    }
+
+    try {
+      final body = <String, dynamic>{
+        'waybill_number': waybillNumber.trim(),
+      };
+      if (courierName != null && courierName.trim().isNotEmpty) {
+        body['courier_name'] = courierName.trim();
+      }
+      if (courierCode != null && courierCode.trim().isNotEmpty) {
+        body['courier_code'] = courierCode.trim().toLowerCase();
+      }
+      if (notes != null && notes.trim().isNotEmpty) {
+        body['notes'] = notes.trim();
+      }
+
+      final response = await _apiClient.patch(
+        ApiConstants.storeOrderWaybill(orderId),
+        body: body,
+        headers: _buildHeaders(token, null),
+      );
+
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        final orderData = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        return OrderModel.fromJson(orderData, const []);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('OrderRepositoryImpl.updateOrderWaybill error: $e');
+      rethrow;
+    }
+  }
+
+  /// Mem-booking kurir & menerbitkan nomor resi otomatis melalui agregator Biteship (`POST /api/v1/orders/:id/book-courier`).
+  Future<OrderModel?> bookCourierShipment({
+    required String orderId,
+    String? courierCode,
+    String? courierServiceCode,
+    String? notes,
+    String? token,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        if (courierCode != null && courierCode.trim().isNotEmpty)
+          'courier_code': courierCode.trim().toLowerCase(),
+        if (courierServiceCode != null && courierServiceCode.trim().isNotEmpty)
+          'courier_service_code': courierServiceCode.trim().toLowerCase(),
+        if (notes != null && notes.trim().isNotEmpty)
+          'order_note': notes.trim(),
+      };
+
+      final response = await _apiClient.post(
+        ApiConstants.bookCourier(orderId),
+        body: body,
+        headers: _buildHeaders(token, null),
+      );
+
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        final orderData = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        return OrderModel.fromJson(orderData, const []);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('OrderRepositoryImpl.bookCourierShipment error: $e');
       rethrow;
     }
   }

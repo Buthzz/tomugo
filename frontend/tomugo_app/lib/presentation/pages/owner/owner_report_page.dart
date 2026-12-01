@@ -498,7 +498,7 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${summary.truncationReasons.join('; ')}. Backend memerlukan endpoint agregasi khusus GET /api/v1/reports/sales agar total periode penuh akurat.',
+                        '${summary.truncationReasons.join('; ')}. Silakan persempit rentang tanggal atau perbarui sinkronisasi server.',
                         style: const TextStyle(
                           fontSize: 11.5,
                           color: Color(0xFF92400E),
@@ -552,8 +552,46 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
           key: const ValueKey('kpi_total_revenue'),
           title: 'Pendapatan penjualan',
           amount: summary.formattedTotalRevenue,
-          subtitle: '${summary.totalTransactions} transaksi selesai',
+          subtitle: summary.posCashRevenue > 0 ||
+                  summary.posNonCashRevenue > 0 ||
+                  summary.onlineOrderRevenue > 0
+              ? 'Tunai POS ${SalesReportSummary.formatRupiah(summary.posCashRevenue)} · Non-Tunai ${SalesReportSummary.formatRupiah(summary.posNonCashRevenue)} · Online ${SalesReportSummary.formatRupiah(summary.onlineOrderRevenue)}'
+              : '${summary.totalTransactions} transaksi selesai',
         ),
+        if (summary.missingCostProducts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: Color(0xFFD97706),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${summary.missingCostProducts.length} produk terjual belum memiliki harga modal (HPP), sehingga laba kotor bisa lebih tinggi dari aktual: ${summary.missingCostProducts.take(3).map((p) => p.productName).join(', ')}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF92400E),
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
 
         // KPI Card 2: Modal Barang Terjual (Khusus Owner)

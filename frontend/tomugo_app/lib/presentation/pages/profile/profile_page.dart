@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/auth/google_sign_in_helper.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/auth_user_model.dart';
 import '../../../data/models/guided_tour_model.dart';
@@ -13,6 +14,7 @@ import '../auth/login_page.dart';
 import '../checkout/widgets/delivery_address_sheet.dart';
 import '../orders/order_history_page.dart';
 import '../owner/owner_cashier_settings_page.dart';
+import '../owner/owner_main_screen.dart';
 import '../owner/widgets/owner_header.dart';
 import '../../widgets/debug_role_switcher_sheet.dart';
 import '../../widgets/guided_tour_scope.dart';
@@ -892,7 +894,30 @@ class _ProfilePageState extends State<ProfilePage> {
                         height: 46,
                         child: ElevatedButton.icon(
                           key: const ValueKey('profile_guest_login_button'),
-                          onPressed: () => LoginGateBottomSheet.show(context),
+                          onPressed: () async {
+                            final loggedIn =
+                                await LoginGateBottomSheet.show(context);
+                            if (!loggedIn || !context.mounted) return;
+                            final role = AuthController().userRole;
+                            if (role == UserRole.owner ||
+                                role == UserRole.admin) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const OwnerMainScreen(initialIndex: 0),
+                                ),
+                                (route) => false,
+                              );
+                            } else if (role == UserRole.cashier) {
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const OwnerMainScreen(initialIndex: 1),
+                                ),
+                                (route) => false,
+                              );
+                            }
+                          },
                           icon: const Icon(Icons.login_rounded, size: 18),
                           label: const Text(
                             'Masuk dengan Google',
@@ -1951,7 +1976,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void _showEditAvatarDialog(
       BuildContext context, AuthController authController) {
     String currentAvatar = authController.currentUser?.avatarUrl ?? '';
-    final avatarController = TextEditingController(text: currentAvatar);
+    final googlePhoto = GoogleSignInHelper.lastSignedInPhotoUrl;
     bool isUploading = false;
 
     final notionistSeeds = [
@@ -2008,7 +2033,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Unggah foto langsung ke Cloudflare R2 atau pilih karakter Notionists dari DiceBear.',
+                  'Unggah foto ke Cloudflare R2 (.webp), pilih karakter Notionists, atau gunakan foto akun Google.',
                   style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.textSecondary,
@@ -2048,7 +2073,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       if (isUploading)
                         Positioned.fill(
                           child: Container(
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               color: Colors.black45,
                               shape: BoxShape.circle,
                             ),
@@ -2094,15 +2119,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                     filename: file.name,
                                   );
                                   setSheetState(() => isUploading = false);
-                                  if (context.mounted && success) {
+                                  if (ctx.mounted && success) {
                                     Navigator.of(ctx).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Foto profil berhasil diunggah ke R2 (WebP)!'),
-                                        backgroundColor: AppColors.success,
-                                      ),
-                                    );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                              'Foto profil berhasil diunggah ke R2 (WebP)!'),
+                                          backgroundColor: AppColors.success,
+                                        ),
+                                      );
+                                    }
                                   } else if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -2151,15 +2179,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                     filename: file.name,
                                   );
                                   setSheetState(() => isUploading = false);
-                                  if (context.mounted && success) {
+                                  if (ctx.mounted && success) {
                                     Navigator.of(ctx).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Foto kamera berhasil diunggah ke R2 (WebP)!'),
-                                        backgroundColor: AppColors.success,
-                                      ),
-                                    );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                              'Foto kamera berhasil diunggah ke R2 (WebP)!'),
+                                          backgroundColor: AppColors.success,
+                                        ),
+                                      );
+                                    }
                                   } else if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -2208,12 +2239,13 @@ class _ProfilePageState extends State<ProfilePage> {
                       final isSelected = currentAvatar == url;
 
                       return GestureDetector(
-                        onTap: () {
-                          setSheetState(() {
-                            currentAvatar = url;
-                            avatarController.text = url;
-                          });
-                        },
+                        onTap: isUploading
+                            ? null
+                            : () {
+                                setSheetState(() {
+                                  currentAvatar = url;
+                                });
+                              },
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -2234,51 +2266,58 @@ class _ProfilePageState extends State<ProfilePage> {
                     },
                   ),
                 ),
-                const SizedBox(height: 18),
 
-                // Opsi 3: Masukkan URL Gambar Manual
-                const Text(
-                  '3. Atau Masukkan URL Gambar:',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: avatarController,
-                  decoration: InputDecoration(
-                    hintText: 'https://...',
-                    prefixIcon: const Icon(Icons.link_rounded),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
+                if (googlePhoto != null && googlePhoto.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: isUploading || currentAvatar == googlePhoto
+                          ? null
+                          : () {
+                              setSheetState(() {
+                                currentAvatar = googlePhoto;
+                              });
+                            },
+                      icon: const Icon(Icons.account_circle_outlined, size: 18),
+                      label: const Text('Gunakan Foto Akun Google'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
                     ),
                   ),
-                  onChanged: (val) {
-                    setSheetState(() => currentAvatar = val.trim());
-                  },
-                ),
+                ],
                 const SizedBox(height: 16),
 
-                // Tombol Simpan Pilihan
+                // Tombol Simpan Pilihan (Persist ke Backend PostgreSQL)
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: isUploading
+                    onPressed: isUploading || currentAvatar.trim().isEmpty
                         ? null
                         : () async {
-                            final cleanUrl = avatarController.text.trim();
-                            Navigator.of(ctx).pop();
+                            final cleanUrl = currentAvatar.trim();
+                            setSheetState(() => isUploading = true);
                             final success =
                                 await authController.updateAvatar(cleanUrl);
-                            if (context.mounted && success) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content:
-                                      Text('Foto profil berhasil diperbarui!'),
-                                  backgroundColor: AppColors.success,
-                                ),
-                              );
+                            if (!ctx.mounted) return;
+                            setSheetState(() => isUploading = false);
+                            if (success) {
+                              Navigator.of(ctx).pop();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Foto profil berhasil disimpan ke server!'),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              }
                             } else if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -2298,11 +2337,20 @@ class _ProfilePageState extends State<ProfilePage> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Terapkan Foto Profil',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
+                    child: isUploading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Terapkan Foto Profil',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
                   ),
                 ),
               ],

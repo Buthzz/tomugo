@@ -6,6 +6,7 @@ import '../../domain/repositories/store_repository.dart';
 import '../models/address_model.dart';
 import '../models/cart_item_model.dart';
 import '../models/shipping_option_model.dart';
+import '../models/store_model.dart';
 import 'store_repository_impl.dart';
 
 /// Implementasi ShippingRepository yang patuh pada kontrak backend aktual (`order_service.go` & `GET /api/v1/store`)
@@ -27,7 +28,13 @@ class ShippingRepositoryImpl implements ShippingRepository {
 
   @override
   Future<ShippingCalculationResult> getPickupOption({String? token}) async {
-    final store = await _storeRepository.getStoreInfo();
+    final StoreModel store;
+    if (_useRemoteShippingApi && _storeRepository is StoreRepositoryImpl) {
+      store =
+          await (_storeRepository as StoreRepositoryImpl).getStoreInfoStrict();
+    } else {
+      store = await _storeRepository.getStoreInfo();
+    }
 
     // Aturan backend `order_service.go` L110-111: pickup -> shipping_cost = 0
     final pickupOption = ShippingOptionModel(

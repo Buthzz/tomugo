@@ -60,39 +60,47 @@ type OrderResponse struct {
 
 // OrderSummaryResponse merepresentasikan format ringkas untuk riwayat belanja pembeli (PPL-14, PPL-15).
 type OrderSummaryResponse struct {
-	ID                uuid.UUID `json:"id"`
-	OrderNumber       string    `json:"order_number"`
-	Status            string    `json:"status"`
-	StatusLabel       string    `json:"status_label"`
-	DeliveryType      string    `json:"delivery_type"`
-	DeliveryTypeLabel string    `json:"delivery_type_label"`
-	TotalAmount       int64     `json:"total_amount"`
-	FormattedTotal    string    `json:"formatted_total"`
-	TotalItems        int       `json:"total_items"`
-	FirstItemName     string    `json:"first_item_name,omitempty"`
-	ItemPreviews      []string  `json:"item_previews,omitempty"`
-	CreatedAt         time.Time `json:"created_at"`
+	ID                 uuid.UUID `json:"id"`
+	OrderNumber        string    `json:"order_number"`
+	Status             string    `json:"status"`
+	StatusLabel        string    `json:"status_label"`
+	DeliveryType       string    `json:"delivery_type"`
+	DeliveryTypeLabel  string    `json:"delivery_type_label"`
+	CourierCode        string    `json:"courier_code,omitempty"`
+	CourierName        string    `json:"courier_name,omitempty"`
+	WaybillNumber      string    `json:"waybill_number,omitempty"`
+	WaybillStatusLabel string    `json:"waybill_status_label"`
+	TotalAmount        int64     `json:"total_amount"`
+	FormattedTotal     string    `json:"formatted_total"`
+	TotalItems         int       `json:"total_items"`
+	FirstItemName      string    `json:"first_item_name,omitempty"`
+	ItemPreviews       []string  `json:"item_previews,omitempty"`
+	CreatedAt          time.Time `json:"created_at"`
 }
 
 // StoreOrderSummaryResponse merepresentasikan pesanan toko untuk Kasir dan pengantar desa (PPL-16, PPL-17).
 type StoreOrderSummaryResponse struct {
-	ID                uuid.UUID `json:"id"`
-	OrderNumber       string    `json:"order_number"`
-	BuyerID           uuid.UUID `json:"buyer_id"`
-	BuyerName         string    `json:"buyer_name"`
-	BuyerPhone        string    `json:"buyer_phone,omitempty"`
-	Status            string    `json:"status"`
-	StatusLabel       string    `json:"status_label"`
-	DeliveryType      string    `json:"delivery_type"`
-	DeliveryTypeLabel string    `json:"delivery_type_label"`
-	ShippingAddress   string    `json:"shipping_address,omitempty"`
-	TotalAmount       int64     `json:"total_amount"`
-	FormattedTotal    string    `json:"formatted_total"`
-	TotalItems        int       `json:"total_items"`
-	ItemSummary       string    `json:"item_summary,omitempty"`
-	Notes             string    `json:"notes,omitempty"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
+	ID                 uuid.UUID `json:"id"`
+	OrderNumber        string    `json:"order_number"`
+	BuyerID            uuid.UUID `json:"buyer_id"`
+	BuyerName          string    `json:"buyer_name"`
+	BuyerPhone         string    `json:"buyer_phone,omitempty"`
+	Status             string    `json:"status"`
+	StatusLabel        string    `json:"status_label"`
+	DeliveryType       string    `json:"delivery_type"`
+	DeliveryTypeLabel  string    `json:"delivery_type_label"`
+	ShippingAddress    string    `json:"shipping_address,omitempty"`
+	CourierCode        string    `json:"courier_code,omitempty"`
+	CourierName        string    `json:"courier_name,omitempty"`
+	WaybillNumber      string    `json:"waybill_number,omitempty"`
+	WaybillStatusLabel string    `json:"waybill_status_label"`
+	TotalAmount        int64     `json:"total_amount"`
+	FormattedTotal     string    `json:"formatted_total"`
+	TotalItems         int       `json:"total_items"`
+	ItemSummary        string    `json:"item_summary,omitempty"`
+	Notes              string    `json:"notes,omitempty"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // FromOrderEntityToResponse mengonversi domain entity Order ke DTO OrderResponse.
@@ -175,18 +183,22 @@ func FromOrderEntityToSummary(order *entity.Order) OrderSummaryResponse {
 	}
 
 	return OrderSummaryResponse{
-		ID:                order.ID,
-		OrderNumber:       order.OrderNumber,
-		Status:            string(order.Status),
-		StatusLabel:       order.Status.StatusLabel(),
-		DeliveryType:      string(order.DeliveryType),
-		DeliveryTypeLabel: order.DeliveryType.DeliveryTypeLabel(),
-		TotalAmount:       order.TotalAmount,
-		FormattedTotal:    FormatRupiah(order.TotalAmount),
-		TotalItems:        totalQty,
-		FirstItemName:     firstName,
-		ItemPreviews:      previews,
-		CreatedAt:         order.CreatedAt,
+		ID:                 order.ID,
+		OrderNumber:        order.OrderNumber,
+		Status:             string(order.Status),
+		StatusLabel:        order.Status.StatusLabel(),
+		DeliveryType:       string(order.DeliveryType),
+		DeliveryTypeLabel:  order.DeliveryType.DeliveryTypeLabel(),
+		CourierCode:        order.CourierCode,
+		CourierName:        order.CourierName,
+		WaybillNumber:      order.WaybillNumber,
+		WaybillStatusLabel: resolveWaybillStatusLabel(order),
+		TotalAmount:        order.TotalAmount,
+		FormattedTotal:     FormatRupiah(order.TotalAmount),
+		TotalItems:         totalQty,
+		FirstItemName:      firstName,
+		ItemPreviews:       previews,
+		CreatedAt:          order.CreatedAt,
 	}
 }
 
@@ -209,22 +221,26 @@ func FromOrderEntityToStoreSummary(order *entity.Order) StoreOrderSummaryRespons
 	}
 
 	return StoreOrderSummaryResponse{
-		ID:                order.ID,
-		OrderNumber:       order.OrderNumber,
-		BuyerID:           order.BuyerID,
-		BuyerName:         order.BuyerName,
-		BuyerPhone:        order.BuyerPhone,
-		Status:            string(order.Status),
-		StatusLabel:       order.Status.StatusLabel(),
-		DeliveryType:      string(order.DeliveryType),
-		DeliveryTypeLabel: order.DeliveryType.DeliveryTypeLabel(),
-		ShippingAddress:   order.ShippingAddress,
-		TotalAmount:       order.TotalAmount,
-		FormattedTotal:    FormatRupiah(order.TotalAmount),
-		TotalItems:        totalQty,
-		ItemSummary:       summaryStr,
-		Notes:             order.Notes,
-		CreatedAt:         order.CreatedAt,
-		UpdatedAt:         order.UpdatedAt,
+		ID:                 order.ID,
+		OrderNumber:        order.OrderNumber,
+		BuyerID:            order.BuyerID,
+		BuyerName:          order.BuyerName,
+		BuyerPhone:         order.BuyerPhone,
+		Status:             string(order.Status),
+		StatusLabel:        order.Status.StatusLabel(),
+		DeliveryType:       string(order.DeliveryType),
+		DeliveryTypeLabel:  order.DeliveryType.DeliveryTypeLabel(),
+		ShippingAddress:    order.ShippingAddress,
+		CourierCode:        order.CourierCode,
+		CourierName:        order.CourierName,
+		WaybillNumber:      order.WaybillNumber,
+		WaybillStatusLabel: resolveWaybillStatusLabel(order),
+		TotalAmount:        order.TotalAmount,
+		FormattedTotal:     FormatRupiah(order.TotalAmount),
+		TotalItems:         totalQty,
+		ItemSummary:        summaryStr,
+		Notes:              order.Notes,
+		CreatedAt:          order.CreatedAt,
+		UpdatedAt:          order.UpdatedAt,
 	}
 }

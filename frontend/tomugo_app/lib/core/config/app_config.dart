@@ -25,11 +25,11 @@ class AppConfig {
     defaultValue: 'https://api-tomugo.zenx.my.id',
   );
 
-  /// Flag integrasi endpoint tarif pengiriman dinamis TMG-74.
-  /// Secara default false karena `/api/v1/shipping/rates` belum tersedia di router backend (HTTP 404).
+  /// Flag integrasi endpoint tarif pengiriman dinamis TMG-74 (`POST /api/v1/shipping/rates`).
+  /// Aktif secara default karena endpoint Biteship & kurir desa sudah tersedia di backend live.
   static const bool enableDynamicShippingRates = bool.fromEnvironment(
     'ENABLE_DYNAMIC_SHIPPING_RATES',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   /// Flag opt-in eksplisit untuk mengaktifkan Mode Uji Ganti Peran pada
