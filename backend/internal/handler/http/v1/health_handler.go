@@ -22,7 +22,7 @@ func NewHealthHandler(db *database.PostgresDB) *HealthHandler {
 // Check menangani GET /health.
 func (h *HealthHandler) Check(c *gin.Context) {
 	dbStatus := "connected"
-	if err := h.db.Ping(c.Request.Context()); err != nil {
+	if h.db == nil || h.db.Ping(c.Request.Context()) != nil {
 		dbStatus = "disconnected"
 	}
 
