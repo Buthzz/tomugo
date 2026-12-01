@@ -248,7 +248,7 @@ Notifikasi webhook dari payment gateway merupakan pintu masuk dari internet publ
    - Verifikasi MD5 signature, periksa `resultCode == "00"`, dan pastikan `amount == order.GrandTotal`.
    - Mutasi status `pending_payment` ke `paid` hanya terjadi satu kali secara idempoten.
    - Jika callback sukses (`00`) diterima untuk pesanan yang telah dibatalkan otomatis karena kedaluwarsa, ubah status pesanan menjadi `paid_need_review` untuk audit manual pemilik toko tanpa langsung merusak stok.
-3. **Endpoint Fallback**: Menyediakan endpoint `POST /api/v1/orders/:id/verify-payment` yang dapat dipicu klien Flutter untuk memanggil API status transaksi Duitku secara aktif jika webhook mengalami keterlambatan.
+3. **Endpoint Fallback & Konfirmasi Sandbox**: Menyediakan endpoint `POST /api/v1/orders/:id/verify-payment` yang dapat dipicu klien Flutter untuk memeriksa status transaksi Duitku secara aktif jika webhook terlambat, serta menerima flag `confirm_sandbox: true` (khusus mode non-produksi `DUITKU_ENV != production`, ditolak `403 Forbidden` pada produksi) agar tombol **"Sudah Bayar"** dapat melunasi pesanan Sandbox ke PostgreSQL dan meneruskannya ke alur Kasir/Owner & Biteship.
 
 ### Konsekuensi
 - Webhook tahan terhadap manipulasi data dan *duplicate event delivery*.

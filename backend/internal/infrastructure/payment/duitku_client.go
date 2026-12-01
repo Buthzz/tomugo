@@ -31,6 +31,7 @@ type DuitkuClient interface {
 	CalculateInquirySignature(merchantOrderId string, amount int) string
 	CalculateCallbackSignature(amountStr, merchantOrderId string) string
 	CalculateStatusSignature(merchantOrderId string) string
+	Env() string
 }
 
 type duitkuClientImpl struct {
@@ -61,6 +62,11 @@ func NewDuitkuClient(cfg *config.DuitkuConfig) DuitkuClient {
 			Timeout: 15 * time.Second,
 		},
 	}
+}
+
+// Env mengembalikan mode lingkungan klien Duitku aktif (`sandbox` / `production`).
+func (c *duitkuClientImpl) Env() string {
+	return strings.ToLower(strings.TrimSpace(c.env))
 }
 
 // CalculateInquirySignature menghitung MD5 hash untuk pendaftaran tagihan baru (Inquiry v2).
@@ -238,6 +244,7 @@ func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantO
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membuat request check status Duitku", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -245,17 +252,31 @@ func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantO
 	}
 	defer resp.Body.Close()
 
-	respBody, _ := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membaca respons status Duitku", err)
+	}
 	var statusResp struct {
 		MerchantOrderId string `json:"merchantOrderId"`
 		Reference       string `json:"reference"`
 		Amount          string `json:"amount"`
 		StatusCode      string `json:"statusCode"`
 		StatusMessage   string `json:"statusMessage"`
+		Message         string `json:"Message"`
 	}
 
 	if err := json.Unmarshal(respBody, &statusResp); err != nil {
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "respons check status Duitku tidak valid", err)
+	}
+	if resp.StatusCode >= 400 {
+		msg := statusResp.StatusMessage
+		if msg == "" {
+			msg = statusResp.Message
+		}
+		if msg == "" {
+			msg = fmt.Sprintf("HTTP %d", resp.StatusCode)
+		}
+		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku status error (%s): %s", statusResp.StatusCode, msg))
 	}
 
 	isPaid := statusResp.StatusCode == "00"

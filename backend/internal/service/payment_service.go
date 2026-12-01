@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,7 +22,7 @@ type PaymentService interface {
 	CreateInvoice(ctx context.Context, req request.CreateInvoiceRequest) (*response.CreateInvoiceResponse, error)
 	ProcessCallback(ctx context.Context, payload request.DuitkuCallbackPayload) error
 	CheckStatus(ctx context.Context, merchantOrderId string) (*response.CheckStatusResponse, error)
-	VerifyOrderPayment(ctx context.Context, orderID uuid.UUID) (*response.CheckStatusResponse, error)
+	VerifyOrderPayment(ctx context.Context, orderID uuid.UUID, confirmSandbox ...bool) (*response.CheckStatusResponse, error)
 	GetPaymentMethods(ctx context.Context, amount int) ([]response.PaymentMethodItem, error)
 }
 
@@ -165,8 +166,8 @@ func (s *paymentServiceImpl) CheckStatus(ctx context.Context, merchantOrderId st
 	return s.duitkuClient.CheckTransactionStatus(ctx, merchantOrderId)
 }
 
-// VerifyOrderPayment melakukan pengecekan status pembayaran langsung ke Duitku (fallback apabila webhook belum masuk) dan memutasi pesanan.
-func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uuid.UUID) (*response.CheckStatusResponse, error) {
+// VerifyOrderPayment melakukan verifikasi pembayaran pesanan ke Duitku atau konfirmasi Sandbox (khusus non-production) dan memutasi status pesanan.
+func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uuid.UUID, confirmSandbox ...bool) (*response.CheckStatusResponse, error) {
 	if s.orderRepo == nil {
 		return nil, errors.Internal(errors.ErrCodeDatabaseError, "repositori pesanan belum tersedia", nil)
 	}
@@ -183,6 +184,53 @@ func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uui
 		merchantOrderID = order.ID.String()
 	}
 
+	// Idempotensi: pesanan yang sudah terbayar atau diproses lanjut langsung mengembalikan status sukses.
+	switch order.Status {
+	case entity.OrderStatusPaid,
+		entity.OrderStatusProcessing,
+		entity.OrderStatusShipped,
+		entity.OrderStatusDelivered:
+		return &response.CheckStatusResponse{
+			MerchantOrderId: merchantOrderID,
+			Reference:       order.PaymentRef,
+			Amount:          strconv.FormatInt(order.TotalAmount, 10),
+			StatusCode:      "00",
+			StatusMessage:   "SUCCESS",
+		}, nil
+	}
+
+	wantSandboxConfirm := len(confirmSandbox) > 0 && confirmSandbox[0]
+	if wantSandboxConfirm {
+		if s.duitkuClient == nil || s.duitkuClient.Env() == "production" {
+			return nil, errors.Forbidden(errors.ErrCodeForbidden, "konfirmasi pembayaran sandbox tidak diizinkan pada mode produksi")
+		}
+		if order.Status != entity.OrderStatusPendingPayment {
+			return nil, errors.BadRequest(errors.ErrCodeInvalidOrderTransition, fmt.Sprintf("pesanan dengan status '%s' tidak dapat dikonfirmasi lunas", order.Status))
+		}
+
+		ref := order.PaymentRef
+		if ref == "" {
+			ref = fmt.Sprintf("SBX-%s", merchantOrderID)
+		}
+		note := fmt.Sprintf("Pembayaran dikonfirmasi melalui Duitku Sandbox (Ref: %s)", ref)
+		if err := s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note); err != nil {
+			return nil, errors.Internal(errors.ErrCodeDatabaseError, "gagal memperbarui status pembayaran pesanan", err)
+		}
+		if ref != "" && ref != order.PaymentRef {
+			if err := s.orderRepo.UpdatePaymentInfo(ctx, order.ID, order.PaymentMethod, ref); err != nil {
+				logger.Warn("gagal menyimpan referensi sandbox ke pesanan", "order_id", order.ID.String(), "error", err)
+			}
+		}
+
+		return &response.CheckStatusResponse{
+			MerchantOrderId: merchantOrderID,
+			Reference:       ref,
+			Amount:          strconv.FormatInt(order.TotalAmount, 10),
+			StatusCode:      "00",
+			StatusMessage:   "SUCCESS",
+		}, nil
+	}
+
 	statusResp, err := s.duitkuClient.CheckTransactionStatus(ctx, merchantOrderID)
 	if err != nil {
 		return nil, err
@@ -192,7 +240,9 @@ func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uui
 		switch statusResp.StatusCode {
 		case "00":
 			note := fmt.Sprintf("Pembayaran terverifikasi via CheckStatus fallback (Ref: %s)", statusResp.Reference)
-			_ = s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note)
+			if err := s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note); err != nil {
+				return nil, errors.Internal(errors.ErrCodeDatabaseError, "gagal memperbarui status pembayaran pesanan", err)
+			}
 			if statusResp.Reference != "" {
 				_ = s.orderRepo.UpdatePaymentInfo(ctx, order.ID, order.PaymentMethod, statusResp.Reference)
 			}

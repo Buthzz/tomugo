@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Izin akses internet untuk komunikasi REST API backend dan pemuatan gambar produk -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Izin penyimpanan eksternal untuk menyimpan kode QR pada Android 9 (API 28) ke bawah -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
 
     <application
         android:label="TOMUGO"
