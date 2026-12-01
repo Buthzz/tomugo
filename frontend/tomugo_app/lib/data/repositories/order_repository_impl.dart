@@ -38,19 +38,15 @@ class OrderRepositoryImpl implements OrderRepository {
     return headers;
   }
 
-  // TODO(TMG-88): Backend Blocker Handoff untuk PIC Backend Muhammad Fajar Nugroho (@Buthzz).
-  // Hasil verifikasi endpoint produksi https://api-tomugo.zenx.my.id (2026-12-01):
-  // - GET /api/v1/catalog?search=Golda&limit=10 -> HTTP 200 dengan UUID resmi
-  //   00000000-0000-0000-0000-000000000068 (Golda Coffee Cappuccino Botol, stock 20, active).
-  // - GET /api/v1/catalog/00000000-0000-0000-0000-000000000068 -> HTTP 500 Internal Server Error.
-  // - GET /api/v1/catalog/00000000-0000-0000-0000-000000000007 -> HTTP 500 Internal Server Error.
-  // - Penyebab di backend: `product_repo.go:FindByID` memilih kolom `COALESCE(image_path, '')`
-  //   (dari PR #106 / migrasi 000012), sedangkan database server produksi belum menjalankan
-  //   migrasi 000012 (`FindAll` pada list katalog tidak memilih `image_path` sehingga tetap 200).
-  // - Selanjutnya `order_service.go:CreateOrder` mengubah semua `err != nil` dari `FindByID`
-  //   menjadi HTTP 404 "produk dengan ID <uuid> tidak ditemukan" sehingga error SQL tersamarkan.
-  // - Frontend mempertahankan UUID produk identik dari katalog tanpa mutasi; mohon jalankan
-  //   migrasi 000012 di server produksi dan bedakan error DB (500) vs sql.ErrNoRows (404).
+  // TODO(BACKEND - Fajar / @Buthzz) [TMG-88]:
+  // Migrasi DB 000012 (products.image_path) sudah dijalankan via PR #113 sehingga
+  // GET /api/v1/catalog/00000000-0000-0000-0000-000000000068 kini mengembalikan HTTP 200 OK.
+  // Tindak lanjut tersisa di backend: `backend/internal/service/order_service.go:98-101`
+  // masih memetakan semua `err != nil` dari `FindByID` menjadi HTTP 404
+  // ("produk dengan ID <uuid> tidak ditemukan"). Mohon pisahkan `sql.ErrNoRows` / produk
+  // tidak ada (HTTP 404) dari error database/SQL lain (HTTP 500).
+  // Frontend tetap memvalidasi UUID produk resmi sebelum submit dan menampilkan pesan
+  // error ramah pengguna jika produk tidak ditemukan.
   @override
   Future<OrderModel> createOrder({
     required String buyerId,

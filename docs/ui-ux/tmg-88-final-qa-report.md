@@ -5,12 +5,12 @@
 - **Repository:** `hexfjr/tomugo`
 - **Jira:** `TMG-88` — Perbaikan Bug Frontend (Sprint 4)
 - **Branch Aktif:** `fix/TMG-88-post-uat-frontend-fixes`
-- **Base Branch Awal:** `3e97647` (`origin/develop` saat percabangan; `origin/develop` terbaru saat audit final: `55830b0` pasca PR `#109–#112`)
+- **Base Branch:** `develop` (telah disinkronkan bersih dengan `origin/develop` @ `c96fcb8` pasca PR `#109–#114`, bebas merge conflict)
 - **PR Existing (`#97`):** **MERGED & CLOSED** (squash merge `52923a3` ke `develop`, remote branch `fix/TMG-18-relokasi-mockup-login-settings` sudah dihapus)
 - **Versi Aplikasi:** `tomugo_app` (`applicationId: id.tomugo.app`, `pubspec.yaml` tanpa field `version` eksplisit — memakai default Flutter `1.0.0+1`)
 - **API Environment:** `https://api-tomugo.zenx.my.id` (default `AppConfig.apiBaseUrl`)
-- **Build Mode Diuji:** Unit/Widget/Integration (`flutter test --coverage`), Static Analysis (`flutter analyze`), Release APK (`flutter build apk --release --dart-define-from-file=.env`)
-- **Perangkat Terdeteksi (`flutter devices`):** `Windows (desktop)`, `Chrome (web)`, `Edge (web)` — **tidak ada emulator Android maupun HP Android fisik yang terhubung saat sesi QA ini.**
+- **Build Mode Diuji:** Unit/Widget/Integration (`flutter test`), Static Analysis (`flutter analyze`), Format (`dart format`), Release APK (`flutter build apk --release --dart-define-from-file=.env`), serta smoke test emulator Android `tomugo_pixel` untuk layar publik/Guest (`app-release.apk`).
+- **Catatan UAT Android:** Alur **Guest/Publik** (Onboarding, Guided Tour, Beranda + kartu `Panduan Penggunaan`, Katalog Live Grid/List, Detail Produk, Keranjang, Sheet Pengiriman/Ambil di Toko, Guest Checkout Gate, Profil Tamu, Dialog Informasi Toko/Tentang/Bantuan) telah diverifikasi secara visual pada emulator Android `tomugo_pixel` menggunakan `app-release.apk`. Alur **terautentikasi (Pembeli login, Checkout live, Kasir POS, Owner CRUD Kasir)** pada perangkat Android fisik/emulator berstatus **BELUM DIVERIFIKASI** (memerlukan sesi Google Sign-In produksi).
 
 ---
 
@@ -35,11 +35,12 @@
 
 | Perintah / Gate | Hasil Aktual | Catatan |
 | :--- | :--- | :--- |
-| `flutter devices` | Windows, Chrome, Edge | **Tidak ada emulator/HP Android terhubung** |
-| `dart format --output=none --set-exit-if-changed lib test` | **PASS** (`198 files, 0 changed`, exit `0`) | Seluruh `lib/` dan `test/` terformat baku |
+| `git diff --check` & merge check vs `origin/develop` (`c96fcb8`) | **PASS** (0 whitespace error, 0 merge conflict) | Branch sinkron dengan `origin/develop` (`#109–#114`) |
+| `dart format --output=none --set-exit-if-changed .` | **PASS** (`201 files, 0 changed`, exit `0`) | Seluruh source Dart terformat baku |
 | `flutter analyze --no-pub` | **PASS** (`No issues found!`, exit `0`) | Nol error, nol warning, nol info |
-| `flutter test --coverage --no-pub -j 4 -r compact` | **PASS** (`+393: All tests passed!`, exit `0`) | Cakupan LCOV aktual: **`10.743 / 13.061` baris (`82.25%`)** |
-| `flutter build apk --release --dart-define-from-file=.env` | **PASS** (`app-release.apk`, `60.04 MB`, exit `0`, `114.9s`) | Lulus penuh setelah menghentikan Gradle daemon & menghapus atribut `ReadOnly` + cache `native_symbol_tables/release` usang pada `build/`. |
+| `flutter test --no-pub -j 4 -r compact` | **PASS** (`+403: All tests passed!`, exit `0`) | Seluruh 403 unit, widget, dan integration test lulus pasca merge `origin/develop` |
+| `flutter build apk --release --dart-define-from-file=.env` | **PASS** (`app-release.apk`, `60.0 MB`, exit `0`) | Terverifikasi terpasang & berjalan pada emulator Android `tomugo_pixel` (layar Guest/Publik) |
+| UAT Manual Android (Role Login: Pembeli/Kasir/Owner) | **BELUM DIVERIFIKASI** | Memerlukan login Google Sign-In produksi pada perangkat/emulator Android |
 
 ---
 
@@ -67,8 +68,8 @@ Seluruh 393 unit, widget, dan integration test lulus penuh tanpa regresi pada fi
 
 ## 5. Kepatuhan CODEOWNERS & Sinkronisasi Branch Sebelum Push
 
-- **Kepatuhan `.github/CODEOWNERS`:** **100% PATUH** — seluruh perubahan di branch `fix/TMG-88-post-uat-frontend-fixes` hanya berada pada `/frontend/` dan `/docs/ui-ux/`. Tidak ada perubahan pada `/backend/` maupun `/.github/`.
-- **Peringatan Sinkronisasi `origin/develop`:** Selama pengerjaan, `origin/develop` maju dari `3e97647` ke **`55830b0`** (PR `#109–#112`, termasuk PR `#112` yang menyentuh `app_config.dart`, `cart_controller.dart`, `order_repository_impl.dart`, `product_controller.dart`, dan `checkout_page.dart`). Sebelum push & pembuatan PR lanjutan (karena PR `#97` sudah merged & closed), branch perlu di-merge/rebase bersih terhadap `origin/develop` (`55830b0`) lalu diuji ulang.
+- **Kepatuhan `.github/CODEOWNERS`:** **100% PATUH** — seluruh perubahan di branch `fix/TMG-88-post-uat-frontend-fixes` hanya berada pada `/frontend/` dan `/docs/ui-ux/` (owner: `@ZekkCode @RafliKhiyanuranB`). Tidak ada perubahan pada `/backend/` maupun `/.github/`.
+- **Sinkronisasi `origin/develop`:** Branch telah di-merge bersih terhadap `origin/develop` (`c96fcb8`, PR `#109–#114`), konflik satu-satunya pada `checkout_page.dart` telah diselesaikan tanpa menghapus perubahan developer lain, dan seluruh 403 pengujian Flutter lulus penuh (`0` error format, `0` isu analyzer).
 
 ---
 
