@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../auth/access_denied_page.dart';
 import 'store_orders_page.dart';
@@ -20,11 +23,13 @@ import 'widgets/receipt_dialog.dart';
 class PosCashierPage extends StatefulWidget {
   final bool showBackButton;
   final VoidCallback? onBack;
+  final VoidCallback? onOpenGuidedTour;
 
   const PosCashierPage({
     super.key,
     this.showBackButton = false,
     this.onBack,
+    this.onOpenGuidedTour,
   });
 
   @override
@@ -117,18 +122,18 @@ class _PosCashierPageState extends State<PosCashierPage> {
                   key: GuidedTourScope.keyOf(context, TourTargetId.posBanner),
                   width: double.infinity,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   color: AppColors.primaryLight.withValues(alpha: 0.5),
                   child: Row(
                     children: const [
                       Icon(Icons.point_of_sale_rounded,
-                          color: AppColors.primaryDark, size: 18),
+                          color: AppColors.primaryDark, size: 16),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11.5,
                             color: AppColors.primaryDark,
                             fontWeight: FontWeight.w600,
                           ),
@@ -139,6 +144,27 @@ class _PosCashierPageState extends State<PosCashierPage> {
                 ),
               ),
 
+              // Kartu Kompak Panduan Penggunaan Kasir (Dekat akses POS, tidak mengganggu tombol transaksi — TMG-88)
+              if (!widget.showBackButton && auth.userRole == UserRole.cashier)
+                SliverToBoxAdapter(
+                  child: Container(
+                    color: Colors.white,
+                    child: DashboardGuidedTourCard(
+                      role: TourRole.cashier,
+                      margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                      onTap: () {
+                        if (widget.onOpenGuidedTour != null) {
+                          widget.onOpenGuidedTour!();
+                        } else {
+                          GuidedTourController().startManualReplay(
+                            allowedShellRoles: const {TourRole.cashier},
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+
               // Bar Pencarian Barang
               SliverToBoxAdapter(
                 child: Container(
@@ -146,7 +172,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
                       GuidedTourScope.keyOf(context, TourTargetId.posSearchBar),
                   color: Colors.white,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (val) {
@@ -165,7 +191,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
                               },
                             )
                           : null,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
                     ),
                   ),
                 ),
@@ -174,7 +200,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
               // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List (TMG-38)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                   child: Row(
                     children: [
                       Expanded(

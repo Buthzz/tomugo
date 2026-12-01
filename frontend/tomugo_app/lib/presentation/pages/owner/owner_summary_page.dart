@@ -3,8 +3,10 @@ import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../auth/access_denied_page.dart';
 import 'pos_cashier_page.dart';
@@ -12,8 +14,13 @@ import 'widgets/owner_header.dart';
 
 class OwnerSummaryPage extends StatelessWidget {
   final Function(int) onNavigateToTab;
+  final VoidCallback? onOpenGuidedTour;
 
-  const OwnerSummaryPage({super.key, required this.onNavigateToTab});
+  const OwnerSummaryPage({
+    super.key,
+    required this.onNavigateToTab,
+    this.onOpenGuidedTour,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +136,22 @@ class OwnerSummaryPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
+
+                      // Kartu Kompak Panduan Penggunaan Pemilik Toko (Tepat setelah ringkasan utama, tidak menutupi Buka Kasir — TMG-88)
+                      DashboardGuidedTourCard(
+                        role: TourRole.owner,
+                        onTap: () {
+                          if (onOpenGuidedTour != null) {
+                            onOpenGuidedTour!();
+                          } else {
+                            GuidedTourController().startManualReplay(
+                              allowedShellRoles: const {TourRole.owner},
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
 
                       // Dua Kolom: Stok Diperiksa & Pesanan
                       Row(

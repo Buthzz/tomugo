@@ -134,7 +134,10 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
             // Tab 0: Beranda (Katalog & pencarian produk kasir tanpa harga beli)
             const ProductListPage(),
             // Tab 1: Kasir (POS Transaksi)
-            const PosCashierPage(showBackButton: false),
+            PosCashierPage(
+              showBackButton: false,
+              onOpenGuidedTour: _replayGuidedTour,
+            ),
             // Tab 2: Profil Kasir
             ProfilePage(
               showBackButton: false,
@@ -148,7 +151,10 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
               routeKey: '/owner/dashboard',
               featureName: 'Ringkasan Omzet Toko',
               requiredRoleName: 'Pemilik Toko',
-              child: OwnerSummaryPage(onNavigateToTab: _onTabSelected),
+              child: OwnerSummaryPage(
+                onNavigateToTab: _onTabSelected,
+                onOpenGuidedTour: _replayGuidedTour,
+              ),
             ),
             // Tab 1: Barang & Stok
             const ProductListPage(),
