@@ -1288,6 +1288,87 @@ paths:
         "403":
           $ref: "#/components/responses/403Forbidden"
 
+  /api/v1/orders/store/{id}/waybill:
+    patch:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Kasir mencatat atau mengubah nomor resi kurir secara manual (TMG-78 / PPL-24)
+      description: Mengisi atau memperbarui nomor resi (`waybill_number`) beserta nama/kode kurir pada pesanan ekspedisi berstatus `paid`, `processing`, atau `shipped`, serta memindahkan status pesanan menjadi `shipped` ("Dikirim").
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [waybill_number]
+              properties:
+                waybill_number:
+                  type: string
+                  example: "JP1234567890"
+                courier_name:
+                  type: string
+                  example: "J&T Express"
+                courier_code:
+                  type: string
+                  example: "jnt"
+                notes:
+                  type: string
+      responses:
+        "200":
+          description: Nomor resi berhasil disimpan dan status pesanan menjadi Dikirim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/reports/top-products:
+    get:
+      tags:
+        - Reports (Khusus Owner)
+      summary: Daftar 5 produk terlaris periode mingguan/bulanan (TMG-84 / PPL-28)
+      description: Mengembalikan maksimal 5 produk terlaris dari gabungan transaksi kasir POS sah dan pesanan online sah. Hanya dapat diakses Owner.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month]
+            default: week
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+            maximum: 5
+      responses:
+        "200":
+          description: Daftar 5 produk terlaris berhasil diambil
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
 components:
   securitySchemes:
     BearerAuth:

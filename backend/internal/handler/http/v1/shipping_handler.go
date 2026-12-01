@@ -73,6 +73,34 @@ func (h *ShippingHandler) BookCourier(c *gin.Context) {
 	pkgResponse.OK(c, "resi pengiriman Biteship berhasil diterbitkan", response.FromOrderEntityToResponse(order))
 }
 
+// UpdateOrderWaybill menangani PATCH /api/v1/orders/store/:id/waybill untuk mencatat/mengubah nomor resi kurir secara manual (TMG-78 / PPL-24).
+func (h *ShippingHandler) UpdateOrderWaybill(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		pkgResponse.BadRequest(c, "ID pesanan tidak valid", nil)
+		return
+	}
+
+	var req request.UpdateOrderWaybillRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		pkgResponse.BadRequest(c, "nomor resi wajib diisi dengan format yang valid", nil)
+		return
+	}
+
+	order, svcErr := h.shippingUsecase.UpdateOrderWaybill(c.Request.Context(), orderID, req)
+	if svcErr != nil {
+		var appErr *appErrors.AppError
+		if errors.As(svcErr, &appErr) {
+			pkgResponse.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+			return
+		}
+		pkgResponse.InternalServerError(c, "gagal menyimpan nomor resi pesanan")
+		return
+	}
+
+	pkgResponse.OK(c, "nomor resi pesanan berhasil dicatat", response.FromOrderEntityToResponse(order))
+}
+
 // HandleWebhook menangani POST /api/v1/shipping/biteship/webhook dengan proteksi status monoton & order.price.
 func (h *ShippingHandler) HandleWebhook(c *gin.Context) {
 	rawBody, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))

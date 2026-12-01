@@ -40,4 +40,7 @@ type OrderRepository interface {
 
 	// UpdateShippingWebhook memperbarui status & penyesuaian biaya pengiriman dari webhook Biteship secara monoton.
 	UpdateShippingWebhook(ctx context.Context, id uuid.UUID, shippingStatus string, statusWeight int, waybillNumber string, actualCost, costDiff int64) error
+
+	// UpdateManualWaybill mencatat atau memperbarui nomor resi & kurir secara manual oleh Kasir dan memutakhirkan status pesanan (TMG-78).
+	UpdateManualWaybill(ctx context.Context, id uuid.UUID, courierCode, courierName, waybillNumber string, newStatus entity.OrderStatus, notes string) error
 }

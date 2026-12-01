@@ -530,3 +530,42 @@ func (s *shippingService) HandleWebhook(ctx context.Context, rawBody []byte, sig
 
 	return nil
 }
+
+// UpdateOrderWaybill mencatat atau memperbarui nomor resi manual oleh Kasir/Owner dan memindahkan status ke Dikirim (TMG-78 / PPL-24).
+func (s *shippingService) UpdateOrderWaybill(ctx context.Context, orderID uuid.UUID, req request.UpdateOrderWaybillRequest) (*entity.Order, error) {
+	if s.orderRepo == nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "repositori pesanan belum tersedia", nil)
+	}
+
+	waybill := strings.TrimSpace(req.WaybillNumber)
+	if len(waybill) < 4 || len(waybill) > 100 {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "nomor resi wajib terdiri dari 4 hingga 100 karakter")
+	}
+
+	order, err := s.orderRepo.FindByID(ctx, orderID)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil data pesanan", err)
+	}
+	if order == nil {
+		return nil, appErrors.NotFound(appErrors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
+	}
+	if order.DeliveryType != entity.DeliveryTypeCourier {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeInvalidOrderStatus, "pencatatan nomor resi kurir hanya berlaku untuk metode pengiriman kurir ekspedisi")
+	}
+	if order.Status != entity.OrderStatusPaid && order.Status != entity.OrderStatusProcessing && order.Status != entity.OrderStatusShipped {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeInvalidOrderTransition, "nomor resi hanya dapat diisi pada pesanan berstatus paid, processing, atau shipped")
+	}
+
+	courierCode := strings.ToLower(strings.TrimSpace(req.CourierCode))
+	courierName := strings.TrimSpace(req.CourierName)
+	notes := strings.TrimSpace(req.Notes)
+	if notes == "" {
+		notes = fmt.Sprintf("Nomor resi dicatat kasir (%s)", waybill)
+	}
+
+	if err := s.orderRepo.UpdateManualWaybill(ctx, order.ID, courierCode, courierName, waybill, entity.OrderStatusShipped, notes); err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal menyimpan nomor resi pesanan", err)
+	}
+
+	return s.orderRepo.FindByID(ctx, order.ID)
+}
