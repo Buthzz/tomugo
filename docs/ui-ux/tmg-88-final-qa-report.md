@@ -39,7 +39,7 @@
 | `dart format --output=none --set-exit-if-changed lib test` | **PASS** (`198 files, 0 changed`, exit `0`) | Seluruh `lib/` dan `test/` terformat baku |
 | `flutter analyze --no-pub` | **PASS** (`No issues found!`, exit `0`) | Nol error, nol warning, nol info |
 | `flutter test --coverage --no-pub -j 4 -r compact` | **PASS** (`+393: All tests passed!`, exit `0`) | Cakupan LCOV aktual: **`10.743 / 13.061` baris (`82.25%`)** |
-| `flutter build apk --release --dart-define-from-file=.env` | **BLOCKED / FAIL (exit `1`)** — **Environment Windows File Lock** | Kompilasi Dart AOT & tree-shaking font berhasil (`98.6%` reduksi), namun Gradle `:app:extractReleaseNativeSymbolTables` gagal `java.nio.file.AccessDeniedException` pada `build\app\intermediates\native_symbol_tables\release\...\arm64-v8a` karena folder `build\` sedang terkunci oleh proses/tab IDE terbuka (`build\app\outputs\flutter-apk\app-release.apk.sha1`). Perlu ditutup & dibangun ulang di mesin lokal. |
+| `flutter build apk --release --dart-define-from-file=.env` | **PASS** (`app-release.apk`, `60.04 MB`, exit `0`, `114.9s`) | Lulus penuh setelah menghentikan Gradle daemon & menghapus atribut `ReadOnly` + cache `native_symbol_tables/release` usang pada `build/`. |
 
 ---
 
@@ -109,7 +109,7 @@ Seluruh 393 unit, widget, dan integration test lulus penuh tanpa regresi pada fi
 - `dart format --output=none --set-exit-if-changed lib test`: PASS (198 files, 0 changed)
 - `flutter analyze --no-pub`: PASS (No issues found)
 - `flutter test --coverage --no-pub -j 4`: PASS (393/393 tests, line coverage 82.25%)
-- `flutter build apk --release`: Perlu diulang setelah menutup file lock lokal di folder `build/`
+- `flutter build apk --release --dart-define-from-file=.env`: PASS (`build/app/outputs/flutter-apk/app-release.apk`, `60.04 MB`)
 - Manual Android UAT: Belum dijalankan (tidak ada perangkat/emulator Android terhubung pada sesi QA)
 
 ### Backend Dependencies (PIC: @Buthzz)
