@@ -328,9 +328,14 @@ func (db *PostgresDB) runMigrations(ctx context.Context, pool *pgxpool.Pool) {
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE role::text = 'owner'")
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pembeli'::user_role WHERE role::text = 'buyer'")
 
-	// Sinkronisasi peran pemilik dari variabel lingkungan OWNER_EMAILS (.env) dan email owner-bootstrap
+	// Sinkronisasi peran pemilik dan kasir resmi dari variabel lingkungan serta daftar tetap sistem
 	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE LOWER(email) LIKE '%owner-bootstrap%'")
-	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE LOWER(email) LIKE '%zakaria%'")
+	_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE (LOWER(email) LIKE '%zakaria%' OR LOWER(email) = 'kasir@tomugo.com') AND role <> 'pemilik'::user_role")
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO users (id, google_id, email, name, avatar_url, role, is_active)
+		VALUES (gen_random_uuid(), 'cashier-pending-kasir@tomugo.com', 'kasir@tomugo.com', 'Kasir Toko', '', 'kasir'::user_role, true)
+		ON CONFLICT (email) DO NOTHING
+	`)
 
 	ownerEmails := os.Getenv("OWNER_EMAILS")
 	if ownerEmails != "" {
@@ -338,6 +343,16 @@ func (db *PostgresDB) runMigrations(ctx context.Context, pool *pgxpool.Pool) {
 			cleaned := strings.ToLower(strings.TrimSpace(e))
 			if cleaned != "" {
 				_, _ = pool.Exec(ctx, "UPDATE users SET role = 'pemilik'::user_role WHERE LOWER(email) = $1", cleaned)
+			}
+		}
+	}
+
+	cashierEmails := os.Getenv("CASHIER_EMAILS")
+	if cashierEmails != "" {
+		for _, e := range strings.Split(cashierEmails, ",") {
+			cleaned := strings.ToLower(strings.TrimSpace(e))
+			if cleaned != "" {
+				_, _ = pool.Exec(ctx, "UPDATE users SET role = 'kasir'::user_role WHERE LOWER(email) = $1 AND role <> 'pemilik'::user_role", cleaned)
 			}
 		}
 	}

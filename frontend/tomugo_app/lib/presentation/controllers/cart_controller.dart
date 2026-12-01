@@ -136,12 +136,12 @@ class CartController extends ChangeNotifier {
 
   Future<void> _restoreFromStorageInternal(String uid) async {
     var changed = false;
-    if (!_hydratedUserCarts.contains(uid) &&
-        !_persistedInCurrentRun.contains(uid)) {
+    if (!_hydratedUserCarts.contains(uid)) {
       _hydratedUserCarts.add(uid);
       final items = await _localDataSource.loadCartItems(uid);
       if (items.isNotEmpty) {
         _mergeItemsIntoBucket(uid, items);
+        _persistCart(uid);
         changed = true;
       }
     }
@@ -633,17 +633,18 @@ class CartController extends ChangeNotifier {
         ? buyerPhone.trim()
         : (user.phoneNumber?.trim() ?? '');
 
+    final digits = resolvedPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.length < 10 || digits.length > 15) {
+      const msg =
+          'Nomor telepon / WhatsApp aktif wajib diisi dengan benar (10-15 digit) sebelum checkout.';
+      _errorMessage = msg;
+      notifyListeners();
+      throw Exception(msg);
+    }
+
     if (deliveryType != 'pickup') {
       if (shippingAddress.trim().isEmpty) {
         const msg = 'Alamat pengantaran wajib diisi.';
-        _errorMessage = msg;
-        notifyListeners();
-        throw Exception(msg);
-      }
-      final digits = resolvedPhone.replaceAll(RegExp(r'[^0-9+]'), '');
-      if (digits.length < 10 || digits.length > 15) {
-        const msg =
-            'Nomor HP aktif wajib diisi dengan benar sebelum checkout pengantaran.';
         _errorMessage = msg;
         notifyListeners();
         throw Exception(msg);

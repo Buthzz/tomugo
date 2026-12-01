@@ -23,6 +23,7 @@ type PaymentService interface {
 	ProcessCallback(ctx context.Context, payload request.DuitkuCallbackPayload) error
 	CheckStatus(ctx context.Context, merchantOrderId string) (*response.CheckStatusResponse, error)
 	VerifyOrderPayment(ctx context.Context, orderID uuid.UUID, confirmSandbox ...bool) (*response.CheckStatusResponse, error)
+	VerifyOrderPaymentForCaller(ctx context.Context, orderID uuid.UUID, callerID uuid.UUID, callerRole entity.UserRole, confirmSandbox ...bool) (*response.CheckStatusResponse, error)
 	GetPaymentMethods(ctx context.Context, amount int) ([]response.PaymentMethodItem, error)
 }
 
@@ -168,6 +169,17 @@ func (s *paymentServiceImpl) CheckStatus(ctx context.Context, merchantOrderId st
 
 // VerifyOrderPayment melakukan verifikasi pembayaran pesanan ke Duitku atau konfirmasi Sandbox (khusus non-production) dan memutasi status pesanan.
 func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uuid.UUID, confirmSandbox ...bool) (*response.CheckStatusResponse, error) {
+	wantSandboxConfirm := len(confirmSandbox) > 0 && confirmSandbox[0]
+	return s.verifyOrderPaymentInternal(ctx, orderID, nil, "", wantSandboxConfirm)
+}
+
+// VerifyOrderPaymentForCaller mengeksekusi verifikasi/konfirmasi pembayaran dengan penegakan kepemilikan pesanan (BOLA/RBAC).
+func (s *paymentServiceImpl) VerifyOrderPaymentForCaller(ctx context.Context, orderID uuid.UUID, callerID uuid.UUID, callerRole entity.UserRole, confirmSandbox ...bool) (*response.CheckStatusResponse, error) {
+	wantSandboxConfirm := len(confirmSandbox) > 0 && confirmSandbox[0]
+	return s.verifyOrderPaymentInternal(ctx, orderID, &callerID, callerRole, wantSandboxConfirm)
+}
+
+func (s *paymentServiceImpl) verifyOrderPaymentInternal(ctx context.Context, orderID uuid.UUID, callerID *uuid.UUID, callerRole entity.UserRole, wantSandboxConfirm bool) (*response.CheckStatusResponse, error) {
 	if s.orderRepo == nil {
 		return nil, errors.Internal(errors.ErrCodeDatabaseError, "repositori pesanan belum tersedia", nil)
 	}
@@ -177,6 +189,13 @@ func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uui
 	}
 	if order == nil {
 		return nil, errors.NotFound(errors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
+	}
+
+	if callerID != nil {
+		normRole := entity.NormalizeRole(callerRole)
+		if normRole != entity.RolePemilik && normRole != entity.RoleKasir && order.BuyerID != *callerID {
+			return nil, errors.Forbidden(errors.ErrCodeOrderAccessForbidden, "anda tidak memiliki izin untuk memverifikasi pembayaran pesanan ini")
+		}
 	}
 
 	merchantOrderID := order.OrderNumber
@@ -199,7 +218,6 @@ func (s *paymentServiceImpl) VerifyOrderPayment(ctx context.Context, orderID uui
 		}, nil
 	}
 
-	wantSandboxConfirm := len(confirmSandbox) > 0 && confirmSandbox[0]
 	if wantSandboxConfirm {
 		if s.duitkuClient == nil || s.duitkuClient.Env() == "production" {
 			return nil, errors.Forbidden(errors.ErrCodeForbidden, "konfirmasi pembayaran sandbox tidak diizinkan pada mode produksi")

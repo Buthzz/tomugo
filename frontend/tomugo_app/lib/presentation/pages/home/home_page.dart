@@ -4,10 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
-import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
-import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/cart_badge_button.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/tomugo_logo.dart';
@@ -277,33 +275,6 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-
-                  // 1b. Akses Utama Panduan Penggunaan (Kompak, tepat sebelum pencarian & katalog — TMG-88)
-                  if (GuidedTourController()
-                              .resolveRoleForSession(authController) ==
-                          TourRole.guest ||
-                      GuidedTourController()
-                              .resolveRoleForSession(authController) ==
-                          TourRole.buyer)
-                    SliverToBoxAdapter(
-                      child: DashboardGuidedTourCard(
-                        role: GuidedTourController()
-                            .resolveRoleForSession(authController),
-                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        onTap: () {
-                          if (widget.onOpenGuidedTour != null) {
-                            widget.onOpenGuidedTour!();
-                          } else {
-                            GuidedTourController().startManualReplay(
-                              allowedShellRoles: const {
-                                TourRole.guest,
-                                TourRole.buyer,
-                              },
-                            );
-                          }
-                        },
-                      ),
-                    ),
 
                   // 2. Kolom Pencarian Barang Real-Time
                   SliverToBoxAdapter(

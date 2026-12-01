@@ -99,7 +99,7 @@ void main() {
 
   group('TMG-88 Dashboard Guided Tour Access Across All Roles', () {
     testWidgets(
-      '1. Guest: kartu Panduan Penggunaan tampil kompak di atas katalog, mendukung klik, next, previous, finish, reopen & skip',
+      '1. Guest: kartu Panduan Penggunaan tidak tampil di halaman utama (hanya lewat Profil) dan Katalog Barang tampil langsung di bawah search',
       (tester) async {
         configureViewport(tester);
         expect(authController.isAuthenticated, isFalse);
@@ -107,27 +107,20 @@ void main() {
         await tester.pumpWidget(buildApp(const BuyerMainScreen()));
         await tester.pumpAndSettle();
 
-        final cardFinder =
-            find.byKey(const ValueKey('dashboard_guided_tour_card'));
-        expect(cardFinder, findsOneWidget);
-        expect(find.text('Panduan Penggunaan'), findsOneWidget);
         expect(
-          find.text(DashboardGuidedTourCard.descriptionForRole(TourRole.guest)),
-          findsOneWidget,
+          find.byKey(const ValueKey('dashboard_guided_tour_card')),
+          findsNothing,
         );
-        expect(find.text('Lihat Panduan'), findsOneWidget);
-        expect(find.byIcon(Icons.explore_outlined), findsOneWidget);
-
-        // Pastikan kartu diletakkan sebelum katalog & katalog tetap nyaman terlihat
-        final cardRect = tester.getRect(cardFinder);
-        final catalogHeaderRect = tester.getRect(find.text('Katalog Barang'));
-        expect(cardRect.bottom, lessThan(catalogHeaderRect.top));
-        expect(cardRect.height, lessThan(80));
+        expect(find.text('Katalog Barang'), findsOneWidget);
         expect(find.text('Minyak Goreng'), findsOneWidget);
 
-        // Klik kartu untuk memulai tour Guest (3 langkah)
-        await tester
-            .tap(find.byKey(const ValueKey('dashboard_guided_tour_action')));
+        // Buka Panduan Penggunaan melalui halaman Profil
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        final profileReplay =
+            find.byKey(const ValueKey('profile_guided_tour_tile'));
+        await tester.scrollUntilVisible(profileReplay, 120);
+        await tester.tap(profileReplay);
         await tester.pumpAndSettle();
 
         expect(tourController.isActive, isTrue);
@@ -157,22 +150,11 @@ void main() {
           tourController.hasCompleted(userKey: 'guest', role: TourRole.guest),
           isTrue,
         );
-
-        // Reopen dari dashboard lalu Skip
-        await tester
-            .tap(find.byKey(const ValueKey('dashboard_guided_tour_action')));
-        await tester.pumpAndSettle();
-        expect(tourController.isActive, isTrue);
-        expect(find.text('Langkah 1 dari 3'), findsOneWidget);
-
-        await tester.tap(find.byKey(const ValueKey('guided_tour_skip_button')));
-        await tester.pumpAndSettle();
-        expect(tourController.isActive, isFalse);
       },
     );
 
     testWidgets(
-      '2. Buyer: kartu dashboard berbagi state tunggal dengan Profil, tidak auto-start ulang setelah restart, & dapat dibuka ulang kapan saja',
+      '2. Buyer: kartu Panduan Penggunaan tidak tampil di HomePage, auto-start tidak berulang pasca restart, & replay via Profil tetap aktif',
       (tester) async {
         configureViewport(tester);
         const buyerUser = AuthUser(
@@ -188,13 +170,17 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text(DashboardGuidedTourCard.descriptionForRole(TourRole.buyer)),
-          findsOneWidget,
+          find.byKey(const ValueKey('dashboard_guided_tour_card')),
+          findsNothing,
         );
 
-        // Buka panduan dari Dashboard Buyer (7 langkah: katalog, keranjang, checkout, pesanan, profil)
-        await tester
-            .tap(find.byKey(const ValueKey('dashboard_guided_tour_action')));
+        // Buka panduan dari Profil Buyer (7 langkah: katalog, keranjang, checkout, pesanan, profil)
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        final profileReplay =
+            find.byKey(const ValueKey('profile_guided_tour_tile'));
+        await tester.scrollUntilVisible(profileReplay, 120);
+        await tester.tap(profileReplay);
         await tester.pumpAndSettle();
         expect(tourController.isActive, isTrue);
         expect(tourController.activeRole, TourRole.buyer);
@@ -225,8 +211,6 @@ void main() {
         // Akses ulang dari Profil masih tersedia dan memakai controller yang sama
         await tester.tap(find.text('Profil'));
         await tester.pumpAndSettle();
-        final profileReplay =
-            find.byKey(const ValueKey('profile_guided_tour_tile'));
         await tester.scrollUntilVisible(profileReplay, 120);
         await tester.tap(profileReplay);
         await tester.pumpAndSettle();
@@ -395,7 +379,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
-            findsOneWidget);
+            findsNothing);
 
         // 2. Kasir
         await tester.pumpWidget(const SizedBox.shrink());

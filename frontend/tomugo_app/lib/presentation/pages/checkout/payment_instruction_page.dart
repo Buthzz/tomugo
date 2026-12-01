@@ -1089,6 +1089,32 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             ),
           ),
           const SizedBox(height: 10),
+          if ((_invoice?.paymentUrl.trim().isNotEmpty ?? false)) ...[
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                key: const ValueKey('copy_duitku_payment_url_button'),
+                onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(text: _invoice!.paymentUrl.trim()),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Link pembayaran Duitku disalin. Buka di browser (atau demosuccesstransaction.aspx untuk VA) agar tercatat Lunas di Report/Mutasi Duitku.',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.link_rounded, size: 17),
+                label: const Text(
+                  'Salin Link Simulator Duitku',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
         ],
 
         // Tombol Lihat Detail Pesanan

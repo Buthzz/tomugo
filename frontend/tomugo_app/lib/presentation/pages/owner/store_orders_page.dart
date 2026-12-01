@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/order_model.dart';
+import '../../../../data/repositories/order_repository_impl.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
@@ -197,12 +198,38 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
 
     try {
       await _cartController.updateOrderStatus(order.id, targetStatus);
+
+      String successMessage =
+          'Status pesanan ${order.orderNumber} berhasil diperbarui.';
+      Color snackColor = AppColors.success;
+
+      // Untuk pesanan kurir ekspedisi yang baru di-ACC (paid -> processing),
+      // otomatis teruskan booking kurir & resi ke Biteship agar tercatat di dashboard.
+      if (order.deliveryType == 'courier' &&
+          targetStatus == OrderStatus.processing &&
+          !order.hasWaybill &&
+          _cartController.orderRepository is OrderRepositoryImpl) {
+        try {
+          final booked = await _cartController.bookCourierShipment(
+            orderId: order.id,
+            courierCode: order.courierCode,
+          );
+          final awb = booked?.waybillNumber?.trim() ?? '';
+          successMessage = awb.isNotEmpty
+              ? 'Pesanan ${order.orderNumber} di-ACC & resi Biteship terbit: $awb'
+              : 'Pesanan ${order.orderNumber} di-ACC & diteruskan ke Biteship.';
+        } catch (bookErr) {
+          successMessage =
+              'Pesanan diproses, tetapi booking Biteship gagal: ${bookErr.toString().replaceFirst('Exception: ', '')}. Gunakan tombol Booking Kurir.';
+          snackColor = Colors.orange.shade800;
+        }
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                'Status pesanan ${order.orderNumber} berhasil diperbarui.'),
-            backgroundColor: AppColors.success,
+            content: Text(successMessage),
+            backgroundColor: snackColor,
           ),
         );
       }

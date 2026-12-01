@@ -72,17 +72,37 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		}
 	}
 
-	// Ambil data profil pembeli untuk snapshot kontak
-	buyerName := "Pelanggan"
-	buyerPhone := ""
+	// Ambil data profil pembeli untuk snapshot kontak & validasi wajib nomor telepon penerima
+	buyerName := strings.TrimSpace(req.BuyerName)
+	buyerPhone := normalizePhoneDigits(req.BuyerPhone)
 	buyerEmail := ""
+	var fetchedUser *entity.User
 	if s.userRepo != nil {
 		user, err := s.userRepo.FindByID(ctx, buyerID)
 		if err == nil && user != nil {
-			buyerName = user.Name
-			buyerPhone = user.Phone
+			fetchedUser = user
+			if buyerName == "" {
+				buyerName = strings.TrimSpace(user.Name)
+			}
+			if buyerPhone == "" {
+				buyerPhone = normalizePhoneDigits(user.Phone)
+			}
 			buyerEmail = user.Email
 		}
+	}
+	if buyerName == "" {
+		buyerName = "Pelanggan"
+	}
+
+	digitCount := len(strings.TrimPrefix(buyerPhone, "+"))
+	if buyerPhone == "" || digitCount < 10 || digitCount > 15 {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "nomor telepon penerima wajib diisi dengan benar (10-15 digit)")
+	}
+
+	// Sinkronkan nomor telepon ke profil pengguna bila sebelumnya masih kosong agar JOIN orders->users konsisten
+	if fetchedUser != nil && strings.TrimSpace(fetchedUser.Phone) == "" && s.userRepo != nil {
+		fetchedUser.Phone = buyerPhone
+		_ = s.userRepo.Update(ctx, fetchedUser)
 	}
 
 	orderID := uuid.New()
@@ -96,7 +116,10 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 	// Validasi seluruh produk dan ketersediaan stok
 	for _, it := range req.Items {
 		prod, err := s.productRepo.FindByID(ctx, it.ProductID)
-		if err != nil || prod == nil {
+		if err != nil {
+			return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil data produk", err)
+		}
+		if prod == nil {
 			return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, fmt.Sprintf("produk dengan ID %s tidak ditemukan", it.ProductID))
 		}
 		if !prod.IsActive {
@@ -216,6 +239,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		Subtotal:              subtotal,
 		ShippingCost:          shippingCost,
 		TotalAmount:           totalAmount,
+		PaymentMethod:         strings.TrimSpace(req.PaymentMethod),
 		Notes:                 req.Notes,
 		Items:                 orderItems,
 		CreatedAt:             now,
@@ -229,6 +253,28 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 	return &order, nil
 }
 
+func normalizePhoneDigits(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	hasPlus := strings.HasPrefix(trimmed, "+")
+	var b strings.Builder
+	for _, r := range trimmed {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	digits := b.String()
+	if digits == "" {
+		return ""
+	}
+	if hasPlus {
+		return "+" + digits
+	}
+	return digits
+}
+
 // GetOrderByID mengambil detail pesanan dengan penegakan isolasi hak akses peran (PPL-14 Kriteria 3).
 func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uuid.UUID, userRole entity.UserRole) (*entity.Order, error) {
 	order, err := s.orderRepo.FindByID(ctx, id)
@@ -239,8 +285,9 @@ func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uu
 		return nil, appErrors.NotFound(appErrors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
 	}
 
-	// Pembeli hanya diizinkan melihat pesanan miliknya sendiri (PPL-14 Kriteria 3)
-	if userRole == entity.RoleBuyer && order.BuyerID != userID {
+	// Pembeli dan peran non-staf hanya diizinkan melihat pesanan miliknya sendiri (PPL-14 Kriteria 3)
+	normRole := entity.NormalizeRole(userRole)
+	if normRole != entity.RolePemilik && normRole != entity.RoleKasir && order.BuyerID != userID {
 		return nil, appErrors.Forbidden(appErrors.ErrCodeOrderAccessForbidden, "anda tidak memiliki hak akses untuk melihat pesanan ini")
 	}
 

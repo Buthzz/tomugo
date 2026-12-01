@@ -111,6 +111,7 @@ class OrderRepositoryImpl implements OrderRepository {
     }
 
     try {
+      final normalizedPhone = buyerPhone.trim();
       final payload = {
         'items': items
             .map((i) => {
@@ -120,6 +121,10 @@ class OrderRepositoryImpl implements OrderRepository {
             .toList(),
         'delivery_type': deliveryType,
         'shipping_address': deliveryType == 'pickup' ? '' : shippingAddress,
+        if (buyerName.trim().isNotEmpty) 'buyer_name': buyerName.trim(),
+        if (normalizedPhone.isNotEmpty) 'buyer_phone': normalizedPhone,
+        if (paymentMethod != null && paymentMethod.trim().isNotEmpty)
+          'payment_method': paymentMethod.trim(),
         if (notes != null && notes.isNotEmpty) 'notes': notes,
         if (courierCode != null && courierCode.isNotEmpty)
           'courier_code': courierCode,

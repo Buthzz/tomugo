@@ -111,6 +111,10 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 	if cbURL == "" {
 		cbURL = c.callbackURL
 	}
+	returnURL := req.ReturnURL
+	if returnURL == "" {
+		returnURL = "https://tomugo.zenx.my.id"
+	}
 	expiry := req.ExpiryPeriod
 	if expiry <= 0 {
 		expiry = 60 // 60 menit default
@@ -131,7 +135,7 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		"phoneNumber":      req.PhoneNumber,
 		"itemDetails":      req.ItemDetails,
 		"callbackUrl":      cbURL,
-		"returnUrl":        req.ReturnURL,
+		"returnUrl":        returnURL,
 		"signature":        signature,
 		"expiryPeriod":     expiry,
 	}

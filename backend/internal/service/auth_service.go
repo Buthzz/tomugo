@@ -137,9 +137,22 @@ func (s *authService) GoogleLogin(
 	var isCashier bool
 	var cashierActive bool = true
 
-	// 2. Evaluasi Kasir: email mengandung zakaria, prefix kasir@, atau terdaftar sebagai kasir aktif di DB
-	if !isOwner && (strings.Contains(cleanEmail, "zakaria") || strings.HasPrefix(cleanEmail, "kasir@")) {
+	// 2. Evaluasi Kasir: email resmi kasir (kasir@tomugo.com, CASHIER_EMAILS), zakaria, prefix kasir@, atau terdaftar kasir di DB
+	if !isOwner && (strings.EqualFold(cleanEmail, "kasir@tomugo.com") ||
+		strings.Contains(cleanEmail, "zakaria") ||
+		strings.HasPrefix(cleanEmail, "kasir@")) {
 		isCashier = true
+	}
+
+	cashierEmails := os.Getenv("CASHIER_EMAILS")
+	if !isOwner && !isCashier && cashierEmails != "" {
+		for _, e := range strings.Split(cashierEmails, ",") {
+			cleaned := strings.ToLower(strings.TrimSpace(e))
+			if cleaned != "" && cleaned == cleanEmail {
+				isCashier = true
+				break
+			}
+		}
 	}
 
 	// Evaluasi akun terdaftar via database lookup (CRUD Manajemen Kasir / Pengguna)
@@ -305,9 +318,28 @@ func (s *authService) ValidateAccessToken(tokenString string) (*entity.User, err
 		return nil, appErrors.Unauthorized(appErrors.ErrCodeTokenInvalid, "token akses tidak sah atau kadaluarsa")
 	}
 
+	// Validasi langsung terhadap status aktif & peran terkini di database bila repository tersedia (mencegah stale JWT bypass).
+	if s.userRepo != nil {
+		liveUser, dbErr := s.userRepo.FindByID(context.Background(), claims.UserID)
+		if dbErr != nil {
+			return nil, appErrors.Unauthorized(appErrors.ErrCodeUnauthorized, "gagal memverifikasi status sesi pengguna")
+		}
+		if liveUser == nil {
+			return nil, appErrors.Unauthorized(appErrors.ErrCodeUserNotFound, "akun pengguna sudah tidak terdaftar")
+		}
+		if !liveUser.IsActive {
+			return nil, appErrors.Forbidden(appErrors.ErrCodeForbidden, "akun Anda dinonaktifkan, hubungi pemilik toko")
+		}
+		return &entity.User{
+			ID:    liveUser.ID,
+			Role:  entity.NormalizeRole(liveUser.Role),
+			Email: liveUser.Email,
+		}, nil
+	}
+
 	return &entity.User{
 		ID:    claims.UserID,
-		Role:  claims.Role,
+		Role:  entity.NormalizeRole(claims.Role),
 		Email: claims.Email,
 	}, nil
 }

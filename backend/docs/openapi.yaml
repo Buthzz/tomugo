@@ -2335,6 +2335,16 @@ components:
           type: string
           enum: [pickup, store_delivery, courier]
           example: "store_delivery"
+        buyer_name:
+          type: string
+          example: "Budi Santoso"
+        buyer_phone:
+          type: string
+          description: Wajib diisi (10-15 digit) bila nomor telepon pada profil akun masih kosong.
+          example: "081234567890"
+        payment_method:
+          type: string
+          example: "qris"
         shipping_address:
           type: string
           example: "Jl. Raya Telang No. 15 RT 02 RW 01"

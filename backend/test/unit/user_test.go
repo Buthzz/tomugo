@@ -190,7 +190,47 @@ func TestUserService_CashierCRUD(t *testing.T) {
 		t.Fatalf("DeleteCashier gagal: %v", err)
 	}
 	afterDelete, _ := userService.ListCashiers(ctx)
-	if len(afterDelete) != 0 {
-		t.Errorf("Kasir harus kosong setelah dihapus")
+	if afterDelete == nil || len(afterDelete) != 0 {
+		t.Errorf("Kasir harus slice kosong non-nil setelah dihapus, dapat: %#v", afterDelete)
+	}
+
+	// 6. Anti-demote Owner & duplikasi email Kasir (BE-02, BE-04)
+	ownerID := uuid.New()
+	repo.users[ownerID] = &entity.User{
+		ID:       ownerID,
+		Email:    "owner@tomugo.com",
+		Name:     "Fajar Owner",
+		Role:     entity.RolePemilik,
+		IsActive: true,
+	}
+	if _, err := userService.CreateCashier(ctx, request.CreateCashierRequest{
+		Name:  "Coba Demote Owner",
+		Email: "owner@tomugo.com",
+		Phone: "081234567890",
+	}); err == nil {
+		t.Fatalf("CreateCashier seharusnya menolak email milik Pemilik Toko")
+	}
+
+	c1, err := userService.CreateCashier(ctx, request.CreateCashierRequest{
+		Name:  "Kasir Satu",
+		Email: "kasir1@tomugo.com",
+		Phone: "081211110001",
+	})
+	if err != nil {
+		t.Fatalf("gagal membuat kasir 1: %v", err)
+	}
+	if _, err := userService.CreateCashier(ctx, request.CreateCashierRequest{
+		Name:  "Kasir Dua",
+		Email: "kasir2@tomugo.com",
+		Phone: "081211110002",
+	}); err != nil {
+		t.Fatalf("gagal membuat kasir 2: %v", err)
+	}
+	if _, err := userService.UpdateCashier(ctx, c1.ID, request.UpdateCashierRequest{
+		Name:  "Kasir Satu",
+		Email: "kasir2@tomugo.com",
+		Phone: "081211110001",
+	}); err == nil {
+		t.Fatalf("UpdateCashier seharusnya menolak duplikasi email akun lain")
 	}
 }
