@@ -206,6 +206,11 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 
 					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (PPL-16, PPL-17)
 					storeGroup.PATCH("/:id/status", cfg.OrderHandler.UpdateOrderStatus)
+
+					// Kasir/Owner mencatat atau memperbarui nomor resi manual pada pesanan kurir (TMG-78 / PPL-24)
+					if cfg.ShippingHandler != nil {
+						storeGroup.PATCH("/:id/waybill", cfg.ShippingHandler.UpdateOrderWaybill)
+					}
 				}
 
 				// Rute pemesanan dan riwayat belanja milik pembeli (PPL-14, PPL-15)

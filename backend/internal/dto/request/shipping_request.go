@@ -28,6 +28,14 @@ type BookCourierRequest struct {
 	OrderNote          string `json:"order_note"`
 }
 
+// UpdateOrderWaybillRequest adalah payload Kasir/Owner untuk mencatat atau mengubah nomor resi manual (TMG-78 / PPL-24).
+type UpdateOrderWaybillRequest struct {
+	WaybillNumber string `json:"waybill_number" binding:"required"`
+	CourierName   string `json:"courier_name"`
+	CourierCode   string `json:"courier_code"`
+	Notes         string `json:"notes"`
+}
+
 // BiteshipWebhookPayload mendefinisikan notifikasi webhook status/penyesuaian harga dari Biteship.
 type BiteshipWebhookPayload struct {
 	Event             string  `json:"event"`

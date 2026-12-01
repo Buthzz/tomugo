@@ -41,6 +41,7 @@ type OrderResponse struct {
 	CourierName           string              `json:"courier_name,omitempty"`
 	RateQuoteID           string              `json:"rate_quote_id,omitempty"`
 	WaybillNumber         string              `json:"waybill_number,omitempty"`
+	WaybillStatusLabel    string              `json:"waybill_status_label"`
 	ShippingStatus        string              `json:"shipping_status,omitempty"`
 	Subtotal              int64               `json:"subtotal"`
 	ShippingCost          int64               `json:"shipping_cost"`
@@ -131,6 +132,7 @@ func FromOrderEntityToResponse(order *entity.Order) OrderResponse {
 		CourierName:           order.CourierName,
 		RateQuoteID:           order.RateQuoteID,
 		WaybillNumber:         order.WaybillNumber,
+		WaybillStatusLabel:    resolveWaybillStatusLabel(order),
 		ShippingStatus:        order.ShippingStatus,
 		Subtotal:              order.Subtotal,
 		ShippingCost:          order.ShippingCost,
@@ -146,6 +148,16 @@ func FromOrderEntityToResponse(order *entity.Order) OrderResponse {
 		CreatedAt:             order.CreatedAt,
 		UpdatedAt:             order.UpdatedAt,
 	}
+}
+
+func resolveWaybillStatusLabel(order *entity.Order) string {
+	if order == nil || order.WaybillNumber == "" {
+		return "Belum dikirim"
+	}
+	if order.Status == entity.OrderStatusDelivered {
+		return "Sudah diterima"
+	}
+	return "Dikirim"
 }
 
 // FromOrderEntityToSummary mengonversi domain entity Order ke DTO OrderSummaryResponse untuk riwayat belanja pembeli.

@@ -235,6 +235,33 @@ func (m *mockOrderRepo) UpdateShippingWebhook(ctx context.Context, id uuid.UUID,
 	return nil
 }
 
+func (m *mockOrderRepo) UpdateManualWaybill(ctx context.Context, id uuid.UUID, courierCode, courierName, waybillNumber string, newStatus entity.OrderStatus, notes string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	if courierCode != "" {
+		order.CourierCode = courierCode
+	}
+	if courierName != "" {
+		order.CourierName = courierName
+	}
+	order.WaybillNumber = waybillNumber
+	order.Status = newStatus
+	if order.ShippingStatusWeight < 2 {
+		order.ShippingStatus = "allocated"
+		order.ShippingStatusWeight = 2
+	}
+	if notes != "" {
+		order.Notes = notes
+	}
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
 // --- Mock Product Repo ---
 
 type mockProductRepoForOrder struct {

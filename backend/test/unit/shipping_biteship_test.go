@@ -13,11 +13,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/dto/response"
+	"tomugo/backend/internal/handler/http/middleware"
 	v1 "tomugo/backend/internal/handler/http/v1"
 	"tomugo/backend/internal/infrastructure/cache"
 	"tomugo/backend/internal/infrastructure/shipping"
@@ -370,5 +372,114 @@ func TestPaymentService_VerifyOrderPaymentFallback(t *testing.T) {
 	r.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "OK") {
 		t.Fatalf("expected HTTP 200 OK on Biteship webhook handler, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	orderRepo := newMockOrderRepo()
+	buyerA := uuid.New()
+	buyerB := uuid.New()
+	orderID := uuid.New()
+
+	_ = orderRepo.Create(context.Background(), &entity.Order{
+		ID:           orderID,
+		OrderNumber:  "ORD-RESI-001",
+		BuyerID:      buyerA,
+		Status:       entity.OrderStatusPendingPayment,
+		DeliveryType: entity.DeliveryTypeCourier,
+		TotalAmount:  75000,
+	})
+
+	shipSvc := service.NewShippingService(nil, cache.NewRateQuoteStore(), nil, orderRepo, nil)
+	orderSvc := service.NewOrderService(orderRepo, newMockProductRepoForOrder(), nil, nil)
+
+	// 1. Pesanan tanpa resi menampilkan label "Belum dikirim" (PPL-25 Kriteria 3)
+	beforeDTO := response.FromOrderEntityToResponse(func() *entity.Order {
+		o, _ := orderRepo.FindByID(context.Background(), orderID)
+		return o
+	}())
+	if beforeDTO.WaybillStatusLabel != "Belum dikirim" {
+		t.Fatalf("expected 'Belum dikirim' without waybill, got %q", beforeDTO.WaybillStatusLabel)
+	}
+
+	// 2. Tolak isi resi jika masih pending_payment atau nomor resi terlalu pendek
+	if _, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
+		WaybillNumber: "JP12345678",
+	}); err == nil {
+		t.Fatalf("expected error updating waybill before paid/processing")
+	}
+
+	_ = orderRepo.UpdateStatus(context.Background(), orderID, entity.OrderStatusPaid, "Paid")
+	if _, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
+		WaybillNumber: "12",
+	}); err == nil {
+		t.Fatalf("expected error for short invalid waybill")
+	}
+
+	// 3. Kasir mencatat resi manual -> status otomatis menjadi shipped ("Dikirim") (PPL-24)
+	updated, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
+		WaybillNumber: "JP1234567890",
+		CourierName:   "J&T Express",
+		CourierCode:   "jnt",
+	})
+	if err != nil {
+		t.Fatalf("UpdateOrderWaybill failed: %v", err)
+	}
+	if updated.Status != entity.OrderStatusShipped || updated.WaybillNumber != "JP1234567890" || updated.CourierName != "J&T Express" {
+		t.Fatalf("expected shipped order with JP1234567890, got %+v", updated)
+	}
+
+	// 4. Kasir mengubah resi saat sudah Dikirim (PPL-24 Kriteria 2)
+	edited, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
+		WaybillNumber: "JNE99887766",
+		CourierName:   "JNE Express",
+		CourierCode:   "jne",
+	})
+	if err != nil || edited.WaybillNumber != "JNE99887766" || edited.Status != entity.OrderStatusShipped {
+		t.Fatalf("expected updated waybill JNE99887766 preserving shipped status, got %+v err=%v", edited, err)
+	}
+
+	// 5. Isolasi kepemilikan Pembeli (PPL-25 Kriteria 1 & 2)
+	ownOrd, err := orderSvc.GetOrderByID(context.Background(), orderID, buyerA, entity.RoleBuyer)
+	if err != nil || ownOrd.WaybillNumber != "JNE99887766" {
+		t.Fatalf("expected buyer owner to see waybill, got %+v err=%v", ownOrd, err)
+	}
+	if _, err := orderSvc.GetOrderByID(context.Background(), orderID, buyerB, entity.RoleBuyer); err == nil {
+		t.Fatalf("expected forbidden for different buyer viewing waybill")
+	}
+
+	// 6. RBAC HTTP Route PATCH /api/v1/orders/store/:id/waybill
+	authMW := middleware.NewAuthMiddleware(nil)
+	shipHandler := v1.NewShippingHandler(shipSvc)
+	buildRoute := func(role entity.UserRole) *gin.Engine {
+		r := gin.New()
+		grp := r.Group("/api/v1/orders/store")
+		grp.Use(func(c *gin.Context) {
+			c.Set(middleware.ContextKeyUserID, uuid.New())
+			c.Set(middleware.ContextKeyUserRole, role)
+			c.Next()
+		})
+		grp.Use(authMW.RequireRoles(entity.RoleCashier, entity.RoleOwner))
+		grp.PATCH("/:id/waybill", shipHandler.UpdateOrderWaybill)
+		return r
+	}
+
+	// Pembeli ditolak (403 Forbidden)
+	recBuyer := httptest.NewRecorder()
+	reqBuyer := httptest.NewRequest(http.MethodPatch, "/api/v1/orders/store/"+orderID.String()+"/waybill", bytes.NewBufferString(`{"waybill_number":"POS11223344"}`))
+	reqBuyer.Header.Set("Content-Type", "application/json")
+	buildRoute(entity.RoleBuyer).ServeHTTP(recBuyer, reqBuyer)
+	if recBuyer.Code != http.StatusForbidden {
+		t.Fatalf("expected HTTP 403 for buyer on waybill endpoint, got %d", recBuyer.Code)
+	}
+
+	// Kasir diizinkan (200 OK)
+	recCashier := httptest.NewRecorder()
+	reqCashier := httptest.NewRequest(http.MethodPatch, "/api/v1/orders/store/"+orderID.String()+"/waybill", bytes.NewBufferString(`{"waybill_number":"POS11223344","courier_name":"Pos Indonesia","courier_code":"pos"}`))
+	reqCashier.Header.Set("Content-Type", "application/json")
+	buildRoute(entity.RoleCashier).ServeHTTP(recCashier, reqCashier)
+	if recCashier.Code != http.StatusOK || !strings.Contains(recCashier.Body.String(), "POS11223344") {
+		t.Fatalf("expected HTTP 200 OK for cashier waybill update, got %d (%s)", recCashier.Code, recCashier.Body.String())
 	}
 }
