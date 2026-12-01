@@ -36,17 +36,60 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   final StoreController _storeController = StoreController();
 
   List<AuthUser> _cashiers = [];
+  bool _isLoadingCashiers = false;
+  String? _cashiersError;
+  final Set<String> _pendingActionCashierIds = {};
+  String? _lastLoadedOwnerId;
   late int _selectedTab;
 
   @override
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
-    if (_authController.isAuthenticated &&
+    _authController.addListener(_onAuthStateChanged);
+    _syncCashiersForActiveOwner();
+  }
+
+  @override
+  void dispose() {
+    _authController.removeListener(_onAuthStateChanged);
+    super.dispose();
+  }
+
+  void _onAuthStateChanged() {
+    if (!mounted) return;
+    _syncCashiersForActiveOwner();
+  }
+
+  void _syncCashiersForActiveOwner() {
+    final canManage = _authController.isAuthenticated &&
         RouteGuard.hasPermission(
-            _authController.userRole, '/owner/cashier_settings')) {
-      _loadCashiers();
+          _authController.userRole,
+          '/owner/cashier_settings',
+        );
+    final activeId = canManage ? _authController.currentUser?.id : null;
+    if (activeId == _lastLoadedOwnerId) return;
+
+    _lastLoadedOwnerId = activeId;
+    if (!canManage || activeId == null) {
+      if (_cashiers.isNotEmpty || _cashiersError != null) {
+        setState(() {
+          _cashiers = [];
+          _cashiersError = null;
+          _isLoadingCashiers = false;
+          _pendingActionCashierIds.clear();
+        });
+      }
+      return;
     }
+
+    setState(() {
+      _cashiers =
+          _authController.isDemoAuthMode ? _authController.getCashiers() : [];
+      _cashiersError = null;
+      _pendingActionCashierIds.clear();
+    });
+    unawaited(_loadCashiers());
   }
 
   String _formatCashierApiError(Object error) {
@@ -69,21 +112,41 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   }
 
   Future<void> _loadCashiers() async {
-    final list = _authController.getCashiers();
-    if (list.isNotEmpty && mounted) {
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.hasPermission(
+          _authController.userRole,
+          '/owner/cashier_settings',
+        )) {
+      return;
+    }
+
+    final expectedOwnerId = _authController.currentUser?.id;
+    if (mounted) {
       setState(() {
-        _cashiers = list;
+        _isLoadingCashiers = true;
+        _cashiersError = null;
       });
     }
+
     try {
       final freshList = await _authController.loadCashiers();
-      if (mounted) {
-        setState(() {
-          _cashiers = freshList;
-        });
+      if (!mounted || _authController.currentUser?.id != expectedOwnerId) {
+        return;
       }
+      setState(() {
+        _cashiers = freshList;
+        _isLoadingCashiers = false;
+        _cashiersError = null;
+      });
     } catch (e) {
       debugPrint('Gagal memuat daftar kasir: $e');
+      if (!mounted || _authController.currentUser?.id != expectedOwnerId) {
+        return;
+      }
+      setState(() {
+        _isLoadingCashiers = false;
+        _cashiersError = _formatCashierApiError(e);
+      });
     }
   }
 
@@ -142,145 +205,322 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
-  /// Menampilkan dialog konfirmasi sebelum menonaktifkan akun kasir (Phase 5)
+  /// Menampilkan dialog konfirmasi sebelum menonaktifkan akun kasir (Phase 5 / TMG-88)
   void _showDeactivateConfirmationDialog(AuthUser cashier) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: const [
-            Icon(Icons.warning_amber_rounded,
-                color: AppColors.danger, size: 28),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Nonaktifkan Akun?',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Anda akan menonaktifkan akun kasir:',
-              style:
-                  const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.scaffoldBackground,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    cashier.name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  Text(
-                    cashier.email,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Akses kasir akan dihentikan segera. Kasir tidak dapat masuk atau bertransaksi hingga diaktifkan kembali oleh Pemilik Toko.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textPrimary,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await _authController.setCashierStatus(
-                email: cashier.email,
-                isActive: false,
-              );
-              _loadCashiers();
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.canManageCashiers(_authController.userRole) ||
+        _pendingActionCashierIds.contains(cashier.id)) {
+      return;
+    }
 
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content:
-                      Text('Akun kasir "${cashier.name}" telah dinonaktifkan.'),
-                  backgroundColor: AppColors.danger,
+    final isDemoMode = _authController.isDemoAuthMode;
+    var isSubmitting = false;
+    String? actionError;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded,
+                  color: AppColors.danger, size: 28),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Nonaktifkan Akun?',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-            ),
-            child: const Text('Nonaktifkan'),
+              ),
+            ],
           ),
-        ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Anda akan menonaktifkan akun kasir:',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.scaffoldBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cashier.name,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    Text(
+                      cashier.email,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    if (cashier.phoneNumber != null &&
+                        cashier.phoneNumber!.trim().isNotEmpty)
+                      Text(
+                        cashier.phoneNumber!,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Akses kasir akan dihentikan segera. Kasir tidak dapat masuk atau bertransaksi hingga diaktifkan kembali oleh Pemilik Toko.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textPrimary,
+                  height: 1.4,
+                ),
+              ),
+              if (actionError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const ValueKey('cashier_action_error_banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    actionError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              key: const ValueKey('confirm_deactivate_cashier_button'),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        isSubmitting = true;
+                        actionError = null;
+                      });
+                      if (mounted) {
+                        setState(
+                            () => _pendingActionCashierIds.add(cashier.id));
+                      }
+
+                      try {
+                        final ok = await _authController.setCashierStatus(
+                          id: cashier.id,
+                          email: cashier.email,
+                          isActive: false,
+                        );
+                        if (!ok) {
+                          throw const ServerException(
+                            message:
+                                'Server belum mengonfirmasi penonaktifan akun kasir.',
+                          );
+                        }
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
+                        await _loadCashiers();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isDemoMode
+                                  ? 'Simulasi: akun kasir "${cashier.name}" dinonaktifkan (Mode Uji).'
+                                  : 'Akun kasir "${cashier.name}" telah dinonaktifkan.',
+                            ),
+                            backgroundColor: AppColors.danger,
+                          ),
+                        );
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            isSubmitting = false;
+                            actionError = _formatCashierApiError(e);
+                          });
+                        }
+                      } finally {
+                        if (mounted) {
+                          setState(() =>
+                              _pendingActionCashierIds.remove(cashier.id));
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: Colors.white,
+              ),
+              child: isSubmitting
+                  ? const SizedBox(
+                      key: ValueKey('cashier_dialog_loading'),
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Nonaktifkan'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// Menampilkan dialog konfirmasi untuk mengaktifkan kembali akun kasir
+  /// Menampilkan dialog konfirmasi untuk mengaktifkan kembali akun kasir (TMG-88)
   void _showActivateConfirmationDialog(AuthUser cashier) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Aktifkan Akun Kasir?',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        content: Text(
-          'Akun kasir "${cashier.name}" (${cashier.email}) akan diaktifkan kembali sehingga dapat masuk dan melayani transaksi POS.',
-          style: const TextStyle(fontSize: 13, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await _authController.setCashierStatus(
-                email: cashier.email,
-                isActive: true,
-              );
-              _loadCashiers();
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.canManageCashiers(_authController.userRole) ||
+        _pendingActionCashierIds.contains(cashier.id)) {
+      return;
+    }
 
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                      'Akun kasir "${cashier.name}" telah diaktifkan kembali.'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-            ),
-            child: const Text('Aktifkan'),
+    final isDemoMode = _authController.isDemoAuthMode;
+    var isSubmitting = false;
+    String? actionError;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(
+            'Aktifkan Akun Kasir?',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
           ),
-        ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Akun kasir "${cashier.name}" (${cashier.email}) akan diaktifkan kembali sehingga dapat masuk menggunakan Google dan melayani transaksi POS.',
+                style: const TextStyle(fontSize: 13, height: 1.4),
+              ),
+              if (actionError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const ValueKey('cashier_action_error_banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    actionError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              key: const ValueKey('confirm_activate_cashier_button'),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        isSubmitting = true;
+                        actionError = null;
+                      });
+                      if (mounted) {
+                        setState(
+                            () => _pendingActionCashierIds.add(cashier.id));
+                      }
+
+                      try {
+                        final ok = await _authController.setCashierStatus(
+                          id: cashier.id,
+                          email: cashier.email,
+                          isActive: true,
+                        );
+                        if (!ok) {
+                          throw const ServerException(
+                            message:
+                                'Server belum mengonfirmasi pengaktifan akun kasir.',
+                          );
+                        }
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
+                        await _loadCashiers();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isDemoMode
+                                  ? 'Simulasi: akun kasir "${cashier.name}" diaktifkan kembali (Mode Uji).'
+                                  : 'Akun kasir "${cashier.name}" telah diaktifkan kembali.',
+                            ),
+                            backgroundColor: AppColors.success,
+                          ),
+                        );
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            isSubmitting = false;
+                            actionError = _formatCashierApiError(e);
+                          });
+                        }
+                      } finally {
+                        if (mounted) {
+                          setState(() =>
+                              _pendingActionCashierIds.remove(cashier.id));
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: isSubmitting
+                  ? const SizedBox(
+                      key: ValueKey('cashier_dialog_loading'),
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Aktifkan'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -340,97 +580,189 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
-  /// Menampilkan dialog konfirmasi penghapusan akun kasir
+  /// Menampilkan dialog konfirmasi penghapusan / pencabutan akses kasir (TMG-88)
   void _showDeleteConfirmationDialog(AuthUser cashier) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: const [
-            Icon(Icons.delete_forever_rounded,
-                color: AppColors.danger, size: 28),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Hapus Akun Kasir?',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Apakah Anda yakin ingin menghapus akun kasir berikut dari sistem?',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.scaffoldBackground,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    cashier.name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  Text(
-                    cashier.email,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Setelah dihapus, akun kasir ini tidak lagi memiliki akses Point of Sale (POS) toko.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textPrimary,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await _authController.deleteCashier(
-                id: cashier.id,
-                email: cashier.email,
-              );
-              _loadCashiers();
+    if (!_authController.isAuthenticated ||
+        !RouteGuard.canManageCashiers(_authController.userRole) ||
+        _pendingActionCashierIds.contains(cashier.id)) {
+      return;
+    }
 
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Akun kasir "${cashier.name}" telah dihapus.'),
-                  backgroundColor: AppColors.danger,
+    final isDemoMode = _authController.isDemoAuthMode;
+    var isSubmitting = false;
+    String? actionError;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.delete_forever_rounded,
+                  color: AppColors.danger, size: 28),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Hapus Akun Kasir?',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-            ),
-            child:
-                const Text('Hapus Akun', style: TextStyle(color: Colors.white)),
+              ),
+            ],
           ),
-        ],
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Apakah Anda yakin ingin mencabut dan menghapus akses kasir berikut dari toko?',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.scaffoldBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cashier.name,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    Text(
+                      cashier.email,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                    if (cashier.phoneNumber != null &&
+                        cashier.phoneNumber!.trim().isNotEmpty)
+                      Text(
+                        cashier.phoneNumber!,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Penghapusan ini hanya mencabut akses kasir di toko. Akun Google milik pengguna dan riwayat transaksi POS yang sudah tercatat tetap tersimpan aman.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textPrimary,
+                  height: 1.4,
+                ),
+              ),
+              if (actionError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const ValueKey('cashier_action_error_banner'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    actionError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              key: const ValueKey('confirm_delete_cashier_button'),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        isSubmitting = true;
+                        actionError = null;
+                      });
+                      if (mounted) {
+                        setState(
+                            () => _pendingActionCashierIds.add(cashier.id));
+                      }
+
+                      try {
+                        final ok = await _authController.deleteCashier(
+                          id: cashier.id,
+                          email: cashier.email,
+                        );
+                        if (!ok) {
+                          throw const ServerException(
+                            message:
+                                'Server belum mengonfirmasi penghapusan akun kasir.',
+                          );
+                        }
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
+                        await _loadCashiers();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isDemoMode
+                                  ? 'Simulasi: akun kasir "${cashier.name}" dihapus (Mode Uji).'
+                                  : 'Akun kasir "${cashier.name}" telah dihapus.',
+                            ),
+                            backgroundColor: AppColors.danger,
+                          ),
+                        );
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            isSubmitting = false;
+                            actionError = _formatCashierApiError(e);
+                          });
+                        }
+                      } finally {
+                        if (mounted) {
+                          setState(() =>
+                              _pendingActionCashierIds.remove(cashier.id));
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: Colors.white,
+              ),
+              child: isSubmitting
+                  ? const SizedBox(
+                      key: ValueKey('cashier_dialog_loading'),
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Hapus Akun',
+                      style: TextStyle(color: Colors.white),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -955,6 +1287,58 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                     ),
                     const SizedBox(height: 24),
 
+                    if (_authController.isDemoAuthMode) ...[
+                      Container(
+                        key: const ValueKey('cashier_list_demo_banner'),
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF8E1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color:
+                                const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.science_outlined,
+                              color: Color(0xFFB45309),
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Mode Uji — Belum tersimpan ke server',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF92400E),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Daftar akun kasir ini bersifat simulasi lokal dan tidak tercampur dengan data produksi.',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF92400E),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
                     // Container Daftar Akun Kasir
                     Container(
                       decoration: BoxDecoration(
@@ -996,178 +1380,367 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                key: const ValueKey('refresh_cashiers_button'),
+                                onPressed:
+                                    _isLoadingCashiers ? null : _loadCashiers,
+                                icon: const Icon(Icons.refresh_rounded,
+                                    size: 18, color: AppColors.primary),
+                                tooltip: 'Muat Ulang Daftar Kasir',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 16),
-
-                          // Daftar Kasir
-                          ..._cashiers.map((cashier) {
-                            final isActive = cashier.isActive;
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 14),
+                          if (_cashiersError != null &&
+                              _cashiers.isNotEmpty) ...[
+                            Container(
+                              key: const ValueKey(
+                                  'cashiers_inline_error_banner'),
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.danger.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.error_outline_rounded,
+                                      color: AppColors.danger, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _cashiersError!,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.danger,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _loadCashiers,
+                                    child: const Text('Coba Lagi'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          if (_isLoadingCashiers && _cashiers.isEmpty)
+                            const Padding(
+                              key: ValueKey('cashiers_loading_state'),
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: AppColors.primary,
+                                    ),
+                                    SizedBox(height: 10),
+                                    Text(
+                                      'Memuat daftar akun kasir...',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else if (_cashiersError != null && _cashiers.isEmpty)
+                            Container(
+                              key: const ValueKey('cashiers_error_state'),
+                              width: double.infinity,
                               padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.danger.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color:
+                                      AppColors.danger.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.cloud_off_rounded,
+                                    color: AppColors.danger,
+                                    size: 28,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _cashiersError!,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.danger,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  OutlinedButton.icon(
+                                    key: const ValueKey(
+                                        'retry_load_cashiers_button'),
+                                    onPressed: _loadCashiers,
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 16),
+                                    label: const Text('Coba Lagi'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (_cashiers.isEmpty)
+                            Container(
+                              key: const ValueKey('cashiers_empty_state'),
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 24,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.scaffoldBackground,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppColors.border),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: const Column(
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              cashier.name,
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 16),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              cashier.email,
-                                              style: const TextStyle(
-                                                  color: AppColors.primary,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600),
-                                            ),
-                                            if (cashier.phoneNumber != null)
+                                  Icon(
+                                    Icons.people_outline_rounded,
+                                    size: 32,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Belum ada akun kasir terdaftar',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Tekan tombol "+ Buat akun" untuk mendaftarkan email akun Google kasir.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            // Daftar Kasir
+                            ..._cashiers.map((cashier) {
+                              final isActive = cashier.isActive;
+                              final isBusy =
+                                  _pendingActionCashierIds.contains(cashier.id);
+                              return Container(
+                                key: ValueKey('cashier_card_${cashier.id}'),
+                                margin: const EdgeInsets.only(bottom: 14),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: AppColors.scaffoldBackground,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
                                               Text(
-                                                cashier.phoneNumber!,
+                                                cashier.name,
                                                 style: const TextStyle(
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                    fontSize: 12),
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 16),
                                               ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: isActive
-                                              ? AppColors.successLight
-                                              : Colors.grey.shade200,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          isActive ? 'Aktif' : 'Nonaktif',
-                                          style: TextStyle(
-                                            color: isActive
-                                                ? AppColors.successText
-                                                : AppColors.textSecondary,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                cashier.email,
+                                                style: const TextStyle(
+                                                    color: AppColors.primary,
+                                                    fontSize: 12,
+                                                    fontWeight:
+                                                        FontWeight.w600),
+                                              ),
+                                              if (cashier.phoneNumber != null &&
+                                                  cashier.phoneNumber!
+                                                      .trim()
+                                                      .isNotEmpty)
+                                                Text(
+                                                  cashier.phoneNumber!,
+                                                  style: const TextStyle(
+                                                      color: AppColors
+                                                          .textSecondary,
+                                                      fontSize: 12),
+                                                ),
+                                            ],
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-
-                                  // Ringkasan Hak Akses (Phase 5)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                          color: AppColors.border, width: 0.8),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: const [
-                                        Icon(Icons.check_circle_outline,
-                                            size: 14, color: AppColors.success),
-                                        SizedBox(width: 4),
-                                        Flexible(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: isActive
+                                                ? AppColors.successLight
+                                                : Colors.grey.shade200,
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
                                           child: Text(
-                                            'Akses POS & Katalog (Tanpa Harga Beli)',
+                                            isActive ? 'Aktif' : 'Nonaktif',
                                             style: TextStyle(
-                                              fontSize: 11,
-                                              color: AppColors.textSecondary,
+                                              color: isActive
+                                                  ? AppColors.successText
+                                                  : AppColors.textSecondary,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
                                             ),
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                  const SizedBox(height: 14),
+                                    const SizedBox(height: 10),
 
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          if (isActive) {
-                                            _showDeactivateConfirmationDialog(
-                                                cashier);
-                                          } else {
-                                            _showActivateConfirmationDialog(
-                                                cashier);
-                                          }
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: isActive
-                                              ? AppColors.danger
-                                              : AppColors.primary,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 14, vertical: 10),
-                                        ),
-                                        child: Text(
-                                          isActive
-                                              ? 'Nonaktifkan akun'
-                                              : 'Aktifkan akun',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold),
-                                        ),
+                                    // Ringkasan Hak Akses (Phase 5)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                            color: AppColors.border,
+                                            width: 0.8),
                                       ),
-                                      OutlinedButton.icon(
-                                        onPressed: () =>
-                                            _showEditCashierDialog(cashier),
-                                        icon: const Icon(Icons.edit_outlined,
-                                            size: 15),
-                                        label: const Text('Edit',
-                                            style: TextStyle(fontSize: 12)),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: AppColors.primary,
-                                          side: const BorderSide(
-                                              color: AppColors.primary),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 10, vertical: 10),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.check_circle_outline,
+                                              size: 14,
+                                              color: AppColors.success),
+                                          SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              'Akses POS & Katalog (Tanpa Harga Beli)',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        ElevatedButton(
+                                          key: ValueKey(
+                                              'cashier_toggle_${cashier.id}'),
+                                          onPressed: isBusy
+                                              ? null
+                                              : () {
+                                                  if (isActive) {
+                                                    _showDeactivateConfirmationDialog(
+                                                        cashier);
+                                                  } else {
+                                                    _showActivateConfirmationDialog(
+                                                        cashier);
+                                                  }
+                                                },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: isActive
+                                                ? AppColors.danger
+                                                : AppColors.primary,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 14, vertical: 10),
+                                          ),
+                                          child: isBusy
+                                              ? const SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Colors.white,
+                                                  ),
+                                                )
+                                              : Text(
+                                                  isActive
+                                                      ? 'Nonaktifkan akun'
+                                                      : 'Aktifkan akun',
+                                                  style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.bold),
+                                                ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        onPressed: () =>
-                                            _showDeleteConfirmationDialog(
-                                                cashier),
-                                        icon: const Icon(
-                                            Icons.delete_outline_rounded,
-                                            color: AppColors.danger,
-                                            size: 20),
-                                        tooltip: 'Hapus Kasir',
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
+                                        OutlinedButton.icon(
+                                          key: ValueKey(
+                                              'cashier_edit_${cashier.id}'),
+                                          onPressed: isBusy
+                                              ? null
+                                              : () => _showEditCashierDialog(
+                                                  cashier),
+                                          icon: const Icon(Icons.edit_outlined,
+                                              size: 15),
+                                          label: const Text('Edit',
+                                              style: TextStyle(fontSize: 12)),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: AppColors.primary,
+                                            side: const BorderSide(
+                                                color: AppColors.primary),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 10),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          key: ValueKey(
+                                              'cashier_delete_${cashier.id}'),
+                                          onPressed: isBusy
+                                              ? null
+                                              : () =>
+                                                  _showDeleteConfirmationDialog(
+                                                      cashier),
+                                          icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: AppColors.danger,
+                                              size: 20),
+                                          tooltip: 'Hapus Kasir',
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                         ],
                       ),
                     ),

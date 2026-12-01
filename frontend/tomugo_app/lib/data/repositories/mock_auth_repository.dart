@@ -527,7 +527,7 @@ class MockAuthRepository implements AuthRepository {
     return newCashier;
   }
 
-  /// Memperbarui informasi akun kasir
+  /// Memperbarui informasi akun kasir (mode uji terisolasi)
   @override
   Future<AuthUser?> updateCashier({
     required String id,
@@ -537,24 +537,56 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    for (final key in _registeredAccounts.keys.toList()) {
-      final account = _registeredAccounts[key]!;
-      if (account.user.id == id ||
-          account.user.email.toLowerCase() == normalizedEmail) {
-        final updatedUser = account.user.copyWith(
-          name: name.trim(),
-          email: normalizedEmail,
-          phoneNumber: phone.trim(),
-        );
-        _registeredAccounts.remove(key);
-        _registeredAccounts[normalizedEmail] = _MockAccountData(
-          password: account.password,
-          user: updatedUser,
-        );
-        return updatedUser;
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
+
+    String? targetKey;
+    _MockAccountData? targetAccount;
+    for (final entry in _registeredAccounts.entries) {
+      if (entry.value.user.id == id) {
+        targetKey = entry.key;
+        targetAccount = entry.value;
+        break;
       }
     }
-    return null;
+    if (targetAccount == null) {
+      final byEmail = _registeredAccounts[normalizedEmail];
+      if (byEmail != null && byEmail.user.role == UserRole.cashier) {
+        targetKey = normalizedEmail;
+        targetAccount = byEmail;
+      }
+    }
+    if (targetKey == null || targetAccount == null) {
+      return null;
+    }
+
+    final conflict = _registeredAccounts[normalizedEmail];
+    if (conflict != null && conflict.user.id != targetAccount.user.id) {
+      if (conflict.user.role == UserRole.owner ||
+          conflict.user.role == UserRole.admin) {
+        throw const ClientException(
+          statusCode: 409,
+          message:
+              'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        );
+      }
+      throw const ClientException(
+        statusCode: 409,
+        message: 'Email akun Google tersebut sudah terdaftar sebagai kasir.',
+      );
+    }
+
+    final updatedUser = targetAccount.user.copyWith(
+      name: name.trim(),
+      email: normalizedEmail,
+      phoneNumber: normalizedPhone,
+      authProvider: AuthProvider.google,
+    );
+    _registeredAccounts.remove(targetKey);
+    _registeredAccounts[normalizedEmail] = _MockAccountData(
+      password: targetAccount.password,
+      user: updatedUser,
+    );
+    return updatedUser;
   }
 
   /// Mengubah status aktif/nonaktif akun kasir oleh Owner (Scenario 10)
@@ -566,23 +598,38 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    final account = _registeredAccounts[normalizedEmail];
-    if (account == null) return false;
+    String? matchedKey;
+    _MockAccountData? account;
+    if (id != null && id.trim().isNotEmpty) {
+      for (final entry in _registeredAccounts.entries) {
+        if (entry.value.user.id == id.trim()) {
+          matchedKey = entry.key;
+          account = entry.value;
+          break;
+        }
+      }
+    }
+    if (account == null) {
+      matchedKey = normalizedEmail;
+      account = _registeredAccounts[normalizedEmail];
+    }
+    if (matchedKey == null || account == null) return false;
 
-    _registeredAccounts[normalizedEmail] = _MockAccountData(
+    _registeredAccounts[matchedKey] = _MockAccountData(
       password: account.password,
       user: account.user.copyWith(isActive: isActive),
     );
 
     // Jika akun kasir yang sedang login dinonaktifkan, batalkan sesi
-    if (_currentUser?.email.toLowerCase() == normalizedEmail && !isActive) {
+    if (_currentUser?.email.toLowerCase() == account.user.email.toLowerCase() &&
+        !isActive) {
       _currentUser = null;
     }
 
     return true;
   }
 
-  /// Menghapus akun kasir dari sistem
+  /// Menghapus akun kasir dari sistem (mode uji terisolasi)
   @override
   Future<bool> deleteCashier({
     required String id,
@@ -590,7 +637,15 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    _registeredAccounts.remove(normalizedEmail);
+    String? matchedKey;
+    for (final entry in _registeredAccounts.entries) {
+      if (id.trim().isNotEmpty && entry.value.user.id == id.trim()) {
+        matchedKey = entry.key;
+        break;
+      }
+    }
+    matchedKey ??= normalizedEmail;
+    _registeredAccounts.remove(matchedKey);
     return true;
   }
 

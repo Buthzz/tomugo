@@ -607,7 +607,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Mode Uji — Belum tersimpan ke server'),
+        find.descendant(
+          of: find.byKey(const ValueKey('cashier_demo_mode_banner')),
+          matching: find.text('Mode Uji — Belum tersimpan ke server'),
+        ),
         findsOneWidget,
       );
     });

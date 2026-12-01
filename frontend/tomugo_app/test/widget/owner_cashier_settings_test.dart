@@ -126,7 +126,13 @@ void main() {
     );
     expect(find.text('Nomor HP'), findsOneWidget);
     expect(find.text('Kata sandi sementara'), findsNothing);
-    expect(find.text('Mode Uji — Belum tersimpan ke server'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cashier_demo_mode_banner')),
+        matching: find.text('Mode Uji — Belum tersimpan ke server'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text(
         'Akun kasir hanya memiliki akses ke Point of Sale (POS) & katalog tanpa informasi harga beli/modal.',

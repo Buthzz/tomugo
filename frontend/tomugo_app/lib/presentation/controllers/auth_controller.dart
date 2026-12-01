@@ -101,6 +101,7 @@ class AuthController extends ChangeNotifier {
     }
 
     _currentUser = session.user;
+    _cachedCashiers = [];
     if (_repository is AuthRepositoryImpl) {
       (_repository as AuthRepositoryImpl).restoreSession(
         session.user,
@@ -751,6 +752,9 @@ class AuthController extends ChangeNotifier {
 
   /// Set user aktif secara manual (untuk pengujian role switching / re-login)
   void setCurrentUser(AuthUser? user) {
+    if (_currentUser?.id != user?.id || _currentUser?.role != user?.role) {
+      _cachedCashiers = [];
+    }
     _currentUser = user;
     _persistSession(user);
     notifyListeners();
@@ -875,21 +879,25 @@ class AuthController extends ChangeNotifier {
 
   /// Memuat daftar akun kasir secara asynchronous
   Future<List<AuthUser>> loadCashiers() async {
+    _ensureOwnerCashierAccess();
     final list = await _repository.getCashiers();
     _cachedCashiers = list;
     notifyListeners();
     return list;
   }
 
-  /// Mendapatkan daftar akun kasir (Phase 5 / CRUD Kasir)
+  /// Mendapatkan daftar akun kasir dari cache memori (hanya fallback sinkron pada mode demo)
   List<AuthUser> getCashiers() {
-    if (_cachedCashiers.isNotEmpty) return _cachedCashiers;
+    if (isAuthenticated && !RouteGuard.canManageCashiers(userRole)) {
+      return const [];
+    }
+    if (_cachedCashiers.isNotEmpty) return List.unmodifiable(_cachedCashiers);
     if (_repository is MockAuthRepository) {
       final list = (_repository as MockAuthRepository).getCashiersSync();
       _cachedCashiers = list;
-      return list;
+      return List.unmodifiable(list);
     }
-    return [];
+    return const [];
   }
 
   void _ensureOwnerCashierAccess() {
