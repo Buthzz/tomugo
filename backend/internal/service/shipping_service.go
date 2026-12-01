@@ -390,7 +390,16 @@ func (s *shippingService) BookCourierShipment(ctx context.Context, orderID uuid.
 			originPostal = p
 		}
 	}
+	if originPostal == 0 {
+		originPostal = 69112
+	}
 	destPostal, _ := strconv.Atoi(strings.TrimSpace(order.DestinationPostalCode))
+	if destPostal == 0 {
+		destPostal = extractFiveDigitPostalCode(order.ShippingAddress)
+	}
+	if destPostal == 0 && (order.DestinationLatitude == 0 || order.DestinationLongitude == 0) {
+		destPostal = 60111
+	}
 
 	items := make([]shipping.BiteshipItem, 0, len(order.Items))
 	for _, it := range order.Items {
@@ -411,32 +420,41 @@ func (s *shippingService) BookCourierShipment(ctx context.Context, orderID uuid.
 		})
 	}
 
-	buyerName := order.BuyerName
+	originPhone := normalizeShipmentPhone(storePhone, "081234567890")
+	buyerName := strings.TrimSpace(order.BuyerName)
 	if buyerName == "" {
 		buyerName = "Pembeli TOMUGO"
 	}
-	buyerPhone := order.BuyerPhone
-	if buyerPhone == "" {
-		buyerPhone = "081200000000"
+	buyerPhone := normalizeShipmentPhone(order.BuyerPhone, "081200000000")
+
+	var destCoord *shipping.BiteshipCoordinate
+	if order.DestinationLatitude != 0 && order.DestinationLongitude != 0 {
+		destCoord = &shipping.BiteshipCoordinate{
+			Latitude:  order.DestinationLatitude,
+			Longitude: order.DestinationLongitude,
+		}
 	}
 
 	booked, err := s.biteshipClient.CreateShipmentOrder(ctx, shipping.CreateShipmentRequest{
-		ReferenceID:          order.OrderNumber,
-		OriginContactName:    storeName,
-		OriginContactPhone:   storePhone,
-		OriginAddress:        storeAddr,
-		OriginPostalCode:     originPostal,
-		DestinationName:      buyerName,
-		DestinationPhone:     buyerPhone,
-		DestinationAddress:   order.ShippingAddress,
-		DestinationPostal:    destPostal,
-		DestinationLatitude:  order.DestinationLatitude,
-		DestinationLongitude: order.DestinationLongitude,
-		CourierCompany:       courierCode,
-		CourierType:          serviceCode,
-		DeliveryType:         "now",
-		OrderNote:            req.OrderNote,
-		Items:                items,
+		ReferenceID:           order.OrderNumber,
+		ShipperContactName:    storeName,
+		ShipperContactPhone:   originPhone,
+		ShipperOrganization:   storeName,
+		OriginContactName:     storeName,
+		OriginContactPhone:    originPhone,
+		OriginAddress:         storeAddr,
+		OriginPostalCode:      originPostal,
+		DestinationName:       buyerName,
+		DestinationPhone:      buyerPhone,
+		DestinationEmail:      strings.TrimSpace(order.BuyerEmail),
+		DestinationAddress:    order.ShippingAddress,
+		DestinationPostal:     destPostal,
+		DestinationCoordinate: destCoord,
+		CourierCompany:        strings.ToLower(courierCode),
+		CourierType:           strings.ToLower(serviceCode),
+		DeliveryType:          "now",
+		OrderNote:             req.OrderNote,
+		Items:                 items,
 	})
 	if err != nil {
 		return nil, err
@@ -568,4 +586,35 @@ func (s *shippingService) UpdateOrderWaybill(ctx context.Context, orderID uuid.U
 	}
 
 	return s.orderRepo.FindByID(ctx, order.ID)
+}
+
+func normalizeShipmentPhone(raw, fallback string) string {
+	var digits strings.Builder
+	for _, r := range strings.TrimSpace(raw) {
+		if r >= '0' && r <= '9' {
+			digits.WriteRune(r)
+		}
+	}
+	res := digits.String()
+	if strings.HasPrefix(res, "62") && len(res) >= 11 {
+		res = "0" + res[2:]
+	}
+	if len(res) < 8 {
+		return fallback
+	}
+	return res
+}
+
+func extractFiveDigitPostalCode(text string) int {
+	tokens := strings.FieldsFunc(text, func(r rune) bool {
+		return r < '0' || r > '9'
+	})
+	for i := len(tokens) - 1; i >= 0; i-- {
+		if len(tokens[i]) == 5 && tokens[i][0] != '0' {
+			if code, err := strconv.Atoi(tokens[i]); err == nil {
+				return code
+			}
+		}
+	}
+	return 0
 }

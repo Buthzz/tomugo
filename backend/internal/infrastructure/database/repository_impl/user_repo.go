@@ -34,29 +34,38 @@ func (r *userRepo) pool() (*pgxpool.Pool, error) {
 	return p, nil
 }
 
+type userRowScanner interface {
+	Scan(dest ...any) error
+}
+
+const userSelectColumns = `id, COALESCE(google_id, ''), email, COALESCE(name, ''), COALESCE(avatar_url, ''), COALESCE(phone, ''), role, is_active, created_at, updated_at`
+
+func scanUser(row userRowScanner) (*entity.User, error) {
+	var u entity.User
+	var phone string
+	if err := row.Scan(
+		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
+	); err != nil {
+		return nil, err
+	}
+	u.Phone = phone
+	return &u, nil
+}
+
 func (r *userRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
 	p, err := r.pool()
 	if err != nil {
 		return nil, err
 	}
-	query := `
-		SELECT id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
-		FROM users
-		WHERE id = $1
-	`
-	var u entity.User
-	var phone string
-	scanErr := p.QueryRow(ctx, query, id).Scan(
-		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-	)
+	query := `SELECT ` + userSelectColumns + ` FROM users WHERE id = $1`
+	u, scanErr := scanUser(p.QueryRow(ctx, query, id))
 	if scanErr != nil {
 		if errors.Is(scanErr, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("gagal query FindByID: %w", scanErr)
 	}
-	u.Phone = phone
-	return &u, nil
+	return u, nil
 }
 
 func (r *userRepo) FindByEmail(ctx context.Context, email string) (*entity.User, error) {
@@ -64,24 +73,15 @@ func (r *userRepo) FindByEmail(ctx context.Context, email string) (*entity.User,
 	if err != nil {
 		return nil, err
 	}
-	query := `
-		SELECT id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
-		FROM users
-		WHERE email = $1
-	`
-	var u entity.User
-	var phone string
-	scanErr := p.QueryRow(ctx, query, email).Scan(
-		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-	)
+	query := `SELECT ` + userSelectColumns + ` FROM users WHERE email = $1`
+	u, scanErr := scanUser(p.QueryRow(ctx, query, email))
 	if scanErr != nil {
 		if errors.Is(scanErr, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("gagal query FindByEmail: %w", scanErr)
 	}
-	u.Phone = phone
-	return &u, nil
+	return u, nil
 }
 
 func (r *userRepo) FindByGoogleID(ctx context.Context, googleID string) (*entity.User, error) {
@@ -89,24 +89,15 @@ func (r *userRepo) FindByGoogleID(ctx context.Context, googleID string) (*entity
 	if err != nil {
 		return nil, err
 	}
-	query := `
-		SELECT id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
-		FROM users
-		WHERE google_id = $1
-	`
-	var u entity.User
-	var phone string
-	scanErr := p.QueryRow(ctx, query, googleID).Scan(
-		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-	)
+	query := `SELECT ` + userSelectColumns + ` FROM users WHERE google_id = $1`
+	u, scanErr := scanUser(p.QueryRow(ctx, query, googleID))
 	if scanErr != nil {
 		if errors.Is(scanErr, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("gagal query FindByGoogleID: %w", scanErr)
 	}
-	u.Phone = phone
-	return &u, nil
+	return u, nil
 }
 
 func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error) {
@@ -136,20 +127,15 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 				ELSE EXCLUDED.role
 			END,
 			updated_at = NOW()
-		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
+		RETURNING ` + userSelectColumns + `
 	`
-	var u entity.User
-	var phone string
-	scanErr := p.QueryRow(ctx, query,
+	u, scanErr := scanUser(p.QueryRow(ctx, query,
 		user.GoogleID, user.Email, user.Name, user.AvatarURL, user.Role, user.IsActive,
-	).Scan(
-		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-	)
+	))
 	if scanErr != nil {
 		return nil, fmt.Errorf("gagal UpsertFromGoogle: %w", scanErr)
 	}
-	u.Phone = phone
-	return &u, nil
+	return u, nil
 }
 
 func (r *userRepo) Update(ctx context.Context, user *entity.User) error {
@@ -179,7 +165,7 @@ func (r *userRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
 		return nil, err
 	}
 	query := `
-		SELECT id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
+		SELECT ` + userSelectColumns + `
 		FROM users
 		WHERE role = 'kasir'
 		ORDER BY created_at DESC
@@ -190,17 +176,13 @@ func (r *userRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
 	}
 	defer rows.Close()
 
-	var cashiers []*entity.User
+	cashiers := make([]*entity.User, 0)
 	for rows.Next() {
-		var u entity.User
-		var phone string
-		if scanErr := rows.Scan(
-			&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-		); scanErr != nil {
+		u, scanErr := scanUser(rows)
+		if scanErr != nil {
 			return nil, fmt.Errorf("gagal scan data kasir: %w", scanErr)
 		}
-		u.Phone = phone
-		cashiers = append(cashiers, &u)
+		cashiers = append(cashiers, u)
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
 		return nil, fmt.Errorf("error pada iterasi rows kasir: %w", rowsErr)
@@ -214,8 +196,8 @@ func (r *userRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*en
 		return nil, err
 	}
 	query := `
-		INSERT INTO users (id, google_id, email, name, phone, role, is_active)
-		VALUES (gen_random_uuid(), 'cashier-pending-' || $2, $2, $1, $3, 'kasir', true)
+		INSERT INTO users (id, google_id, email, name, avatar_url, phone, role, is_active)
+		VALUES (gen_random_uuid(), 'cashier-pending-' || $2, $2, $1, '', $3, 'kasir', true)
 		ON CONFLICT (email) DO UPDATE
 		SET
 			name = EXCLUDED.name,
@@ -224,18 +206,13 @@ func (r *userRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*en
 			is_active = true,
 			updated_at = NOW()
 		WHERE users.role <> 'pemilik'::user_role
-		RETURNING id, google_id, email, name, avatar_url, COALESCE(phone, ''), role, is_active, created_at, updated_at
+		RETURNING ` + userSelectColumns + `
 	`
-	var u entity.User
-	var phone string
-	scanErr := p.QueryRow(ctx, query, cashier.Name, cashier.Email, cashier.Phone).Scan(
-		&u.ID, &u.GoogleID, &u.Email, &u.Name, &u.AvatarURL, &phone, &u.Role, &u.IsActive, &u.CreatedAt, &u.UpdatedAt,
-	)
+	u, scanErr := scanUser(p.QueryRow(ctx, query, cashier.Name, cashier.Email, cashier.Phone))
 	if scanErr != nil {
 		return nil, fmt.Errorf("gagal CreateCashier: %w", scanErr)
 	}
-	u.Phone = phone
-	return &u, nil
+	return u, nil
 }
 
 func (r *userRepo) UpdateCashier(ctx context.Context, cashier *entity.User) error {
