@@ -17,11 +17,13 @@ import 'package:tomugo_app/data/models/product_model.dart';
 import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/fake_order_repository.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/data/repositories/shipping_repository_impl.dart';
 import 'package:tomugo_app/presentation/controllers/address_controller.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/cart_controller.dart';
 import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
+import 'package:tomugo_app/presentation/controllers/shipping_checkout_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/complete_profile_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
@@ -230,6 +232,8 @@ void main() {
     AuthLocalDataSource().disableAndResetForTesting();
     GuidedTourController().resetForTesting(autoStartEnabled: false);
     GoogleSignInHelper.testSignInOverride = null;
+    ShippingCheckoutController.testDefaultRepository =
+        ShippingRepositoryImpl(useRemoteShippingApi: false);
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
 
@@ -250,6 +254,7 @@ void main() {
   });
 
   tearDown(() {
+    ShippingCheckoutController.testDefaultRepository = null;
     AuthLocalDataSource().disableAndResetForTesting();
     GuidedTourController().resetForTesting(autoStartEnabled: false);
     GoogleSignInHelper.testSignInOverride = null;

@@ -390,7 +390,7 @@ void main() {
         );
         expect(find.textContaining('Data parsial'), findsOneWidget);
         expect(
-            find.textContaining('GET /api/v1/reports/sales'), findsOneWidget);
+            find.textContaining('persempit rentang tanggal'), findsOneWidget);
       },
     );
   });

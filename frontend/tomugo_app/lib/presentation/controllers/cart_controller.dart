@@ -598,6 +598,29 @@ class CartController extends ChangeNotifier {
     return updated;
   }
 
+  /// Mencatat atau mengubah nomor resi pengiriman kurir oleh Kasir/Owner (TMG-77, TMG-78)
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
+    String? notes,
+  }) async {
+    final updated = await _orderRepository.updateOrderWaybill(
+      orderId: orderId,
+      waybillNumber: waybillNumber,
+      courierName: courierName,
+      courierCode: courierCode,
+      notes: notes,
+      token: _authController.accessToken,
+    );
+    if (updated != null && _lastCreatedOrder?.id == orderId) {
+      _lastCreatedOrder = updated;
+    }
+    notifyListeners();
+    return updated;
+  }
+
   /// Mengambil daftar riwayat pesanan pembeli aktif
   Future<List<OrderModel>> getBuyerOrders() async {
     final uid = activeUserId;

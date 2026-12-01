@@ -328,4 +328,57 @@ class OrderRepositoryImpl implements OrderRepository {
       rethrow;
     }
   }
+
+  @override
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
+    String? notes,
+    String? token,
+  }) async {
+    if (_useFakeOnly) {
+      return _fallbackRepo.updateOrderWaybill(
+        orderId: orderId,
+        waybillNumber: waybillNumber,
+        courierName: courierName,
+        courierCode: courierCode,
+        notes: notes,
+      );
+    }
+
+    try {
+      final body = <String, dynamic>{
+        'waybill_number': waybillNumber.trim(),
+      };
+      if (courierName != null && courierName.trim().isNotEmpty) {
+        body['courier_name'] = courierName.trim();
+      }
+      if (courierCode != null && courierCode.trim().isNotEmpty) {
+        body['courier_code'] = courierCode.trim().toLowerCase();
+      }
+      if (notes != null && notes.trim().isNotEmpty) {
+        body['notes'] = notes.trim();
+      }
+
+      final response = await _apiClient.patch(
+        ApiConstants.storeOrderWaybill(orderId),
+        body: body,
+        headers: _buildHeaders(token, null),
+      );
+
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        final orderData = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data;
+        return OrderModel.fromJson(orderData, const []);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('OrderRepositoryImpl.updateOrderWaybill error: $e');
+      rethrow;
+    }
+  }
 }
