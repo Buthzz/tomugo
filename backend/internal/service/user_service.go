@@ -15,12 +15,23 @@ import (
 )
 
 type userService struct {
-	userRepo repository.UserRepository
+	userRepo   repository.UserRepository
+	mediaRepo  repository.MediaRepository
+	cdnBaseURL string
 }
 
 // NewUserService membuat implementasi UserUsecase.
 func NewUserService(userRepo repository.UserRepository) usecase.UserUsecase {
 	return &userService{userRepo: userRepo}
+}
+
+// NewUserServiceWithMedia membuat implementasi UserUsecase dengan dukungan auto-attach avatar R2.
+func NewUserServiceWithMedia(userRepo repository.UserRepository, mediaRepo repository.MediaRepository, cdnBaseURL string) usecase.UserUsecase {
+	return &userService{
+		userRepo:   userRepo,
+		mediaRepo:  mediaRepo,
+		cdnBaseURL: cdnBaseURL,
+	}
 }
 
 func (s *userService) GetProfile(ctx context.Context, userID uuid.UUID) (*response.UserResponse, error) {
@@ -58,6 +69,7 @@ func (s *userService) UpdateProfile(ctx context.Context, userID uuid.UUID, req r
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memperbarui profil pengguna", err)
 	}
+	attachTrackedMedia(ctx, s.mediaRepo, s.cdnBaseURL, user.AvatarURL)
 
 	res := response.FromUserEntity(user)
 	return &res, nil

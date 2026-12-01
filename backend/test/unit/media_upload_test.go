@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/domain/entity"
+	"tomugo/backend/internal/domain/repository"
 	"tomugo/backend/internal/dto/request"
 	"tomugo/backend/internal/handler/http/middleware"
 	v1 "tomugo/backend/internal/handler/http/v1"
@@ -89,11 +90,14 @@ func (m *mockMediaRepo) MarkDeleted(ctx context.Context, objectKey string) error
 
 type spyStorageService struct {
 	storage.StorageService
+	mu           sync.Mutex
 	deletedCalls []string
 }
 
 func (s *spyStorageService) DeleteFromBucket(ctx context.Context, bucket, key string) error {
+	s.mu.Lock()
 	s.deletedCalls = append(s.deletedCalls, bucket+"/"+key)
+	s.mu.Unlock()
 	return nil
 }
 
@@ -249,5 +253,130 @@ func TestMediaHandler_HTTPEndpointsAndRBAC(t *testing.T) {
 	setupRouter(entity.RoleOwner).ServeHTTP(recCleanOwner, reqCleanOwner)
 	if recCleanOwner.Code != http.StatusOK {
 		t.Fatalf("expected HTTP 200 for Owner on cleanup-orphans, got %d", recCleanOwner.Code)
+	}
+}
+
+type mockSimpleProductRepo struct {
+	products map[uuid.UUID]*entity.Product
+}
+
+func (m *mockSimpleProductRepo) Create(ctx context.Context, product *entity.Product) error {
+	if product.ID == uuid.Nil {
+		product.ID = uuid.New()
+	}
+	cp := *product
+	m.products[cp.ID] = &cp
+	return nil
+}
+
+func (m *mockSimpleProductRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Product, error) {
+	p, ok := m.products[id]
+	if !ok {
+		return nil, nil
+	}
+	cp := *p
+	return &cp, nil
+}
+
+func (m *mockSimpleProductRepo) FindAll(ctx context.Context, filter repository.ProductFilter) ([]entity.Product, int64, error) {
+	return nil, 0, nil
+}
+
+func (m *mockSimpleProductRepo) Update(ctx context.Context, product *entity.Product) error {
+	cp := *product
+	m.products[cp.ID] = &cp
+	return nil
+}
+
+func (m *mockSimpleProductRepo) Delete(ctx context.Context, id uuid.UUID) error {
+	return nil
+}
+
+func TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave(t *testing.T) {
+	mediaRepo := newMockMediaRepo()
+	baseStorage := storage.NewR2Storage(&config.R2Config{
+		AccountID:         "acc-123",
+		AccessKeyID:       "test-key",    // gitleaks:allow
+		SecretAccessKey:   "test-secret", // gitleaks:allow
+		BucketName:        "public-assets",
+		PrivateBucketName: "private-docs",
+		Endpoint:          "https://acc-123.r2.cloudflarestorage.com",
+		PublicURL:         "https://r2-tomugo.zenx.my.id",
+	})
+	spy := &spyStorageService{StorageService: baseStorage}
+
+	var clockMu sync.RWMutex
+	baseNow := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	mediaSvc := service.NewMediaServiceWithClock(mediaRepo, spy, func() time.Time {
+		clockMu.RLock()
+		defer clockMu.RUnlock()
+		return baseNow
+	})
+
+	// 1. Produk mengunggah gambar via presign-upload -> CreateProduct harus otomatis menandai ATTACHED
+	upAttached, err := mediaSvc.PresignUpload(context.Background(), uuid.New(), request.PresignUploadRequest{
+		AssetType:   entity.MediaAssetProduct,
+		ContentType: "image/webp",
+		SizeBytes:   120000,
+	})
+	if err != nil {
+		t.Fatalf("presign attached failed: %v", err)
+	}
+
+	prodRepo := &mockSimpleProductRepo{products: make(map[uuid.UUID]*entity.Product)}
+	prodSvc := service.NewProductServiceWithMedia(prodRepo, nil, mediaRepo, baseStorage.PublicBaseURL())
+	if _, err := prodSvc.CreateProduct(context.Background(), uuid.New(), request.CreateProductRequest{
+		Name:      "Beras Premium",
+		Category:  "Sembako",
+		ImageURL:  upAttached.PublicURL,
+		SellPrice: 70000,
+		BuyPrice:  62000,
+		Stock:     10,
+		Unit:      "karung",
+	}); err != nil {
+		t.Fatalf("CreateProduct auto-attach failed: %v", err)
+	}
+
+	recAttached, _ := mediaRepo.FindByObjectKey(context.Background(), upAttached.ObjectKey)
+	if recAttached == nil || recAttached.Status != entity.MediaStatusAttached {
+		t.Fatalf("expected product image to be auto-attached, got %+v", recAttached)
+	}
+
+	// 2. Satu file yatim (>24 jam) tetap PENDING dan harus dibersihkan oleh StartOrphanCleanupWorker
+	upOrphan, err := mediaSvc.PresignUpload(context.Background(), uuid.New(), request.PresignUploadRequest{
+		AssetType:   entity.MediaAssetProduct,
+		ContentType: "image/webp",
+		SizeBytes:   90000,
+	})
+	if err != nil {
+		t.Fatalf("presign orphan failed: %v", err)
+	}
+
+	// Majukan clock 26 jam secara thread-safe agar orphan stale
+	clockMu.Lock()
+	baseNow = baseNow.Add(26 * time.Hour)
+	clockMu.Unlock()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	service.StartOrphanCleanupWorker(ctx, 10*time.Millisecond, mediaSvc, func() bool { return true })
+
+	deadline := time.Now().Add(500 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		recOrphan, _ := mediaRepo.FindByObjectKey(context.Background(), upOrphan.ObjectKey)
+		if recOrphan != nil && recOrphan.Status == entity.MediaStatusDeleted {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+
+	recOrphan, _ := mediaRepo.FindByObjectKey(context.Background(), upOrphan.ObjectKey)
+	if recOrphan == nil || recOrphan.Status != entity.MediaStatusDeleted {
+		t.Fatalf("expected worker to mark stale orphan DELETED, got %+v", recOrphan)
+	}
+	recStillAttached, _ := mediaRepo.FindByObjectKey(context.Background(), upAttached.ObjectKey)
+	if recStillAttached == nil || recStillAttached.Status != entity.MediaStatusAttached {
+		t.Fatalf("expected attached media to survive cleanup worker, got %+v", recStillAttached)
 	}
 }
