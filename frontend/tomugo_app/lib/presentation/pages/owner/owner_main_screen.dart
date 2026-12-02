@@ -36,6 +36,15 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   late int _currentIndex;
   late int _tabBeforeTour;
   final GuidedTourTargetRegistry _tourRegistry = GuidedTourTargetRegistry();
+  final ValueNotifier<int> _summaryRefreshTrigger = ValueNotifier<int>(0);
+  final ValueNotifier<int> _reportRefreshTrigger = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _summaryRefreshTrigger.dispose();
+    _reportRefreshTrigger.dispose();
+    super.dispose();
+  }
 
   Set<TourRole> _allowedRolesFor(UserRole? role) {
     if (role == UserRole.cashier) {
@@ -102,6 +111,27 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
     setState(() {
       _currentIndex = index;
     });
+
+    final auth = AuthController();
+    final token = auth.accessToken?.trim();
+    if (!auth.isAuthenticated || token == null || token.isEmpty) {
+      return;
+    }
+
+    if (auth.userRole == UserRole.cashier) {
+      if (index == 1 && !PosController().isLoadingTransactions) {
+        PosController().loadTransactions(token: token);
+      }
+    } else {
+      if (index == 0) {
+        _summaryRefreshTrigger.value++;
+        if (!PosController().isLoadingTransactions) {
+          PosController().loadTransactions(token: token);
+        }
+      } else if (index == 3) {
+        _reportRefreshTrigger.value++;
+      }
+    }
   }
 
   void _replayGuidedTour() {
@@ -157,6 +187,7 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
               child: OwnerSummaryPage(
                 onNavigateToTab: _onTabSelected,
                 onOpenGuidedTour: _replayGuidedTour,
+                refreshTrigger: _summaryRefreshTrigger,
               ),
             ),
             // Tab 1: Barang & Stok
@@ -169,7 +200,9 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
               routeKey: '/owner/report',
               featureName: 'Laporan Penjualan & Laba Usaha',
               requiredRoleName: 'Pemilik Toko',
-              child: const OwnerReportPage(),
+              child: OwnerReportPage(
+                refreshTrigger: _reportRefreshTrigger,
+              ),
             ),
             // Tab 4: Profil Pemilik Toko
             ProfilePage(

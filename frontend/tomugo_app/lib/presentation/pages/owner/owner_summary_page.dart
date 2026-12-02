@@ -4,6 +4,9 @@ import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/order_model.dart';
+import '../../../../data/models/sales_report_model.dart';
+import '../../../../data/repositories/sales_report_repository_impl.dart';
+import '../../../../domain/repositories/sales_report_repository.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
 import '../../controllers/guided_tour_controller.dart';
@@ -19,11 +22,15 @@ import 'widgets/owner_header.dart';
 class OwnerSummaryPage extends StatefulWidget {
   final Function(int) onNavigateToTab;
   final VoidCallback? onOpenGuidedTour;
+  final SalesReportRepository? salesReportRepository;
+  final Listenable? refreshTrigger;
 
   const OwnerSummaryPage({
     super.key,
     required this.onNavigateToTab,
     this.onOpenGuidedTour,
+    this.salesReportRepository,
+    this.refreshTrigger,
   });
 
   @override
@@ -35,11 +42,18 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
   final ProductController _productController = ProductController();
   final PosController _posController = PosController();
   final CartController _cartController = CartController();
+  late final SalesReportRepository _salesReportRepository;
 
   List<OrderModel> _storeOrders = const [];
   bool _isLoadingOrders = false;
   bool _hasLoadedOrders = false;
   String? _ordersErrorMessage;
+
+  SalesReportSummary? _todaySalesReport;
+  bool _isLoadingTodayReport = false;
+  bool _hasLoadedTodayReport = false;
+  String? _todayReportErrorMessage;
+  int _lastObservedPosRevision = 0;
 
   static String _greetingPrefix(DateTime now) {
     final hour = now.hour;
@@ -52,11 +66,18 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
   @override
   void initState() {
     super.initState();
+    _salesReportRepository =
+        widget.salesReportRepository ?? SalesReportRepositoryImpl();
+    _lastObservedPosRevision = _posController.checkoutRevision;
+    _posController.addListener(_onPosControllerChanged);
+    widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_auth.isAuthenticated &&
           RouteGuard.hasPermission(_auth.userRole, '/owner/dashboard')) {
         unawaited(_loadStoreOrders());
+        unawaited(_loadTodaySalesReport());
         final token = _auth.accessToken;
         if (token != null &&
             token.isNotEmpty &&
@@ -66,6 +87,77 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
         }
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant OwnerSummaryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      oldWidget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
+      widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
+    }
+  }
+
+  @override
+  void dispose() {
+    _posController.removeListener(_onPosControllerChanged);
+    widget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
+    super.dispose();
+  }
+
+  void _onPosControllerChanged() {
+    if (!mounted) return;
+    if (_posController.checkoutRevision != _lastObservedPosRevision) {
+      _lastObservedPosRevision = _posController.checkoutRevision;
+      final token = _auth.accessToken;
+      if (token != null && token.trim().isNotEmpty) {
+        unawaited(_loadTodaySalesReport());
+      }
+    }
+  }
+
+  void _onExternalRefreshRequested() {
+    if (!mounted) return;
+    if (!_auth.isAuthenticated ||
+        !RouteGuard.hasPermission(_auth.userRole, '/owner/dashboard')) {
+      return;
+    }
+    unawaited(_loadTodaySalesReport());
+    unawaited(_loadStoreOrders());
+  }
+
+  Future<void> _loadTodaySalesReport() async {
+    final token = _auth.accessToken?.trim();
+    if (token == null || token.isEmpty) return;
+    if (!RouteGuard.canViewFinancialReports(_auth.userRole)) return;
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingTodayReport = true;
+      _todayReportErrorMessage = null;
+    });
+
+    try {
+      final today = SalesReportSummary.normalizeDate(DateTime.now());
+      final summary = await _salesReportRepository.getSalesReport(
+        startDate: today,
+        endDate: today,
+        token: token,
+      );
+      if (!mounted) return;
+      setState(() {
+        _todaySalesReport = summary;
+        _isLoadingTodayReport = false;
+        _hasLoadedTodayReport = true;
+        _todayReportErrorMessage = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _todayReportErrorMessage = e.toString().replaceFirst('Exception: ', '');
+        _isLoadingTodayReport = false;
+      });
+    }
   }
 
   Future<void> _loadStoreOrders() async {
@@ -96,10 +188,24 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
     final token = _auth.accessToken;
     await Future.wait([
       _loadStoreOrders(),
+      _loadTodaySalesReport(),
       if (token != null && token.isNotEmpty)
         _posController.loadTransactions(token: token),
       _productController.fetchCatalogProducts(forceRefresh: true),
     ]);
+  }
+
+  List<OrderModel> get _todayRecognizedOnlineOrders {
+    final now = DateTime.now();
+    return _storeOrders.where((o) {
+      if (!SalesReportSummary.isRevenueRecognizedOrderStatus(o.status)) {
+        return false;
+      }
+      final local = o.createdAt.toLocal();
+      return local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day;
+    }).toList(growable: false);
   }
 
   List<OrderModel> get _unprocessedOrders => _storeOrders
@@ -146,12 +252,49 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
         final paidCount =
             unprocessedOrders.where((o) => o.status == OrderStatus.paid).length;
 
-        final isSalesLoading = _posController.isLoadingTransactions &&
-            !_posController.hasLoadedTransactions &&
-            _posController.todayTransactionCount == 0;
-        final salesError = !_posController.hasLoadedTransactions &&
-                _posController.todayTransactionCount == 0
-            ? _posController.lastErrorMessage
+        final todayOnlineOrders = _todayRecognizedOnlineOrders;
+        final fallbackOnlineRevenue = todayOnlineOrders.fold<int>(
+          0,
+          (sum, order) => sum + order.subtotal,
+        );
+        final fallbackPosCount = _posController.todayTransactionCount;
+        final fallbackOnlineCount = todayOnlineOrders.length;
+        final fallbackTotalRevenue =
+            _posController.todayTotalSales + fallbackOnlineRevenue;
+        final fallbackTotalCount = fallbackPosCount + fallbackOnlineCount;
+
+        final hasServerTodayReport = _todaySalesReport != null;
+        final displayTodayRevenue = hasServerTodayReport
+            ? _todaySalesReport!.totalRevenue
+            : fallbackTotalRevenue;
+        final String displayTodaySubtitle;
+        if (hasServerTodayReport) {
+          displayTodaySubtitle = _todaySalesReport!.totalTransactions == 0
+              ? '0 transaksi selesai'
+              : _todaySalesReport!.transactionBreakdownLabel;
+        } else if (fallbackTotalCount == 0) {
+          displayTodaySubtitle = '0 transaksi selesai';
+        } else if (fallbackPosCount > 0 && fallbackOnlineCount > 0) {
+          displayTodaySubtitle =
+              '$fallbackTotalCount transaksi selesai ($fallbackPosCount POS · $fallbackOnlineCount online)';
+        } else if (fallbackOnlineCount > 0) {
+          displayTodaySubtitle = '$fallbackOnlineCount pesanan online selesai';
+        } else {
+          displayTodaySubtitle = '$fallbackPosCount transaksi selesai';
+        }
+
+        final isSalesLoading = (_isLoadingTodayReport &&
+                !_hasLoadedTodayReport &&
+                fallbackTotalCount == 0) ||
+            (_posController.isLoadingTransactions &&
+                !_posController.hasLoadedTransactions &&
+                !hasServerTodayReport &&
+                fallbackTotalCount == 0);
+        final salesError = !hasServerTodayReport && fallbackTotalCount == 0
+            ? (_todayReportErrorMessage ??
+                (!_posController.hasLoadedTransactions
+                    ? _posController.lastErrorMessage
+                    : null))
             : null;
 
         return Scaffold(
@@ -181,14 +324,23 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
                       children: [
                         // Tombol Buka Kasir (Navigasi Mandiri dengan Tombol Kembali / Phase 4)
                         ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(
+                          onPressed: () async {
+                            await Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => const PosCashierPage(
                                   showBackButton: true,
                                 ),
                               ),
                             );
+                            if (!mounted) return;
+                            unawaited(_loadTodaySalesReport());
+                            unawaited(_loadStoreOrders());
+                            final token = _auth.accessToken;
+                            if (token != null && token.isNotEmpty) {
+                              unawaited(
+                                _posController.loadTransactions(token: token),
+                              );
+                            }
                           },
                           icon:
                               const Icon(Icons.point_of_sale_rounded, size: 20),
@@ -209,108 +361,154 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Kartu Penjualan Hari Ini (Dinamis dari PosController)
-                        Container(
-                          key: GuidedTourScope.keyOf(
-                            context,
-                            TourTargetId.ownerSummarySalesCard,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Penjualan hari ini',
-                                style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 13),
-                              ),
-                              const SizedBox(height: 6),
-                              if (isSalesLoading) ...[
-                                const Row(
+                        // Kartu Penjualan Hari Ini (Live dari GET /api/v1/reports/sales + POS & Pesanan Online)
+                        InkWell(
+                          onTap: () => widget.onNavigateToTab(3),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            key: GuidedTourScope.keyOf(
+                              context,
+                              TourTargetId.ownerSummarySalesCard,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Expanded(
+                                    const Expanded(
                                       child: Text(
-                                        'Memuat transaksi hari ini...',
-                                        maxLines: 2,
+                                        'Penjualan hari ini',
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.textSecondary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                            color: AppColors.textSecondary,
+                                            fontSize: 13),
                                       ),
                                     ),
+                                    if (!isSalesLoading &&
+                                        salesError == null) ...[
+                                      const SizedBox(width: 8),
+                                      const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            'Lihat laporan',
+                                            style: TextStyle(
+                                              color: AppColors.primary,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          SizedBox(width: 2),
+                                          Icon(
+                                            Icons.chevron_right_rounded,
+                                            size: 16,
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ],
                                 ),
-                              ] else if (salesError != null) ...[
-                                const Text(
-                                  'Gagal memuat penjualan hari ini',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.danger,
+                                const SizedBox(height: 6),
+                                if (isSalesLoading) ...[
+                                  const Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Memuat transaksi hari ini...',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: AppColors.textSecondary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  salesError,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
+                                ] else if (salesError != null) ...[
+                                  const Text(
+                                    'Gagal memuat penjualan hari ini',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.danger,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton.icon(
-                                  onPressed: () {
-                                    final token = _auth.accessToken;
-                                    if (token != null && token.isNotEmpty) {
-                                      _posController.loadTransactions(
-                                          token: token);
-                                    }
-                                  },
-                                  icon: const Icon(Icons.refresh_rounded,
-                                      size: 16),
-                                  label: const Text('Muat Ulang'),
-                                  style: TextButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: const Size(0, 32),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                ),
-                              ] else ...[
-                                Text(
-                                  _posController.formattedTodayTotalSales,
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${_posController.todayTransactionCount} transaksi selesai',
-                                  style: const TextStyle(
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    salesError,
+                                    style: const TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 13),
-                                ),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      unawaited(_loadTodaySalesReport());
+                                      final token = _auth.accessToken;
+                                      if (token != null && token.isNotEmpty) {
+                                        unawaited(
+                                          _posController.loadTransactions(
+                                            token: token,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 16),
+                                    label: const Text('Muat Ulang'),
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 32),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ] else ...[
+                                  Text(
+                                    SalesReportSummary.formatRupiah(
+                                      displayTodayRevenue,
+                                    ),
+                                    key: const ValueKey(
+                                        'owner_today_sales_amount'),
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    displayTodaySubtitle,
+                                    key: const ValueKey(
+                                        'owner_today_sales_subtitle'),
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),

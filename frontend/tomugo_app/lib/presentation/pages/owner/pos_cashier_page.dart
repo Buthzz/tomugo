@@ -179,7 +179,34 @@ class _PosCashierPageState extends State<PosCashierPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
+                InkWell(
+                  key: const ValueKey('pos_today_sales_refresh_button'),
+                  onTap: _posController.isLoadingTransactions
+                      ? null
+                      : () => _posController.loadTransactions(
+                            token: AuthController().accessToken,
+                          ),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: _posController.isLoadingTransactions
+                        ? const SizedBox(
+                            width: 13,
+                            height: 13,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.8,
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.refresh_rounded,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 InkWell(
                   key: const ValueKey('pos_tx_history_button'),
                   onTap: _openTransactionHistorySheet,
@@ -1485,7 +1512,14 @@ class _PosTransactionHistorySheet extends StatelessWidget {
                       final tx = txs[idx];
                       return InkWell(
                         borderRadius: BorderRadius.circular(12),
-                        onTap: () => ReceiptDialog.show(context, tx),
+                        onTap: () async {
+                          final detailedTx = await pos.getTransactionDetail(
+                            tx,
+                            token: auth.accessToken,
+                          );
+                          if (!context.mounted) return;
+                          ReceiptDialog.show(context, detailedTx);
+                        },
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(

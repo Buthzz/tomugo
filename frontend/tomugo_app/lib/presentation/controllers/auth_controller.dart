@@ -13,6 +13,7 @@ import '../../data/repositories/auth_repository_impl.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'guided_tour_controller.dart';
+import 'pos_controller.dart';
 
 class AuthController extends ChangeNotifier {
   static final AuthController _instance = AuthController._internal();
@@ -730,6 +731,7 @@ class AuthController extends ChangeNotifier {
   /// Keluar dari sesi
   Future<void> logout() async {
     GuidedTourController().stopActiveSession();
+    PosController().resetDemoData();
     if (_repository is! MockAuthRepository) {
       unawaited(GoogleSignInHelper.signOutQuietly());
     }

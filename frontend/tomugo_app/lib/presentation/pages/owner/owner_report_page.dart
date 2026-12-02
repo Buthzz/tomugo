@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/sales_report_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/pos_controller.dart';
 import '../../controllers/sales_report_controller.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../auth/access_denied_page.dart';
@@ -18,24 +20,34 @@ import 'widgets/owner_sales_charts.dart';
 /// ke peran Kasir atau Pembeli.
 class OwnerReportPage extends StatefulWidget {
   final SalesReportController? controller;
+  final Listenable? refreshTrigger;
 
-  const OwnerReportPage({super.key, this.controller});
+  const OwnerReportPage({
+    super.key,
+    this.controller,
+    this.refreshTrigger,
+  });
 
   @override
   State<OwnerReportPage> createState() => _OwnerReportPageState();
 }
 
 class _OwnerReportPageState extends State<OwnerReportPage> {
+  final PosController _posController = PosController();
   late final SalesReportController _controller;
   late final bool _ownsController;
   bool _hasTriggeredInitialLoad = false;
+  int _lastObservedPosRevision = 0;
 
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? SalesReportController();
+    _lastObservedPosRevision = _posController.checkoutRevision;
     _controller.addListener(_onControllerChanged);
+    _posController.addListener(_onPosControllerChanged);
+    widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_hasTriggeredInitialLoad) {
@@ -45,13 +57,44 @@ class _OwnerReportPageState extends State<OwnerReportPage> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant OwnerReportPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      oldWidget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
+      widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
+    }
+  }
+
   void _onControllerChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onPosControllerChanged() {
+    if (!mounted) return;
+    if (_posController.checkoutRevision != _lastObservedPosRevision) {
+      _lastObservedPosRevision = _posController.checkoutRevision;
+      final today = SalesReportSummary.normalizeDate(DateTime.now());
+      if (!_controller.endDate.isBefore(today) &&
+          _controller.canAccessReport &&
+          !_controller.isLoading) {
+        unawaited(_controller.loadReport());
+      }
+    }
+  }
+
+  void _onExternalRefreshRequested() {
+    if (!mounted) return;
+    if (_controller.canAccessReport && !_controller.isLoading) {
+      unawaited(_controller.loadReport());
+    }
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onControllerChanged);
+    _posController.removeListener(_onPosControllerChanged);
+    widget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
     if (_ownsController) {
       _controller.dispose();
     }
