@@ -2,6 +2,15 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.2 / Backend 1.2.1] - 2026-12-02
+
+### Added
+- Backend publik `/`, `/privacy`, & `/terms` (`docs_handler.go`, `router.go`) untuk kebutuhan Google Auth Platform *Branding* & publikasi *In Production*.
+- `AuthUser.createdAt` (disinkronkan dari respons backend `created_at`) untuk membedakan akun baru vs akun lama secara akurat.
+
+### Changed
+- `GuidedTourController`: panduan otomatis hanya tampil untuk akun baru (<= 24 jam) atau ketika ada versi fitur/menu baru untuk role tersebut; akun lama tidak lagi mendapat popup otomatis setiap install/login baru dan tetap dapat membuka panduan secara opsional dari Profil/Pengaturan.
+
 ## [2.2.1 / Backend 1.2.0] - 2026-12-02
 
 ### Fixed

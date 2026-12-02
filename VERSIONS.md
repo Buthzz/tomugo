@@ -8,8 +8,8 @@ Berkas ini merupakan sumber pencatatan resmi (*single local source of truth*) un
 
 | Komponen | Versi Aktif | Build / Tag | Lokasi Sumber Kode |
 | :--- | :--- | :--- | :--- |
-| **Frontend (`tomugo_app`)** | `2.2.1` | `2007` (`2.2.1+2007`) | [`pubspec.yaml`](frontend/tomugo_app/pubspec.yaml) & [`app_config.dart`](frontend/tomugo_app/lib/core/config/app_config.dart) |
-| **Backend (`tomugo-backend`)** | `1.2.0` | `APP_VERSION` / default `1.2.0` | [`health_handler.go`](backend/internal/handler/http/v1/health_handler.go) & [`openapi.yaml`](backend/docs/openapi.yaml) |
+| **Frontend (`tomugo_app`)** | `2.2.2` | `2008` (`2.2.2+2008`) | [`pubspec.yaml`](frontend/tomugo_app/pubspec.yaml) & [`app_config.dart`](frontend/tomugo_app/lib/core/config/app_config.dart) |
+| **Backend (`tomugo-backend`)** | `1.2.1` | `APP_VERSION` / default `1.2.1` | [`health_handler.go`](backend/internal/handler/http/v1/health_handler.go) & [`openapi.yaml`](backend/docs/openapi.yaml) |
 
 ---
 
@@ -32,6 +32,7 @@ Berkas ini merupakan sumber pencatatan resmi (*single local source of truth*) un
 
 | Tanggal | Frontend | Backend | Ringkasan Perubahan |
 | :--- | :--- | :--- | :--- |
+| 2026-12-02 | `2.2.2+2008` | `1.2.1` | Aturan cerdas auto-start Guided Tour (muncul otomatis hanya untuk akun baru <= 24 jam atau saat ada fitur/menu baru pada role, opsional via Profil/Pengaturan untuk akun lama) serta halaman publik `/`, `/privacy`, `/terms` untuk Branding & Publish App OAuth. |
 | 2026-12-02 | `2.2.1+2007` | `1.2.0` | Koreksi `AppConfig.googleServerClientId` ke Web Client ID Google Cloud Console aktual (`...-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1...`), perbaikan pemetaan error `12502`, dan guard anti-double sign-in di `GoogleSignInHelper`. |
 | 2026-12-02 | `2.2.0+2006` | `1.2.0` | Registrasi Google OAuth sembarang email otomatis masuk database dengan role default `pembeli`, prioritas role tersimpan di DB, halaman/tab Owner **Semua Akun & Atur Role** (`GET /api/v1/users`, `PATCH /api/v1/users/:id/role`), dan eliminasi total sisa kode `PPL-*` menjadi kanonikal `TMG-*`. |
 | 2026-12-02 | `2.1.0+2005` | `1.1.0` | Pembersihan berkas kosong/sampah (`swagger`, `scratch`, `.editorconfig`), konfigurasi signing multi-dev SHA-1, pencatatan versi lokal (`VERSIONS.md`), dan tampilan versi Frontend & Backend live pada dialog Tentang Aplikasi. |
