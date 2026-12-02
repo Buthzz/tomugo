@@ -25,12 +25,14 @@ class PosController extends ChangeNotifier {
   bool _isLoadingTransactions = false;
   bool _hasLoadedTransactions = false;
   String? _lastErrorMessage;
+  int _checkoutRevision = 0;
 
   List<CartItemModel> get cartItems => List.unmodifiable(_cart);
   List<TransactionModel> get transactions => List.unmodifiable(_transactions);
   bool get isLoadingTransactions => _isLoadingTransactions;
   bool get hasLoadedTransactions => _hasLoadedTransactions;
   String? get lastErrorMessage => _lastErrorMessage;
+  int get checkoutRevision => _checkoutRevision;
 
   int get totalCartPrice => _cart.fold(0, (sum, item) => sum + item.subtotal);
 
@@ -40,10 +42,11 @@ class PosController extends ChangeNotifier {
   String get formattedTotalCartPrice =>
       ProductModel.formatRupiah(totalCartPrice);
 
-  /// Daftar transaksi POS yang terjadi pada tanggal hari ini (waktu lokal).
+  /// Daftar transaksi POS sah (non-cancelled) yang terjadi pada tanggal hari ini (waktu lokal).
   List<TransactionModel> get todayTransactions {
     final now = DateTime.now();
     return _transactions.where((tx) {
+      if (!tx.isRecognizedSale) return false;
       final local = tx.timestamp.toLocal();
       return local.year == now.year &&
           local.month == now.month &&
@@ -167,6 +170,7 @@ class PosController extends ChangeNotifier {
       _transactions.removeWhere((existing) => existing.id == tx.id);
       _transactions.insert(0, tx);
       _hasLoadedTransactions = true;
+      _checkoutRevision++;
       _cart.clear();
       notifyListeners();
       return tx;
@@ -226,28 +230,88 @@ class PosController extends ChangeNotifier {
     );
 
     _transactions.insert(0, tx);
+    _checkoutRevision++;
     _cart.clear();
     notifyListeners();
     return tx;
   }
 
-  /// Memuat riwayat transaksi dari backend API
+  /// Mengambil detail lengkap nota transaksi (termasuk daftar item) dari backend API.
+  Future<TransactionModel> getTransactionDetail(
+    TransactionModel tx, {
+    String? token,
+  }) async {
+    if (tx.items.isNotEmpty || token == null || token.trim().isEmpty) {
+      return tx;
+    }
+
+    final lookupKey = (tx.backendId != null && tx.backendId!.trim().isNotEmpty)
+        ? tx.backendId!.trim()
+        : tx.id.trim();
+    if (lookupKey.isEmpty) return tx;
+
+    try {
+      final detailed = await _txRepo.getTransactionById(
+        lookupKey,
+        token: token,
+      );
+      if (detailed != null) {
+        final idx = _transactions.indexWhere((e) => e.id == tx.id);
+        if (idx != -1) {
+          _transactions[idx] = detailed;
+          notifyListeners();
+        }
+        return detailed;
+      }
+    } catch (_) {
+      // Tetap tampilkan ringkasan transaksi yang tersedia jika detail gagal dimuat.
+    }
+    return tx;
+  }
+
+  /// Memuat riwayat transaksi dari backend API dengan paginasi aman untuk transaksi hari ini.
   Future<List<TransactionModel>> loadTransactions({
     String? token,
-    int limit = 50,
+    int limit = 100,
+    int maxPages = 5,
   }) async {
     _isLoadingTransactions = true;
     _lastErrorMessage = null;
     notifyListeners();
     try {
-      final list = await _txRepo.getTransactions(limit: limit, token: token);
+      final now = DateTime.now();
+      final todayStart = DateTime(now.year, now.month, now.day);
       final seen = <String>{};
-      _transactions.clear();
-      for (final tx in list) {
-        if (seen.add(tx.id)) {
-          _transactions.add(tx);
+      final fetched = <TransactionModel>[];
+
+      for (int page = 1; page <= maxPages; page++) {
+        final list = await _txRepo.getTransactions(
+          page: page,
+          limit: limit,
+          token: token,
+        );
+        int addedInPage = 0;
+        for (final tx in list) {
+          if (seen.add(tx.id)) {
+            fetched.add(tx);
+            addedInPage++;
+          }
+        }
+
+        if (list.length < limit || addedInPage == 0) {
+          break;
+        }
+
+        // Hentikan paginasi bila transaksi terakhir pada halaman ini sudah lebih lama dari hari ini.
+        final oldestInPage = list.last.timestamp.toLocal();
+        if (oldestInPage.isBefore(todayStart)) {
+          break;
         }
       }
+
+      _transactions
+        ..clear()
+        ..addAll(fetched);
       _hasLoadedTransactions = true;
     } catch (e) {
       _lastErrorMessage = e.toString().replaceFirst('Exception: ', '').trim();

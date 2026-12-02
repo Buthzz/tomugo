@@ -1,5 +1,6 @@
 // Model data profil dan informasi toko TOMUGO
 import 'package:flutter/foundation.dart';
+import '../../core/utils/r2_url_helper.dart';
 
 @immutable
 class StoreModel {
@@ -38,7 +39,7 @@ class StoreModel {
       operatingHours:
           (json['operating_hours'] ?? defaultOperatingHours).toString(),
       description: (json['description'] ?? defaultStoreDescription).toString(),
-      logoUrl: json['logo_url'] as String?,
+      logoUrl: R2UrlHelper.normalizePublicUrl(json['logo_url'] as String?),
     );
   }
 

@@ -1,3 +1,5 @@
+import '../../core/utils/r2_url_helper.dart';
+
 /// Model data produk / barang inventaris Tomugo (TMG-23, TMG-45)
 class ProductModel {
   final String id;
@@ -130,8 +132,9 @@ class ProductModel {
       stock: _parseInt(stockRaw, 0),
       iconName: json['icon_name'] as String?,
       category: (json['category'] as String?) ?? 'Sembako',
-      imagePath:
-          (json['image_path'] as String?) ?? (json['image_url'] as String?),
+      imagePath: R2UrlHelper.normalizePublicUrl(
+        (json['image_path'] as String?) ?? (json['image_url'] as String?),
+      ),
     );
   }
 }

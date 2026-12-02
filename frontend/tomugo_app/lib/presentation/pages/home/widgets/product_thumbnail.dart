@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/r2_url_helper.dart';
 import '../../../../data/models/product_model.dart';
 
 /// Komponen gambar produk reusable untuk Katalog & Detail Produk Pembeli serta Form Owner (TMG-44, TMG-135).
@@ -53,7 +54,7 @@ class ProductThumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool hasPreviewBytes =
         previewBytes != null && previewBytes!.isNotEmpty;
-    final String? rawPath = product.imagePath?.trim();
+    final String? rawPath = R2UrlHelper.normalizePublicUrl(product.imagePath);
     final bool hasValidPath = rawPath != null && rawPath.isNotEmpty;
 
     Widget content;
