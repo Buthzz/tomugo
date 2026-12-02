@@ -717,11 +717,22 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 	buyerTok, _ := tokenSvc.GenerateAccessToken(buyer)
 	otherBuyerTok, _ := tokenSvc.GenerateAccessToken(otherBuyer)
 
-	// 1. Health & Scalar/OpenAPI Endpoints (/health dan /healthz + sinkronisasi container OpenAPI)
+	// 1. Health & Scalar/OpenAPI Endpoints (/health dan /healthz + sinkronisasi container OpenAPI + versi lokal)
+	versionsMD, err := os.ReadFile("../../../VERSIONS.md")
+	if err != nil {
+		t.Fatalf("failed reading VERSIONS.md: %v", err)
+	}
 	for _, p := range []string{"/health", "/healthz"} {
 		rec := doJSONReq(router, http.MethodGet, p, "", nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected 200 on %s, got %d", p, rec.Code)
+		}
+		var env map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &env)
+		dataMap, _ := env["data"].(map[string]any)
+		ver, _ := dataMap["version"].(string)
+		if ver == "" || !bytes.Contains(versionsMD, []byte(ver)) {
+			t.Fatalf("expected %s version %q recorded in VERSIONS.md", p, ver)
 		}
 	}
 	backendSpec, err := os.ReadFile("../../docs/openapi.yaml")

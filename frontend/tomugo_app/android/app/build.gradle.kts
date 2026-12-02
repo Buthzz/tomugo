@@ -1,8 +1,40 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun resolveSigningValue(propKey: String, envKey: String): String? {
+    val propVal = keystoreProperties.getProperty(propKey)?.trim()
+    if (!propVal.isNullOrEmpty()) return propVal
+    val envVal = System.getenv(envKey)?.trim()
+    return if (!envVal.isNullOrEmpty()) envVal else null
+}
+
+val teamDebugStorePath = System.getenv("TOMUGO_DEBUG_STORE_FILE")?.trim()
+val teamDebugStoreFile = when {
+    !teamDebugStorePath.isNullOrEmpty() && file(teamDebugStorePath).exists() -> file(teamDebugStorePath)
+    file("debug.keystore").exists() -> file("debug.keystore")
+    else -> null
+}
+
+val releaseStorePath = resolveSigningValue("storeFile", "TOMUGO_UPLOAD_STORE_FILE")
+val releaseStorePassword = resolveSigningValue("storePassword", "TOMUGO_UPLOAD_STORE_PASSWORD")
+val releaseKeyAlias = resolveSigningValue("keyAlias", "TOMUGO_UPLOAD_KEY_ALIAS")
+val releaseKeyPassword = resolveSigningValue("keyPassword", "TOMUGO_UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = !releaseStorePath.isNullOrEmpty() &&
+    !releaseStorePassword.isNullOrEmpty() &&
+    !releaseKeyAlias.isNullOrEmpty() &&
+    !releaseKeyPassword.isNullOrEmpty() &&
+    rootProject.file(releaseStorePath).exists()
 
 android {
     namespace = "id.tomugo.app"
@@ -29,11 +61,33 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        getByName("debug") {
+            if (teamDebugStoreFile != null) {
+                storeFile = teamDebugStoreFile
+                storePassword = System.getenv("TOMUGO_DEBUG_STORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("TOMUGO_DEBUG_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("TOMUGO_DEBUG_KEY_PASSWORD") ?: "android"
+            }
+        }
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                // Fallback ke debug keystore hanya untuk pengujian lokal bila key.properties produksi belum disiapkan.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
