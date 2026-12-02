@@ -757,6 +757,12 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed reading VERSIONS.md: %v", err)
 	}
+	for _, p := range []string{"/", "/privacy", "/terms"} {
+		rec := doJSONReq(router, http.MethodGet, p, "", nil)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "TOMUGO") {
+			t.Fatalf("expected 200 HTML page on %s, got %d", p, rec.Code)
+		}
+	}
 	for _, p := range []string{"/health", "/healthz"} {
 		rec := doJSONReq(router, http.MethodGet, p, "", nil)
 		if rec.Code != http.StatusOK {

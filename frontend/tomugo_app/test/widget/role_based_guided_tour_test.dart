@@ -736,5 +736,52 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      '13. Akun lama tanpa fitur baru tidak auto-start tour namun tetap bisa dibuka manual dari Profil',
+      (tester) async {
+        configureViewport(tester);
+
+        // Akun Pembeli lama (dibuat 10 hari lalu, setelah rilis fitur Pembeli Nov 20) -> tidak auto-start
+        final oldBuyer = AuthUser(
+          id: 'usr-old-buyer-1',
+          email: 'old.buyer@gmail.com',
+          name: 'Pembeli Lama',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          createdAt: DateTime.now().toUtc().subtract(const Duration(days: 10)),
+        );
+        authController.setCurrentUser(oldBuyer);
+        await tester.pumpWidget(buildApp(const BuyerMainScreen()));
+        await tester.pumpAndSettle();
+        expect(tourController.isActive, isFalse);
+
+        // Klik panduan manual dari Profil tetap menampilkan tour
+        final manualStarted = await tourController.startManualReplay(
+          allowedShellRoles: const {TourRole.buyer},
+        );
+        await tester.pumpAndSettle();
+        expect(manualStarted, isTrue);
+        expect(tourController.isActive, isTrue);
+        expect(tourController.activeRole, TourRole.buyer);
+        tourController.stopActiveSession();
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        // Akun Pembeli baru (< 24 jam) tetap auto-start 1x
+        final brandNewBuyer = AuthUser(
+          id: 'usr-new-buyer-1',
+          email: 'new.buyer@gmail.com',
+          name: 'Pembeli Baru',
+          role: UserRole.buyer,
+          isProfileComplete: true,
+          createdAt: DateTime.now().toUtc().subtract(const Duration(hours: 2)),
+        );
+        authController.setCurrentUser(brandNewBuyer);
+        await tester.pumpWidget(buildApp(const BuyerMainScreen()));
+        await tester.pumpAndSettle();
+        expect(tourController.isActive, isTrue);
+        expect(tourController.activeRole, TourRole.buyer);
+      },
+    );
   });
 }
