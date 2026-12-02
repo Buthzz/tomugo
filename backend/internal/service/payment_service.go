@@ -109,7 +109,7 @@ func (s *paymentServiceImpl) ProcessCallback(ctx context.Context, payload reques
 		if order != nil {
 			switch payload.ResultCode {
 			case "00":
-				// Transaksi Berhasil (Settlement/Paid) -> Otomatis mutasi status ke 'paid' (PPL-20 / TMG-62)
+				// Transaksi Berhasil (Settlement/Paid) -> Otomatis mutasi status ke 'paid' (TMG-62)
 				if order.Status == entity.OrderStatusPendingPayment {
 					note := fmt.Sprintf("Pembayaran online terverifikasi otomatis via Duitku (Ref: %s)", payload.Reference)
 					if err := s.orderRepo.UpdateStatus(ctx, order.ID, entity.OrderStatusPaid, note); err != nil {

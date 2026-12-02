@@ -27,7 +27,7 @@ func NewOrderHandler(orderUsecase usecase.OrderUsecase) *OrderHandler {
 	return &OrderHandler{orderUsecase: orderUsecase}
 }
 
-// CreateOrder menangani POST /api/v1/orders (Pembuatan pesanan online oleh pembeli - TMG-58 / PPL-14).
+// CreateOrder menangani POST /api/v1/orders (Pembuatan pesanan online oleh pembeli - TMG-58).
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	buyerID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {
@@ -55,7 +55,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	pkgResponse.Created(c, "pesanan belanja berhasil dibuat", response.FromOrderEntityToResponse(order))
 }
 
-// ListBuyerOrders menangani GET /api/v1/orders (Riwayat belanja pembeli terurut terbaru - PPL-14, PPL-15).
+// ListBuyerOrders menangani GET /api/v1/orders (Riwayat belanja pembeli terurut terbaru - TMG-58, TMG-59).
 func (h *OrderHandler) ListBuyerOrders(c *gin.Context) {
 	buyerID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {
@@ -100,7 +100,7 @@ func (h *OrderHandler) ListBuyerOrders(c *gin.Context) {
 	})
 }
 
-// GetOrderDetail menangani GET /api/v1/orders/:id (Detail pesanan pembeli & toko - PPL-14, PPL-15).
+// GetOrderDetail menangani GET /api/v1/orders/:id (Detail pesanan pembeli & toko - TMG-58, TMG-59).
 func (h *OrderHandler) GetOrderDetail(c *gin.Context) {
 	userID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {
@@ -135,7 +135,7 @@ func (h *OrderHandler) GetOrderDetail(c *gin.Context) {
 	pkgResponse.OK(c, "detail data pesanan berhasil dimuat", response.FromOrderEntityToResponse(order))
 }
 
-// ListStoreOrders menangani GET /api/v1/orders/store (Daftar pesanan toko & filter perlu diantar desa - PPL-16, PPL-17).
+// ListStoreOrders menangani GET /api/v1/orders/store (Daftar pesanan toko & filter perlu diantar desa - TMG-59).
 func (h *OrderHandler) ListStoreOrders(c *gin.Context) {
 	filter := request.StoreOrderFilter{
 		Page:  1,
@@ -185,7 +185,7 @@ func (h *OrderHandler) ListStoreOrders(c *gin.Context) {
 	})
 }
 
-// UpdateOrderStatus menangani PATCH /api/v1/orders/store/:id/status (Kasir memproses pesanan dan mutasi status - PPL-16, PPL-17).
+// UpdateOrderStatus menangani PATCH /api/v1/orders/store/:id/status (Kasir memproses pesanan dan mutasi status - TMG-59).
 func (h *OrderHandler) UpdateOrderStatus(c *gin.Context) {
 	userID, err := middleware.GetUserIDFromContext(c)
 	if err != nil {

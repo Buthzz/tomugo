@@ -175,6 +175,23 @@ func (m *mockUserRepoForTx) DeleteCashier(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
+func (m *mockUserRepoForTx) FindAll(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		list = append(list, u)
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForTx) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	if u, exists := m.users[id]; exists {
+		u.Role = role
+		u.IsActive = isActive
+		return u, nil
+	}
+	return nil, nil
+}
+
 // --- Test 1: Entitas Domain & Perhitungan Uang Bilangan Bulat (TMG-38, TMG-39) ---
 
 func TestTransactionDomain_CalculateTotals_Success(t *testing.T) {

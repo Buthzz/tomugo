@@ -111,6 +111,17 @@ class _FakeProdAuthRepository implements AuthRepository {
     required String email,
   }) async =>
       true;
+
+  @override
+  Future<List<AuthUser>> getAllUsers() async => [];
+
+  @override
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async =>
+      null;
 }
 
 /// Stub ApiClient untuk memverifikasi alur debug role switch melalui AuthRepositoryImpl

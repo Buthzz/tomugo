@@ -649,6 +649,65 @@ class MockAuthRepository implements AuthRepository {
     return true;
   }
 
+  @override
+  Future<List<AuthUser>> getAllUsers() async {
+    await Future.delayed(const Duration(milliseconds: 120));
+    return _registeredAccounts.values
+        .map((a) => a.user)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (role == UserRole.unknown || role == UserRole.admin) {
+      throw const ClientException(
+        statusCode: 400,
+        message: "role harus berupa 'pemilik', 'kasir', atau 'pembeli'",
+      );
+    }
+    for (final entry in _registeredAccounts.entries) {
+      if (entry.value.user.id == userId) {
+        final nextActive = isActive ?? entry.value.user.isActive;
+        if (_currentUser?.id == userId) {
+          if (role != UserRole.owner) {
+            throw const ClientException(
+              statusCode: 400,
+              message:
+                  'Anda tidak dapat menurunkan peran akun pemilik yang sedang login.',
+            );
+          }
+          if (!nextActive) {
+            throw const ClientException(
+              statusCode: 400,
+              message: 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
+            );
+          }
+        }
+        final updatedUser = entry.value.user.copyWith(
+          role: role,
+          isActive: nextActive,
+        );
+        _registeredAccounts[entry.key] = _MockAccountData(
+          password: entry.value.password,
+          user: updatedUser,
+        );
+        if (_currentUser?.id == userId) {
+          _currentUser = updatedUser;
+        }
+        return updatedUser;
+      }
+    }
+    throw const ClientException(
+      statusCode: 404,
+      message: 'Akun pengguna tidak ditemukan.',
+    );
+  }
+
   /// Memeriksa isolasi data pengguna lain (Scenario 15)
   /// Pembeli tidak boleh membaca data/pesanan milik pengguna lain
   bool canAccessUserData({

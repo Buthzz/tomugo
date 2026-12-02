@@ -1,8 +1,8 @@
 # Desain & Rancangan Teknis: Payment Gateway & Verifikasi Otomatis (TMG-63)
 
 - **Kode Tiket Jira**: `TMG-63` (*Desain / Rancangan - Payment Gateway & Verifikasi Otomatis*)
-- **Parent Story**: `TMG-62` (*[PPL-18, PPL-19, PPL-20] Pembayaran online terverifikasi otomatis*)
-- **Relasi Modul Pesanan**: `TMG-58` (*[PPL-14 s.d. PPL-17] Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
+- **Parent Story**: `TMG-62` (*Pembayaran online terverifikasi otomatis*)
+- **Relasi Modul Pesanan**: `TMG-58` (*Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `24-166 Aslih Maulana Syadat`)
 - **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@Buthzz` / `24-103 MUHAMMAD FAJAR NUGROHO`)
 - **Penyedia Gateway Terpilih**: Duitku Sandbox API v2 (Berdasarkan Spike `TMG-111` & `ADR-006`)

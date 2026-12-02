@@ -22,4 +22,8 @@ type UserRepository interface {
 	UpdateCashier(ctx context.Context, cashier *entity.User) error
 	SetCashierStatus(ctx context.Context, id uuid.UUID, isActive bool) error
 	DeleteCashier(ctx context.Context, id uuid.UUID) error
+
+	// Operasi Manajemen Semua Akun & Role oleh Pemilik Toko
+	FindAll(ctx context.Context) ([]*entity.User, error)
+	UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error)
 }

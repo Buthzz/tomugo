@@ -240,14 +240,58 @@ func (h *UserHandler) DeleteCashier(c *gin.Context) {
 	}
 
 	if err := h.userUsecase.DeleteCashier(c.Request.Context(), cashierID); err != nil {
-		var appErr *appErrors.AppError
-		if errors.As(err, &appErr) {
-			response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
-			return
-		}
-		response.InternalServerError(c, "gagal menghapus akun kasir")
+		handleUserAppError(c, err, "gagal menghapus akun kasir")
 		return
 	}
 
 	response.OK(c, "akun kasir berhasil dihapus", nil)
+}
+
+func handleUserAppError(c *gin.Context, err error, fallbackMsg string) {
+	var appErr *appErrors.AppError
+	if errors.As(err, &appErr) {
+		response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+		return
+	}
+	response.InternalServerError(c, fallbackMsg)
+}
+
+// ListUsers menangani GET /api/v1/users khusus Pemilik Toko untuk melihat seluruh akun terdaftar.
+func (h *UserHandler) ListUsers(c *gin.Context) {
+	usersResp, err := h.userUsecase.ListUsers(c.Request.Context())
+	if err != nil {
+		handleUserAppError(c, err, "gagal mengambil daftar akun pengguna")
+		return
+	}
+
+	response.OK(c, "daftar seluruh akun pengguna berhasil diambil", usersResp)
+}
+
+// UpdateUserRole menangani PATCH /api/v1/users/:id/role khusus Pemilik Toko untuk assign role & status aktif akun.
+func (h *UserHandler) UpdateUserRole(c *gin.Context) {
+	actorID, err := middleware.GetUserIDFromContext(c)
+	if err != nil {
+		response.Unauthorized(c, "sesi tidak sah")
+		return
+	}
+
+	targetID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.BadRequest(c, "format id akun tidak valid", err.Error())
+		return
+	}
+
+	var req request.UpdateUserRoleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "payload pembaruan role tidak valid", err.Error())
+		return
+	}
+
+	updatedUser, err := h.userUsecase.UpdateUserRole(c.Request.Context(), actorID, targetID, req)
+	if err != nil {
+		handleUserAppError(c, err, "gagal mengubah role akun")
+		return
+	}
+
+	response.OK(c, "role akun berhasil diperbarui", updatedUser)
 }

@@ -400,7 +400,7 @@ func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
 	shipSvc := service.NewShippingService(nil, cache.NewRateQuoteStore(), nil, orderRepo, nil)
 	orderSvc := service.NewOrderService(orderRepo, newMockProductRepoForOrder(), nil, nil)
 
-	// 1. Pesanan tanpa resi menampilkan label "Belum dikirim" (PPL-25 Kriteria 3)
+	// 1. Pesanan tanpa resi menampilkan label "Belum dikirim" (TMG-77 Kriteria 3)
 	beforeDTO := response.FromOrderEntityToResponse(func() *entity.Order {
 		o, _ := orderRepo.FindByID(context.Background(), orderID)
 		return o
@@ -423,7 +423,7 @@ func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
 		t.Fatalf("expected error for short invalid waybill")
 	}
 
-	// 3. Kasir mencatat resi manual -> status otomatis menjadi shipped ("Dikirim") (PPL-24)
+	// 3. Kasir mencatat resi manual -> status otomatis menjadi shipped ("Dikirim") (TMG-78)
 	updated, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
 		WaybillNumber: "JP1234567890",
 		CourierName:   "J&T Express",
@@ -436,7 +436,7 @@ func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
 		t.Fatalf("expected shipped order with JP1234567890, got %+v", updated)
 	}
 
-	// 4. Kasir mengubah resi saat sudah Dikirim (PPL-24 Kriteria 2)
+	// 4. Kasir mengubah resi saat sudah Dikirim (TMG-78 Kriteria 2)
 	edited, err := shipSvc.UpdateOrderWaybill(context.Background(), orderID, request.UpdateOrderWaybillRequest{
 		WaybillNumber: "JNE99887766",
 		CourierName:   "JNE Express",
@@ -446,7 +446,7 @@ func TestShippingService_ManualWaybillRecordingAndOwnership(t *testing.T) {
 		t.Fatalf("expected updated waybill JNE99887766 preserving shipped status, got %+v err=%v", edited, err)
 	}
 
-	// 5. Isolasi kepemilikan Pembeli (PPL-25 Kriteria 1 & 2)
+	// 5. Isolasi kepemilikan Pembeli (TMG-77 Kriteria 1 & 2)
 	ownOrd, err := orderSvc.GetOrderByID(context.Background(), orderID, buyerA, entity.RoleBuyer)
 	if err != nil || ownOrd.WaybillNumber != "JNE99887766" {
 		t.Fatalf("expected buyer owner to see waybill, got %+v err=%v", ownOrd, err)

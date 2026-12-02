@@ -106,6 +106,43 @@ func (s *authService) verifyGoogleIDToken(ctx context.Context, idToken string) (
 	return &googleInfo, nil
 }
 
+// containsEmailInEnv memeriksa apakah email (huruf kecil) ada di daftar CSV pada variabel env.
+func containsEmailInEnv(envKey, cleanEmail string) bool {
+	raw := os.Getenv(envKey)
+	if raw == "" {
+		return false
+	}
+	for _, entry := range strings.Split(raw, ",") {
+		if cleaned := strings.ToLower(strings.TrimSpace(entry)); cleaned != "" && cleaned == cleanEmail {
+			return true
+		}
+	}
+	return false
+}
+
+// isPrimaryOwnerEmail memastikan akun pemilik utama selalu dipertahankan sebagai pemilik toko.
+func isPrimaryOwnerEmail(cleanEmail string) bool {
+	return strings.EqualFold(cleanEmail, "mfajarninforutm@gmail.com")
+}
+
+// resolveInitialGoogleRole menentukan peran default saat akun Google pertama kali mendaftar ke DB.
+// Semua email sembarangan yang belum memiliki peran di konfigurasi otomatis mendapat peran pembeli.
+func resolveInitialGoogleRole(cleanEmail string) entity.UserRole {
+	if isPrimaryOwnerEmail(cleanEmail) ||
+		strings.HasPrefix(cleanEmail, "owner@") ||
+		strings.HasPrefix(cleanEmail, "pemilik@") ||
+		strings.Contains(cleanEmail, "mfajarninforutm") ||
+		containsEmailInEnv("OWNER_EMAILS", cleanEmail) {
+		return entity.RolePemilik
+	}
+	if strings.EqualFold(cleanEmail, "michaell.deverell@gmail.com") ||
+		strings.HasPrefix(cleanEmail, "kasir@") ||
+		containsEmailInEnv("CASHIER_EMAILS", cleanEmail) {
+		return entity.RoleKasir
+	}
+	return entity.RolePembeli
+}
+
 func (s *authService) GoogleLogin(
 	ctx context.Context,
 	req request.GoogleLoginRequest,
@@ -116,67 +153,29 @@ func (s *authService) GoogleLogin(
 		return nil, err
 	}
 
-	// Tentukan peran pengguna secara dinamis sesuai aturan RBAC TOMUGO (3 Peran Resmi: Pemilik, Kasir, Pembeli):
-	// 1. Evaluasi Pemilik (Owner): email mengandung mfajarninforutm, prefix owner@ / pemilik@, atau env OWNER_EMAILS
+	// Prioritaskan peran dan status yang sudah tersimpan di database agar assignment dari Pemilik Toko selalu persisten.
+	// Jika email belum terdaftar di database, peran ditentukan dari env bootstrap atau otomatis 'pembeli'.
 	cleanEmail := strings.ToLower(strings.TrimSpace(googleUser.Email))
-	isOwner := strings.HasPrefix(cleanEmail, "owner@") ||
-		strings.HasPrefix(cleanEmail, "pemilik@") ||
-		strings.Contains(cleanEmail, "mfajarninforutm")
-
-	ownerEmails := os.Getenv("OWNER_EMAILS")
-	if !isOwner && ownerEmails != "" {
-		for _, e := range strings.Split(ownerEmails, ",") {
-			cleaned := strings.ToLower(strings.TrimSpace(e))
-			if cleaned != "" && cleaned == cleanEmail {
-				isOwner = true
-				break
-			}
-		}
+	existingUser, err := s.userRepo.FindByEmail(ctx, cleanEmail)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memeriksa akun pengguna", err)
 	}
 
-	var isCashier bool
-	var cashierActive bool = true
-
-	// 2. Evaluasi Kasir: email resmi kasir (michaell.deverell@gmail.com, CASHIER_EMAILS), zakaria, prefix kasir@, atau terdaftar kasir di DB
-	if !isOwner && (strings.EqualFold(cleanEmail, "michaell.deverell@gmail.com") ||
-		strings.Contains(cleanEmail, "zakaria") ||
-		strings.HasPrefix(cleanEmail, "kasir@")) {
-		isCashier = true
-	}
-
-	cashierEmails := os.Getenv("CASHIER_EMAILS")
-	if !isOwner && !isCashier && cashierEmails != "" {
-		for _, e := range strings.Split(cashierEmails, ",") {
-			cleaned := strings.ToLower(strings.TrimSpace(e))
-			if cleaned != "" && cleaned == cleanEmail {
-				isCashier = true
-				break
-			}
-		}
-	}
-
-	// Evaluasi akun terdaftar via database lookup (CRUD Manajemen Kasir / Pengguna)
-	existingUser, _ := s.userRepo.FindByEmail(ctx, cleanEmail)
+	var role entity.UserRole
+	isActive := true
 	if existingUser != nil {
-		if existingUser.Role == entity.RolePemilik {
-			isOwner = true
-		} else if existingUser.Role == entity.RoleKasir {
-			isCashier = true
-			cashierActive = existingUser.IsActive
+		if !existingUser.IsActive {
+			return nil, appErrors.Forbidden(appErrors.ErrCodeForbidden, "akun Anda dinonaktifkan oleh pemilik toko")
 		}
-	}
-
-	role := entity.RolePembeli
-	if isOwner {
-		role = entity.RolePemilik
-	} else if isCashier {
-		if !cashierActive {
-			return nil, appErrors.Forbidden(appErrors.ErrCodeForbidden, "akun kasir Anda dinonaktifkan oleh pemilik toko")
+		role = entity.NormalizeRole(existingUser.Role)
+		if role == "" {
+			role = entity.RolePembeli
 		}
-		role = entity.RoleKasir
+		if isPrimaryOwnerEmail(cleanEmail) {
+			role = entity.RolePemilik
+		}
 	} else {
-		// Otomatis menjadi pembeli jika belum terdaftar kasir dan bukan pemilik
-		role = entity.RolePembeli
+		role = resolveInitialGoogleRole(cleanEmail)
 	}
 
 	// Avatar default: Gunakan foto Google jika ada, atau fallback ke avatar karakter DiceBear Notionists
@@ -191,11 +190,11 @@ func (s *authService) GoogleLogin(
 
 	newUser := &entity.User{
 		GoogleID:  googleUser.Sub,
-		Email:     googleUser.Email,
+		Email:     cleanEmail,
 		Name:      googleUser.Name,
 		AvatarURL: avatarURL,
 		Role:      role,
-		IsActive:  true,
+		IsActive:  isActive,
 	}
 
 	user, err := s.userRepo.UpsertFromGoogle(ctx, newUser)

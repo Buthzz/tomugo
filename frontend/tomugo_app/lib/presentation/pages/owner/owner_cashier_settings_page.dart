@@ -11,6 +11,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/access_denied_page.dart';
+import 'widgets/all_accounts_tab.dart';
 import 'widgets/owner_header.dart';
 
 /// Halaman Pengaturan Manajemen Akun Kasir oleh Pemilik Toko (Phase 5 / TMG-15)
@@ -962,6 +963,26 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     );
   }
 
+  Widget _buildSettingsTabButton(int index, String label, {Key? key}) {
+    final isSelected = _selectedTab == index;
+    return ElevatedButton(
+      key: key,
+      onPressed: () {
+        setState(() => _selectedTab = index);
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isSelected ? AppColors.primary : Colors.white,
+        foregroundColor: isSelected ? Colors.white : AppColors.textSecondary,
+        side: BorderSide(
+          color: isSelected ? AppColors.primary : AppColors.border,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 13)),
+    );
+  }
+
   Widget _buildStoreInfoSection() {
     return ListenableBuilder(
       listenable: _storeController,
@@ -1159,58 +1180,17 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Tab Pilihan: Akun Kasir | Informasi Toko
+                  // Tab Pilihan: Akun Kasir | Informasi Toko | Semua Akun
                   Wrap(
                     spacing: 10,
                     runSpacing: 8,
                     children: [
-                      ElevatedButton(
-                        onPressed: () {
-                          setState(() => _selectedTab = 0);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedTab == 0
-                              ? AppColors.primary
-                              : Colors.white,
-                          foregroundColor: _selectedTab == 0
-                              ? Colors.white
-                              : AppColors.textSecondary,
-                          side: BorderSide(
-                            color: _selectedTab == 0
-                                ? AppColors.primary
-                                : AppColors.border,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        child: const Text('Akun kasir',
-                            style: TextStyle(fontSize: 13)),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          setState(() => _selectedTab = 1);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedTab == 1
-                              ? AppColors.primary
-                              : Colors.white,
-                          foregroundColor: _selectedTab == 1
-                              ? Colors.white
-                              : AppColors.textSecondary,
-                          side: BorderSide(
-                            color: _selectedTab == 1
-                                ? AppColors.primary
-                                : AppColors.border,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        child: const Text('Informasi toko',
-                            style: TextStyle(fontSize: 13)),
+                      _buildSettingsTabButton(0, 'Akun kasir'),
+                      _buildSettingsTabButton(1, 'Informasi toko'),
+                      _buildSettingsTabButton(
+                        2,
+                        'Semua akun',
+                        key: const ValueKey('owner_tab_all_accounts'),
                       ),
                     ],
                   ),
@@ -1218,6 +1198,10 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
 
                   if (_selectedTab == 1) ...[
                     _buildStoreInfoSection(),
+                  ] else if (_selectedTab == 2) ...[
+                    OwnerAllAccountsTab(
+                      onAccountUpdated: () => unawaited(_loadCashiers()),
+                    ),
                   ] else ...[
                     // Tombol Buat Akun
                     const Text(

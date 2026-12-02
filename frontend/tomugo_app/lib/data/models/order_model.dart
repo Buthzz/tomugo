@@ -132,7 +132,7 @@ class OrderModel {
   bool get hasWaybill =>
       waybillNumber != null && waybillNumber!.trim().isNotEmpty;
 
-  /// Label status resi untuk pembeli & kasir (TMG-77 / PPL-25):
+  /// Label status resi untuk pembeli & kasir (TMG-77):
   /// menampilkan "Belum dikirim" bila nomor resi kosong.
   String get effectiveWaybillStatusLabel {
     if (!hasWaybill) {

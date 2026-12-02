@@ -313,7 +313,7 @@ void main() {
       expect(find.text('Resi (J&T Express): JP99887766'), findsOneWidget);
       expect(find.text('Ubah Nomor Resi'), findsOneWidget);
 
-      // Kasir dapat mengubah nomor resi yang sudah tersimpan (PPL-24 #2)
+      // Kasir dapat mengubah nomor resi yang sudah tersimpan (TMG-78 #2)
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -160));
       await tester.pumpAndSettle();
       await tester.tap(quickWaybillBtn);
@@ -412,7 +412,7 @@ void main() {
       await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
 
-      // 3. Pembeli lain (bukan pemilik pesanan) -> resi tidak terlihat (PPL-25 #2)
+      // 3. Pembeli lain (bukan pemilik pesanan) -> resi tidak terlihat (TMG-77 #2)
       authController.setCurrentUser(
         const AuthUser(
           id: 'buyer-lain-999',
