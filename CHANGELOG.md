@@ -2,6 +2,12 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.1 / Backend 1.2.0] - 2026-12-02
+
+### Fixed
+- `AppConfig.googleServerClientId`, `docs/setup/integrations.md`, & `docs/setup/deploy-arcane.md`: selaraskan Web OAuth Client ID ke `592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com` sesuai Google Cloud Console `Tomugo Backend` (mengatasi `ApiException: 10`).
+- `GoogleSignInHelper`: pisahkan pemetaan error Google `12502` (*sign-in in progress*) dari error konfigurasi OAuth/SHA-1 (`10` / `12500`) serta tambahkan guard anti-dobel `signIn()`.
+
 ## [2.2.0 / Backend 1.2.0] - 2026-12-02
 
 ### Added

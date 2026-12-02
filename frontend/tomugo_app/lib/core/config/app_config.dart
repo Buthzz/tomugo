@@ -8,13 +8,13 @@ class AppConfig {
   /// Versi aplikasi Frontend TOMUGO (wajib sinkron dengan `pubspec.yaml` & `VERSIONS.md`)
   static const String frontendVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '2.2.0',
+    defaultValue: '2.2.1',
   );
 
   /// Nomor build aplikasi Frontend TOMUGO (wajib sinkron dengan `+BUILD` di `pubspec.yaml`)
   static const String frontendBuildNumber = String.fromEnvironment(
     'APP_BUILD_NUMBER',
-    defaultValue: '2006',
+    defaultValue: '2007',
   );
 
   static String get frontendVersionLabel =>
@@ -24,7 +24,7 @@ class AppConfig {
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue:
-        '592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com',
+        '592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com',
   );
 
   /// Android OAuth Client ID

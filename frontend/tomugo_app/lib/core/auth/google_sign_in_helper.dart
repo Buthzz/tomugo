@@ -44,6 +44,7 @@ class GoogleSignInHelper {
 
   static String? _lastSignedInPhotoUrl;
   static String? get lastSignedInPhotoUrl => _lastSignedInPhotoUrl;
+  static bool _isSigningIn = false;
 
   /// Hook khusus pengujian otomatis (unit/widget test).
   /// Tidak pernah diset pada alur runtime aplikasi produksi.
@@ -64,7 +65,15 @@ class GoogleSignInHelper {
     if (!kReleaseMode && testSignInOverride != null) {
       return testSignInOverride!();
     }
+    if (_isSigningIn) {
+      return const GoogleSignInOutcome(
+        status: GoogleSignInOutcomeStatus.failed,
+        errorMessage:
+            'Proses masuk Google sedang berlangsung. Silakan tunggu sebentar.',
+      );
+    }
 
+    _isSigningIn = true;
     final googleSignIn = _createClient();
     try {
       await googleSignIn.signOut().catchError((_) => null);
@@ -135,9 +144,18 @@ class GoogleSignInHelper {
         );
       }
 
+      if (combined.contains('12502') ||
+          combined.contains('sign_in_currently_in_progress')) {
+        return const GoogleSignInOutcome(
+          status: GoogleSignInOutcomeStatus.failed,
+          errorMessage:
+              'Proses masuk Google sebelumnya masih aktif. Tutup pemilih akun lalu coba lagi.',
+        );
+      }
+
       if (combined.contains('apiexception: 10') ||
+          combined.contains(': 10:') ||
           combined.contains('developer_error') ||
-          combined.contains('sign_in_failed') ||
           combined.contains('12500')) {
         return const GoogleSignInOutcome(
           status: GoogleSignInOutcomeStatus.configurationError,
@@ -158,6 +176,8 @@ class GoogleSignInHelper {
         errorMessage:
             'Terjadi kendala saat menghubungkan akun Google. Silakan coba lagi.',
       );
+    } finally {
+      _isSigningIn = false;
     }
   }
 

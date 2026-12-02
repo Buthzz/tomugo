@@ -154,7 +154,7 @@ Aplikasi TOMUGO mengadopsi mekanisme *single-role RBAC* berbasis Google Sign-In 
   - **Package Name**: `id.tomugo.app`
   - **SHA-1 Fingerprint (Developer 1 / Referensi)**: `5B:C3:B1:F0:D9:33:A4:5A:8B:33:67:07:53:8B:0B:08:1B:8F:AE:6B`
 - **Web Application Client (untuk Backend Token Verification)**:
-  - **Client ID**: `592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com`
+  - **Client ID**: `592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com`
 - **Standar Industri SHA-1 untuk Tim (2+ Developer Uji Debug & Produksi)**:
   - **Pendekatan Utama (Multi-Client SHA-1 di GCP — Direkomendasikan)**:
     1. Developer kedua menjalankan `cd frontend/tomugo_app/android && ./gradlew signingReport` (atau `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`) untuk menyalin `SHA1` lokalnya.
