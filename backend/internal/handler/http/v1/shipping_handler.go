@@ -73,7 +73,7 @@ func (h *ShippingHandler) BookCourier(c *gin.Context) {
 	pkgResponse.OK(c, "resi pengiriman Biteship berhasil diterbitkan", response.FromOrderEntityToResponse(order))
 }
 
-// UpdateOrderWaybill menangani PATCH /api/v1/orders/store/:id/waybill untuk mencatat/mengubah nomor resi kurir secara manual (TMG-78 / PPL-24).
+// UpdateOrderWaybill menangani PATCH /api/v1/orders/store/:id/waybill untuk mencatat/mengubah nomor resi kurir secara manual (TMG-78).
 func (h *ShippingHandler) UpdateOrderWaybill(c *gin.Context) {
 	orderID, err := uuid.Parse(c.Param("id"))
 	if err != nil {

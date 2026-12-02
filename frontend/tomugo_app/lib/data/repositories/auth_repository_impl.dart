@@ -889,4 +889,72 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     return response['success'] == true;
   }
+
+  @override
+  Future<List<AuthUser>> getAllUsers() async {
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk mengakses daftar akun.',
+        statusCode: 401,
+      );
+    }
+
+    final response = await _apiClient.get(
+      ApiConstants.users,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final dynamic data = response['data'];
+    if (data == null) {
+      return const [];
+    }
+    if (data is List) {
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map((item) => _parseUserFromMap(item))
+          .toList(growable: false);
+    }
+    throw const ServerException(
+      message: 'Format daftar seluruh akun dari server tidak dikenali.',
+    );
+  }
+
+  @override
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async {
+    final token = _accessToken?.trim() ?? '';
+    if (token.isEmpty) {
+      throw const ClientException(
+        message: 'Sesi Pemilik Toko tidak valid untuk mengubah role akun.',
+        statusCode: 401,
+      );
+    }
+    final cleanId = userId.trim();
+    if (cleanId.isEmpty) {
+      throw const ClientException(
+        message: 'ID akun pengguna wajib disertakan.',
+        statusCode: 400,
+      );
+    }
+
+    final body = <String, dynamic>{
+      'role': role.apiRoleValue,
+      if (isActive != null) 'is_active': isActive,
+    };
+    final response = await _apiClient.patch(
+      ApiConstants.userRole(cleanId),
+      body: body,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final dynamic data = response['data'];
+    if (data is Map<String, dynamic>) {
+      return _parseUserFromMap(data);
+    }
+    throw const ServerException(
+      message: 'Server gagal mengembalikan data akun yang diperbarui.',
+    );
+  }
 }

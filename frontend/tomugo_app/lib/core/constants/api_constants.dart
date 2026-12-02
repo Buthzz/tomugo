@@ -24,10 +24,12 @@ class ApiConstants {
   static const String me = '/api/v1/users/me';
   static const String userAvatar = '/api/v1/users/me/avatar';
 
-  // Endpoint Manajemen Kasir (Khusus Owner)
+  // Endpoint Manajemen Kasir & Semua Akun (Khusus Owner)
   static const String cashiers = '/api/v1/cashiers';
   static String cashierById(String id) => '/api/v1/cashiers/$id';
   static String cashierStatus(String id) => '/api/v1/cashiers/$id/status';
+  static const String users = '/api/v1/users';
+  static String userRole(String id) => '/api/v1/users/$id/role';
 
   // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-37, TMG-135)
   static const String products = '/api/v1/products';

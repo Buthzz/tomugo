@@ -81,4 +81,15 @@ abstract class AuthRepository {
     required String id,
     required String email,
   });
+
+  /// Mendapatkan daftar seluruh akun terdaftar (Owner only)
+  Future<List<AuthUser>> getAllUsers() async => getCashiers();
+
+  /// Mengubah peran dan status aktif akun terdaftar (Owner only)
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async =>
+      null;
 }

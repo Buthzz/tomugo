@@ -99,6 +99,20 @@ func (r *e2eUserRepo) FindByGoogleID(ctx context.Context, googleID string) (*ent
 func (r *e2eUserRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*entity.User, error) {
 	r.s.mu.Lock()
 	defer r.s.mu.Unlock()
+	for _, existing := range r.s.users {
+		if strings.EqualFold(existing.Email, user.Email) {
+			existing.GoogleID = user.GoogleID
+			if existing.Name == "" {
+				existing.Name = user.Name
+			}
+			if existing.AvatarURL == "" {
+				existing.AvatarURL = user.AvatarURL
+			}
+			existing.Role = user.Role
+			cp := *existing
+			return &cp, nil
+		}
+	}
 	if user.ID == uuid.Nil {
 		user.ID = uuid.New()
 	}
@@ -144,6 +158,27 @@ func (r *e2eUserRepo) DeleteCashier(ctx context.Context, id uuid.UUID) error {
 	defer r.s.mu.Unlock()
 	delete(r.s.users, id)
 	return nil
+}
+func (r *e2eUserRepo) FindAll(ctx context.Context) ([]*entity.User, error) {
+	r.s.mu.RLock()
+	defer r.s.mu.RUnlock()
+	var out []*entity.User
+	for _, u := range r.s.users {
+		cp := *u
+		out = append(out, &cp)
+	}
+	return out, nil
+}
+func (r *e2eUserRepo) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	r.s.mu.Lock()
+	defer r.s.mu.Unlock()
+	if u, ok := r.s.users[id]; ok {
+		u.Role = role
+		u.IsActive = isActive
+		cp := *u
+		return &cp, nil
+	}
+	return nil, nil
 }
 
 type e2eAuthRepo struct{ s *e2eState }
@@ -752,6 +787,8 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 		"/api/v1/reports/sales:",
 		"/api/v1/reports/top-products:",
 		"/api/v1/media/presign-upload:",
+		"/api/v1/users:",
+		"/api/v1/users/{id}/role:",
 	} {
 		if !bytes.Contains(backendSpec, []byte(requiredPath)) {
 			t.Fatalf("backend/docs/openapi.yaml missing Sprint 4 path %s", requiredPath)
@@ -942,7 +979,7 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 		t.Fatalf("expected 200 duitku callback, got %d: %s", cbRec.Code, cbRec.Body.String())
 	}
 
-	// 5d. Buyer lain dilarang mengintip detail pesanan / resi (RBAC ownership PPL-25)
+	// 5d. Buyer lain dilarang mengintip detail pesanan / resi (RBAC ownership TMG-77)
 	if rec := doJSONReq(router, http.MethodGet, fmt.Sprintf("/api/v1/orders/%s", orderEnv.Data.ID), otherBuyerTok, nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 cross-buyer order access, got %d", rec.Code)
 	}
@@ -1000,5 +1037,73 @@ func TestE2E_FullAPIRegressionAndRBAC(t *testing.T) {
 	topRec := doJSONReq(router, http.MethodGet, "/api/v1/reports/top-products?period=week", ownerTok, nil)
 	if topRec.Code != http.StatusOK || !strings.Contains(topRec.Body.String(), `"total_sold":8`) {
 		t.Fatalf("expected top-products total_sold=8, got %d: %s", topRec.Code, topRec.Body.String())
+	}
+
+	// 7. Arbitrary Email Auto-Registration (pembeli) & Owner Account/Role Management
+	arbLoginRec := doJSONReq(router, http.MethodPost, "/api/v1/auth/google", "", request.GoogleLoginRequest{
+		IDToken: "mock-google-sembarang.user@gmail.com",
+	})
+	if arbLoginRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 arbitrary email login, got %d: %s", arbLoginRec.Code, arbLoginRec.Body.String())
+	}
+	var arbLoginEnv struct {
+		Data struct {
+			User struct {
+				ID   uuid.UUID `json:"id"`
+				Role string    `json:"role"`
+			} `json:"user"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(arbLoginRec.Body.Bytes(), &arbLoginEnv)
+	if arbLoginEnv.Data.User.Role != string(entity.RolePembeli) {
+		t.Fatalf("expected unregistered Google email default role 'pembeli', got %q", arbLoginEnv.Data.User.Role)
+	}
+
+	// Non-owner dilarang akses daftar semua akun & ubah role (403)
+	if rec := doJSONReq(router, http.MethodGet, "/api/v1/users", buyerTok, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 buyer GET /users, got %d", rec.Code)
+	}
+	if rec := doJSONReq(router, http.MethodGet, "/api/v1/users", cashierTok, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 cashier GET /users, got %d", rec.Code)
+	}
+	roleUpdatePath := fmt.Sprintf("/api/v1/users/%s/role", arbLoginEnv.Data.User.ID)
+	if rec := doJSONReq(router, http.MethodPatch, roleUpdatePath, cashierTok, request.UpdateUserRoleRequest{Role: "kasir"}); rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 cashier PATCH /users/:id/role, got %d", rec.Code)
+	}
+
+	// Owner melihat daftar semua akun terdaftar
+	listUsersRec := doJSONReq(router, http.MethodGet, "/api/v1/users", ownerTok, nil)
+	if listUsersRec.Code != http.StatusOK || !strings.Contains(listUsersRec.Body.String(), "sembarang.user@gmail.com") {
+		t.Fatalf("expected 200 GET /users containing sembarang.user@gmail.com, got %d: %s", listUsersRec.Code, listUsersRec.Body.String())
+	}
+
+	// Owner dilarang self-demote
+	if rec := doJSONReq(router, http.MethodPatch, fmt.Sprintf("/api/v1/users/%s/role", owner.ID), ownerTok, request.UpdateUserRoleRequest{Role: "pembeli"}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 owner self-demotion guard, got %d", rec.Code)
+	}
+
+	// Owner assign arbitrary user menjadi kasir -> login ulang mempertahankan role kasir dari DB
+	assignRec := doJSONReq(router, http.MethodPatch, roleUpdatePath, ownerTok, request.UpdateUserRoleRequest{Role: "kasir"})
+	if assignRec.Code != http.StatusOK || !strings.Contains(assignRec.Body.String(), `"role":"kasir"`) {
+		t.Fatalf("expected 200 role assign kasir, got %d: %s", assignRec.Code, assignRec.Body.String())
+	}
+	reloginRec := doJSONReq(router, http.MethodPost, "/api/v1/auth/google", "", request.GoogleLoginRequest{
+		IDToken: "mock-google-sembarang.user@gmail.com",
+	})
+	if reloginRec.Code != http.StatusOK || !strings.Contains(reloginRec.Body.String(), `"role":"kasir"`) {
+		t.Fatalf("expected persistent role 'kasir' on subsequent Google login, got %d: %s", reloginRec.Code, reloginRec.Body.String())
+	}
+
+	// Owner nonaktifkan user -> login ulang ditolak 403
+	inactive := false
+	deactRec := doJSONReq(router, http.MethodPatch, roleUpdatePath, ownerTok, request.UpdateUserRoleRequest{Role: "kasir", IsActive: &inactive})
+	if deactRec.Code != http.StatusOK || !strings.Contains(deactRec.Body.String(), `"is_active":false`) {
+		t.Fatalf("expected 200 deactivate user, got %d: %s", deactRec.Code, deactRec.Body.String())
+	}
+	blockedRec := doJSONReq(router, http.MethodPost, "/api/v1/auth/google", "", request.GoogleLoginRequest{
+		IDToken: "mock-google-sembarang.user@gmail.com",
+	})
+	if blockedRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 deactivated user Google login, got %d: %s", blockedRec.Code, blockedRec.Body.String())
 	}
 }

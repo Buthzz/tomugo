@@ -20,10 +20,10 @@ type OrderRepository interface {
 	// FindByOrderNumber mengambil satu data pesanan berdasarkan nomor kode pesanan unik (contoh: ORD-20261117-0001).
 	FindByOrderNumber(ctx context.Context, orderNumber string) (*entity.Order, error)
 
-	// FindAllByBuyer mengambil riwayat pesanan milik pembeli tertentu, terurut dari yang terbaru (PPL-14, PPL-15).
+	// FindAllByBuyer mengambil riwayat pesanan milik pembeli tertentu, terurut dari yang terbaru (TMG-58, TMG-59).
 	FindAllByBuyer(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]entity.Order, int64, error)
 
-	// FindAllForStore mengambil daftar pesanan masuk untuk operasional Kasir dan pengantar toko desa (PPL-16, PPL-17).
+	// FindAllForStore mengambil daftar pesanan masuk untuk operasional Kasir dan pengantar toko desa (TMG-59).
 	FindAllForStore(ctx context.Context, filter request.StoreOrderFilter) ([]entity.Order, int64, error)
 
 	// UpdateStatus memperbarui status siklus hidup pesanan beserta catatan audit transisi.

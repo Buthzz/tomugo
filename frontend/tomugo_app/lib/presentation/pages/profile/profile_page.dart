@@ -476,6 +476,35 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             const Divider(height: 1, indent: 56, endIndent: 20),
                             ListTile(
+                              key: const ValueKey('profile_all_accounts_tile'),
+                              leading: const Icon(
+                                  Icons.manage_accounts_outlined,
+                                  color: AppColors.primary),
+                              title: const Text('Semua Akun & Atur Role',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600)),
+                              subtitle: const Text(
+                                  'Cek semua akun terdaftar & ubah peran (Pemilik, Kasir, Pembeli)',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary)),
+                              trailing: const Icon(Icons.chevron_right,
+                                  color: AppColors.textSecondary),
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const OwnerCashierSettingsPage(
+                                      showBackButton: true,
+                                      initialTab: 2,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Divider(height: 1, indent: 56, endIndent: 20),
+                            ListTile(
                               leading: const Icon(Icons.store_outlined,
                                   color: AppColors.primary),
                               title: const Text('Informasi Toko',

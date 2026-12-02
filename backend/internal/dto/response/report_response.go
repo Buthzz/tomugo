@@ -20,7 +20,7 @@ type TopProductItemResponse struct {
 	TotalRevenue int64     `json:"total_revenue"`
 }
 
-// TopProductsResponse adalah payload respons endpoint produk terlaris (maksimal 5 produk sesuai PPL-28).
+// TopProductsResponse adalah payload respons endpoint produk terlaris (maksimal 5 produk sesuai TMG-84).
 type TopProductsResponse struct {
 	Period     string                   `json:"period"`
 	StartDate  time.Time                `json:"start_date"`
@@ -72,7 +72,7 @@ type MissingCostProductResponse struct {
 	QtySold   int64     `json:"qty_sold"`
 }
 
-// SalesReportResponse adalah respons lengkap laporan penjualan & laba kotor Owner (TMG-80 / PPL-26, PPL-27).
+// SalesReportResponse adalah respons lengkap laporan penjualan & laba kotor Owner (TMG-80).
 type SalesReportResponse struct {
 	Period                 string                       `json:"period"`
 	Timezone               string                       `json:"timezone"`

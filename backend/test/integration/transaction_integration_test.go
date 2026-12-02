@@ -281,6 +281,29 @@ func (m *memoryUserRepo) DeleteCashier(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
+func (m *memoryUserRepo) FindAll(ctx context.Context) ([]*entity.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var list []*entity.User
+	for _, u := range m.users {
+		clone := *u
+		list = append(list, &clone)
+	}
+	return list, nil
+}
+
+func (m *memoryUserRepo) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, exists := m.users[id]; exists {
+		u.Role = role
+		u.IsActive = isActive
+		clone := *u
+		return &clone, nil
+	}
+	return nil, nil
+}
+
 func (m *memoryUserRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

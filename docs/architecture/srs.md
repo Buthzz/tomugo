@@ -76,7 +76,7 @@ Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah
 
 ## 1. Introduction
 
-Dokumen **Software Requirements Specification (SRS)** ini mendefinisikan kebutuhan fungsional, antarmuka eksternal, kualitas layanan (*Quality of Service*), kepatuhan, serta batasan desain dari sistem informasi manajemen toko **TOMUGO (Toko Muttoyah Go)**. Dokumen ini disusun mengikuti struktur modern Markdown SRS Template (`jam01/SRS-Template`) yang selaras dengan standar internasional **IEEE Std 830-1998** dan **ISO/IEC/IEEE 29148:2011/2017**, sehingga setiap kebutuhan bersifat teridentifikasi unik, teruji (*verifiable*), dan dapat dilacak (*traceable*) dari *User Story* (`PPL-xx`) hingga skenario pengujian (`TC-x`, `UAT-xx`, dan test suite otomatis).
+Dokumen **Software Requirements Specification (SRS)** ini mendefinisikan kebutuhan fungsional, antarmuka eksternal, kualitas layanan (*Quality of Service*), kepatuhan, serta batasan desain dari sistem informasi manajemen toko **TOMUGO (Toko Muttoyah Go)**. Dokumen ini disusun mengikuti struktur modern Markdown SRS Template (`jam01/SRS-Template`) yang selaras dengan standar internasional **IEEE Std 830-1998** dan **ISO/IEC/IEEE 29148:2011/2017**, sehingga setiap kebutuhan bersifat teridentifikasi unik, teruji (*verifiable*), dan dapat dilacak (*traceable*) dari *User Story* (`TMG-xx`) hingga skenario pengujian (`TC-x`, `UAT-xx`, dan test suite otomatis).
 
 ### 1.1 Document Purpose
 
@@ -154,7 +154,7 @@ Dokumen ini mengikuti organisasi lima bagian utama `jam01/SRS-Template`:
 | Kode | Arti & Sumber | Penggunaan Wajib |
 | :--- | :--- | :--- |
 | **`REQ-[AREA]-[NNN]`** | Kode unik kebutuhan SRS versi `jam01/SRS-Template` (dipasangkan dengan alias legacy `REQ-AUTH/PROD/STK/RULE/POS/ORD/PAY/REP/DOC`) | Identitas tunggal pada Bagian 3 & Matriks Verifikasi Bagian 4 |
-| **`PPL-xx`** | Kode *User Story* kebutuhan proyek (`PPL-01` s.d. `PPL-32`) | Kartu Jira, judul fitur, dan skenario penerimaan UAT |
+| **`TMG-xx`** | Kode kanonikal tiket Jira proyek (`TMG-10` s.d. `TMG-135`) | Kartu Jira, judul fitur, dan skenario penerimaan UAT |
 | **`TMG-xx`** | Kode tiket Jira resmi proyek TOMUGO (`TMG-10` s.d. `TMG-141`) | Nama *branch*, pesan *commit* Conventional Commits, dan judul Pull Request |
 | **`TC-x` / `UAT-xx`** | Kode skenario uji QA & UAT (`docs/qa/test-cases.md`, `docs/qa/uat-script.md`) | Bukti pengujian otomatis maupun uji lapangan di toko |
 
@@ -235,7 +235,7 @@ Batasan mutlak (*verifiable "must" constraints*) yang membentuk seluruh perancan
 
 | User Class / Role | Literasi Digital & Profil | Frekuensi Penggunaan | Hak Akses & Tujuan Utama | Kebutuhan Khusus / Aksesibilitas |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pemilik Toko (`pemilik`)** | Pemilik UMKM dengan literasi HP/tablet menengah; belum terbiasa perangkat desktop kompleks (`Q22`) | Harian (pagi cek stok, malam tutup toko cek laba) | Akses penuh: kelola master produk & HPP (`buy_price`), audit & opname stok, tambah/nonaktifkan kasir, atur profil toko, lihat laporan omzet/laba/top-5, akses POS & resi | Tombol besar, kontras tinggi, Bahasa Indonesia baku non-teknis, maksimal 6 menu utama (`PPL-04`), notifikasi visual status *"Habis"* & *"Segera Restock"* |
+| **Pemilik Toko (`pemilik`)** | Pemilik UMKM dengan literasi HP/tablet menengah; belum terbiasa perangkat desktop kompleks (`Q22`) | Harian (pagi cek stok, malam tutup toko cek laba) | Akses penuh: kelola master produk & HPP (`buy_price`), audit & opname stok, tambah/nonaktifkan kasir, atur profil toko, lihat laporan omzet/laba/top-5, akses POS & resi | Tombol besar, kontras tinggi, Bahasa Indonesia baku non-teknis, maksimal 6 menu utama (`TMG-20`), notifikasi visual status *"Habis"* & *"Segera Restock"* |
 | **Kasir Toko (`kasir`)** | Karyawan toko operasional harian menggunakan tablet meja kasir | Terus-menerus (jam operasional 07.00–21.00 WIB) | Melayani penjualan POS tunai, cetak struk thermal Bluetooth, memproses pesanan online (*Perlu Diantar*), input nomor resi manual (`TMG-78`), melihat stok | Keypad angka besar ramah layar sentuh tablet, *quick-cash shortcuts*, isolasi ketat agar tidak bisa melihat/mengubah `buy_price` maupun laporan laba Owner |
 | **Pembeli / Tamu (`pembeli`)** | Masyarakat umum sekitar desa & luar desa pengguna smartphone Android | Sesuai kebutuhan belanja (mingguan / harian) | Bebas melihat katalog & harga tanpa login (*guest mode*); login Google saat keranjang/checkout; pilih antar desa gratis/kurir; bayar Duitku; pantau status & resi | *Onboarding* minim hambatan (*low-friction*), informasi ketersediaan stok & ongkir transparan sebelum bayar, label resi `"Belum dikirim"` bila resi belum terbit |
 
@@ -252,10 +252,10 @@ Batasan mutlak (*verifiable "must" constraints*) yang membentuk seluruh perancan
 
 | Fase / Rilis | Rentang Waktu | Kebutuhan yang Dialokasikan (`REQ` / `PPL`) | Status Realisasi |
 | :--- | :--- | :--- | :---: |
-| **Sprint 1 (`v0.1.0`) — Fondasi Sistem** | Pekan 11 (2–7 Nov) | `PPL-01..04`, `PPL-05`: Skema PostgreSQL, Google OAuth + JWT RBAC, CRUD Produk, Profil Toko & Kasir, CI/CD (`TMG-10..28`) | **Done & Released** |
-| **Sprint 2 (`v0.2.0`) — Kasir POS, Stok & Katalog** | Pekan 12 (9–14 Nov) | `PPL-06..12`: Stok atomik + audit mutasi, peringatan restock rule-based, POS & kembalian integer, cetak Bluetooth ESC/POS, katalog publik, Spike Duitku & Biteship (`TMG-32..49`, `TMG-111..119`) | **Done & Released** |
-| **Sprint 3 (`v0.3.0`) — Order Daring & Duitku** | Pekan 13 (16–21 Nov) | `PPL-13..20`: Keranjang & checkout pembeli, daftar pesanan kasir *Perlu Diantar*, Duitku Inquiry v2 & Webhook MD5 idempoten, state machine & rollback stok atomik (`TMG-54..64`, `TMG-120`) | **Done & Released** |
-| **Sprint 4 (`v1.0-rc1` -> `v1.0.0`) — Pengiriman, Analitik, R2 & UAT** | Pekan 14–15 (23 Nov–5 Des) | `PPL-21..32`: Ongkir desa vs Biteship + anti-spoofing (`TMG-74`), Resi manual (`TMG-77`, `TMG-78`), Laporan omzet/laba historis (`TMG-80`, `TMG-81`), Top-5 Terlaris (`TMG-84`), Restock SMA-3 (`TMG-121`), Proteksi HPP `buy_price` (`TMG-87`), R2 Presigned + Orphan Worker (`TMG-134`), Regresi E2E (`TMG-89`), UAT Toko (`TMG-85`), SRS Final (`TMG-94`) | **Implemented & Verified / Ready for Shop UAT (`TMG-85`)** |
+| **Sprint 1 (`v0.1.0`) — Fondasi Sistem** | Pekan 11 (2–7 Nov) | `TMG-10..26`: Skema PostgreSQL, Google OAuth + JWT RBAC, CRUD Produk, Profil Toko & Kasir, CI/CD (`TMG-10..28`) | **Done & Released** |
+| **Sprint 2 (`v0.2.0`) — Kasir POS, Stok & Katalog** | Pekan 12 (9–14 Nov) | `TMG-32..47`: Stok atomik + audit mutasi, peringatan restock rule-based, POS & kembalian integer, cetak Bluetooth ESC/POS, katalog publik, Spike Duitku & Biteship (`TMG-32..49`, `TMG-111..119`) | **Done & Released** |
+| **Sprint 3 (`v0.3.0`) — Order Daring & Duitku** | Pekan 13 (16–21 Nov) | `TMG-54..64`: Keranjang & checkout pembeli, daftar pesanan kasir *Perlu Diantar*, Duitku Inquiry v2 & Webhook MD5 idempoten, state machine & rollback stok atomik (`TMG-54..64`, `TMG-120`) | **Done & Released** |
+| **Sprint 4 (`v1.0-rc1` -> `v1.0.0`) — Pengiriman, Analitik, R2 & UAT** | Pekan 14–15 (23 Nov–5 Des) | `TMG-73..94`, `TMG-121..135`: Ongkir desa vs Biteship + anti-spoofing (`TMG-74`), Resi manual (`TMG-77`, `TMG-78`), Laporan omzet/laba historis (`TMG-80`, `TMG-81`), Top-5 Terlaris (`TMG-84`), Restock SMA-3 (`TMG-121`), Proteksi HPP `buy_price` (`TMG-87`), R2 Presigned + Orphan Worker (`TMG-134`), Regresi E2E (`TMG-89`), UAT Toko (`TMG-85`), SRS Final (`TMG-94`) | **Implemented & Verified / Ready for Shop UAT (`TMG-85`)** |
 
 ---
 
@@ -270,13 +270,13 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
 - **ID**: `REQ-INT-001` (`REQ-UI-01`)
 - **Title**: Antarmuka Mobile Sederhana Multi-Peran Berbahasa Indonesia
 - **Statement**: Aplikasi klien Flutter wajib menyajikan antarmuka terpisah untuk peran **Pemilik** (maksimal 6 menu utama), **Kasir** (POS & proses pesanan), dan **Pembeli** (*guest catalog*, keranjang, status & resi) seluruhnya dalam Bahasa Indonesia dengan tata letak ramah pengguna non-teknis.
-- **Rationale**: Berdasarkan wawancara mitra pemilik toko (`Q22`, `PPL-04`), pemilik dan staf toko belum terbiasa menggunakan aplikasi akuntansi atau komputer yang rumit sehingga kompleksitas navigasi dapat menghambat adopsi harian.
+- **Rationale**: Berdasarkan wawancara mitra pemilik toko (`Q22`, `TMG-20`), pemilik dan staf toko belum terbiasa menggunakan aplikasi akuntansi atau komputer yang rumit sehingga kompleksitas navigasi dapat menghambat adopsi harian.
 - **Acceptance Criteria**:
   1. Menu utama Pemilik dan Kasir masing-masing menampilkan maksimal 6 pilihan navigasi berlabel jelas dalam Bahasa Indonesia.
   2. Seluruh label tombol, pesan sukses, validasi input, dan dialog galat di layar menggunakan Bahasa Indonesia tanpa teks debugging mentah.
   3. Antarmuka merender bersih pada lebar layar sempit (`320x568`) hingga tablet kasir dengan skala font hingga `1.5x` tanpa *overflow* widget.
 - **Verification Method**: Test & Demonstration (`flutter test`, `role_based_guided_tour_test.dart`, serta uji kemudahan `TMG-53`).
-- **More Information**: Terkait `PPL-04`, `TMG-22`, `TMG-52`, `TMG-53`.
+- **More Information**: Terkait `TMG-20`, `TMG-22`, `TMG-52`, `TMG-53`.
 
 #### 3.1.2 Hardware Interfaces
 
@@ -288,7 +288,7 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
   1. Aplikasi dapat memindai perangkat Bluetooth ter-*pairing* dan mencetak struk nota 32 kolom (58mm) maupun 48 kolom (80mm) dalam waktu $\le 3$ detik setelah transaksi POS selesai.
   2. Apabila perangkat tidak terhubung ke printer fisik, kasir tetap dapat mengekspor/menyimpan nota PDF dari `ReceiptDialog`.
 - **Verification Method**: Demonstration & Inspection (`BluetoothPrinterService`, `ReceiptDialog`, `UAT-02`).
-- **More Information**: Terkait `PPL-11`, `TMG-42`, `TMG-43`, `TMG-113`.
+- **More Information**: Terkait `TMG-42`, `TMG-42`, `TMG-43`, `TMG-113`.
 
 #### 3.1.3 Software Interfaces
 
@@ -301,7 +301,7 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
   2. Seluruh panggilan HTTP keluar ke Duitku dan Biteship menggunakan `http.Client` dengan batas waktu eksplisit maksimal **10 detik** (`Timeout: 10 * time.Second`).
   3. Unggahan aset gambar produk, logo toko, dan avatar memakai Presigned PUT URL berumur **10 menit** ke Cloudflare R2 (`public-assets`), sedangkan berkas privat memakai Presigned GET URL berumur **5 menit** (`private-docs`).
 - **Verification Method**: Test & Integration (`payment_duitku_test.go`, `shipping_biteship_test.go`, `media_upload_test.go`, `database_integration_test.go`).
-- **More Information**: Terkait `PPL-01`, `PPL-18`, `PPL-23`, `TMG-64`, `TMG-74`, `TMG-134`.
+- **More Information**: Terkait `TMG-10`, `TMG-62`, `TMG-74`, `TMG-64`, `TMG-74`, `TMG-134`.
 
 #### 3.1.4 Communications Interfaces
 
@@ -324,13 +324,13 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
 - **ID**: `REQ-FUNC-001` (`REQ-AUTH-01`)
 - **Title**: Masuk Tunggal Berbasis Google OAuth 2.0 (*Passwordless*)
 - **Statement**: Sistem wajib mengautentikasi pengguna secara tunggal melalui verifikasi *Google ID Token* ke Google OAuth 2.0, mendaftarkan pengguna baru secara otomatis dengan peran default `pembeli`, dan menerbitkan pasangan token sesi (*JWT Access Token* 15 menit & *Refresh Token* 7 hari).
-- **Rationale**: Menghilangkan kebutuhan manajemen kata sandi lokal, mempercepat registrasi pelanggan toko (`PPL-02`), dan meminimalkan risiko kebocoran kredensial pengguna.
+- **Rationale**: Menghilangkan kebutuhan manajemen kata sandi lokal, mempercepat registrasi pelanggan toko (`TMG-15`), dan meminimalkan risiko kebocoran kredensial pengguna.
 - **Acceptance Criteria**:
   1. Token Google sah menghasilkan HTTP 200 beserta `access_token`, `refresh_token`, dan profil peran pengguna dari database.
   2. Pengguna baru yang belum terdaftar pada tabel `users` otomatis dibuatkan akun dengan role `pembeli` (atau peran yang dipetakan di basis data / environment).
   3. Token Google kedaluwarsa atau tidak sah ditolak dengan HTTP 401 Unauthorized.
 - **Verification Method**: Test (`auth_test.go`, `auth_integration_test.go`, `auth_controller_test.dart`, `UAT-10`).
-- **More Information**: Terkait `PPL-02`, `PPL-03`, `TMG-15`, `TMG-17`, `TMG-18`.
+- **More Information**: Terkait `TMG-15`, `TMG-18`, `TMG-15`, `TMG-17`, `TMG-18`.
 
 - **ID**: `REQ-FUNC-002` (`REQ-AUTH-02`)
 - **Title**: Penegakan Hak Akses Berbasis Peran (RBAC) Lintas Rute
@@ -341,12 +341,12 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
   2. Permintaan lintas peran yang tidak berwenang (misalnya Kasir mengakses `GET /api/v1/reports/sales`, `GET /api/v1/reports/top-products`, `GET /api/v1/cashiers`, `POST /api/v1/products`, atau `POST /api/v1/media/cleanup-orphans`; Pembeli mengakses `GET /api/v1/products` atau `PATCH /api/v1/orders/store/:id/waybill`) mengembalikan HTTP 403 Forbidden.
   3. Pergantian peran mode pengujian pada klien selalu membersihkan cache state privat sebelumnya agar tidak terjadi kebocoran tampilan lintas peran.
 - **Verification Method**: Test (`auth_role_test.go`, `product_rbac_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `rbac_navigation_test.dart`).
-- **More Information**: Terkait `PPL-02`, `PPL-03`, `TMG-19`, `TMG-87`.
+- **More Information**: Terkait `TMG-15`, `TMG-18`, `TMG-19`, `TMG-87`.
 
 - **ID**: `REQ-FUNC-003` (`REQ-STORE-01`, `REQ-USER-01`, `REQ-USER-02`)
 - **Title**: Pengelolaan Profil Toko, Profil Pengguna & Akun Kasir oleh Pemilik
 - **Statement**: Sistem wajib memungkinkan Pemilik Toko memperbarui identitas toko (`store_settings`), logo toko R2, serta membuat/mengubah/mengaktifkan/menonaktifkan akun kasir, sekaligus memungkinkan pengguna terautentikasi memperbarui nama, nomor WhatsApp, dan avatar pribadinya.
-- **Rationale**: Jam operasional toko, kontak WhatsApp, dan identitas staf kasir dapat berubah secara dinamis tanpa perubahan kode sumber (`PPL-01`, `PPL-03`).
+- **Rationale**: Jam operasional toko, kontak WhatsApp, dan identitas staf kasir dapat berubah secara dinamis tanpa perubahan kode sumber (`TMG-10`, `TMG-18`).
 - **Acceptance Criteria**:
   1. Rute `/api/v1/store` (PUT/POST logo) dan `/api/v1/cashiers` hanya dapat diakses oleh role `pemilik`.
   2. Ketika avatar atau logo toko baru berasal dari `object_key` R2, backend otomatis menandai record pada `media_uploads` dari `PENDING` menjadi `ATTACHED`.
@@ -364,23 +364,23 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
   2. Unggahan media memvalidasi tipe MIME (`image/jpeg`, `image/png`, `image/webp`) serta batas ukuran maksimal (2 MB untuk avatar/logo, 5 MB untuk foto produk), lalu menerbitkan Presigned PUT URL berumur 10 menit.
   3. Hanya `object_key` relatif (`products/...`, bukan URL penuh domain R2) yang disimpan permanen di kolom `image_path`; penyimpanan entitas otomatis menandai media menjadi `ATTACHED`, dan pekerja latar belakang (`StartOrphanCleanupWorker`) rutin menghapus objek R2 berstatus `PENDING` berumur $> 24$ jam.
 - **Verification Method**: Test (`catalog_test.go`, `product_rbac_test.go`, `media_upload_test.go`, `s3_test.go`, `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave`).
-- **More Information**: Terkait `PPL-05`, `TMG-23`, `TMG-87`, `TMG-134`, `TMG-135`.
+- **More Information**: Terkait `TMG-23`, `TMG-23`, `TMG-87`, `TMG-134`, `TMG-135`.
 
 - **ID**: `REQ-FUNC-005` (`REQ-STK-01`, `REQ-STK-02`)
 - **Title**: Pengurangan Stok Atomik Anti-Negatif & Pencatatan Audit Mutasi Stok
 - **Statement**: Sistem wajib mengeksekusi setiap pengurangan stok pada penjualan POS atau *checkout* online secara atomik di dalam transaksi database (`UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1`) disertai pencatatan permanen histori mutasi pada `stock_movements`.
-- **Rationale**: Mencegah *overselling* dan stok negatif pada kondisi beberapa transaksi terjadi bersamaan di kasir maupun pembeli online (`PPL-06`, `PPL-07`).
+- **Rationale**: Mencegah *overselling* dan stok negatif pada kondisi beberapa transaksi terjadi bersamaan di kasir maupun pembeli online (`TMG-32`, `TMG-33`).
 - **Acceptance Criteria**:
   1. Constraint database `CHECK (stock >= 0)` menolak nilai stok negatif dalam kondisi konkurensi tinggi.
   2. Transaksi yang meminta kuantitas melebihi sisa stok melakukan *rollback* penuh dan mengembalikan HTTP 400 dengan pesan `"stok produk tidak mencukupi"`.
   3. Penambahan stok (`in`), penjualan (`out`), dan opname (`adjustment`) tercatat dengan `reference_type`, `reference_id`, catatan, dan aktor pembuat pada `stock_movements`.
 - **Verification Method**: Test (`stock_test.go`, `stock_integration_test.go`, `stock_handler_test.go`, `UAT-04`).
-- **More Information**: Terkait `PPL-06`, `PPL-07`, `TMG-32`, `TMG-33`, `TMG-35`, `TMG-119`.
+- **More Information**: Terkait `TMG-32`, `TMG-33`, `TMG-32`, `TMG-33`, `TMG-35`, `TMG-119`.
 
 - **ID**: `REQ-FUNC-006` (`REQ-RULE-01`, `REQ-RULE-02`)
 - **Title**: Peringatan Dini Stok Menipis (*Rule-Based*) & Rekomendasi Restock $\text{SMA}_3$
 - **Statement**: Sistem wajib mengevaluasi status kesehatan stok setiap produk menggunakan model inferensi aturan berbasis batas minimum ($M_i$), serta menghitung saran jumlah *restock* mingguan menggunakan metode *Simple Moving Average* 3 periode ($\text{SMA}_3$) dari histori penjualan sah 21 hari terakhir.
-- **Rationale**: Mengatasi keluhan pemilik toko (`Q8`) yang baru mengetahui barang habis saat ada pembeli mencari, sehingga pengadaan barang lebih proaktif dan berbasis data (`PPL-08`, `TMG-121`).
+- **Rationale**: Mengatasi keluhan pemilik toko (`Q8`) yang baru mengetahui barang habis saat ada pembeli mencari, sehingga pengadaan barang lebih proaktif dan berbasis data (`TMG-36`, `TMG-121`).
 - **Acceptance Criteria**:
   1. Dengan stok $S_i$, batas minimum kategori default/khusus $M_i$, defisit $D_i = \max(0, M_i - S_i)$: jika $S_i \le 0$ status adalah **`"Habis"`**; jika $S_i \le M_i$ status adalah **`"Segera restock"`**; selain itu **`"Aman"`**.
   2. Ambang batas default kategori mengikuti kesepakatan mitra (`TMG-113`): Sembako Utama $M=10$, Bahan Pokok Harian $M=5$, Makanan Instan $M=20$, Minuman & Bumbu $M=10$, Lainnya $M=5$ (dapat diubah Pemilik per produk).
@@ -388,77 +388,77 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
      $$\text{SMA}_3 = \text{round}\left(\frac{W_1 + W_2 + W_3}{3}\right), \quad \text{RecommendedRestock} = \max\left(0,\; \max(M_i, \text{SMA}_3) - S_i\right)$$
      *(Contoh: $W_1=20, W_2=25, W_3=30, M_i=10, S_i=5 \implies \text{SMA}_3 = 25 \implies \text{RecommendedRestock} = 20$ unit).*
 - **Verification Method**: Test (`low_stock_alert_test.go`, `restock_sma_test.go`, `UAT-05`).
-- **More Information**: Terkait `PPL-08`, `TMG-36`, `TMG-37`, `TMG-121`.
+- **More Information**: Terkait `TMG-36`, `TMG-36`, `TMG-37`, `TMG-121`.
 
 #### Modul Kasir POS, Pemesanan Online, Pembayaran & Pengiriman
 
 - **ID**: `REQ-FUNC-007` (`REQ-POS-01`, `REQ-POS-02`, `REQ-POS-03`)
 - **Title**: Transaksi Kasir Fisik (POS), Validasi Kembalian & Penerbitan Struk Nota
 - **Statement**: Sistem wajib menghitung total belanja kasir (`total_amount`) dan uang kembalian ($\text{change\_amount} = \text{paid\_amount} - \text{total\_amount}$) menggunakan integer Rupiah, menolak pembayaran di bawah total, serta menerbitkan kode struk unik (`TRX-YYYYMMDD-XXXXXX`) siap cetak/bagikan.
-- **Rationale**: Mengeliminasi kesalahan hitung kembalian manual saat melayani pembeli toko fisik dengan kalkulator konvensional (`Q5`, `PPL-09`, `PPL-10`, `PPL-11`).
+- **Rationale**: Mengeliminasi kesalahan hitung kembalian manual saat melayani pembeli toko fisik dengan kalkulator konvensional (`Q5`, `TMG-38` s.d. `TMG-43`).
 - **Acceptance Criteria**:
   1. Jika `paid_amount < total_amount`, API mengembalikan HTTP 400 dengan pesan Bahasa Indonesia `"uang yang diterima kurang dari total belanja"` tanpa mengurangi stok.
   2. Saat transaksi berhasil, `transactions` & `transaction_items` menyimpan `unit_price` dan `cost_price_snapshot` historis secara atomik dan mengembalikan HTTP 201 lengkap dengan detail nota.
 - **Verification Method**: Test (`transaction_pos_test.go`, `transaction_integration_test.go`, `pos_controller_test.dart`, `UAT-01`, `UAT-02`).
-- **More Information**: Terkait `PPL-09`, `PPL-10`, `PPL-11`, `TMG-38`, `TMG-39`, `TMG-42`, `TMG-43`.
+- **More Information**: Terkait `TMG-38` s.d. `TMG-43`, `TMG-38`, `TMG-39`, `TMG-42`, `TMG-43`.
 
 - **ID**: `REQ-FUNC-008` (`REQ-ORD-01`, `REQ-ORD-02`)
 - **Title**: Etalase Katalog Publik, Keranjang Daring & Antrean Pesanan Kasir
 - **Statement**: Sistem wajib membuka akses penelusuran katalog publik tanpa login (`GET /api/v1/catalog`), membatasi *checkout* pada akun Pembeli terautentikasi dengan reservasi stok atomik, serta menyediakan antrean pengelolaan pesanan bagi Kasir/Pemilik termasuk filter *"Perlu Diantar"* (`delivery_only=true`).
-- **Rationale**: Pelanggan dapat mengecek harga dan stok dari rumah tanpa datang ke toko (`Q14`, `Q16`), sedangkan kasir dapat segera memantau pesanan desa yang perlu diantar (`PPL-12` s.d. `PPL-17`).
+- **Rationale**: Pelanggan dapat mengecek harga dan stok dari rumah tanpa datang ke toko (`Q14`, `Q16`), sedangkan kasir dapat segera memantau pesanan desa yang perlu diantar (`TMG-44` s.d. `TMG-59`).
 - **Acceptance Criteria**:
   1. Pembeli hanya dapat melihat daftar & detail pesanannya sendiri (`WHERE id = $1 AND buyer_id = $2`), percobaan akses pesanan pembeli lain ditolak HTTP 403.
   2. Kasir dan Pemilik dapat memfilter daftar pesanan masuk toko dan menggerakkan status melalui *state machine* yang sah.
 - **Verification Method**: Test (`catalog_test.go`, `order_test.go`, `cart_controller_test.dart`, `buyer_cart_checkout_test.dart`, `UAT-06`, `UAT-07`).
-- **More Information**: Terkait `PPL-12..17`, `TMG-44..47`, `TMG-54`, `TMG-58`, `TMG-59`.
+- **More Information**: Terkait `TMG-44..59`, `TMG-44..47`, `TMG-54`, `TMG-58`, `TMG-59`.
 
 - **ID**: `REQ-FUNC-009` (`REQ-PAY-01` s.d. `REQ-PAY-05`)
 - **Title**: Pembayaran Online Duitku Sandbox v2, Idempotensi Webhook & Rollback Stok
 - **Statement**: Sistem wajib membuat tagihan Duitku Inquiry v2 bertanda tangan $\text{MD5}(\text{merchantCode} + \text{merchantOrderId} + \text{paymentAmount} + \text{apiKey})$, memverifikasi keaslian *webhook callback*, memperbarui pesanan menjadi `paid` secara idempoten (`resultCode == "00"`), serta membatalkan pesanan dan mengembalikan stok secara atomik apabila pembayaran gagal/kedaluwarsa (`resultCode == "02"/"03"`).
-- **Rationale**: Memberikan pembayaran QRIS/VA otomatis tanpa konfirmasi transfer manual oleh pemilik toko sekaligus menjamin stok tidak tertahan pada pesanan yang batal (`PPL-18..20`, `TMG-63`).
+- **Rationale**: Memberikan pembayaran QRIS/VA otomatis tanpa konfirmasi transfer manual oleh pemilik toko sekaligus menjamin stok tidak tertahan pada pesanan yang batal (`TMG-62..64`, `TMG-63`).
 - **Acceptance Criteria**:
   1. Callback dengan signature MD5 tidak valid ditolak HTTP 400 tanpa mengubah status pesanan.
   2. Callback ganda (*duplicate webhook*) bersifat idempoten tanpa memotong/menambah stok berulang kali.
   3. Data sensitif kartu (PAN, CVV, OTP, PIN) maupun *merchant secret key* tidak pernah disimpan atau terekspos pada respons JSON API.
 - **Verification Method**: Test (`payment_duitku_test.go`, `payment_integration_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `UAT-08`).
-- **More Information**: Terkait `PPL-18..20`, `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120`.
+- **More Information**: Terkait `TMG-62..64`, `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120`.
 
 - **ID**: `REQ-FUNC-010` (`REQ-ORD-03`)
 - **Title**: Opsi Pengiriman Desa Gratis vs Biteship Sandbox & Pencatatan Nomor Resi Manual
 - **Statement**: Sistem wajib menyediakan 3 metode penerimaan barang saat *checkout* (**Ambil di Toko Rp0**, **Kurir Toko Satu Desa Rp0** khusus radius $\le 3\text{ km}$ / kode pos toko `69112`, dan **Kurir Ekspedisi Biteship**), mengunci tarif pengiriman lewat `rate_quote_id` anti-spoofing, menolak booking Biteship sebelum pesanan berstatus `paid`/`processing`, menangani *out-of-order webhook* via bobot status monoton, serta menyediakan pencatatan nomor resi manual (`PATCH /api/v1/orders/store/:id/waybill`) untuk Kasir/Pemilik.
-- **Rationale**: Menyelaraskan kebijakan antar gratis satu desa milik Toko Muttoyah (`Q20`) dengan transparansi ongkos kurir API sandbox dan pelacakan nomor resi oleh pembeli (`PPL-21` s.d. `PPL-25`).
+- **Rationale**: Menyelaraskan kebijakan antar gratis satu desa milik Toko Muttoyah (`Q20`) dengan transparansi ongkos kurir API sandbox dan pelacakan nomor resi oleh pembeli (`TMG-73` s.d. `TMG-77`).
 - **Acceptance Criteria**:
   1. Pengiriman `store_delivery` di luar wilayah desa toko ditolak HTTP 400; pengiriman `shipping_cost` manual dari klien ditolak HTTP 400 (*Zero-Trust*); layanan kurir `instant`/`same_day` tanpa `latitude`/`longitude` non-zero ditolak HTTP 400.
   2. Pencatatan resi manual oleh Kasir/Pemilik (`waybill_number` 4–100 karakter) pada pesanan kurir berstatus `paid`/`processing`/`shipped` memutakhirkan resi & kurir dan mengubah status pesanan menjadi `shipped`.
   3. Respons detail pesanan menyertakan `waybill_status_label`: **`"Belum dikirim"`** jika nomor resi kosong, **`"Dikirim"`** saat nomor resi tercatat, dan **`"Sudah diterima"`** saat status `delivered`.
   4. *Webhook* Biteship mengevaluasi bobot status (`confirmed` < `allocated` < `picking_up` < `picked` < `dropping_off` < `delivered`) agar notifikasi terlambat tidak menurunkan status pengiriman.
 - **Verification Method**: Test (`shipping_biteship_test.go`, `order_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `tmg_76_shipping_integration_test.dart`, `UAT-09`).
-- **More Information**: Terkait `PPL-21..25`, `TMG-73..78`, `TMG-112`.
+- **More Information**: Terkait `TMG-73..78`, `TMG-73..78`, `TMG-112`.
 
 #### Modul Laporan Penjualan, Laba & Produk Terlaris
 
 - **ID**: `REQ-FUNC-011` (`REQ-REP-01`)
 - **Title**: Laporan Penjualan Harian/Mingguan/Bulanan & Laba Kotor Historis
 - **Statement**: Sistem wajib menyediakan laporan keuangan khusus Pemilik Toko (`GET /api/v1/reports/sales?period=daily|weekly|monthly|custom`) yang memisahkan omzet POS tunai, POS non-tunai, dan pesanan online sah (`paid`, `processing`, `shipped`, `delivered`), menghitung laba kotor menggunakan *snapshot* HPP historis (`cost_price_snapshot`), serta menandai daftar produk tanpa harga modal (`missing_cost_products`).
-- **Rationale**: Menggantikan rekap manual malam hari setelah toko tutup sekaligus memastikan perubahan `buy_price` di masa depan tidak mendistorsi laporan laba masa lampau (`Q11`, `PPL-26`, `PPL-27`).
+- **Rationale**: Menggantikan rekap manual malam hari setelah toko tutup sekaligus memastikan perubahan `buy_price` di masa depan tidak mendistorsi laporan laba masa lampau (`Q11`, `TMG-80`, `TMG-82`).
 - **Acceptance Criteria**:
   1. Seluruh batasan hari/minggu/bulan dihitung tepat dalam zona waktu **`Asia/Jakarta` (WIB)** menggunakan tipe integer Rupiah `BIGINT`.
   2. Rumus laba kotor: $\text{GrossProfit} = \text{TotalRevenue} - \sum (Q \times \text{cost\_price\_snapshot})$.
   3. Barang terjual dengan HPP $\le 0$ dikembalikan di array `missing_cost_products` agar pemilik melengkapi `buy_price`.
 - **Verification Method**: Test (`sales_report_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `tmg_82_sales_report_integration_test.dart`, `UAT-11`).
-- **More Information**: Terkait `PPL-26`, `PPL-27`, `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82`.
+- **More Information**: Terkait `TMG-80`, `TMG-82`, `TMG-79`, `TMG-80`, `TMG-81`, `TMG-82`.
 
 - **ID**: `REQ-FUNC-012` (`REQ-REP-02`)
 - **Title**: Pemeringkatan Lima Produk Terlaris (*Top-5 Products*)
 - **Statement**: Sistem wajib menyediakan endpoint khusus Pemilik (`GET /api/v1/reports/top-products?period=week|month&limit=5`) yang menampilkan maksimal 5 produk dengan akumulasi kuantitas terjual tertinggi dari gabungan transaksi POS sah (`status <> 'cancelled'`) dan pesanan online sah.
-- **Rationale**: Memberikan komponen *scoring* sederhana bagi pemilik untuk menentukan barang prioritas saat *restock* (`PPL-28`).
+- **Rationale**: Memberikan komponen *scoring* sederhana bagi pemilik untuk menentukan barang prioritas saat *restock* (`TMG-84`).
 - **Acceptance Criteria**:
   1. Akumulasi per produk mengikuti rumus:
      $$\text{TotalSold}(p) = \sum_{t \in \text{POS}_{\text{valid}}} Q_{t,p} + \sum_{o \in \text{Online}_{\text{valid}}} Q_{o,p}, \quad \text{TotalRevenue}(p) = \sum_{t \in \text{POS}_{\text{valid}}} \text{Subtotal}_{t,p} + \sum_{o \in \text{Online}_{\text{valid}}} \text{Subtotal}_{o,p}$$
   2. Hasil diurutkan menurun berdasarkan $\text{TotalSold}(p)$ (*tie-breaker* $\text{TotalRevenue}(p)$ menurun lalu nama menaik), dibatasi maksimal 5 item.
   3. Contoh numerik mingguan: Dari 6 barang terjual (Beras Ramos 5kg = 45 unit, Minyak Goreng 1L = 38 unit, Gula Pasir 1kg = 30 unit, Telur 1kg = 24 unit, Mi Instan = 20 unit, Tepung Terigu = 12 unit), sistem menampilkan peringkat 1 s.d. 5 (Beras s.d. Mi Instan) dan mengeluarkan Tepung Terigu di peringkat ke-6.
 - **Verification Method**: Test (`top_products_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `UAT-12`).
-- **More Information**: Terkait `PPL-28`, `TMG-83`, `TMG-84`.
+- **More Information**: Terkait `TMG-84`, `TMG-83`, `TMG-84`.
 
 ---
 
@@ -526,7 +526,7 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
 - **ID**: `REQ-COMP-001`
 - **Title**: Aturan Bisnis Operasional Toko (`BR-01..BR-07`), Bahasa, Zona Waktu & Lisensi Open-Source
 - **Statement**: Sistem wajib mematuhi tujuh aturan bisnis resmi hasil wawancara pemilik Toko Muttoyah (`BR-01` s.d. `BR-07`), menyeluruh menggunakan Bahasa Indonesia pada UI, menstandarkan zona waktu laporan ke `Asia/Jakarta` (WIB), membatasi penggunaan data pribadi hanya untuk operasional transaksi/pengiriman, serta menggunakan ketergantungan perangkat lunak berlisensi *open-source* permisif.
-- **Rationale**: Menjamin keselarasan aplikasi dengan praktik nyata operasional Toko Muttoyah, kejelasan hukum distribusi, serta kepatuhan dokumentasi proyek PPL (`PPL-29`, `PPL-30`).
+- **Rationale**: Menjamin keselarasan aplikasi dengan praktik nyata operasional Toko Muttoyah, kejelasan hukum distribusi, serta kepatuhan dokumentasi proyek PPL (`TMG-70`, `TMG-94`).
 - **Acceptance Criteria**:
   1. Matriks Aturan Bisnis tervalidasi penuh:
      - **BR-01**: Kembalian kasir = integer Rupiah; pembayaran $<$ total ditolak.
@@ -983,27 +983,27 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-#### B.5. Matriks Keterlacakan (`PPL-xx`, `REQ-x`, `TMG-xx`, dan Pengujian) (`TMG-114`)
+#### B.5. Matriks Keterlacakan (`TMG-xx`, `REQ-x`, dan Pengujian) (`TMG-114`)
 
-| User Story (`PPL-xx`) | ID Kebutuhan SRS | Kartu Jira (`TMG-xx`) | Modul Teknis | Skenario Pengujian / Test Suite | Status Siklus |
+| Fitur / Domain | ID Kebutuhan SRS | Kartu Jira (`TMG-xx`) | Modul Teknis | Skenario Pengujian / Test Suite | Status Siklus |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| `PPL-01` | `REQ-INT-003` (`REQ-DB-01`) | `TMG-10`, `TMG-11`, `TMG-14` | Skema PostgreSQL v18 | `TC-DB-001` s.d. `TC-DB-010`, `database_integration_test.go` | **Done** |
-| `PPL-02`, `PPL-03` | `REQ-FUNC-001` (`REQ-AUTH-01`) | `TMG-15`, `TMG-17`, `TMG-18` | Auth Service / Controller | `TC-AUTH-001`, `UAT-10`, `auth_integration_test.go`, `auth_controller_test.dart` | **Done** |
-| `PPL-02`, `PPL-03` | `REQ-FUNC-002` (`REQ-AUTH-02`) | `TMG-15`, `TMG-19` | Middleware RBAC | `TC-AUTH-005`, `auth_role_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `rbac_navigation_test.dart` | **Done** |
-| `PPL-04` | `REQ-INT-001` (`REQ-UI-01`) | `TMG-20`, `TMG-52`, `TMG-53` | UI Sederhana & Usability | Uji Kemudahan Penggunaan (`TMG-53`), `rbac_navigation_test.dart` | **In Progress** |
-| `PPL-01`–`PPL-04` | `REQ-FUNC-003` (`REQ-STORE/USER`) | `TMG-10`, `TMG-15`, `TMG-20` | Store & Cashier Service | `UAT-10`, `store_test.go`, `user_test.go`, `user_integration_test.go` | **Done** |
-| `PPL-05` | `REQ-FUNC-004` (`REQ-PROD-01/02`) | `TMG-23`–`TMG-26`, `TMG-87`, `TMG-134`, `TMG-135` | Product RBAC & R2 Presigned + Worker | `UAT-03`, `product_rbac_test.go`, `media_upload_test.go`, `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave`, `cmd/migrate-r2` | **Done** |
-| `PPL-06`, `PPL-07` | `REQ-FUNC-005` (`REQ-STK-01/02`) | `TMG-32`, `TMG-33`, `TMG-35`, `TMG-119` | Stock Repo Atomik & Audit | `TC-STK-001..003`, `UAT-04`, `stock_test.go`, `stock_integration_test.go` | **Done** |
-| `PPL-08` | `REQ-FUNC-006` (`REQ-RULE-01/02`) | `TMG-36`, `TMG-37`, `TMG-121` | Rule Engine & SMA-3 Restock | `TC-STK-005`, `UAT-05`, `low_stock_alert_test.go`, `restock_sma_test.go` | **Done** |
-| `PPL-09`, `PPL-10` | `REQ-FUNC-007` (`REQ-POS-01/02`) | `TMG-38`–`TMG-41` | Transaction POS Service | `TC-POS-001..002`, `UAT-01`, `transaction_pos_test.go`, `transaction_integration_test.go` | **Done** |
-| `PPL-11` | `REQ-INT-002` (`REQ-POS-03`) | `TMG-42`, `TMG-43` | Thermal Printing ESC/POS | `TC-POS-005`, `UAT-02`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
-| `PPL-12`–`PPL-16` | `REQ-FUNC-008` (`REQ-ORD-01/02`) | `TMG-44`–`TMG-47`, `TMG-54`, `TMG-58`, `TMG-59` | Public Catalog & Online Orders | `UAT-06`, `UAT-07`, `catalog_test.go`, `order_test.go`, `cart_controller_test.dart` | **Done** |
-| `PPL-17`–`PPL-20` | `REQ-FUNC-009` (`REQ-PAY-01..05`) | `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120` | Duitku Sandbox & Rollback | `UAT-08`, `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
-| `PPL-21`–`PPL-25` | `REQ-FUNC-010` (`REQ-ORD-03`) | `TMG-73`–`TMG-78`, `TMG-112`, `TMG-118` | Biteship Rates & Manual Waybill | `UAT-09`, `shipping_biteship_test.go`, `tmg_78_waybill_widget_test.dart`, `TestShippingService_ManualWaybillRecordingAndOwnership`, `TestE2E_FullAPIRegressionAndRBAC` | **Done (Backend & Flutter UI)** |
-| `PPL-26`, `PPL-27` | `REQ-FUNC-011` (`REQ-REP-01`) | `TMG-79`–`TMG-82` | Laporan Penjualan & Laba WIB | `UAT-11`, `sales_report_test.go`, `owner_sales_analytics_test.dart`, `tmg_82_sales_report_integration_test.dart`, Bruno Reports | **Done (Backend & Flutter UI)** |
-| `PPL-28` | `REQ-FUNC-012` (`REQ-REP-02`) | `TMG-83`, `TMG-84` | Produk Terlaris 5 Teratas | `UAT-12`, `top_products_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, Bruno Reports | **Done (`TMG-84`) / In Review (`TMG-83`)** |
-| `PPL-29`, `PPL-30` | `REQ-INT-004`, Template IEEE/MSRS | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-92`–`TMG-94`, `TMG-101`, `TMG-114` | SRS `jam01/SRS-Template` & OpenAPI/Bruno | `docs/architecture/srs.md`, `export_srs_ieee.py`, `/docs`, `docs/api/bruno/` | **Done (`TMG-70`, `TMG-114`) / Review (`TMG-94`)** |
-| `PPL-31`, `PPL-32` | `REQ-SEC-001`, `REQ-AVAIL-001` | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-89`, `TMG-116`, `TMG-124`, `TMG-125` | QA Regresi, Video Iklan & UAT Toko | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`), `TestE2E_FullAPIRegressionAndRBAC` | **API Regresi Done / UAT Toko Menunggu** |
+| `TMG-10` | `REQ-INT-003` (`REQ-DB-01`) | `TMG-10`, `TMG-11`, `TMG-14` | Skema PostgreSQL v18 | `TC-DB-001` s.d. `TC-DB-010`, `database_integration_test.go` | **Done** |
+| `TMG-15`, `TMG-18` | `REQ-FUNC-001` (`REQ-AUTH-01`) | `TMG-15`, `TMG-17`, `TMG-18` | Auth Service / Controller | `TC-AUTH-001`, `UAT-10`, `auth_integration_test.go`, `auth_controller_test.dart` | **Done** |
+| `TMG-15`, `TMG-18` | `REQ-FUNC-002` (`REQ-AUTH-02`) | `TMG-15`, `TMG-19` | Middleware RBAC | `TC-AUTH-005`, `auth_role_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, `rbac_navigation_test.dart` | **Done** |
+| `TMG-20` | `REQ-INT-001` (`REQ-UI-01`) | `TMG-20`, `TMG-52`, `TMG-53` | UI Sederhana & Usability | Uji Kemudahan Penggunaan (`TMG-53`), `rbac_navigation_test.dart` | **In Progress** |
+| `TMG-10`, `TMG-15`, `TMG-20` | `REQ-FUNC-003` (`REQ-STORE/USER`) | `TMG-10`, `TMG-15`, `TMG-20` | Store & Cashier Service | `UAT-10`, `store_test.go`, `user_test.go`, `user_integration_test.go` | **Done** |
+| `TMG-23` | `REQ-FUNC-004` (`REQ-PROD-01/02`) | `TMG-23`–`TMG-26`, `TMG-87`, `TMG-134`, `TMG-135` | Product RBAC & R2 Presigned + Worker | `UAT-03`, `product_rbac_test.go`, `media_upload_test.go`, `TestMediaWorker_PeriodicCleanupAndAutoAttachOnSave`, `cmd/migrate-r2` | **Done** |
+| `TMG-32`, `TMG-33` | `REQ-FUNC-005` (`REQ-STK-01/02`) | `TMG-32`, `TMG-33`, `TMG-35`, `TMG-119` | Stock Repo Atomik & Audit | `TC-STK-001..003`, `UAT-04`, `stock_test.go`, `stock_integration_test.go` | **Done** |
+| `TMG-36` | `REQ-FUNC-006` (`REQ-RULE-01/02`) | `TMG-36`, `TMG-37`, `TMG-121` | Rule Engine & SMA-3 Restock | `TC-STK-005`, `UAT-05`, `low_stock_alert_test.go`, `restock_sma_test.go` | **Done** |
+| `TMG-38`, `TMG-39` | `REQ-FUNC-007` (`REQ-POS-01/02`) | `TMG-38`–`TMG-41` | Transaction POS Service | `TC-POS-001..002`, `UAT-01`, `transaction_pos_test.go`, `transaction_integration_test.go` | **Done** |
+| `TMG-42` | `REQ-INT-002` (`REQ-POS-03`) | `TMG-42`, `TMG-43` | Thermal Printing ESC/POS | `TC-POS-005`, `UAT-02`, `ReceiptDialog`, `BluetoothPrinterService` | **Done** |
+| `TMG-44`–`TMG-59` | `REQ-FUNC-008` (`REQ-ORD-01/02`) | `TMG-44`–`TMG-47`, `TMG-54`, `TMG-58`, `TMG-59` | Public Catalog & Online Orders | `UAT-06`, `UAT-07`, `catalog_test.go`, `order_test.go`, `cart_controller_test.dart` | **Done** |
+| `TMG-59`–`TMG-63` | `REQ-FUNC-009` (`REQ-PAY-01..05`) | `TMG-62`, `TMG-63`, `TMG-64`, `TMG-111`, `TMG-120` | Duitku Sandbox & Rollback | `UAT-08`, `payment_duitku_test.go`, `payment_integration_test.go` | **Done** |
+| `TMG-73`–`TMG-77` | `REQ-FUNC-010` (`REQ-ORD-03`) | `TMG-73`–`TMG-78`, `TMG-112`, `TMG-118` | Biteship Rates & Manual Waybill | `UAT-09`, `shipping_biteship_test.go`, `tmg_78_waybill_widget_test.dart`, `TestShippingService_ManualWaybillRecordingAndOwnership`, `TestE2E_FullAPIRegressionAndRBAC` | **Done (Backend & Flutter UI)** |
+| `TMG-80`, `TMG-82` | `REQ-FUNC-011` (`REQ-REP-01`) | `TMG-79`–`TMG-82` | Laporan Penjualan & Laba WIB | `UAT-11`, `sales_report_test.go`, `owner_sales_analytics_test.dart`, `tmg_82_sales_report_integration_test.dart`, Bruno Reports | **Done (Backend & Flutter UI)** |
+| `TMG-84` | `REQ-FUNC-012` (`REQ-REP-02`) | `TMG-83`, `TMG-84` | Produk Terlaris 5 Teratas | `UAT-12`, `top_products_test.go`, `TestE2E_FullAPIRegressionAndRBAC`, Bruno Reports | **Done (`TMG-84`) / In Review (`TMG-83`)** |
+| `TMG-70`, `TMG-94` | `REQ-INT-004`, Template IEEE/MSRS | `TMG-30`, `TMG-50`, `TMG-69`, `TMG-70`, `TMG-92`–`TMG-94`, `TMG-101`, `TMG-114` | SRS `jam01/SRS-Template` & OpenAPI/Bruno | `docs/architecture/srs.md`, `export_srs_ieee.py`, `/docs`, `docs/api/bruno/` | **Done (`TMG-70`, `TMG-114`) / Review (`TMG-94`)** |
+| `TMG-85`, `TMG-86` | `REQ-SEC-001`, `REQ-AVAIL-001` | `TMG-71`, `TMG-85`, `TMG-86`, `TMG-89`, `TMG-116`, `TMG-124`, `TMG-125` | QA Regresi, Video Iklan & UAT Toko | `UAT-01` s.d. `UAT-12` (`docs/qa/uat-script.md`), `TestE2E_FullAPIRegressionAndRBAC` | **API Regresi Done / UAT Toko Menunggu** |
 
 #### B.6. Ringkasan Hasil Wawancara Pemilik Toko (Referensi Q1–Q23)
 

@@ -343,7 +343,7 @@ func TestDuitku_HTTPHandler(t *testing.T) {
 	})
 }
 
-// 5. Pengujian Integrasi Callback dengan Pembaruan Status Pesanan & Atomic Stock Rollback (PPL-20, TMG-62, TMG-120, TMG-63)
+// 5. Pengujian Integrasi Callback dengan Pembaruan Status Pesanan & Atomic Stock Rollback (TMG-62, TMG-63, TMG-120)
 func TestDuitku_CallbackUpdatesOrderStatusAndRollback(t *testing.T) {
 	cfg := &config.DuitkuConfig{
 		MerchantCode: "DS12345",

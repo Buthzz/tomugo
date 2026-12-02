@@ -14,7 +14,7 @@ import '../orders/order_detail_page.dart';
 import '../orders/widgets/waybill_form_dialog.dart';
 import 'widgets/owner_header.dart';
 
-/// Halaman Pengelolaan Pesanan Toko bagi Kasir dan Pemilik Toko (TMG-59 / PPL-16, PPL-17)
+/// Halaman Pengelolaan Pesanan Toko bagi Kasir dan Pemilik Toko (TMG-59)
 class StoreOrdersPage extends StatefulWidget {
   final bool showBackButton;
 

@@ -41,7 +41,7 @@ abstract class OrderRepository {
     String? token,
   });
 
-  /// Mengambil daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17 / TMG-59)
+  /// Mengambil daftar pesanan toko bagi Kasir & Owner (TMG-59)
   Future<List<OrderModel>> getStoreOrders({
     String? status,
     String? deliveryType,
@@ -52,7 +52,7 @@ abstract class OrderRepository {
     String? token,
   });
 
-  /// Memperbarui status pesanan oleh Kasir/Owner (PPL-16, PPL-17 / TMG-59)
+  /// Memperbarui status pesanan oleh Kasir/Owner (TMG-59)
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
@@ -60,7 +60,7 @@ abstract class OrderRepository {
     String? token,
   });
 
-  /// Mencatat atau mengubah nomor resi pengiriman kurir manual oleh Kasir/Owner (PPL-24, TMG-77, TMG-78)
+  /// Mencatat atau mengubah nomor resi pengiriman kurir manual oleh Kasir/Owner (TMG-77, TMG-78)
   Future<OrderModel?> updateOrderWaybill({
     required String orderId,
     required String waybillNumber,

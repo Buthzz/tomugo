@@ -65,7 +65,7 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		return nil, appErrors.BadRequest(appErrors.ErrCodeEmptyCart, "keranjang pesanan tidak boleh kosong")
 	}
 
-	// Validasi alamat jika metode pengantaran memerlukan alamat (PPL-17)
+	// Validasi alamat jika metode pengantaran memerlukan alamat (TMG-59)
 	if req.DeliveryType == entity.DeliveryTypeStoreDelivery || req.DeliveryType == entity.DeliveryTypeCourier {
 		if strings.TrimSpace(req.ShippingAddress) == "" {
 			return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "alamat pengantaran wajib diisi untuk layanan antar")
@@ -275,7 +275,7 @@ func normalizePhoneDigits(raw string) string {
 	return digits
 }
 
-// GetOrderByID mengambil detail pesanan dengan penegakan isolasi hak akses peran (PPL-14 Kriteria 3).
+// GetOrderByID mengambil detail pesanan dengan penegakan isolasi hak akses peran (TMG-58 Kriteria 3).
 func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uuid.UUID, userRole entity.UserRole) (*entity.Order, error) {
 	order, err := s.orderRepo.FindByID(ctx, id)
 	if err != nil {
@@ -285,7 +285,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uu
 		return nil, appErrors.NotFound(appErrors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
 	}
 
-	// Pembeli dan peran non-staf hanya diizinkan melihat pesanan miliknya sendiri (PPL-14 Kriteria 3)
+	// Pembeli dan peran non-staf hanya diizinkan melihat pesanan miliknya sendiri (TMG-58 Kriteria 3)
 	normRole := entity.NormalizeRole(userRole)
 	if normRole != entity.RolePemilik && normRole != entity.RoleKasir && order.BuyerID != userID {
 		return nil, appErrors.Forbidden(appErrors.ErrCodeOrderAccessForbidden, "anda tidak memiliki hak akses untuk melihat pesanan ini")
@@ -294,7 +294,7 @@ func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uu
 	return order, nil
 }
 
-// ListBuyerOrders menyajikan riwayat belanja pembeli terurut dari yang terbaru (PPL-14, PPL-15).
+// ListBuyerOrders menyajikan riwayat belanja pembeli terurut dari yang terbaru (TMG-58, TMG-59).
 func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]response.OrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllByBuyer(ctx, buyerID, filter)
 	if err != nil {
@@ -310,7 +310,7 @@ func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, f
 	return summaries, &meta, nil
 }
 
-// ListStoreOrders menyajikan daftar pesanan masuk toko untuk Kasir dan filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17).
+// ListStoreOrders menyajikan daftar pesanan masuk toko untuk Kasir dan filter khusus daftar "Perlu Diantar" desa (TMG-59).
 func (s *orderService) ListStoreOrders(ctx context.Context, filter request.StoreOrderFilter) ([]response.StoreOrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllForStore(ctx, filter)
 	if err != nil {

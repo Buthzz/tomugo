@@ -13,6 +13,20 @@ enum UserRole {
   final String label;
   const UserRole(this.value, this.label);
 
+  /// Nilai peran sesuai kontrak endpoint API backend (`pemilik`, `kasir`, `pembeli`).
+  String get apiRoleValue {
+    switch (this) {
+      case UserRole.owner:
+      case UserRole.admin:
+        return 'pemilik';
+      case UserRole.cashier:
+        return 'kasir';
+      case UserRole.buyer:
+      case UserRole.unknown:
+        return 'pembeli';
+    }
+  }
+
   /// Mengubah string peran dari server menjadi enum secara fail-closed.
   /// Nilai `null`, kosong, atau tidak dikenal dikembalikan sebagai [UserRole.unknown].
   static UserRole fromString(String? role) {

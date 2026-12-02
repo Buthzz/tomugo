@@ -1,4 +1,4 @@
-// Unit test fitur produk terlaris (5 teratas) untuk dashboard Owner (TMG-83, TMG-84 / PPL-28)
+// Unit test fitur produk terlaris (5 teratas) untuk dashboard Owner (TMG-83, TMG-84)
 package unit
 
 import (

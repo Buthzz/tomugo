@@ -320,7 +320,7 @@ func (r *orderRepo) FindByOrderNumber(ctx context.Context, orderNumber string) (
 	return &o, nil
 }
 
-// FindAllByBuyer mengambil riwayat pesanan milik pembeli tertentu, terurut dari yang terbaru (PPL-14, PPL-15).
+// FindAllByBuyer mengambil riwayat pesanan milik pembeli tertentu, terurut dari yang terbaru (TMG-58, TMG-59).
 func (r *orderRepo) FindAllByBuyer(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]entity.Order, int64, error) {
 	p, poolErr := r.pool()
 	if poolErr != nil {
@@ -439,7 +439,7 @@ func (r *orderRepo) FindAllByBuyer(ctx context.Context, buyerID uuid.UUID, filte
 	return orders, totalItems, nil
 }
 
-// FindAllForStore mengambil daftar pesanan masuk untuk operasional Kasir dan pengantar toko desa (PPL-16, PPL-17).
+// FindAllForStore mengambil daftar pesanan masuk untuk operasional Kasir dan pengantar toko desa (TMG-59).
 func (r *orderRepo) FindAllForStore(ctx context.Context, filter request.StoreOrderFilter) ([]entity.Order, int64, error) {
 	p, poolErr := r.pool()
 	if poolErr != nil {
@@ -450,7 +450,7 @@ func (r *orderRepo) FindAllForStore(ctx context.Context, filter request.StoreOrd
 	var args []any
 	argIdx := 1
 
-	// Filter delivery_only=true: hanya pesanan yang perlu diantar kurir toko desa (PPL-17)
+	// Filter delivery_only=true: hanya pesanan yang perlu diantar kurir toko desa (TMG-59)
 	if filter.DeliveryOnly != nil && *filter.DeliveryOnly {
 		whereClauses = append(whereClauses, "o.delivery_type = 'store_delivery'")
 		// Pesanan aktif yang belum dibatalkan dan belum selesai
