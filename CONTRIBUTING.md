@@ -230,3 +230,17 @@ Untuk bug mendesak di production: beri prioritas tinggi di Jira, kabari tim di S
 ### Perubahan requirement (bukan bug)
 
 Jika permintaan berubah setelah PR di-merge, itu dihitung sebagai scope baru. Buat tiket Jira baru, jangan digabung ke tiket lama.
+
+## Aturan Pembaruan & Pencatatan Versi Lokal
+
+Setiap pengembang yang mengubah codebase Frontend atau Backend **WAJIB** memperbarui nomor versi dan mencatatnya secara lokal sebelum PR diajukan:
+
+1. **Frontend (`frontend/tomugo_app/`)**:
+   - Perbarui `version: X.Y.Z+BUILD` pada `frontend/tomugo_app/pubspec.yaml`.
+   - Samakan nilai `AppConfig.frontendVersion` dan `AppConfig.frontendBuildNumber` pada `frontend/tomugo_app/lib/core/config/app_config.dart` (dijaga otomatis oleh `test/unit/version_consistency_test.dart`).
+2. **Backend (`backend/`)**:
+   - Perbarui `defaultServiceVersion` di `backend/internal/handler/http/v1/health_handler.go` (atau set `APP_VERSION` pada environment deploy).
+   - Sinkronkan `info.version` pada `docs/openapi.yaml`, `docs/api/openapi.yaml`, dan `backend/docs/openapi.yaml`.
+3. **Catatan Lokal Terpusat**:
+   - Catat versi terbaru Frontend & Backend beserta ringkasannya ke [`VERSIONS.md`](VERSIONS.md) dan [`CHANGELOG.md`](CHANGELOG.md).
+   - Dialog **Tentang Aplikasi** di aplikasi Flutter otomatis menampilkan versi Frontend dan mengambil versi Backend secara langsung dari `GET /health`.

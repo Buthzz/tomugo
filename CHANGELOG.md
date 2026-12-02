@@ -2,6 +2,19 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.1.0 / Backend 1.1.0] - 2026-12-02
+
+### Added
+- `VERSIONS.md`: pencatatan versi lokal terpusat untuk Frontend (`2.1.0+2005`) dan Backend (`1.1.0`) beserta aturan wajib bump versi di `CONTRIBUTING.md`.
+- `AboutAppDialog`: tampilan versi Frontend (`pubspec.yaml` / `AppConfig`) dan versi Backend live (dari `GET /health`) pada menu **Tentang Aplikasi & Tim Pengembang**.
+- Konfigurasi multi-developer SHA-1 & release keystore (`TOMUGO_DEBUG_STORE_FILE`, `key.properties` / `TOMUGO_UPLOAD_*`) di `android/app/build.gradle.kts` dan `docs/setup/integrations.md`.
+
+### Changed
+- Perbaikan null-safe SQL scan akun kasir di `user_repo.go` (`COALESCE`), skema payload booking Biteship `POST /v1/orders`, alur tombol `Sudah Bayar` sandbox & `Simpan QR`, serta hardening RBAC/keranjang tamu/nomor telepon wajib.
+
+### Removed
+- Pembersihan berkas kosong dan tidak terpakai (`backend/docs/swagger/`, `.editorconfig`, `scratch/`, `backend/bin/`).
+
 ## [2.0.0] - 2026-11-16 (Penutupan Sprint 1 & Sprint 2)
 
 ### Added
