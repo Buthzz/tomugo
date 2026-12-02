@@ -5,6 +5,21 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
 
+  /// Versi aplikasi Frontend TOMUGO (wajib sinkron dengan `pubspec.yaml` & `VERSIONS.md`)
+  static const String frontendVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '2.1.0',
+  );
+
+  /// Nomor build aplikasi Frontend TOMUGO (wajib sinkron dengan `+BUILD` di `pubspec.yaml`)
+  static const String frontendBuildNumber = String.fromEnvironment(
+    'APP_BUILD_NUMBER',
+    defaultValue: '2005',
+  );
+
+  static String get frontendVersionLabel =>
+      'v$frontendVersion (build $frontendBuildNumber)';
+
   /// Web OAuth Client ID (Server Client ID) untuk verifikasi backend API
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',

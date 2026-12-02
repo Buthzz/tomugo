@@ -12,7 +12,7 @@ info:
     - **Pemilik**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
     - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
     - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
-  version: "1.0.0"
+  version: "1.1.0"
   contact:
     name: Tim Pengembang Tomugo
     email: dev@tomugo.com
@@ -60,7 +60,7 @@ paths:
                     example: "ok"
                   version:
                     type: string
-                    example: "1.0.0"
+                    example: "1.1.0"
                   database:
                     type: string
                     example: "connected"
