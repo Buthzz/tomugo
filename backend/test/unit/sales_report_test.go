@@ -1,4 +1,4 @@
-// Unit test fitur laporan penjualan, HPP snapshot historis, zona WIB, dan proteksi RBAC Owner (TMG-80 / PPL-26, PPL-27)
+// Unit test fitur laporan penjualan, HPP snapshot historis, zona WIB, dan proteksi RBAC Owner (TMG-80)
 package unit
 
 import (

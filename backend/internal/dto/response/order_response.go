@@ -58,7 +58,7 @@ type OrderResponse struct {
 	UpdatedAt             time.Time           `json:"updated_at"`
 }
 
-// OrderSummaryResponse merepresentasikan format ringkas untuk riwayat belanja pembeli (PPL-14, PPL-15).
+// OrderSummaryResponse merepresentasikan format ringkas untuk riwayat belanja pembeli (TMG-58, TMG-59).
 type OrderSummaryResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	OrderNumber        string    `json:"order_number"`
@@ -78,7 +78,7 @@ type OrderSummaryResponse struct {
 	CreatedAt          time.Time `json:"created_at"`
 }
 
-// StoreOrderSummaryResponse merepresentasikan pesanan toko untuk Kasir dan pengantar desa (PPL-16, PPL-17).
+// StoreOrderSummaryResponse merepresentasikan pesanan toko untuk Kasir dan pengantar desa (TMG-59).
 type StoreOrderSummaryResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	OrderNumber        string    `json:"order_number"`

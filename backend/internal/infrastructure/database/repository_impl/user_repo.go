@@ -121,11 +121,7 @@ func (r *userRepo) UpsertFromGoogle(ctx context.Context, user *entity.User) (*en
 			google_id = EXCLUDED.google_id,
 			name = COALESCE(NULLIF(users.name, ''), EXCLUDED.name),
 			avatar_url = COALESCE(NULLIF(users.avatar_url, ''), EXCLUDED.avatar_url),
-			role = CASE
-				WHEN users.role = 'pemilik'::user_role THEN 'pemilik'::user_role
-				WHEN users.role = 'kasir'::user_role THEN 'kasir'::user_role
-				ELSE EXCLUDED.role
-			END,
+			role = EXCLUDED.role,
 			updated_at = NOW()
 		RETURNING ` + userSelectColumns + `
 	`
@@ -159,6 +155,21 @@ func (r *userRepo) Update(ctx context.Context, user *entity.User) error {
 	return nil
 }
 
+func scanUserList(rows pgx.Rows, label string) ([]*entity.User, error) {
+	users := make([]*entity.User, 0)
+	for rows.Next() {
+		u, scanErr := scanUser(rows)
+		if scanErr != nil {
+			return nil, fmt.Errorf("gagal scan data %s: %w", label, scanErr)
+		}
+		users = append(users, u)
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("error pada iterasi rows %s: %w", label, rowsErr)
+	}
+	return users, nil
+}
+
 func (r *userRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
 	p, err := r.pool()
 	if err != nil {
@@ -176,18 +187,54 @@ func (r *userRepo) FindCashiers(ctx context.Context) ([]*entity.User, error) {
 	}
 	defer rows.Close()
 
-	cashiers := make([]*entity.User, 0)
-	for rows.Next() {
-		u, scanErr := scanUser(rows)
-		if scanErr != nil {
-			return nil, fmt.Errorf("gagal scan data kasir: %w", scanErr)
+	return scanUserList(rows, "kasir")
+}
+
+func (r *userRepo) FindAll(ctx context.Context) ([]*entity.User, error) {
+	p, err := r.pool()
+	if err != nil {
+		return nil, err
+	}
+	query := `
+		SELECT ` + userSelectColumns + `
+		FROM users
+		ORDER BY created_at DESC, name ASC
+	`
+	rows, queryErr := p.Query(ctx, query)
+	if queryErr != nil {
+		return nil, fmt.Errorf("gagal query FindAll: %w", queryErr)
+	}
+	defer rows.Close()
+
+	return scanUserList(rows, "pengguna")
+}
+
+func (r *userRepo) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	p, err := r.pool()
+	if err != nil {
+		return nil, err
+	}
+	query := `
+		UPDATE users
+		SET
+			role = CASE
+				WHEN $2::text IN ('pemilik', 'owner') THEN 'pemilik'::user_role
+				WHEN $2::text IN ('kasir', 'cashier') THEN 'kasir'::user_role
+				ELSE 'pembeli'::user_role
+			END,
+			is_active = $3,
+			updated_at = NOW()
+		WHERE id = $1
+		RETURNING ` + userSelectColumns + `
+	`
+	u, scanErr := scanUser(p.QueryRow(ctx, query, id, string(role), isActive))
+	if scanErr != nil {
+		if errors.Is(scanErr, pgx.ErrNoRows) {
+			return nil, nil
 		}
-		cashiers = append(cashiers, u)
+		return nil, fmt.Errorf("gagal UpdateRoleAndStatus: %w", scanErr)
 	}
-	if rowsErr := rows.Err(); rowsErr != nil {
-		return nil, fmt.Errorf("error pada iterasi rows kasir: %w", rowsErr)
-	}
-	return cashiers, nil
+	return u, nil
 }
 
 func (r *userRepo) CreateCashier(ctx context.Context, cashier *entity.User) (*entity.User, error) {

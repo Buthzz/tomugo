@@ -12,7 +12,7 @@ info:
     - **Pemilik**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
     - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
     - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
-  version: "1.1.0"
+  version: "1.2.0"
   contact:
     name: Tim Pengembang Tomugo
     email: dev@tomugo.com
@@ -60,7 +60,7 @@ paths:
                     example: "ok"
                   version:
                     type: string
-                    example: "1.1.0"
+                    example: "1.2.0"
                   database:
                     type: string
                     example: "connected"
@@ -72,7 +72,7 @@ paths:
       summary: Masuk via Google OAuth (Only Google Sign-In)
       description: |
         Menukarkan Google ID Token dari Google Sign-In SDK (Flutter) dengan Access Token dan Refresh Token JWT Tomugo.
-        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `buyer`.
+        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `pembeli`.
       x-story: "TMG-18, TMG-19"
       x-requirement: "REQ-AUTH-01"
       x-allowed-roles: ["Semua Pengguna"]
@@ -216,6 +216,95 @@ paths:
           $ref: "#/components/responses/400BadRequest"
         "401":
           $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/users:
+    get:
+      tags:
+        - Users
+      summary: Daftar seluruh akun pengguna terdaftar (Owner Only)
+      description: |
+        Mengembalikan seluruh akun yang pernah terdaftar melalui Google OAuth beserta peran dan status aktifnya.
+        **Hanya dapat diakses oleh Pemilik Toko.**
+      security:
+        - BearerAuth: []
+      x-requirement: "REQ-AUTH-02"
+      x-allowed-roles: ["pemilik"]
+      responses:
+        "200":
+          description: Daftar seluruh akun berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
+  /api/v1/users/{id}/role:
+    patch:
+      tags:
+        - Users
+      summary: Mengubah role dan status aktif akun pengguna (Owner Only)
+      description: |
+        Memungkinkan Pemilik Toko menetapkan atau mengubah peran akun terdaftar (`pemilik`, `kasir`, atau `pembeli`) dan status aktifnya.
+        Pemilik yang sedang login dicegah menurunkan peran atau menonaktifkan akunnya sendiri.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik akun pengguna
+          schema:
+            type: string
+            format: uuid
+      x-requirement: "REQ-AUTH-02"
+      x-allowed-roles: ["pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [pemilik, kasir, pembeli]
+                  example: "kasir"
+                is_active:
+                  type: boolean
+                  example: true
+      responses:
+        "200":
+          description: Role akun berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
 
   /api/v1/products/low-stock:
     get:
@@ -874,7 +963,7 @@ paths:
       tags:
         - Orders
       summary: Buat pesanan belanja online baru (Checkout)
-      description: Pembeli terautentikasi membuat pesanan baru dari keranjang belanja. Stok produk direservasi/dipotong secara atomik (PPL-14).
+      description: Pembeli terautentikasi membuat pesanan baru dari keranjang belanja. Stok produk direservasi/dipotong secara atomik (TMG-58).
       security:
         - BearerAuth: []
       requestBody:
@@ -901,7 +990,7 @@ paths:
       tags:
         - Orders
       summary: Riwayat belanja pesanan online pembeli
-      description: Mengambil daftar riwayat pesanan milik pembeli yang terautentikasi, terurut dari yang terbaru (PPL-14, PPL-15).
+      description: Mengambil daftar riwayat pesanan milik pembeli yang terautentikasi, terurut dari yang terbaru (TMG-58, TMG-59).
       security:
         - BearerAuth: []
       parameters:
@@ -941,7 +1030,7 @@ paths:
       tags:
         - Orders
       summary: Detail lengkap pesanan belanja online
-      description: Mengambil informasi detail satu pesanan. Pembeli hanya dapat mengakses pesanan miliknya sendiri (PPL-14 Kriteria 3), sedangkan Kasir dan Pemilik dapat mengakses semua pesanan.
+      description: Mengambil informasi detail satu pesanan. Pembeli hanya dapat mengakses pesanan miliknya sendiri (TMG-58 Kriteria 3), sedangkan Kasir dan Pemilik dapat mengakses semua pesanan.
       security:
         - BearerAuth: []
       parameters:
@@ -975,7 +1064,7 @@ paths:
       tags:
         - Orders (Operasional Toko)
       summary: Daftar pesanan masuk toko & filter pengantaran desa (Khusus Kasir & Owner)
-      description: Mengambil daftar seluruh pesanan toko untuk operasional Kasir dan pengantar desa (cucu pemilik toko). Mendukung filter khusus delivery_only=true untuk menampilkan pesanan yang wajib diantar ke rumah warga satu desa (PPL-16, PPL-17).
+      description: Mengambil daftar seluruh pesanan toko untuk operasional Kasir dan pengantar desa (cucu pemilik toko). Mendukung filter khusus delivery_only=true untuk menampilkan pesanan yang wajib diantar ke rumah warga satu desa (TMG-59).
       security:
         - BearerAuth: []
       parameters:
@@ -996,7 +1085,7 @@ paths:
         - name: delivery_only
           in: query
           required: false
-          description: Set true untuk hanya menampilkan pesanan aktif yang perlu diantar kurir toko desa (PPL-17)
+          description: Set true untuk hanya menampilkan pesanan aktif yang perlu diantar kurir toko desa (TMG-59)
           schema:
             type: boolean
             default: false
@@ -1036,7 +1125,7 @@ paths:
     patch:
       tags:
         - Orders (Operasional Toko)
-      summary: Kasir memproses pesanan dan mutasi status (PPL-16, PPL-17)
+      summary: Kasir memproses pesanan dan mutasi status (TMG-59)
       description: Kasir atau Owner memperbarui status pesanan online (Diproses, Siap Diantar, Selesai, Dibatalkan) sesuai state machine TMG-63. Jika dibatalkan, stok produk dikembalikan secara atomik (Stock Rollback).
       security:
         - BearerAuth: []
@@ -1186,7 +1275,7 @@ paths:
     get:
       tags:
         - Reports (Khusus Owner)
-      summary: Laporan penjualan & laba kotor real-time (TMG-80 / PPL-26, PPL-27)
+      summary: Laporan penjualan & laba kotor real-time (TMG-80)
       description: Mengembalikan agregasi penjualan POS (tunai vs non-tunai) dan pesanan online serta HPP snapshot historis dalam integer Rupiah (BIGINT) zona Asia/Jakarta. Hanya dapat diakses Owner.
       security:
         - BearerAuth: []
@@ -1306,7 +1395,7 @@ paths:
     patch:
       tags:
         - Orders (Operasional Toko)
-      summary: Kasir mencatat atau mengubah nomor resi kurir secara manual (TMG-78 / PPL-24)
+      summary: Kasir mencatat atau mengubah nomor resi kurir secara manual (TMG-78)
       description: Mengisi atau memperbarui nomor resi (`waybill_number`) beserta nama/kode kurir pada pesanan ekspedisi berstatus `paid`, `processing`, atau `shipped`, serta memindahkan status pesanan menjadi `shipped` ("Dikirim").
       security:
         - BearerAuth: []
@@ -1356,7 +1445,7 @@ paths:
     get:
       tags:
         - Reports (Khusus Owner)
-      summary: Daftar 5 produk terlaris periode mingguan/bulanan (TMG-84 / PPL-28)
+      summary: Daftar 5 produk terlaris periode mingguan/bulanan (TMG-84 / TMG-84)
       description: Mengembalikan maksimal 5 produk terlaris dari gabungan transaksi kasir POS sah dan pesanan online sah. Hanya dapat diakses Owner.
       security:
         - BearerAuth: []

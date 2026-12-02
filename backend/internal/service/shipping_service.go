@@ -549,7 +549,7 @@ func (s *shippingService) HandleWebhook(ctx context.Context, rawBody []byte, sig
 	return nil
 }
 
-// UpdateOrderWaybill mencatat atau memperbarui nomor resi manual oleh Kasir/Owner dan memindahkan status ke Dikirim (TMG-78 / PPL-24).
+// UpdateOrderWaybill mencatat atau memperbarui nomor resi manual oleh Kasir/Owner dan memindahkan status ke Dikirim (TMG-78).
 func (s *shippingService) UpdateOrderWaybill(ctx context.Context, orderID uuid.UUID, req request.UpdateOrderWaybillRequest) (*entity.Order, error) {
 	if s.orderRepo == nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "repositori pesanan belum tersedia", nil)

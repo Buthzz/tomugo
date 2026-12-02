@@ -113,7 +113,7 @@ func (m *mockOrderRepo) FindAllForStore(ctx context.Context, filter request.Stor
 
 	var matched []entity.Order
 	for _, o := range m.orders {
-		// Filter delivery_only=true (PPL-17: Pesanan perlu diantar satu desa)
+		// Filter delivery_only=true (TMG-59: Pesanan perlu diantar satu desa)
 		if filter.DeliveryOnly != nil && *filter.DeliveryOnly {
 			if o.DeliveryType != entity.DeliveryTypeStoreDelivery {
 				continue
@@ -485,6 +485,23 @@ func (m *mockUserRepoForOrder) DeleteCashier(ctx context.Context, id uuid.UUID) 
 	return nil
 }
 
+func (m *mockUserRepoForOrder) FindAll(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		list = append(list, u)
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForOrder) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	if u, exists := m.users[id]; exists {
+		u.Role = role
+		u.IsActive = isActive
+		return u, nil
+	}
+	return nil, nil
+}
+
 // =========================================================================
 // TEST SUITE: PENGUJIAN LOGIKA BISNIS PESANAN ONLINE (TMG-58, TMG-59)
 // =========================================================================
@@ -704,14 +721,14 @@ func TestOrderService_RBACAccessControl(t *testing.T) {
 		}
 	})
 
-	t.Run("Pembeli B DILARANG melihat pesanan milik Pembeli A (PPL-14 Kriteria 3)", func(t *testing.T) {
+	t.Run("Pembeli B DILARANG melihat pesanan milik Pembeli A (TMG-58 Kriteria 3)", func(t *testing.T) {
 		_, err := orderSvc.GetOrderByID(ctx, orderID, buyerB, entity.RoleBuyer)
 		if err == nil {
 			t.Fatalf("pembeli B harus mendapatkan 403 Forbidden saat melihat pesanan orang lain")
 		}
 	})
 
-	t.Run("Kasir dan Owner diizinkan melihat pesanan siapapun (PPL-16)", func(t *testing.T) {
+	t.Run("Kasir dan Owner diizinkan melihat pesanan siapapun (TMG-59)", func(t *testing.T) {
 		o, err := orderSvc.GetOrderByID(ctx, orderID, cashierID, entity.RoleCashier)
 		if err != nil || o == nil {
 			t.Fatalf("kasir seharusnya dapat melihat pesanan: %v", err)
@@ -756,7 +773,7 @@ func TestOrderService_StoreDeliveryFilter(t *testing.T) {
 		CreatedAt:       time.Now(),
 	})
 
-	t.Run("Filter delivery_only=true hanya memunculkan pesanan antar desa (PPL-17)", func(t *testing.T) {
+	t.Run("Filter delivery_only=true hanya memunculkan pesanan antar desa (TMG-59)", func(t *testing.T) {
 		isDelOnly := true
 		filter := request.StoreOrderFilter{
 			DeliveryOnly: &isDelOnly,

@@ -31,14 +31,14 @@ type CreateOrderRequest struct {
 	Notes                 string              `json:"notes"`
 }
 
-// OrderFilter adalah parameter filter untuk riwayat pesanan milik pembeli (PPL-14, PPL-15).
+// OrderFilter adalah parameter filter untuk riwayat pesanan milik pembeli (TMG-58, TMG-59).
 type OrderFilter struct {
 	Status *entity.OrderStatus `form:"status"`
 	Page   int                 `form:"page,default=1"`
 	Limit  int                 `form:"limit,default=10"`
 }
 
-// StoreOrderFilter adalah parameter filter untuk daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17).
+// StoreOrderFilter adalah parameter filter untuk daftar pesanan toko bagi Kasir & Owner (TMG-59).
 type StoreOrderFilter struct {
 	Status       *entity.OrderStatus  `form:"status"`
 	DeliveryType *entity.DeliveryType `form:"delivery_type"`
@@ -48,7 +48,7 @@ type StoreOrderFilter struct {
 	Limit        int                  `form:"limit,default=10"`
 }
 
-// UpdateOrderStatusRequest adalah payload pembaruan status pesanan oleh Kasir atau Owner (PPL-16, PPL-17).
+// UpdateOrderStatusRequest adalah payload pembaruan status pesanan oleh Kasir atau Owner (TMG-59).
 type UpdateOrderStatusRequest struct {
 	Status entity.OrderStatus `json:"status" binding:"required,oneof=paid processing shipped delivered cancelled"`
 	Notes  string             `json:"notes"`

@@ -2,6 +2,16 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.0 / Backend 1.2.0] - 2026-12-02
+
+### Added
+- Backend & OpenAPI: endpoint khusus Pemilik Toko `GET /api/v1/users` dan `PATCH /api/v1/users/:id/role` untuk melihat seluruh akun terdaftar serta menetapkan peran (`pemilik`, `kasir`, `pembeli`) dan status aktif akun tanpa edit database manual.
+- Frontend Owner UI: tab **Semua akun** (`OwnerAllAccountsTab`) serta menu **Semua Akun & Atur Role** di halaman Profil Pemilik dengan pencarian, filter peran, dan perlindungan anti-self-demote.
+
+### Changed
+- `auth_service.go` & `user_repo.go`: seluruh email Google sembarangan kini otomatis terdaftar ke PostgreSQL dengan role default `pembeli` jika belum ditetapkan, dan login berikutnya memprioritaskan role yang tersimpan di database.
+- Normalisasi menyeluruh kode tiket `PPL-*` menjadi kode kanonikal `TMG-*` di kode backend, frontend, test, OpenAPI, dan dokumentasi.
+
 ## [2.1.0 / Backend 1.1.0] - 2026-12-02
 
 ### Added

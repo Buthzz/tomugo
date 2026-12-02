@@ -116,6 +116,23 @@ func (m *mockUserRepoForUserTest) DeleteCashier(ctx context.Context, id uuid.UUI
 	return nil
 }
 
+func (m *mockUserRepoForUserTest) FindAll(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		list = append(list, u)
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForUserTest) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	if u, exists := m.users[id]; exists {
+		u.Role = role
+		u.IsActive = isActive
+		return u, nil
+	}
+	return nil, nil
+}
+
 func TestUserService_UpdateProfilePhone(t *testing.T) {
 	repo := &mockUserRepoForUserTest{users: make(map[uuid.UUID]*entity.User)}
 	userID := uuid.New()
@@ -232,5 +249,69 @@ func TestUserService_CashierCRUD(t *testing.T) {
 		Phone: "081211110001",
 	}); err == nil {
 		t.Fatalf("UpdateCashier seharusnya menolak duplikasi email akun lain")
+	}
+}
+
+func TestUserService_ListUsersAndUpdateRole(t *testing.T) {
+	repo := &mockUserRepoForUserTest{users: make(map[uuid.UUID]*entity.User)}
+	userService := service.NewUserService(repo)
+	ctx := context.Background()
+
+	ownerID := uuid.New()
+	buyerID := uuid.New()
+	repo.users[ownerID] = &entity.User{
+		ID:       ownerID,
+		Email:    "owner@tomugo.com",
+		Name:     "Pemilik Utama",
+		Role:     entity.RolePemilik,
+		IsActive: true,
+	}
+	repo.users[buyerID] = &entity.User{
+		ID:       buyerID,
+		Email:    "warga@gmail.com",
+		Name:     "Warga Desa",
+		Role:     entity.RolePembeli,
+		IsActive: true,
+	}
+
+	allUsers, err := userService.ListUsers(ctx)
+	if err != nil || len(allUsers) != 2 {
+		t.Fatalf("ListUsers gagal: err=%v len=%d", err, len(allUsers))
+	}
+
+	// Validasi role tidak dikenal ditolak
+	if _, err := userService.UpdateUserRole(ctx, ownerID, buyerID, request.UpdateUserRoleRequest{
+		Role: "superadmin",
+	}); err == nil {
+		t.Fatalf("UpdateUserRole seharusnya menolak role yang tidak valid")
+	}
+
+	// Cegah self-demotion dan self-deactivation pemilik yang sedang login
+	if _, err := userService.UpdateUserRole(ctx, ownerID, ownerID, request.UpdateUserRoleRequest{
+		Role: "pembeli",
+	}); err == nil {
+		t.Fatalf("UpdateUserRole seharusnya menolak self-demotion")
+	}
+	deact := false
+	if _, err := userService.UpdateUserRole(ctx, ownerID, ownerID, request.UpdateUserRoleRequest{
+		Role:     "pemilik",
+		IsActive: &deact,
+	}); err == nil {
+		t.Fatalf("UpdateUserRole seharusnya menolak self-deactivation")
+	}
+
+	// Assign warga menjadi kasir lalu pemilik dengan normalisasi alias
+	promoted, err := userService.UpdateUserRole(ctx, ownerID, buyerID, request.UpdateUserRoleRequest{
+		Role: "cashier",
+	})
+	if err != nil || promoted.Role != entity.RoleKasir || !promoted.IsActive {
+		t.Fatalf("UpdateUserRole ke kasir gagal: err=%v res=%+v", err, promoted)
+	}
+	promotedOwner, err := userService.UpdateUserRole(ctx, ownerID, buyerID, request.UpdateUserRoleRequest{
+		Role:     "pemilik",
+		IsActive: &deact,
+	})
+	if err != nil || promotedOwner.Role != entity.RolePemilik || promotedOwner.IsActive {
+		t.Fatalf("UpdateUserRole ke pemilik + nonaktif gagal: err=%v res=%+v", err, promotedOwner)
 	}
 }

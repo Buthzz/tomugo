@@ -75,18 +75,72 @@ func (s *userService) UpdateProfile(ctx context.Context, userID uuid.UUID, req r
 	return &res, nil
 }
 
+func mapUsersToResponses(users []*entity.User) []*response.UserResponse {
+	res := make([]*response.UserResponse, 0, len(users))
+	for _, u := range users {
+		userRes := response.FromUserEntity(u)
+		res = append(res, &userRes)
+	}
+	return res
+}
+
 func (s *userService) ListCashiers(ctx context.Context) ([]*response.UserResponse, error) {
 	cashiers, err := s.userRepo.FindCashiers(ctx)
 	if err != nil {
 		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar kasir", err)
 	}
+	return mapUsersToResponses(cashiers), nil
+}
 
-	res := make([]*response.UserResponse, 0, len(cashiers))
-	for _, c := range cashiers {
-		userRes := response.FromUserEntity(c)
-		res = append(res, &userRes)
+func (s *userService) ListUsers(ctx context.Context) ([]*response.UserResponse, error) {
+	users, err := s.userRepo.FindAll(ctx)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil daftar semua akun", err)
 	}
-	return res, nil
+	return mapUsersToResponses(users), nil
+}
+
+func (s *userService) UpdateUserRole(ctx context.Context, actorID, targetUserID uuid.UUID, req request.UpdateUserRoleRequest) (*response.UserResponse, error) {
+	normalizedRole := entity.NormalizeRole(entity.UserRole(strings.TrimSpace(req.Role)))
+	switch normalizedRole {
+	case entity.RolePemilik, entity.RoleKasir, entity.RolePembeli:
+	default:
+		return nil, appErrors.BadRequest(appErrors.ErrCodeUserInvalidInput, "role harus berupa 'pemilik', 'kasir', atau 'pembeli'")
+	}
+
+	existing, err := s.userRepo.FindByID(ctx, targetUserID)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mencari data akun pengguna", err)
+	}
+	if existing == nil {
+		return nil, appErrors.NotFound(appErrors.ErrCodeUserNotFound, "akun pengguna tidak ditemukan")
+	}
+
+	isActive := existing.IsActive
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	// Cegah pemilik toko menurunkan atau menonaktifkan akun dirinya sendiri agar tidak terkunci keluar sistem.
+	if actorID == targetUserID {
+		if normalizedRole != entity.RolePemilik {
+			return nil, appErrors.BadRequest(appErrors.ErrCodeUserInvalidInput, "Anda tidak dapat menurunkan peran akun pemilik yang sedang login")
+		}
+		if !isActive {
+			return nil, appErrors.BadRequest(appErrors.ErrCodeUserInvalidInput, "Anda tidak dapat menonaktifkan akun Anda sendiri")
+		}
+	}
+
+	updated, err := s.userRepo.UpdateRoleAndStatus(ctx, targetUserID, normalizedRole, isActive)
+	if err != nil {
+		return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal memperbarui role akun", err)
+	}
+	if updated == nil {
+		return nil, appErrors.NotFound(appErrors.ErrCodeUserNotFound, "akun pengguna tidak ditemukan")
+	}
+
+	res := response.FromUserEntity(updated)
+	return &res, nil
 }
 
 func (s *userService) CreateCashier(ctx context.Context, req request.CreateCashierRequest) (*response.UserResponse, error) {

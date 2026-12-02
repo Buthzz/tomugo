@@ -55,7 +55,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			authGroup.POST("/logout", cfg.AuthMiddleware.RequireAuth(), cfg.AuthHandler.Logout)
 		}
 
-		// User Profile Routes
+		// User Profile & Owner Account Management Routes
 		userGroup := v1.Group("/users")
 		userGroup.Use(cfg.AuthMiddleware.RequireAuth())
 		{
@@ -63,6 +63,13 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
 			userGroup.PUT("/me", cfg.UserHandler.UpdateProfile)
 			userGroup.POST("/me/avatar", cfg.UserHandler.UploadAvatar)
+
+			ownerUsers := userGroup.Group("")
+			ownerUsers.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+			{
+				ownerUsers.GET("", cfg.UserHandler.ListUsers)
+				ownerUsers.PATCH("/:id/role", cfg.UserHandler.UpdateUserRole)
+			}
 		}
 
 		// Store Information Routes (Informasi Toko CRUD)
@@ -193,7 +200,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			registerPaymentRoutes(v1.Group("/payments"))
 		}
 
-		// Online Orders Routes (TMG-58, TMG-59 / PPL-14 s.d. PPL-17)
+		// Online Orders Routes (TMG-58, TMG-59)
 		if cfg.OrderHandler != nil {
 			orderGroup := v1.Group("/orders")
 			orderGroup.Use(cfg.AuthMiddleware.RequireAuth())
@@ -202,19 +209,19 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 				storeGroup := orderGroup.Group("/store")
 				storeGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
 				{
-					// Daftar pesanan masuk toko & filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17)
+					// Daftar pesanan masuk toko & filter khusus daftar "Perlu Diantar" desa (TMG-59)
 					storeGroup.GET("", cfg.OrderHandler.ListStoreOrders)
 
-					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (PPL-16, PPL-17)
+					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (TMG-59)
 					storeGroup.PATCH("/:id/status", cfg.OrderHandler.UpdateOrderStatus)
 
-					// Kasir/Owner mencatat atau memperbarui nomor resi manual pada pesanan kurir (TMG-78 / PPL-24)
+					// Kasir/Owner mencatat atau memperbarui nomor resi manual pada pesanan kurir (TMG-78)
 					if cfg.ShippingHandler != nil {
 						storeGroup.PATCH("/:id/waybill", cfg.ShippingHandler.UpdateOrderWaybill)
 					}
 				}
 
-				// Rute pemesanan dan riwayat belanja milik pembeli (PPL-14, PPL-15)
+				// Rute pemesanan dan riwayat belanja milik pembeli (TMG-58, TMG-59)
 				orderGroup.POST("", cfg.OrderHandler.CreateOrder)
 				orderGroup.GET("", cfg.OrderHandler.ListBuyerOrders)
 				orderGroup.GET("/:id", cfg.OrderHandler.GetOrderDetail)
@@ -235,7 +242,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			}
 		}
 
-		// Shipping & Biteship Agregator Kurir Routes (TMG-74 / PPL-21..23)
+		// Shipping & Biteship Agregator Kurir Routes (TMG-73, TMG-74)
 		if cfg.ShippingHandler != nil {
 			shippingGroup := v1.Group("/shipping")
 			{
@@ -251,7 +258,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			}
 		}
 
-		// Owner Reports & Analytics Routes (TMG-83, TMG-84 / PPL-28)
+		// Owner Reports & Analytics Routes (TMG-83, TMG-84)
 		if cfg.ReportHandler != nil {
 			reportGroup := v1.Group("/reports")
 			reportGroup.Use(cfg.AuthMiddleware.RequireAuth())

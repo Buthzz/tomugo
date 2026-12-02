@@ -835,7 +835,7 @@ class CartController extends ChangeNotifier {
     );
   }
 
-  /// Mengambil daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17 / TMG-59)
+  /// Mengambil daftar pesanan toko bagi Kasir & Owner (TMG-59)
   Future<List<OrderModel>> getStoreOrders({
     String? status,
     String? deliveryType,

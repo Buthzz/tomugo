@@ -899,6 +899,50 @@ class AuthController extends ChangeNotifier {
   List<AuthUser> _cachedCashiers = [];
   List<AuthUser> get cachedCashiers => _cachedCashiers;
 
+  List<AuthUser> _cachedAllUsers = [];
+  List<AuthUser> get cachedAllUsers => List.unmodifiable(_cachedAllUsers);
+
+  /// Memuat seluruh akun terdaftar untuk manajemen role (Owner only)
+  Future<List<AuthUser>> loadAllUsers() async {
+    _ensureOwnerCashierAccess();
+    final list = await _repository.getAllUsers();
+    _cachedAllUsers = list;
+    notifyListeners();
+    return list;
+  }
+
+  /// Mengubah role & status aktif akun pengguna dan menyegarkan cache (Owner only)
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async {
+    _ensureOwnerCashierAccess();
+    if (_currentUser?.id == userId) {
+      if (role != UserRole.owner) {
+        throw const ClientException(
+          statusCode: 400,
+          message:
+              'Anda tidak dapat menurunkan peran akun pemilik yang sedang login.',
+        );
+      }
+      if (isActive == false) {
+        throw const ClientException(
+          statusCode: 400,
+          message: 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
+        );
+      }
+    }
+    final updated = await _repository.updateUserRole(
+      userId: userId,
+      role: role,
+      isActive: isActive,
+    );
+    await loadAllUsers();
+    await loadCashiers();
+    return updated;
+  }
+
   /// Memuat daftar akun kasir secara asynchronous
   Future<List<AuthUser>> loadCashiers() async {
     _ensureOwnerCashierAccess();
@@ -1038,6 +1082,7 @@ class AuthController extends ChangeNotifier {
     _isSwitchingRole = false;
     _switchingTargetRole = null;
     _cachedCashiers = [];
+    _cachedAllUsers = [];
     _errorMessage = null;
     _successMessage = null;
     _lastResult = null;

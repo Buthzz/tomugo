@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/order_model.dart';
 import '../../../controllers/cart_controller.dart';
 
-/// Dialog form input / ubah nomor resi pengiriman kurir untuk Kasir & Owner (TMG-77, TMG-78 / PPL-24).
+/// Dialog form input / ubah nomor resi pengiriman kurir untuk Kasir & Owner (TMG-77, TMG-78).
 class WaybillFormDialog extends StatefulWidget {
   final OrderModel order;
   final CartController cartController;
