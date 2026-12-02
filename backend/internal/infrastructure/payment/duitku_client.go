@@ -31,6 +31,7 @@ type DuitkuClient interface {
 	CalculateInquirySignature(merchantOrderId string, amount int) string
 	CalculateCallbackSignature(amountStr, merchantOrderId string) string
 	CalculateStatusSignature(merchantOrderId string) string
+	Env() string
 }
 
 type duitkuClientImpl struct {
@@ -61,6 +62,11 @@ func NewDuitkuClient(cfg *config.DuitkuConfig) DuitkuClient {
 			Timeout: 15 * time.Second,
 		},
 	}
+}
+
+// Env mengembalikan mode lingkungan klien Duitku aktif (`sandbox` / `production`).
+func (c *duitkuClientImpl) Env() string {
+	return strings.ToLower(strings.TrimSpace(c.env))
 }
 
 // CalculateInquirySignature menghitung MD5 hash untuk pendaftaran tagihan baru (Inquiry v2).
@@ -98,23 +104,16 @@ func (c *duitkuClientImpl) calculatePaymentMethodSignature(amount int, datetime 
 // CreateInvoice mengirimkan HTTP request Inquiry v2 ke Duitku untuk membuat invoice tagihan.
 func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.CreateInvoiceRequest) (*response.CreateInvoiceResponse, error) {
 	if c.merchantCode == "" || c.apiKey == "" {
-		// Mock response untuk mode development lokal tanpa kredensial
-		logger.Warn("Duitku merchant credentials kosong, menggunakan simulasi invoice", "orderId", req.MerchantOrderId)
-		return &response.CreateInvoiceResponse{
-			MerchantCode:  "DS-MOCK",
-			Reference:     fmt.Sprintf("REF-%d", time.Now().UnixNano()),
-			PaymentURL:    fmt.Sprintf("https://sandbox.duitku.com/simulator?order=%s", req.MerchantOrderId),
-			VANumber:      "888801234567890",
-			QRString:      fmt.Sprintf("00020101021226670016ID.CO.DUITKU.WWW01189360001400000123450215%s", req.MerchantOrderId),
-			Amount:        req.PaymentAmount,
-			StatusCode:    "00",
-			StatusMessage: "SUCCESS (SIMULATION)",
-		}, nil
+		return nil, errors.Internal(errors.ErrCodeServiceUnavail, "kredensial merchant Duitku belum dikonfigurasi pada server", nil)
 	}
 
 	cbURL := req.CallbackURL
 	if cbURL == "" {
 		cbURL = c.callbackURL
+	}
+	returnURL := req.ReturnURL
+	if returnURL == "" {
+		returnURL = "https://tomugo.zenx.my.id"
 	}
 	expiry := req.ExpiryPeriod
 	if expiry <= 0 {
@@ -136,7 +135,7 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		"phoneNumber":      req.PhoneNumber,
 		"itemDetails":      req.ItemDetails,
 		"callbackUrl":      cbURL,
-		"returnUrl":        req.ReturnURL,
+		"returnUrl":        returnURL,
 		"signature":        signature,
 		"expiryPeriod":     expiry,
 	}
@@ -152,6 +151,7 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membuat request Duitku", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -174,14 +174,22 @@ func (c *duitkuClientImpl) CreateInvoice(ctx context.Context, req request.Create
 		Amount        string `json:"amount"`
 		StatusCode    string `json:"statusCode"`
 		StatusMessage string `json:"statusMessage"`
+		Message       string `json:"Message"`
 	}
 
 	if err := json.Unmarshal(respBody, &duitkuResp); err != nil {
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "format respons Duitku tidak valid", err)
 	}
 
-	if duitkuResp.StatusCode != "00" && duitkuResp.StatusCode != "" {
-		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku error (%s): %s", duitkuResp.StatusCode, duitkuResp.StatusMessage))
+	if resp.StatusCode >= 400 || (duitkuResp.StatusCode != "00" && duitkuResp.StatusCode != "") {
+		msg := duitkuResp.StatusMessage
+		if msg == "" {
+			msg = duitkuResp.Message
+		}
+		if msg == "" {
+			msg = fmt.Sprintf("HTTP %d", resp.StatusCode)
+		}
+		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku error (%s): %s", duitkuResp.StatusCode, msg))
 	}
 
 	amountParsed, _ := strconv.Atoi(duitkuResp.Amount)
@@ -222,14 +230,7 @@ func (c *duitkuClientImpl) ValidateCallback(payload request.DuitkuCallbackPayloa
 // CheckTransactionStatus memeriksa status pembayaran aktual pesanan ke server Duitku.
 func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantOrderId string) (*response.CheckStatusResponse, error) {
 	if c.merchantCode == "" || c.apiKey == "" {
-		return &response.CheckStatusResponse{
-			MerchantOrderId: merchantOrderId,
-			Reference:       "REF-MOCK",
-			Amount:          "10000",
-			StatusCode:      "00",
-			StatusMessage:   "SUCCESS",
-			IsPaid:          true,
-		}, nil
+		return nil, errors.Internal(errors.ErrCodeServiceUnavail, "kredensial merchant Duitku belum dikonfigurasi pada server", nil)
 	}
 
 	signature := c.CalculateStatusSignature(merchantOrderId)
@@ -247,6 +248,7 @@ func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantO
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membuat request check status Duitku", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("User-Agent", "TOMUGO-Backend/1.0")
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -254,17 +256,31 @@ func (c *duitkuClientImpl) CheckTransactionStatus(ctx context.Context, merchantO
 	}
 	defer resp.Body.Close()
 
-	respBody, _ := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, errors.Internal(errors.ErrCodeInternalServer, "gagal membaca respons status Duitku", err)
+	}
 	var statusResp struct {
 		MerchantOrderId string `json:"merchantOrderId"`
 		Reference       string `json:"reference"`
 		Amount          string `json:"amount"`
 		StatusCode      string `json:"statusCode"`
 		StatusMessage   string `json:"statusMessage"`
+		Message         string `json:"Message"`
 	}
 
 	if err := json.Unmarshal(respBody, &statusResp); err != nil {
 		return nil, errors.Internal(errors.ErrCodeInternalServer, "respons check status Duitku tidak valid", err)
+	}
+	if resp.StatusCode >= 400 {
+		msg := statusResp.StatusMessage
+		if msg == "" {
+			msg = statusResp.Message
+		}
+		if msg == "" {
+			msg = fmt.Sprintf("HTTP %d", resp.StatusCode)
+		}
+		return nil, errors.BadRequest(errors.ErrCodePaymentFailed, fmt.Sprintf("Duitku status error (%s): %s", statusResp.StatusCode, msg))
 	}
 
 	isPaid := statusResp.StatusCode == "00"
@@ -290,27 +306,27 @@ func (c *duitkuClientImpl) GetPaymentMethods(ctx context.Context, amount int) ([
 			TotalFee:      "0.7%",
 		},
 		{
-			PaymentMethod: "BK",
+			PaymentMethod: "BC",
 			PaymentName:   "BCA Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/bk.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/BCA.SVG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
 			PaymentMethod: "M2",
 			PaymentName:   "Mandiri Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/m2.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/MV.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
 			PaymentMethod: "BR",
 			PaymentName:   "BRI Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/br.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/BR.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{
-			PaymentMethod: "BN",
+			PaymentMethod: "I1",
 			PaymentName:   "BNI Virtual Account",
-			PaymentImage:  "https://images.duitku.com/icon/bn.png",
+			PaymentImage:  "https://images.duitku.com/hotlink-ok/I1.PNG",
 			TotalFee:      "Rp 3.000",
 		},
 		{

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../controllers/cart_controller.dart';
+import 'cart_feedback_snackbar.dart';
 
 /// Tombol Keranjang Belanja dengan Badge Dinamis untuk AppBar (TMG-54 / TMG-56)
 class CartBadgeButton extends StatelessWidget {
@@ -23,6 +24,7 @@ class CartBadgeButton extends StatelessWidget {
         return IconButton(
           key: const ValueKey('cart_app_bar_button'),
           onPressed: () {
+            CartFeedbackSnackBar.dismiss(context);
             if (onTap != null) {
               onTap!();
             } else {

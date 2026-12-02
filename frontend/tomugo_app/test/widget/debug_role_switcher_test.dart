@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tomugo_app/core/network/api_client.dart';
 import 'package:tomugo_app/core/router/app_router.dart';
 import 'package:tomugo_app/core/router/route_guard.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
@@ -7,6 +8,7 @@ import 'package:tomugo_app/data/repositories/auth_repository_impl.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/domain/repositories/auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/access_denied_page.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/home/home_page.dart';
@@ -60,6 +62,9 @@ class _FakeProdAuthRepository implements AuthRepository {
   Future<AuthUser?> getCurrentUser() async => null;
 
   @override
+  Future<AuthUser?> fetchProfile() async => null;
+
+  @override
   Future<AuthUser?> updateProfile(
           {String? name, String? phoneNumber, String? avatarUrl}) async =>
       null;
@@ -106,6 +111,75 @@ class _FakeProdAuthRepository implements AuthRepository {
     required String email,
   }) async =>
       true;
+
+  @override
+  Future<List<AuthUser>> getAllUsers() async => [];
+
+  @override
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async =>
+      null;
+}
+
+/// Stub ApiClient untuk memverifikasi alur debug role switch melalui AuthRepositoryImpl
+class _StubDebugApiClient implements ApiClient {
+  @override
+  Future<Map<String, dynamic>> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
+    final map = body as Map<String, dynamic>? ?? {};
+    final token = (map['id_token'] ?? '').toString();
+    final email = token.replaceFirst('mock-google-', '');
+    final role = email.startsWith('owner@')
+        ? 'pemilik'
+        : (email.startsWith('kasir@') ? 'kasir' : 'pembeli');
+    return {
+      'success': true,
+      'data': {
+        'access_token': 'jwt-debug-$role',
+        'refresh_token': 'ref-debug-$role',
+        'user': {
+          'id': 'usr-debug-$role',
+          'email': email,
+          'name': 'Akun Uji $role',
+          'role': role,
+          'is_active': true,
+        },
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(String endpoint,
+          {Map<String, String>? queryParameters,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> put(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> patch(String endpoint,
+          {dynamic body,
+          Map<String, String>? headers,
+          Duration? timeout}) async =>
+      {'success': true, 'data': {}};
+
+  @override
+  Future<Map<String, dynamic>> delete(String endpoint,
+          {Map<String, String>? headers, Duration? timeout}) async =>
+      {'success': true, 'data': {}};
 }
 
 void main() {
@@ -114,6 +188,7 @@ void main() {
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   void configureViewport(WidgetTester tester,
@@ -145,7 +220,8 @@ void main() {
       expect(find.text('Masuk dengan Google'), findsOneWidget);
     });
 
-    testWidgets('2. Header aplikasi pada mode debug memiliki kontrol Mode Uji',
+    testWidgets(
+        '2. Header aplikasi (OwnerHeader & HomePage) TIDAK menampilkan tombol Mode Uji maupun Ganti Peran',
         (WidgetTester tester) async {
       configureViewport(tester);
 
@@ -170,8 +246,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final debugBtnInOwner = find.byTooltip('Mode Uji');
-      expect(debugBtnInOwner, findsOneWidget);
+      expect(find.byTooltip('Mode Uji'), findsNothing);
+      expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
 
       // Uji pada HomePage AppBar
       await tester.pumpWidget(
@@ -181,8 +257,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final debugBtnInHome = find.byTooltip('Mode Uji');
-      expect(debugBtnInHome, findsOneWidget);
+      expect(find.byTooltip('Mode Uji'), findsNothing);
+      expect(find.byKey(const ValueKey('buyer_header_role_dropdown')),
+          findsNothing);
     });
 
     testWidgets('3. Kontrol Mode Uji TIDAK TERSEDIA pada mode release',
@@ -212,7 +289,7 @@ void main() {
     });
 
     testWidgets(
-        '4. Mengetuk Mode Uji membuka modal dan pergantian skenario mock berhasil untuk ketiga role',
+        '4. Sheet Mode Pengujian terisolasi mendukung pergantian skenario mock untuk ketiga role saat dipanggil langsung di harness pengujian',
         (WidgetTester tester) async {
       configureViewport(tester);
 
@@ -229,16 +306,13 @@ void main() {
         MaterialApp(
           onGenerateRoute: AppRouter.generateRoute,
           home: const Scaffold(
-            body: OwnerHeader(
-              title: 'Dashboard Toko',
-              subtitle: 'Ringkasan operasional',
-            ),
+            body: Center(child: DebugTestModeButton()),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Buka bottom sheet Mode Uji
+      // Buka bottom sheet Mode Uji dari harness pengujian terisolasi
       await tester.tap(find.byTooltip('Mode Uji'));
       await tester.pumpAndSettle();
 
@@ -259,11 +333,10 @@ void main() {
       expect(authController.currentUser?.email, 'kasir@tomugo.com');
       expect(find.byType(OwnerMainScreen), findsOneWidget);
 
-      // Buka Mode Uji dari antarmuka Kasir dan beralih ke Pembeli
-      await tester.tap(find.byTooltip('Mode Uji'));
+      // Uji B: Beralih ke Pembeli via sheet langsung
+      showDebugRoleSwitcherSheet(tester.element(find.byType(Scaffold).first));
       await tester.pumpAndSettle();
 
-      // Uji B: Beralih ke Pembeli
       await tester.tap(find.text('Uji sebagai Pembeli'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -273,11 +346,10 @@ void main() {
       expect(authController.currentUser?.email, 'buyer@tomugo.com');
       expect(find.byType(HomePage), findsOneWidget);
 
-      // Buka Mode Uji dari antarmuka Pembeli dan beralih kembali ke Owner
-      await tester.tap(find.byTooltip('Mode Uji'));
+      // Uji C: Beralih kembali ke Pemilik Toko via sheet langsung
+      showDebugRoleSwitcherSheet(tester.element(find.byType(Scaffold).first));
       await tester.pumpAndSettle();
 
-      // Uji C: Beralih kembali ke Pemilik Toko
       await tester.tap(find.text('Uji sebagai Pemilik Toko'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -413,10 +485,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: OwnerHeader(
-              title: 'Dashboard Toko',
-              subtitle: 'Ringkasan operasional',
-            ),
+            body: Center(child: DebugTestModeButton()),
           ),
         ),
       );
@@ -443,12 +512,15 @@ void main() {
     });
 
     testWidgets(
-        '10. Mode Pengujian mendukung peralihan peran langsung pada AuthRepositoryImpl tanpa logout',
+        '10. Mode Pengujian mendukung peralihan peran langsung pada AuthRepositoryImpl tanpa logout di harness terisolasi',
         (WidgetTester tester) async {
       configureViewport(tester);
 
-      // Pasang AuthRepositoryImpl dengan fallback aktif
-      final prodRepo = AuthRepositoryImpl();
+      // Pasang AuthRepositoryImpl mode non-produksi terisolasi (tanpa menyentuh host produksi)
+      final prodRepo = AuthRepositoryImpl(
+        apiClient: _StubDebugApiClient(),
+        enableDebugRoleSwitch: true,
+      );
       authController.setRepository(prodRepo);
 
       // Mulai sebagai Owner
@@ -464,10 +536,7 @@ void main() {
         MaterialApp(
           onGenerateRoute: AppRouter.generateRoute,
           home: const Scaffold(
-            body: OwnerHeader(
-              title: 'Dashboard Toko',
-              subtitle: 'Ringkasan operasional',
-            ),
+            body: Center(child: DebugTestModeButton()),
           ),
         ),
       );
@@ -493,8 +562,8 @@ void main() {
       expect(authController.currentUser?.email, 'kasir@tomugo.com');
       expect(find.byType(OwnerMainScreen), findsOneWidget);
 
-      // Beralih ke Pembeli dari tampilan kasir
-      await tester.tap(find.byTooltip('Mode Uji'));
+      // Beralih ke Pembeli via sheet langsung
+      showDebugRoleSwitcherSheet(tester.element(find.byType(Scaffold).first));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Uji sebagai Pembeli'));
@@ -505,6 +574,96 @@ void main() {
       expect(authController.userRole, UserRole.buyer);
       expect(authController.currentUser?.email, 'buyer@tomugo.com');
       expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets(
+        '11. AuthRepositoryImpl default (konfigurasi produksi) menolak mock switch peran dan tidak mengirim token mock-*',
+        (WidgetTester tester) async {
+      configureViewport(tester);
+
+      final prodDefaultRepo =
+          AuthRepositoryImpl(apiClient: _StubDebugApiClient());
+      authController.setRepository(prodDefaultRepo);
+
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-owner-real',
+        email: 'owner@tomugo.com',
+        name: 'Pemilik Toko',
+        role: UserRole.owner,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: DebugTestModeButton()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Mode Uji'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Mode mock tidak tersedia pada lingkungan ini'),
+        findsOneWidget,
+      );
+      expect(find.text('Uji sebagai Kasir'), findsNothing);
+
+      final directResult =
+          await authController.debugSwitchRole(email: 'owner@tomugo.com');
+      expect(directResult.status, AuthStatus.authFailed);
+    });
+
+    testWidgets(
+        '12. Header Beranda Pembeli (HomePage) TIDAK menampilkan dropdown "Ganti Peran (Mode Uji)" maupun ikon Mode Uji',
+        (WidgetTester tester) async {
+      configureViewport(tester, size: const Size(393, 844));
+
+      authController.setCurrentUser(const AuthUser(
+        id: 'usr-buyer-home',
+        email: 'buyer@tomugo.com',
+        name: 'Rina Pembeli',
+        role: UserRole.buyer,
+        isProfileComplete: true,
+      ));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: AppRouter.generateRoute,
+          home: const HomePage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('buyer_header_role_dropdown')),
+          findsNothing);
+      expect(find.byTooltip('Mode Uji'), findsNothing);
+      expect(find.text('Ganti Peran (Mode Uji)'), findsNothing);
+    });
+
+    test(
+        '13. Security boundary: host produksi dan mode non-debug menolak role switching secara fail-closed',
+        () async {
+      final prodHostRepo = AuthRepositoryImpl(
+        apiClient: HttpApiClient(baseUrl: 'https://api-tomugo.zenx.my.id'),
+        enableDebugRoleSwitch: true,
+      );
+      expect(prodHostRepo.canDebugRoleSwitch, isFalse);
+
+      authController.setRepository(prodHostRepo);
+      expect(authController.canSwitchDemoRole(), isFalse);
+
+      authController.setRepository(MockAuthRepository());
+      expect(
+          authController.canSwitchDemoRole(overrideDebugMode: false), isFalse);
+      final blocked = await authController.debugSwitchToRole(
+        UserRole.owner,
+        overrideDebugMode: false,
+      );
+      expect(blocked.status, AuthStatus.authFailed);
+      expect(authController.userRole, isNot(UserRole.owner));
     });
   });
 }

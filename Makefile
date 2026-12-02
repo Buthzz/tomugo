@@ -33,7 +33,7 @@ run-backend:
 
 # Menjalankan frontend
 run-frontend:
-	cd frontend/tomugo_app && flutter run
+	cd frontend/tomugo_app && if [ -f .env ]; then flutter run --dart-define-from-file=.env; else flutter run; fi
 
 # Merapikan dependensi
 tidy:

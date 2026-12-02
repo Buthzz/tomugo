@@ -78,8 +78,8 @@ func (r *transactionRepo) Create(ctx context.Context, txData *entity.Transaction
 	}
 
 	insertItemQuery := `
-		INSERT INTO transaction_items (id, transaction_id, product_id, quantity, unit_price, subtotal)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO transaction_items (id, transaction_id, product_id, quantity, unit_price, cost_price_snapshot, subtotal)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 	deductStockQuery := `
 		UPDATE products
@@ -104,6 +104,7 @@ func (r *transactionRepo) Create(ctx context.Context, txData *entity.Transaction
 			item.ProductID,
 			item.Quantity,
 			float64(item.UnitPrice),
+			item.CostPriceSnapshot,
 			float64(item.Subtotal),
 		)
 		if err != nil {

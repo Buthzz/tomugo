@@ -3,6 +3,7 @@ package entity
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -24,12 +25,17 @@ type Product struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description,omitempty"`
 	ImageURL    string    `json:"image_url,omitempty"`
+	ImagePath   string    `json:"image_path,omitempty"`
 	Category    string    `json:"category"`
 	SellPrice   float64   `json:"sell_price"`
 	BuyPrice    float64   `json:"buy_price"`
 	Stock       int       `json:"stock"`
 	MinStock    int       `json:"min_stock"`
 	Unit        string    `json:"unit"`
+	WeightGram  int       `json:"weight_gram"`
+	LengthCM    int       `json:"length_cm"`
+	WidthCM     int       `json:"width_cm"`
+	HeightCM    int       `json:"height_cm"`
 	IsActive    bool      `json:"is_active"`
 	CreatedBy   uuid.UUID `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -90,6 +96,36 @@ func (p *Product) DeficitStock() int {
 	return deficit
 }
 
+// CalculateSMA3 menghitung perkiraan kebutuhan penjualan minggu depan dengan Simple Moving Average 3 periode (TMG-121).
+// Contoh: penjualan 3 minggu terakhir = 20, 25, 30 unit -> SMA3 = round((20+25+30)/3) = 25 unit.
+func CalculateSMA3(week1, week2, week3 int) int {
+	if week1 < 0 {
+		week1 = 0
+	}
+	if week2 < 0 {
+		week2 = 0
+	}
+	if week3 < 0 {
+		week3 = 0
+	}
+	return int(math.Round(float64(week1+week2+week3) / 3.0))
+}
+
+// RecommendedRestockQty menghitung rekomendasi jumlah restock berdasarkan kebutuhan maksimum antara
+// perkiraan penjualan SMA-3 dan batas minimum stok dikurangi stok fisik saat ini (TMG-121).
+func (p *Product) RecommendedRestockQty(week1, week2, week3 int) int {
+	forecast := CalculateSMA3(week1, week2, week3)
+	target := p.MinStock
+	if forecast > target {
+		target = forecast
+	}
+	recommended := target - p.Stock
+	if recommended < 0 {
+		return 0
+	}
+	return recommended
+}
+
 // DefaultMinStockByCategory menentukan batas minimum stok default berdasarkan kategori barang (SRS Bab 2.7 & Bab 3.4 / Appendix C #4).
 func DefaultMinStockByCategory(category string) int {
 	clean := strings.ToLower(strings.TrimSpace(category))
@@ -105,4 +141,22 @@ func DefaultMinStockByCategory(category string) int {
 	default:
 		return 5 // Nilai ambang batas umum toko
 	}
+}
+
+// EffectiveDimensions mengembalikan berat (gram) dan dimensi paket (cm) produk dengan fallback standar toko sembako.
+func (p *Product) EffectiveDimensions() (weightGram, lengthCM, widthCM, heightCM int) {
+	weightGram, lengthCM, widthCM, heightCM = p.WeightGram, p.LengthCM, p.WidthCM, p.HeightCM
+	if weightGram <= 0 {
+		weightGram = 500
+	}
+	if lengthCM <= 0 {
+		lengthCM = 15
+	}
+	if widthCM <= 0 {
+		widthCM = 12
+	}
+	if heightCM <= 0 {
+		heightCM = 8
+	}
+	return weightGram, lengthCM, widthCM, heightCM
 }

@@ -1,8 +1,8 @@
 # Desain & Rancangan Teknis: Payment Gateway & Verifikasi Otomatis (TMG-63)
 
 - **Kode Tiket Jira**: `TMG-63` (*Desain / Rancangan - Payment Gateway & Verifikasi Otomatis*)
-- **Parent Story**: `TMG-62` (*[PPL-18, PPL-19, PPL-20] Pembayaran online terverifikasi otomatis*)
-- **Relasi Modul Pesanan**: `TMG-58` (*[PPL-14 s.d. PPL-17] Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
+- **Parent Story**: `TMG-62` (*Pembayaran online terverifikasi otomatis*)
+- **Relasi Modul Pesanan**: `TMG-58` (*Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `TMG-DEV Aslih Maulana Syadat`)
 - **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@hexfjr` / `TMG-OWN MUHAMMAD FAJAR NUGROHO`)
 - **Penyedia Gateway Terpilih**: Duitku Sandbox API v2 (Berdasarkan Spike `TMG-111` & `ADR-006`)
@@ -78,12 +78,15 @@ sequenceDiagram
         end
     end
 
-    Note over Pembeli,Flutter: Fase 5: Sinkronisasi Status di Sisi Pengguna
-    Pembeli->>Flutter: Buka Riwayat Pesanan / Klik "Cek Status Pembayaran"
-    Flutter->>Backend: GET /api/v1/orders/:id (atau GET /api/v1/payments/duitku/status/:orderId)
+    Note over Pembeli,Flutter: Fase 5: Konfirmasi "Sudah Bayar" (Sandbox) & Sinkronisasi Status
+    Pembeli->>Flutter: Buka Instruksi Pembayaran / Klik "Sudah Bayar"
+    Flutter->>Backend: POST /api/v1/orders/:id/verify-payment (confirm_sandbox: true pada Sandbox)
+    Backend->>DB: Validasi DUITKU_ENV != production & UPDATE orders SET status='paid'
+    Backend-->>Flutter: 200 OK (statusCode: "00", statusMessage: "SUCCESS")
+    Flutter->>Backend: GET /api/v1/orders/:id
     Backend->>DB: Query Order terkini
     Backend-->>Flutter: 200 OK (status: "paid" / "Pembayaran Diterima")
-    Flutter-->>Pembeli: UI menampilkan "Pesanan Berhasil Dibayar, Menunggu Kasir"
+    Flutter-->>Pembeli: UI menampilkan "Pembayaran Berhasil" & diteruskan ke Kasir/Owner
 ```
 
 ---
@@ -96,7 +99,7 @@ Sesuai dengan skema migrasi basis data PostgreSQL (`000006_create_orders_table.u
 | Status Pesanan | Label Tampilan UI | Deskripsi Fungsional |
 | :--- | :--- | :--- |
 | `pending_payment` | **Menunggu Pembayaran** | Pesanan berhasil dibuat, stok telah direservasi, tagihan diterbitkan ke Duitku. |
-| `paid` | **Pembayaran Diterima** | Pembayaran berhasil diverifikasi otomatis oleh webhook callback Duitku. |
+| `paid` | **Pembayaran Diterima** | Pembayaran terverifikasi oleh webhook callback / `CheckTransactionStatus` Duitku, atau konfirmasi **"Sudah Bayar"** pada mode Sandbox (`DUITKU_ENV != production`). |
 | `processing` | **Sedang Diproses** | Kasir toko telah membuka pesanan, memverifikasi barang, dan mulai mengemas sembako. |
 | `shipped` | **Sedang Diantar / Siap Diambil** | Pesanan telah selesai dikemas; untuk opsi *store delivery* pesanan diserahkan ke kurir desa (cucu pemilik toko), untuk opsi *pickup* siap diambil di toko. |
 | `delivered` | **Pesanan Selesai** | Barang telah diterima oleh pembeli dan transaksi ditutup (*final*). |

@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/auth_user_model.dart';
+import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
+import '../../widgets/dashboard_guided_tour_card.dart';
+import '../../widgets/guided_tour_scope.dart';
+import '../auth/access_denied_page.dart';
 import 'store_orders_page.dart';
 import 'widgets/owner_header.dart';
 import 'widgets/pos_product_grid_card.dart';
@@ -16,11 +23,13 @@ import 'widgets/receipt_dialog.dart';
 class PosCashierPage extends StatefulWidget {
   final bool showBackButton;
   final VoidCallback? onBack;
+  final VoidCallback? onOpenGuidedTour;
 
   const PosCashierPage({
     super.key,
     this.showBackButton = false,
     this.onBack,
+    this.onOpenGuidedTour,
   });
 
   @override
@@ -35,13 +44,192 @@ class _PosCashierPageState extends State<PosCashierPage> {
   bool _isGridView = true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = AuthController();
+      if (auth.isAuthenticated &&
+          RouteGuard.hasPermission(auth.userRole, '/pos') &&
+          !_posController.hasLoadedTransactions &&
+          !_posController.isLoadingTransactions) {
+        _posController.loadTransactions(token: auth.accessToken);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  void _openTransactionHistorySheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _PosTransactionHistorySheet(),
+    );
+  }
+
+  Widget _buildCashierTodayStatsCard() {
+    final isLoading = _posController.isLoadingTransactions &&
+        !_posController.hasLoadedTransactions;
+    final hasError = _posController.lastErrorMessage != null &&
+        _posController.transactions.isEmpty &&
+        !_posController.hasLoadedTransactions;
+
+    return Container(
+      key: const ValueKey('cashier_today_sales_card'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: hasError
+          ? Row(
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 15,
+                  color: AppColors.danger,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _posController.lastErrorMessage ??
+                        'Gagal memuat statistik penjualan hari ini.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _posController.loadTransactions(
+                    token: AuthController().accessToken,
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child:
+                      const Text('Muat Ulang', style: TextStyle(fontSize: 11)),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                const Icon(
+                  Icons.bar_chart_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: isLoading
+                      ? const Text(
+                          'Memuat penjualan hari ini...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        )
+                      : Text.rich(
+                          TextSpan(
+                            children: [
+                              const TextSpan(
+                                text: 'Hari ini: ',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              TextSpan(
+                                text: _posController.formattedTodayTotalSales,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              TextSpan(
+                                text: _posController.todayItemsSold > 0
+                                    ? ' · ${_posController.todayTransactionCount} trx (${_posController.todayItemsSold} item)'
+                                    : ' · ${_posController.todayTransactionCount} trx',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          key: const ValueKey('cashier_today_sales_amount'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  key: const ValueKey('pos_tx_history_button'),
+                  onTap: _openTransactionHistorySheet,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.receipt_long_rounded,
+                          size: 13,
+                          color: AppColors.primaryDark,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Riwayat',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/pos')) {
+      return const AccessDeniedPage(
+        featureName: 'Kasir Toko (POS)',
+        requiredRole: 'Kasir / Pemilik Toko',
+      );
+    }
+
     return ListenableBuilder(
       listenable: Listenable.merge([_posController, _productController]),
       builder: (context, _) {
@@ -55,219 +243,272 @@ class _PosCashierPageState extends State<PosCashierPage> {
 
         return Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
-          body: Column(
-            children: [
+          body: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
               // Header Kasir
-              OwnerHeader(
-                title: 'Kasir Toko (POS)',
-                subtitle: 'Simulasi transaksi kasir · Sinkron stok & penjualan',
-                showBackButton: widget.showBackButton,
-                onBack: widget.onBack,
-                actionButton: ElevatedButton.icon(
-                  key: const ValueKey('pos_pesanan_masuk_button'),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            const StoreOrdersPage(showBackButton: true),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.assignment_outlined, size: 16),
-                  label: const Text('Pesanan'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primary,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+              SliverToBoxAdapter(
+                child: OwnerHeader(
+                  title: 'Kasir Toko (POS)',
+                  subtitle: 'Transaksi kasir POS · Sinkron stok & penjualan',
+                  showBackButton: widget.showBackButton,
+                  onBack: widget.onBack,
+                  actionButton: KeyedSubtree(
+                    key: GuidedTourScope.keyOf(
+                      context,
+                      TourTargetId.posStoreOrdersButton,
                     ),
-                    textStyle: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 13),
+                    child: ElevatedButton.icon(
+                      key: const ValueKey('pos_pesanan_masuk_button'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const StoreOrdersPage(showBackButton: true),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.assignment_outlined, size: 16),
+                      label: const Text('Pesanan'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                    ),
                   ),
                 ),
               ),
 
               // Banner Kasir POS
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: AppColors.primaryLight.withValues(alpha: 0.5),
-                child: Row(
-                  children: const [
-                    Icon(Icons.point_of_sale_rounded,
-                        color: AppColors.primaryDark, size: 18),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.primaryDark,
-                          fontWeight: FontWeight.w600,
+              SliverToBoxAdapter(
+                child: Container(
+                  key: GuidedTourScope.keyOf(context, TourTargetId.posBanner),
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  color: AppColors.primaryLight.withValues(alpha: 0.5),
+                  child: Row(
+                    children: const [
+                      Icon(Icons.point_of_sale_rounded,
+                          color: AppColors.primaryDark, size: 16),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Kasir POS: Transaksi langsung memotong persediaan stok barang toko.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
+              // Ringkasan Statistik Penjualan POS Hari Ini & Akses Riwayat (Tanpa HPP/Laba — TMG-88)
+              SliverToBoxAdapter(
+                child: _buildCashierTodayStatsCard(),
+              ),
+
+              // Kartu Kompak Panduan Penggunaan Kasir (Dekat akses POS, tidak mengganggu tombol transaksi — TMG-88)
+              if (!widget.showBackButton && auth.userRole == UserRole.cashier)
+                SliverToBoxAdapter(
+                  child: Container(
+                    color: Colors.white,
+                    child: DashboardGuidedTourCard(
+                      role: TourRole.cashier,
+                      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      onTap: () {
+                        if (widget.onOpenGuidedTour != null) {
+                          widget.onOpenGuidedTour!();
+                        } else {
+                          GuidedTourController().startManualReplay(
+                            allowedShellRoles: const {TourRole.cashier},
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+
               // Bar Pencarian Barang
-              Container(
-                color: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    setState(() => _searchQuery = val);
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama barang untuk kasir...',
-                    prefixIcon: const Icon(Icons.search,
-                        color: AppColors.textSecondary, size: 20),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              SliverToBoxAdapter(
+                child: Container(
+                  key:
+                      GuidedTourScope.keyOf(context, TourTargetId.posSearchBar),
+                  color: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) {
+                      setState(() => _searchQuery = val);
+                    },
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Cari nama barang untuk kasir...',
+                      prefixIcon: const Icon(Icons.search,
+                          color: AppColors.textSecondary, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                    ),
                   ),
                 ),
               ),
 
               // Subheader Info Hitungan Barang & Toggle Tampilan Grid / List (TMG-38)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Menampilkan ${filteredProducts.length} dari ${allProducts.length} barang',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Menampilkan ${filteredProducts.length} dari ${allProducts.length} barang',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Toggle Grid / List View Organizer (TMG-38 / TMG-20)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
+                      const SizedBox(width: 8),
+                      // Toggle Grid / List View Organizer (TMG-38 / TMG-20)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const ValueKey('pos_view_mode_grid'),
+                              icon:
+                                  const Icon(Icons.grid_view_rounded, size: 18),
+                              color: _isGridView
+                                  ? AppColors.primary
+                                  : AppColors.textMuted,
+                              tooltip: 'Tampilan Grid (2 kolom)',
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: () {
+                                if (!_isGridView) {
+                                  setState(() => _isGridView = true);
+                                }
+                              },
+                            ),
+                            Container(
+                                width: 1, height: 18, color: AppColors.border),
+                            IconButton(
+                              key: const ValueKey('pos_view_mode_list'),
+                              icon:
+                                  const Icon(Icons.view_list_rounded, size: 20),
+                              color: !_isGridView
+                                  ? AppColors.primary
+                                  : AppColors.textMuted,
+                              tooltip: 'Tampilan Daftar (List)',
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: () {
+                                if (_isGridView) {
+                                  setState(() => _isGridView = false);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: const ValueKey('pos_view_mode_grid'),
-                            icon: const Icon(Icons.grid_view_rounded, size: 18),
-                            color: _isGridView
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            tooltip: 'Tampilan Grid (2 kolom)',
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                            onPressed: () {
-                              if (!_isGridView) {
-                                setState(() => _isGridView = true);
-                              }
-                            },
-                          ),
-                          Container(
-                              width: 1, height: 18, color: AppColors.border),
-                          IconButton(
-                            key: const ValueKey('pos_view_mode_list'),
-                            icon: const Icon(Icons.view_list_rounded, size: 20),
-                            color: !_isGridView
-                                ? AppColors.primary
-                                : AppColors.textMuted,
-                            tooltip: 'Tampilan Daftar (List)',
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                            onPressed: () {
-                              if (_isGridView) {
-                                setState(() => _isGridView = false);
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-
-              // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
-              Expanded(
-                child: filteredProducts.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Barang tidak ditemukan',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    : _isGridView
-                        ? GridView.builder(
-                            key: const ValueKey('pos_product_grid_view'),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              mainAxisExtent: 236,
-                            ),
-                            itemCount: filteredProducts.length,
-                            itemBuilder: (context, index) {
-                              final product = filteredProducts[index];
-                              final cartItem = _posController.cartItems
-                                  .where(
-                                      (item) => item.product.id == product.id)
-                                  .firstOrNull;
-                              final qtyInCart = cartItem?.quantity ?? 0;
-                              return PosProductGridCard(
-                                product: product,
-                                quantityInCart: qtyInCart,
-                                onAddToCart: () =>
-                                    _posController.addToCart(product),
-                                onUpdateQuantity: (delta) => _posController
-                                    .updateQuantity(product.id, delta),
-                              );
-                            },
-                          )
-                        : ListView.builder(
-                            key: const ValueKey('pos_product_list_view'),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                            itemCount: filteredProducts.length,
-                            itemBuilder: (context, index) {
-                              final product = filteredProducts[index];
-                              final cartItem = _posController.cartItems
-                                  .where(
-                                      (item) => item.product.id == product.id)
-                                  .firstOrNull;
-                              final qtyInCart = cartItem?.quantity ?? 0;
-                              return PosProductListCard(
-                                product: product,
-                                quantityInCart: qtyInCart,
-                                onAddToCart: () =>
-                                    _posController.addToCart(product),
-                                onUpdateQuantity: (delta) => _posController
-                                    .updateQuantity(product.id, delta),
-                              );
-                            },
-                          ),
-              ),
             ],
+
+            // Daftar Produk Kasir (Grid 2 Kolom atau Daftar List)
+            body: KeyedSubtree(
+              key: GuidedTourScope.keyOf(
+                context,
+                TourTargetId.posProductArea,
+              ),
+              child: filteredProducts.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Barang tidak ditemukan',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    )
+                  : _isGridView
+                      ? GridView.builder(
+                          key: const ValueKey('pos_product_grid_view'),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            mainAxisExtent: 236 +
+                                ((MediaQuery.textScalerOf(context).scale(14.0) /
+                                                14.0 -
+                                            1.0)
+                                        .clamp(0.0, 2.0) *
+                                    80.0),
+                          ),
+                          itemCount: filteredProducts.length,
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+                            final cartItem = _posController.cartItems
+                                .where((item) => item.product.id == product.id)
+                                .firstOrNull;
+                            final qtyInCart = cartItem?.quantity ?? 0;
+                            return PosProductGridCard(
+                              product: product,
+                              quantityInCart: qtyInCart,
+                              onAddToCart: () =>
+                                  _posController.addToCart(product),
+                              onUpdateQuantity: (delta) => _posController
+                                  .updateQuantity(product.id, delta),
+                            );
+                          },
+                        )
+                      : ListView.builder(
+                          key: const ValueKey('pos_product_list_view'),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                          itemCount: filteredProducts.length,
+                          itemBuilder: (context, index) {
+                            final product = filteredProducts[index];
+                            final cartItem = _posController.cartItems
+                                .where((item) => item.product.id == product.id)
+                                .firstOrNull;
+                            final qtyInCart = cartItem?.quantity ?? 0;
+                            return PosProductListCard(
+                              product: product,
+                              quantityInCart: qtyInCart,
+                              onAddToCart: () =>
+                                  _posController.addToCart(product),
+                              onUpdateQuantity: (delta) => _posController
+                                  .updateQuantity(product.id, delta),
+                            );
+                          },
+                        ),
+            ),
           ),
 
           // Bar Bawah Keranjang Transaksi
@@ -287,6 +528,7 @@ class _PosCashierPageState extends State<PosCashierPage> {
     }
 
     return Container(
+      key: GuidedTourScope.keyOf(context, TourTargetId.posCartBar),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -430,6 +672,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
           (user?.email.isNotEmpty == true) ? user!.email : 'kasir@tomugo.app',
       productDetails:
           productSummary.isNotEmpty ? productSummary : 'Transaksi POS TOMUGO',
+      token: _auth.accessToken,
     );
   }
 
@@ -562,7 +805,10 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       });
                     },
                     icon: const Icon(Icons.money_rounded, size: 18),
-                    label: const Text('Tunai'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Tunai', maxLines: 1),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedPaymentMethod == 'cash'
                           ? AppColors.primary
@@ -575,7 +821,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             ? AppColors.primary
                             : AppColors.border,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 12),
                     ),
                   ),
                 ),
@@ -592,7 +839,10 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       }
                     },
                     icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                    label: const Text('QRIS (Duitku)'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('QRIS (Duitku)', maxLines: 1),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedPaymentMethod == 'qris'
                           ? AppColors.primary
@@ -605,7 +855,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             ? AppColors.primary
                             : AppColors.border,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 12),
                     ),
                   ),
                 ),
@@ -701,25 +952,30 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isSufficient ? 'Kembalian' : 'Uang Kurang',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: isSufficient
-                            ? AppColors.successText
-                            : AppColors.danger,
+                    Expanded(
+                      child: Text(
+                        isSufficient ? 'Kembalian' : 'Uang Kurang',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: isSufficient
+                              ? AppColors.successText
+                              : AppColors.danger,
+                        ),
                       ),
                     ),
-                    Text(
-                      ProductModel.formatRupiah(
-                          isSufficient ? change : -change),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: isSufficient
-                            ? AppColors.successText
-                            : AppColors.danger,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        ProductModel.formatRupiah(
+                            isSufficient ? change : -change),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: isSufficient
+                              ? AppColors.successText
+                              : AppColors.danger,
+                        ),
                       ),
                     ),
                   ],
@@ -742,12 +998,15 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         Icon(Icons.verified_outlined,
                             size: 18, color: AppColors.success),
                         SizedBox(width: 6),
-                        Text(
-                          'Duitku Payment Gateway (Sandbox)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.successText,
+                        Flexible(
+                          child: Text(
+                            'Duitku Payment Gateway (Sandbox)',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.successText,
+                            ),
                           ),
                         ),
                       ],
@@ -807,29 +1066,47 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         ),
                       ),
                     ] else if (_payment.currentInvoice != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                      if (_payment.currentInvoice!.qrString.isNotEmpty ||
+                          _payment.currentInvoice!.paymentUrl.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: QrImageView(
+                            data: _payment.currentInvoice!.qrString.isNotEmpty
+                                ? _payment.currentInvoice!.qrString
+                                : _payment.currentInvoice!.paymentUrl,
+                            version: QrVersions.auto,
+                            size: 160,
+                            backgroundColor: Colors.white,
+                          ),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.dangerLight,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Kode QRIS belum tersedia dari server Duitku. Silakan muat ulang tagihan.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.danger,
                             ),
-                          ],
+                          ),
                         ),
-                        child: QrImageView(
-                          data: _payment.currentInvoice!.qrString.isNotEmpty
-                              ? _payment.currentInvoice!.qrString
-                              : 'https://sandbox.duitku.com',
-                          version: QrVersions.auto,
-                          size: 160,
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
                       const SizedBox(height: 10),
                       Text(
                         'Ref: ${_payment.currentInvoice!.reference}',
@@ -867,16 +1144,18 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                                   : Colors.amber.shade800,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              _payment.isPaid
-                                  ? 'TERBAYAR (LUNAS)'
-                                  : 'Menunggu Pembayaran',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _payment.isPaid
-                                    ? AppColors.successText
-                                    : Colors.amber.shade900,
+                            Flexible(
+                              child: Text(
+                                _payment.isPaid
+                                    ? 'TERBAYAR (LUNAS)'
+                                    : 'Menunggu Pembayaran',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: _payment.isPaid
+                                      ? AppColors.successText
+                                      : Colors.amber.shade900,
+                                ),
                               ),
                             ),
                           ],
@@ -887,7 +1166,9 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         onPressed: _payment.isLoading
                             ? null
                             : () async {
-                                final paid = await _payment.checkStatus();
+                                final paid = await _payment.checkStatus(
+                                  token: _auth.accessToken,
+                                );
                                 if (!context.mounted) return;
                                 if (paid) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -919,6 +1200,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                           _payment.isLoading
                               ? 'Memeriksa...'
                               : 'Cek Status Pembayaran (Duitku)',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 12),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -964,6 +1246,11 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         paidAmount: _selectedPaymentMethod == 'qris'
                             ? total
                             : _paidAmount,
+                        token: _auth.accessToken,
+                        cashierName:
+                            (_auth.currentUser?.name.isNotEmpty == true)
+                                ? _auth.currentUser!.name
+                                : 'Kasir Toko',
                         paymentMethod:
                             _selectedPaymentMethod == 'qris' ? 'qris' : 'cash',
                       );
@@ -977,6 +1264,16 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                             backgroundColor: AppColors.success,
                             content: Text(
                                 'Transaksi ${tx.id} berhasil (${tx.paymentMethod.toUpperCase()})!'),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: AppColors.danger,
+                            content: Text(
+                              _pos.lastErrorMessage ??
+                                  'Gagal memproses transaksi kasir.',
+                            ),
                           ),
                         );
                       }
@@ -1007,6 +1304,270 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bottom Sheet Riwayat Transaksi Kasir POS (menggunakan data resmi GET /api/v1/transactions).
+/// Menampilkan nomor nota, waktu, kasir, metode pembayaran, dan total tanpa HPP/laba Owner.
+class _PosTransactionHistorySheet extends StatelessWidget {
+  const _PosTransactionHistorySheet();
+
+  String _formatDateTime(DateTime dt) {
+    final local = dt.toLocal();
+    final d = local.day.toString().padLeft(2, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final h = local.hour.toString().padLeft(2, '0');
+    final min = local.minute.toString().padLeft(2, '0');
+    return '$d/$m/${local.year} · $h:$min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pos = PosController();
+    final auth = AuthController();
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.78,
+      ),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: ListenableBuilder(
+        listenable: pos,
+        builder: (context, _) {
+          final txs = pos.transactions;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Riwayat Transaksi POS',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Transaksi tercatat di kasir toko (tanpa data laba)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Muat ulang',
+                      onPressed: pos.isLoadingTransactions
+                          ? null
+                          : () => pos.loadTransactions(token: auth.accessToken),
+                      icon: pos.isLoadingTransactions
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.refresh_rounded,
+                              color: AppColors.primary,
+                            ),
+                    ),
+                    IconButton(
+                      tooltip: 'Tutup',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              if (pos.isLoadingTransactions && txs.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                )
+              else if (pos.lastErrorMessage != null && txs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.cloud_off_rounded,
+                        size: 36,
+                        color: AppColors.danger,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        pos.lastErrorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            pos.loadTransactions(token: auth.accessToken),
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (txs.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 40,
+                        color: AppColors.textMuted,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'Belum ada transaksi POS tercatat',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Transaksi yang diselesaikan di kasir akan muncul otomatis di sini.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    itemCount: txs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (ctx, idx) {
+                      final tx = txs[idx];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => ReceiptDialog.show(context, tx),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundLight,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.receipt_rounded,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tx.id,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${_formatDateTime(tx.timestamp)} · ${tx.cashierName}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    ProductModel.formatRupiah(tx.totalAmount),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    tx.paymentMethod.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

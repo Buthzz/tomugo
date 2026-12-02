@@ -2,6 +2,7 @@
 package middleware
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -47,6 +48,12 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 
 		user, err := m.authUsecase.ValidateAccessToken(parts[1])
 		if err != nil {
+			var appErr *appErrors.AppError
+			if errors.As(err, &appErr) {
+				response.Error(c, appErr.HTTPStatus, appErr.Message, gin.H{"code": appErr.Code})
+				c.Abort()
+				return
+			}
 			response.Unauthorized(c, "token akses tidak sah atau telah kadaluarsa")
 			c.Abort()
 			return

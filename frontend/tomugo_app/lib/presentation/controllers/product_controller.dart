@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/router/route_guard.dart';
+import '../../data/models/auth_user_model.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository_impl.dart';
 import '../../domain/repositories/product_repository.dart';
@@ -17,8 +20,7 @@ class ProductController extends ChangeNotifier {
   }
 
   ProductController._internal() {
-    _initDefaultProducts();
-    // Sinkronisasi dinamis produk langsung dari backend RESTful API
+    // Memuat katalog langsung dari backend RESTful API tanpa seed produk palsu
     fetchCatalogProducts();
   }
 
@@ -112,63 +114,147 @@ class ProductController extends ChangeNotifier {
 
   /// Ambil produk berdasarkan ID
   ProductModel? getProductById(String id) {
+    final normalizedId = id.trim();
+    if (normalizedId.isEmpty) return null;
     try {
-      return _products.firstWhere((p) => p.id == id);
+      return _products.firstWhere((p) => p.id.trim() == normalizedId);
     } catch (_) {
       return null;
     }
   }
 
-  /// Tambah barang baru terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> addProduct(ProductModel product) async {
-    _products.insert(0, product);
-    notifyListeners();
-
-    try {
-      final token = AuthController().accessToken;
-      final created = await _repository.createProduct(product, token: token);
-      final index = _products.indexWhere((p) => p.id == product.id);
-      if (index != -1) {
-        _products[index] = created;
-        notifyListeners();
-      }
-    } catch (e) {
-      debugPrint('Gagal menambahkan produk ke backend API: $e');
-    }
+  /// Ambil produk resmi dari katalog API berdasarkan exact ID (tanpa pencocokan nama).
+  ProductModel? findLiveProductById(String id) {
+    if (!_isFromApi) return null;
+    return getProductById(id);
   }
 
-  /// Ubah data barang terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> updateProduct(ProductModel updatedProduct) async {
-    final index = _products.indexWhere((p) => p.id == updatedProduct.id);
-    if (index != -1) {
-      _products[index] = updatedProduct;
-      notifyListeners();
+  /// Mengunggah foto produk dari galeri ke backend API & Cloudflare R2 (TMG-135).
+  /// Dilindungi guard RBAC fail-closed (hanya Pemilik Toko) dan tidak pernah membuat URL palsu.
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    void Function(double progress)? onProgress,
+  }) async {
+    final auth = AuthController();
+    if (!auth.isAuthenticated ||
+        !RouteGuard.hasPermission(auth.userRole, '/owner/products/add')) {
+      throw const ClientException(
+        message: 'Hanya Pemilik Toko yang diizinkan mengunggah foto produk.',
+        statusCode: 403,
+      );
     }
 
-    try {
-      final token = AuthController().accessToken;
+    final token = auth.accessToken;
+    return _repository.uploadProductImage(
+      fileBytes: fileBytes,
+      filename: filename,
+      token: token,
+      onProgress: onProgress,
+    );
+  }
+
+  /// Menyegarkan detail satu produk dari backend API agar data terbaru (termasuk image_url) selalu sinkron.
+  Future<ProductModel?> refreshProductById(String id) async {
+    final token = AuthController().accessToken;
+    final remote = await _repository.getProductById(id, token: token);
+    if (remote != null) {
+      final idx = _products.indexWhere((p) => p.id == id);
+      if (idx != -1) {
+        _products[idx] = remote;
+      } else {
+        _products.insert(0, remote);
+      }
+      notifyListeners();
+    }
+    return remote;
+  }
+
+  /// Tambah barang baru terhubung langsung ke backend RESTful API (TMG-23, TMG-135).
+  /// Jika sesi autentikasi aktif atau `requireRemoteSuccess == true`, kegagalan backend
+  /// dilempar ke pemanggil agar UI tidak pernah mengklaim simpan sukses saat server menolak.
+  Future<ProductModel> addProduct(
+    ProductModel product, {
+    bool requireRemoteSuccess = false,
+  }) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+
+    if (hasSession || requireRemoteSuccess) {
+      final created = await _repository.createProduct(product, token: token);
+      _products.removeWhere((p) => p.id == product.id || p.id == created.id);
+      _products.insert(0, created);
+      _isFromApi = true;
+      notifyListeners();
+      return created;
+    }
+
+    _products.insert(0, product);
+    notifyListeners();
+    return product;
+  }
+
+  /// Ubah data barang terhubung langsung ke backend RESTful API (TMG-23, TMG-135).
+  /// Jika sesi autentikasi aktif atau `requireRemoteSuccess == true`, kegagalan backend
+  /// dilempar ke pemanggil agar UI tidak pernah mengklaim simpan sukses saat server menolak.
+  Future<ProductModel> updateProduct(
+    ProductModel updatedProduct, {
+    bool requireRemoteSuccess = false,
+  }) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+
+    if (hasSession || requireRemoteSuccess) {
       final updated =
           await _repository.updateProduct(updatedProduct, token: token);
       final idx = _products.indexWhere((p) => p.id == updatedProduct.id);
       if (idx != -1) {
         _products[idx] = updated;
-        notifyListeners();
+      } else {
+        _products.insert(0, updated);
       }
-    } catch (e) {
-      debugPrint('Gagal memperbarui produk ke backend API: $e');
+      _isFromApi = true;
+      notifyListeners();
+      return updated;
     }
+
+    final index = _products.indexWhere((p) => p.id == updatedProduct.id);
+    if (index != -1) {
+      _products[index] = updatedProduct;
+      notifyListeners();
+    }
+    return updatedProduct;
   }
 
-  /// Hapus barang terhubung langsung ke backend RESTful API (TMG-23)
-  Future<void> deleteProduct(String id) async {
-    _products.removeWhere((p) => p.id == id);
+  /// Hapus barang terhubung langsung ke backend RESTful API (TMG-23).
+  /// Jika sesi autentikasi aktif dan server menolak penghapusan, item dipulihkan kembali.
+  Future<bool> deleteProduct(String id) async {
+    final token = AuthController().accessToken;
+    final hasSession = token != null && token.trim().isNotEmpty;
+    final idx = _products.indexWhere((p) => p.id == id);
+    final removedProduct = idx != -1 ? _products.removeAt(idx) : null;
     notifyListeners();
 
     try {
-      final token = AuthController().accessToken;
-      await _repository.deleteProduct(id, token: token);
+      final deletedRemote = await _repository.deleteProduct(id, token: token);
+      if (hasSession && !deletedRemote) {
+        if (removedProduct != null) {
+          _products.insert(idx.clamp(0, _products.length), removedProduct);
+          notifyListeners();
+        }
+        return false;
+      }
+      return true;
     } catch (e) {
       debugPrint('Gagal menghapus produk dari backend API: $e');
+      if (hasSession) {
+        if (removedProduct != null) {
+          _products.insert(idx.clamp(0, _products.length), removedProduct);
+          notifyListeners();
+        }
+        return false;
+      }
+      return true;
     }
   }
 
@@ -185,7 +271,9 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  /// Mengambil daftar katalog produk dari backend RESTful API secara dinamis (TMG-46)
+  /// Mengambil daftar katalog produk dari backend RESTful API secara dinamis (TMG-46 / TMG-88)
+  /// Pembeli & Guest wajib menggunakan endpoint publik `/api/v1/catalog` agar tidak
+  /// terkena 403 Forbidden dari `/api/v1/products` (RBAC Owner/Kasir).
   Future<void> fetchCatalogProducts({bool forceRefresh = false}) async {
     if (_isLoading) return;
 
@@ -194,12 +282,27 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final token = AuthController().accessToken;
+      final auth = AuthController();
+      final token = auth.accessToken;
+      final canAccessAdminProducts = auth.isAuthenticated &&
+          token != null &&
+          token.trim().isNotEmpty &&
+          (auth.userRole == UserRole.owner ||
+              auth.userRole == UserRole.admin ||
+              auth.userRole == UserRole.cashier);
+
       List<ProductModel> items = [];
-      if (token != null && token.isNotEmpty) {
-        items = await _repository.getProducts(limit: 150, token: token);
-      }
-      if (items.isEmpty) {
+      if (canAccessAdminProducts) {
+        try {
+          items = await _repository.getProducts(limit: 150, token: token);
+        } on ClientException catch (e) {
+          if (e.statusCode == 401 || e.statusCode == 403) {
+            items = await _repository.getCatalogProducts(limit: 150);
+          } else {
+            rethrow;
+          }
+        }
+      } else {
         items = await _repository.getCatalogProducts(limit: 150);
       }
 
@@ -207,6 +310,9 @@ class ProductController extends ChangeNotifier {
         _products.clear();
         _products.addAll(items);
         _isFromApi = true;
+      } else if (_isFromApi) {
+        // Katalog live berhasil disinkronkan namun semua produk aktif kosong/dihapus.
+        _products.clear();
       }
       _errorMessage = null;
     } catch (e) {

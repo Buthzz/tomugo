@@ -62,14 +62,28 @@ class _AccountLinkBottomSheetState extends State<AccountLinkBottomSheet> {
     setState(() => _isLoading = false);
 
     if (result.status == AuthStatus.authenticated) {
+      final role = result.user?.role ?? UserRole.unknown;
+      if (role == UserRole.unknown) {
+        setState(() {
+          _errorMessage = 'Peran pengguna tidak dikenali sistem.';
+        });
+        return;
+      }
+
       Navigator.of(context).pop(); // Tutup bottom sheet
 
-      // Navigasi sesuai role
-      final role = result.user?.role ?? UserRole.buyer;
-      if (role == UserRole.owner) {
+      // Navigasi sesuai role terverifikasi
+      if (role == UserRole.owner || role == UserRole.admin) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => const OwnerMainScreen(initialIndex: 0),
+          ),
+          (route) => false,
+        );
+      } else if (role == UserRole.cashier) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const OwnerMainScreen(initialIndex: 1),
           ),
           (route) => false,
         );

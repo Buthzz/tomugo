@@ -2,8 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/auth_user_model.dart';
+import '../../controllers/address_controller.dart';
+import '../../controllers/auth_controller.dart';
+import '../../controllers/cart_controller.dart';
 import '../../widgets/tomugo_logo.dart';
+import '../home/buyer_main_screen.dart';
 import '../onboarding/onboarding_page.dart';
+import '../owner/owner_main_screen.dart';
 
 /// Halaman Splash resmi Tomugo dengan transisi mulus ke Onboarding
 class SplashPage extends StatefulWidget {
@@ -39,18 +45,57 @@ class _SplashPageState extends State<SplashPage>
 
     _animController.forward();
 
-    _timer = Timer(const Duration(milliseconds: 2000), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const OnboardingPage(),
-          transitionsBuilder: (_, animation, __, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          transitionDuration: const Duration(milliseconds: 500),
-        ),
-      );
-    });
+    _restoreAndNavigate();
+  }
+
+  Future<void> _restoreAndNavigate() async {
+    final completer = Completer<void>();
+    _timer = Timer(const Duration(milliseconds: 2000), completer.complete);
+
+    final auth = AuthController();
+    await Future.wait([
+      completer.future,
+      _hydratePersistedState(auth),
+    ]);
+
+    if (!mounted) return;
+
+    Widget target = const OnboardingPage();
+    if (auth.isAuthenticated) {
+      final role = auth.userRole;
+      if (role == UserRole.owner || role == UserRole.admin) {
+        target = const OwnerMainScreen(initialIndex: 0);
+      } else if (role == UserRole.cashier) {
+        target = const OwnerMainScreen(initialIndex: 1);
+      } else {
+        target = const BuyerMainScreen();
+      }
+    }
+
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => target,
+        transitionsBuilder: (_, animation, __, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
+  }
+
+  Future<void> _hydratePersistedState(AuthController auth) async {
+    try {
+      await auth.restoreSession();
+      if (auth.isAuthenticated) {
+        await auth.refreshProfile();
+      }
+      await CartController().restoreFromStorage();
+      if (auth.isAuthenticated) {
+        await AddressController().restoreFromStorage();
+      }
+    } catch (_) {
+      // Abaikan kegagalan penyimpanan lokal agar alur masuk tetap berjalan sebagai tamu.
+    }
   }
 
   @override

@@ -12,7 +12,7 @@ info:
     - **Pemilik**: Memiliki akses penuh (manajemen produk, stok, laporan, dan operasional kasir).
     - **Kasir**: Melayani transaksi POS langsung di toko dan melihat inventaris barang.
     - **Pembeli**: Melihat katalog barang dan membuat pesanan online dari rumah.
-  version: "1.0.0"
+  version: "1.2.1"
   contact:
     name: Tim Pengembang Tomugo
     email: dev@tomugo.com
@@ -60,7 +60,7 @@ paths:
                     example: "ok"
                   version:
                     type: string
-                    example: "1.0.0"
+                    example: "1.2.1"
                   database:
                     type: string
                     example: "connected"
@@ -72,7 +72,7 @@ paths:
       summary: Masuk via Google OAuth (Only Google Sign-In)
       description: |
         Menukarkan Google ID Token dari Google Sign-In SDK (Flutter) dengan Access Token dan Refresh Token JWT Tomugo.
-        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `buyer`.
+        Jika pengguna belum terdaftar, akun baru otomatis dibuat dengan peran default `pembeli`.
       x-story: "TMG-18, TMG-19"
       x-requirement: "REQ-AUTH-01"
       x-allowed-roles: ["Semua Pengguna"]
@@ -217,6 +217,95 @@ paths:
         "401":
           $ref: "#/components/responses/401Unauthorized"
 
+  /api/v1/users:
+    get:
+      tags:
+        - Users
+      summary: Daftar seluruh akun pengguna terdaftar (Owner Only)
+      description: |
+        Mengembalikan seluruh akun yang pernah terdaftar melalui Google OAuth beserta peran dan status aktifnya.
+        **Hanya dapat diakses oleh Pemilik Toko.**
+      security:
+        - BearerAuth: []
+      x-requirement: "REQ-AUTH-02"
+      x-allowed-roles: ["pemilik"]
+      responses:
+        "200":
+          description: Daftar seluruh akun berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
+  /api/v1/users/{id}/role:
+    patch:
+      tags:
+        - Users
+      summary: Mengubah role dan status aktif akun pengguna (Owner Only)
+      description: |
+        Memungkinkan Pemilik Toko menetapkan atau mengubah peran akun terdaftar (`pemilik`, `kasir`, atau `pembeli`) dan status aktifnya.
+        Pemilik yang sedang login dicegah menurunkan peran atau menonaktifkan akunnya sendiri.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID unik akun pengguna
+          schema:
+            type: string
+            format: uuid
+      x-requirement: "REQ-AUTH-02"
+      x-allowed-roles: ["pemilik"]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [pemilik, kasir, pembeli]
+                  example: "kasir"
+                is_active:
+                  type: boolean
+                  example: true
+      responses:
+        "200":
+          description: Role akun berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
   /api/v1/products/low-stock:
     get:
       tags:
@@ -334,13 +423,15 @@ paths:
     get:
       tags:
         - Products
-      summary: Daftar katalog produk toko
+      summary: Daftar manajemen produk toko (Internal Owner & Kasir)
       description: |
-        Menampilkan daftar barang toko kelontong dengan dukungan paginasi dan pencarian kata kunci.
-        Dapat diakses oleh seluruh pengguna (Owner, Kasir, Pembeli).
-      x-story: "TMG-23, TMG-45"
+        Menampilkan daftar barang internal toko dengan dukungan paginasi dan pencarian.
+        Hanya dapat diakses oleh Owner dan Kasir terautentikasi (`buy_price` khusus Owner; publik wajib via `/api/v1/catalog`).
+      security:
+        - BearerAuth: []
+      x-story: "TMG-23, TMG-87"
       x-requirement: "REQ-PROD-01"
-      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
+      x-allowed-roles: ["pemilik", "kasir"]
       parameters:
         - name: page
           in: query
@@ -406,8 +497,12 @@ paths:
     get:
       tags:
         - Products
-      summary: Detail informasi satu produk
-      description: Mengambil data lengkap produk berdasarkan UUID.
+      summary: Detail informasi satu produk (Internal Owner & Kasir)
+      description: |
+        Mengambil data lengkap produk berdasarkan UUID untuk manajemen internal (Owner & Kasir).
+        Field `buy_price` hanya disertakan untuk peran Owner.
+      security:
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
@@ -417,7 +512,7 @@ paths:
             type: string
             format: uuid
       x-requirement: "REQ-PROD-02"
-      x-allowed-roles: ["pemilik", "kasir", "pembeli"]
+      x-allowed-roles: ["pemilik", "kasir"]
       responses:
         "200":
           description: Data produk ditemukan
@@ -868,7 +963,7 @@ paths:
       tags:
         - Orders
       summary: Buat pesanan belanja online baru (Checkout)
-      description: Pembeli terautentikasi membuat pesanan baru dari keranjang belanja. Stok produk direservasi/dipotong secara atomik (PPL-14).
+      description: Pembeli terautentikasi membuat pesanan baru dari keranjang belanja. Stok produk direservasi/dipotong secara atomik (TMG-58).
       security:
         - BearerAuth: []
       requestBody:
@@ -895,7 +990,7 @@ paths:
       tags:
         - Orders
       summary: Riwayat belanja pesanan online pembeli
-      description: Mengambil daftar riwayat pesanan milik pembeli yang terautentikasi, terurut dari yang terbaru (PPL-14, PPL-15).
+      description: Mengambil daftar riwayat pesanan milik pembeli yang terautentikasi, terurut dari yang terbaru (TMG-58, TMG-59).
       security:
         - BearerAuth: []
       parameters:
@@ -935,7 +1030,7 @@ paths:
       tags:
         - Orders
       summary: Detail lengkap pesanan belanja online
-      description: Mengambil informasi detail satu pesanan. Pembeli hanya dapat mengakses pesanan miliknya sendiri (PPL-14 Kriteria 3), sedangkan Kasir dan Pemilik dapat mengakses semua pesanan.
+      description: Mengambil informasi detail satu pesanan. Pembeli hanya dapat mengakses pesanan miliknya sendiri (TMG-58 Kriteria 3), sedangkan Kasir dan Pemilik dapat mengakses semua pesanan.
       security:
         - BearerAuth: []
       parameters:
@@ -969,7 +1064,7 @@ paths:
       tags:
         - Orders (Operasional Toko)
       summary: Daftar pesanan masuk toko & filter pengantaran desa (Khusus Kasir & Owner)
-      description: Mengambil daftar seluruh pesanan toko untuk operasional Kasir dan pengantar desa (cucu pemilik toko). Mendukung filter khusus delivery_only=true untuk menampilkan pesanan yang wajib diantar ke rumah warga satu desa (PPL-16, PPL-17).
+      description: Mengambil daftar seluruh pesanan toko untuk operasional Kasir dan pengantar desa (cucu pemilik toko). Mendukung filter khusus delivery_only=true untuk menampilkan pesanan yang wajib diantar ke rumah warga satu desa (TMG-59).
       security:
         - BearerAuth: []
       parameters:
@@ -990,7 +1085,7 @@ paths:
         - name: delivery_only
           in: query
           required: false
-          description: Set true untuk hanya menampilkan pesanan aktif yang perlu diantar kurir toko desa (PPL-17)
+          description: Set true untuk hanya menampilkan pesanan aktif yang perlu diantar kurir toko desa (TMG-59)
           schema:
             type: boolean
             default: false
@@ -1030,7 +1125,7 @@ paths:
     patch:
       tags:
         - Orders (Operasional Toko)
-      summary: Kasir memproses pesanan dan mutasi status (PPL-16, PPL-17)
+      summary: Kasir memproses pesanan dan mutasi status (TMG-59)
       description: Kasir atau Owner memperbarui status pesanan online (Diproses, Siap Diantar, Selesai, Dibatalkan) sesuai state machine TMG-63. Jika dibatalkan, stok produk dikembalikan secara atomik (Stock Rollback).
       security:
         - BearerAuth: []
@@ -1066,6 +1161,317 @@ paths:
         "500":
           $ref: "#/components/responses/500InternalError"
 
+  /api/v1/orders/{id}/verify-payment:
+    post:
+      tags:
+        - Orders (Pembeli)
+      summary: Verifikasi status pembayaran order ke Duitku atau konfirmasi Sandbox
+      description: Melakukan pengecekan status tagihan ke Duitku apabila callback webhook terlambat, serta mendukung konfirmasi pelunasan langsung via `confirm_sandbox=true` khusus mode non-produksi (`DUITKU_ENV != production`) untuk tombol **Sudah Bayar**.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOrderPaymentRequest"
+      responses:
+        "200":
+          description: Status pembayaran berhasil diverifikasi atau dikonfirmasi pada mode Sandbox
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          description: Konfirmasi sandbox ditolak pada mode produksi (`DUITKU_ENV=production`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+        "500":
+          $ref: "#/components/responses/500InternalError"
+
+  /api/v1/orders/{id}/book-courier:
+    post:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Kasir membooking resi kurir Biteship pasca-pembayaran (TMG-74)
+      description: Menerbitkan waybill/resi Biteship untuk pesanan kurir yang berstatus paid atau processing (dilarang pada pending_payment).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookCourierRequest"
+      responses:
+        "200":
+          description: Resi Biteship berhasil diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/shipping/rates:
+    post:
+      tags:
+        - Shipping (Biteship & Kurir Desa)
+      summary: Hitung opsi pengiriman & ongkos kirim Biteship (TMG-74)
+      description: Menghasilkan opsi ambil di toko (Rp0), kurir toko satu desa (Rp0), dan tarif kurir Biteship luar desa berdasarkan dimensi & berat produk serta menyimpan rate_quote_id di cache TTL.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalculateShippingRatesRequest"
+      responses:
+        "200":
+          description: Daftar opsi pengiriman dan kuotasi tarif
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/shipping/biteship/webhook:
+    post:
+      tags:
+        - Shipping (Biteship & Kurir Desa)
+      summary: Webhook pembaruan status & biaya kurir Biteship (TMG-74)
+      description: Menerima event status pengiriman dan order.price dari Biteship dengan verifikasi HMAC-SHA256 dan bobot status monoton.
+      responses:
+        "200":
+          description: Webhook diterima ("OK")
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/reports/sales:
+    get:
+      tags:
+        - Reports (Khusus Owner)
+      summary: Laporan penjualan & laba kotor real-time (TMG-80)
+      description: Mengembalikan agregasi penjualan POS (tunai vs non-tunai) dan pesanan online serta HPP snapshot historis dalam integer Rupiah (BIGINT) zona Asia/Jakarta. Hanya dapat diakses Owner.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly, custom]
+            default: daily
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+            example: "2026-11-28"
+      responses:
+        "200":
+          description: Laporan penjualan & laba berhasil diambil
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
+  /api/v1/media/presign-upload:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Terbitkan Presigned PUT URL untuk unggah langsung ke Cloudflare R2 (TMG-134)
+      description: Memvalidasi Content-Type dan batas ukuran (2MB avatar, 5MB produk/dokumen), membuat object_key UUID relatif, merekam status PENDING ke media_uploads, dan menerbitkan URL berumur 10 menit.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asset_type, content_type, size_bytes]
+              properties:
+                asset_type:
+                  type: string
+                  enum: [product, store_logo, avatar, private_doc]
+                content_type:
+                  type: string
+                  enum: [image/jpeg, image/png, image/webp, application/pdf]
+                size_bytes:
+                  type: integer
+      responses:
+        "201":
+          description: Presigned upload URL berhasil diterbitkan
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/media/presign-download:
+    get:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Terbitkan Presigned GET URL berumur 5 menit untuk dokumen privat (TMG-134)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: object_key
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Presigned download URL berhasil diterbitkan
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/media/attach:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Tandai media upload berstatus ATTACHED ke entitas database (TMG-134)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Status media menjadi ATTACHED
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+
+  /api/v1/media/cleanup-orphans:
+    post:
+      tags:
+        - Media (Cloudflare R2)
+      summary: Bersihkan objek PENDING >24 jam dari bucket R2 (Khusus Owner - TMG-134)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Pembersihan berkas yatim selesai
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
+  /api/v1/orders/store/{id}/waybill:
+    patch:
+      tags:
+        - Orders (Operasional Toko)
+      summary: Kasir mencatat atau mengubah nomor resi kurir secara manual (TMG-78)
+      description: Mengisi atau memperbarui nomor resi (`waybill_number`) beserta nama/kode kurir pada pesanan ekspedisi berstatus `paid`, `processing`, atau `shipped`, serta memindahkan status pesanan menjadi `shipped` ("Dikirim").
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [waybill_number]
+              properties:
+                waybill_number:
+                  type: string
+                  example: "JP1234567890"
+                courier_name:
+                  type: string
+                  example: "J&T Express"
+                courier_code:
+                  type: string
+                  example: "jnt"
+                notes:
+                  type: string
+      responses:
+        "200":
+          description: Nomor resi berhasil disimpan dan status pesanan menjadi Dikirim
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponseWrapper"
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+        "404":
+          $ref: "#/components/responses/404NotFound"
+
+  /api/v1/reports/top-products:
+    get:
+      tags:
+        - Reports (Khusus Owner)
+      summary: Daftar 5 produk terlaris periode mingguan/bulanan (TMG-84 / TMG-84)
+      description: Mengembalikan maksimal 5 produk terlaris dari gabungan transaksi kasir POS sah dan pesanan online sah. Hanya dapat diakses Owner.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month]
+            default: week
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+            maximum: 5
+      responses:
+        "200":
+          description: Daftar 5 produk terlaris berhasil diambil
+        "400":
+          $ref: "#/components/responses/400BadRequest"
+        "401":
+          $ref: "#/components/responses/401Unauthorized"
+        "403":
+          $ref: "#/components/responses/403Forbidden"
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1075,6 +1481,45 @@ components:
       description: Masukkan Access Token JWT Tomugo dengan format `Bearer <token>`.
 
   schemas:
+    CalculateShippingRatesRequest:
+      type: object
+      required:
+        - items
+      properties:
+        delivery_type:
+          type: string
+          enum: [pickup, store_delivery, courier]
+        destination_address:
+          type: string
+        destination_district:
+          type: string
+        destination_postal_code:
+          type: string
+          example: "60111"
+        destination_latitude:
+          type: number
+        destination_longitude:
+          type: number
+        couriers:
+          type: string
+          example: "jne,jnt,sicepat"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+
+    BookCourierRequest:
+      type: object
+      properties:
+        courier_code:
+          type: string
+          example: "jne"
+        courier_service_code:
+          type: string
+          example: "reg"
+        order_note:
+          type: string
+
     GoogleLoginRequest:
       type: object
       required:
@@ -1979,6 +2424,16 @@ components:
           type: string
           enum: [pickup, store_delivery, courier]
           example: "store_delivery"
+        buyer_name:
+          type: string
+          example: "Budi Santoso"
+        buyer_phone:
+          type: string
+          description: Wajib diisi (10-15 digit) bila nomor telepon pada profil akun masih kosong.
+          example: "081234567890"
+        payment_method:
+          type: string
+          example: "qris"
         shipping_address:
           type: string
           example: "Jl. Raya Telang No. 15 RT 02 RW 01"
@@ -2253,6 +2708,14 @@ components:
                 $ref: "#/components/schemas/StoreOrderSummaryItem"
             pagination:
               $ref: "#/components/schemas/PaginationMeta"
+
+    VerifyOrderPaymentRequest:
+      type: object
+      properties:
+        confirm_sandbox:
+          type: boolean
+          default: false
+          description: Jika `true` dan backend berjalan di mode non-produksi (`DUITKU_ENV != production`), menandai pesanan `pending_payment` menjadi `paid` di PostgreSQL untuk alur uji tombol Sudah Bayar. Ditolak dengan HTTP 403 pada mode produksi.
 
   responses:
     400BadRequest:

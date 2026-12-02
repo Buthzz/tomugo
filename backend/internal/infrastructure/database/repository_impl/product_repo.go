@@ -45,14 +45,17 @@ func (r *productRepo) Create(ctx context.Context, p *entity.Product) error {
 		category = "Sembako"
 	}
 	p.Category = category
+	if p.ImagePath == "" && p.ImageURL != "" {
+		p.ImagePath = entity.NormalizeObjectKey(p.ImageURL, "")
+	}
 
 	query := `
-		INSERT INTO products (name, description, image_url, category, sell_price, buy_price, stock, min_stock, unit, is_active, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		INSERT INTO products (name, description, image_url, image_path, category, sell_price, buy_price, stock, min_stock, unit, is_active, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, created_at, updated_at
 	`
 	return pool.QueryRow(ctx, query,
-		p.Name, p.Description, p.ImageURL, p.Category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.CreatedBy,
+		p.Name, p.Description, p.ImageURL, p.ImagePath, p.Category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.CreatedBy,
 	).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
 }
 
@@ -62,14 +65,14 @@ func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Produ
 		return nil, err
 	}
 	query := `
-		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(image_path, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
 		FROM products
 		WHERE id = $1
 	`
 	var p entity.Product
-	var desc, img, cat string
+	var desc, img, imgPath, cat string
 	scanErr := pool.QueryRow(ctx, query, id).Scan(
-		&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
+		&p.ID, &p.Name, &desc, &img, &imgPath, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 	)
 	if scanErr != nil {
 		if errors.Is(scanErr, pgx.ErrNoRows) {
@@ -79,6 +82,7 @@ func (r *productRepo) FindByID(ctx context.Context, id uuid.UUID) (*entity.Produ
 	}
 	p.Description = desc
 	p.ImageURL = img
+	p.ImagePath = imgPath
 	p.Category = cat
 	return &p, nil
 }
@@ -185,24 +189,29 @@ func (r *productRepo) Update(ctx context.Context, p *entity.Product) error {
 		category = "Sembako"
 	}
 
+	if p.ImagePath == "" && p.ImageURL != "" {
+		p.ImagePath = entity.NormalizeObjectKey(p.ImageURL, "")
+	}
+
 	query := `
 		UPDATE products
 		SET
 			name = $1,
 			description = $2,
 			image_url = $3,
-			category = $4,
-			sell_price = $5,
-			buy_price = $6,
-			stock = $7,
-			min_stock = $8,
-			unit = $9,
-			is_active = $10,
+			image_path = $4,
+			category = $5,
+			sell_price = $6,
+			buy_price = $7,
+			stock = $8,
+			min_stock = $9,
+			unit = $10,
+			is_active = $11,
 			updated_at = NOW()
-		WHERE id = $11
+		WHERE id = $12
 	`
 	_, execErr := pool.Exec(ctx, query,
-		p.Name, p.Description, p.ImageURL, category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.ID,
+		p.Name, p.Description, p.ImageURL, p.ImagePath, category, p.SellPrice, p.BuyPrice, p.Stock, p.MinStock, p.Unit, p.IsActive, p.ID,
 	)
 	if execErr != nil {
 		return fmt.Errorf("gagal update produk: %w", execErr)

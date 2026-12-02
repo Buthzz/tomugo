@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/product_model.dart';
+import '../../../../data/models/store_model.dart';
 import '../../../../data/models/transaction_model.dart';
+import '../../../controllers/store_controller.dart';
 
 /// Dialog Nota / Struk Bukti Transaksi Kasir TOMUGO
 class ReceiptDialog extends StatelessWidget {
@@ -45,27 +47,59 @@ class ReceiptDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Header Toko
-            const Center(
-              child: Text(
-                'TOKO MUTTOYAH',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-            const Center(
-              child: Text(
-                'Mitra Resmi TOMUGO',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            // Header Toko (tersinkronisasi dengan StoreController)
+            Builder(
+              builder: (context) {
+                final storeCtrl = StoreController();
+                final store = storeCtrl.store;
+                final useLiveStore = storeCtrl.hasSyncedFromServer &&
+                    store.name.trim().isNotEmpty;
+                final storeName = (useLiveStore
+                        ? store.name.trim()
+                        : StoreModel.defaultStoreName)
+                    .toUpperCase();
+                final storeAddress =
+                    useLiveStore && store.address.trim().isNotEmpty
+                        ? store.address.trim()
+                        : StoreModel.defaultStoreAddress;
+                return Column(
+                  children: [
+                    Center(
+                      child: Text(
+                        storeName,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    const Center(
+                      child: Text(
+                        'Mitra Resmi TOMUGO',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Center(
+                      child: Text(
+                        storeAddress,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 4),
 

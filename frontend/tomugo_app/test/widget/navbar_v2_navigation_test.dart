@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/data/models/auth_user_model.dart';
 import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
 import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
+import 'package:tomugo_app/presentation/controllers/guided_tour_controller.dart';
 import 'package:tomugo_app/presentation/pages/auth/login_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_cashier_settings_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
@@ -15,6 +16,7 @@ void main() {
   setUp(() {
     authController = AuthController(repository: MockAuthRepository());
     authController.reset();
+    GuidedTourController().resetForTesting(autoStartEnabled: false);
   });
 
   Widget buildTestApp(Widget home) {
@@ -57,7 +59,7 @@ void main() {
       expect(find.byIcon(Icons.calculate_outlined), findsNothing);
 
       // Default berada di Tab 0 (Ringkasan)
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
 
       // Pindah ke Tab 1 (Barang)
       await tester.tap(find.text('Barang'));
@@ -123,7 +125,7 @@ void main() {
 
       // Kembali ke halaman Ringkasan
       expect(find.byType(OwnerCashierSettingsPage), findsNothing);
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
     });
 
     testWidgets(
@@ -166,7 +168,7 @@ void main() {
 
       // Kembali ke Ringkasan
       expect(find.byType(PosCashierPage), findsNothing);
-      expect(find.text('Selamat pagi, Ibu Muttayah'), findsOneWidget);
+      expect(find.textContaining('Ibu Muttayah'), findsOneWidget);
     });
 
     testWidgets(
@@ -250,10 +252,11 @@ void main() {
       expect(find.text('Toko Muttoyah'), findsOneWidget);
       expect(find.text('owner@tomugo.com'), findsOneWidget);
 
-      // Opsi manajemen toko tersedia untuk owner
+      // Opsi manajemen toko tersedia untuk owner, tanpa alat demo/mode uji (TMG-88)
       expect(find.text('Manajemen Akun Kasir'), findsOneWidget);
       expect(find.text('Informasi Toko'), findsOneWidget);
-      expect(find.text('Reset Data Demo'), findsOneWidget);
+      expect(find.text('Reset Data Demo'), findsNothing);
+      expect(find.text('Ganti Peran Akun (Mode Uji)'), findsNothing);
 
       // Uji alur dialog logout
       final logoutTile = find.text('Keluar dari Akun');

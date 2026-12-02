@@ -1,4 +1,5 @@
 // Konstanta URL dan endpoint API backend Tomugo
+import '../config/app_config.dart';
 
 /// Konfigurasi URL dan path endpoint resmi Tomugo RESTful API.
 class ApiConstants {
@@ -10,17 +11,29 @@ class ApiConstants {
   /// URL dasar API backend lingkungan lokal (Android Emulator ke Host)
   static const String baseUrlDevelopment = 'http://10.0.2.2:8080';
 
-  /// URL dasar API default yang aktif digunakan
-  static const String baseUrl = baseUrlProduction;
+  /// URL dasar API aktif yang dapat dikonfigurasi via --dart-define=API_BASE_URL
+  static const String baseUrl = AppConfig.apiBaseUrl;
 
-  // Endpoint Autentikasi (Google OAuth & JWT)
+  // Endpoint Autentikasi & Profil Pengguna (Only Google OAuth + JWT)
   static const String googleLogin = '/api/v1/auth/google';
+  @Deprecated(
+      'Only Google OAuth aktif di backend router.go; registrasi terpisah tidak tersedia.')
   static const String register = '/api/v1/auth/register';
   static const String refreshToken = '/api/v1/auth/refresh';
-  static const String me = '/api/v1/auth/me';
+  static const String logout = '/api/v1/auth/logout';
+  static const String me = '/api/v1/users/me';
+  static const String userAvatar = '/api/v1/users/me/avatar';
 
-  // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-33, TMG-37)
+  // Endpoint Manajemen Kasir & Semua Akun (Khusus Owner)
+  static const String cashiers = '/api/v1/cashiers';
+  static String cashierById(String id) => '/api/v1/cashiers/$id';
+  static String cashierStatus(String id) => '/api/v1/cashiers/$id/status';
+  static const String users = '/api/v1/users';
+  static String userRole(String id) => '/api/v1/users/$id/role';
+
+  // Endpoint Manajemen Produk & Stok (TMG-23, TMG-33, TMG-37, TMG-135)
   static const String products = '/api/v1/products';
+  static const String productUploadImage = '/api/v1/products/upload-image';
   static const String lowStockAlerts = '/api/v1/products/low-stock';
   static const String stockAdd = '/api/v1/stocks/add';
   static const String stockDeduct = '/api/v1/stocks/deduct';
@@ -44,6 +57,16 @@ class ApiConstants {
   static const String duitkuMethods = '/api/v1/payments/duitku/methods';
   static String duitkuStatus(String orderId) =>
       '/api/v1/payments/duitku/status/$orderId';
+  static String verifyOrderPayment(String orderId) =>
+      '/api/v1/orders/$orderId/verify-payment';
+
+  // Endpoint Laporan & Analitik Owner (TMG-80, TMG-84)
+  static const String salesReport = '/api/v1/reports/sales';
+  static const String topProducts = '/api/v1/reports/top-products';
+
+  // Endpoint Toko & Pengiriman (TMG-20, TMG-74 / TMG-75)
+  static const String store = '/api/v1/store';
+  static const String shippingRates = '/api/v1/shipping/rates';
 
   // Endpoint Pemesanan Online (TMG-54, TMG-55, TMG-56, TMG-59)
   static const String orders = '/api/v1/orders';
@@ -51,6 +74,9 @@ class ApiConstants {
   static const String storeOrders = '/api/v1/orders/store';
   static String storeOrderStatus(String id) =>
       '/api/v1/orders/store/$id/status';
+  static String storeOrderWaybill(String id) =>
+      '/api/v1/orders/store/$id/waybill';
+  static String bookCourier(String id) => '/api/v1/orders/$id/book-courier';
 
   // Endpoint Server Health & Dokumentasi Scalar
   static const String health = '/health';

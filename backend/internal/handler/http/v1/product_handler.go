@@ -13,9 +13,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"tomugo/backend/internal/domain/entity"
 	"tomugo/backend/internal/domain/repository"
 	"tomugo/backend/internal/domain/usecase"
 	"tomugo/backend/internal/dto/request"
+	dtoResponse "tomugo/backend/internal/dto/response"
 	"tomugo/backend/internal/handler/http/middleware"
 	"tomugo/backend/internal/infrastructure/storage"
 	appErrors "tomugo/backend/internal/pkg/errors"
@@ -81,7 +83,7 @@ func (h *ProductHandler) UploadImage(c *gin.Context) {
 
 	fileBytes, err := io.ReadAll(file)
 	if err != nil {
-		response.BadRequest(c, "gagal membaca berkas gambar produk", err.Error())
+		response.BadRequest(c, "gagal membaca berkas gambar produk", nil)
 		return
 	}
 
@@ -198,6 +200,19 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 		return
 	}
 
+	// Hanya Owner yang berhak melihat harga modal/beli (buy_price) (TMG-87)
+	role, roleErr := middleware.GetUserRoleFromContext(c)
+	if roleErr != nil || role != entity.RoleOwner {
+		if items, ok := result.Items.([]dtoResponse.ProductResponse); ok {
+			redacted := make([]dtoResponse.ProductResponse, len(items))
+			copy(redacted, items)
+			for i := range redacted {
+				redacted[i].RedactSensitiveCost()
+			}
+			result.Items = redacted
+		}
+	}
+
 	response.OK(c, "berhasil mengambil daftar produk", result)
 }
 
@@ -231,6 +246,14 @@ func (h *ProductHandler) GetProduct(c *gin.Context) {
 		}
 		response.InternalServerError(c, "gagal mengambil detail produk")
 		return
+	}
+
+	// Hanya Owner yang berhak melihat harga modal/beli (buy_price) (TMG-87)
+	role, roleErr := middleware.GetUserRoleFromContext(c)
+	if roleErr != nil || role != entity.RoleOwner {
+		copyProd := *prod
+		copyProd.RedactSensitiveCost()
+		prod = &copyProd
 	}
 
 	response.OK(c, "berhasil mengambil detail produk", prod)

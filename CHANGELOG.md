@@ -2,6 +2,44 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.2 / Backend 1.2.1] - 2026-12-02
+
+### Added
+- Backend publik `/`, `/privacy`, & `/terms` (`docs_handler.go`, `router.go`) untuk kebutuhan Google Auth Platform *Branding* & publikasi *In Production*.
+- `AuthUser.createdAt` (disinkronkan dari respons backend `created_at`) untuk membedakan akun baru vs akun lama secara akurat.
+
+### Changed
+- `GuidedTourController`: panduan otomatis hanya tampil untuk akun baru (<= 24 jam) atau ketika ada versi fitur/menu baru untuk role tersebut; akun lama tidak lagi mendapat popup otomatis setiap install/login baru dan tetap dapat membuka panduan secara opsional dari Profil/Pengaturan.
+
+## [2.2.1 / Backend 1.2.0] - 2026-12-02
+
+### Fixed
+- `AppConfig.googleServerClientId`, `docs/setup/integrations.md`, & `docs/setup/deploy-arcane.md`: selaraskan Web OAuth Client ID ke `592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com` sesuai Google Cloud Console `Tomugo Backend` (mengatasi `ApiException: 10`).
+- `GoogleSignInHelper`: pisahkan pemetaan error Google `12502` (*sign-in in progress*) dari error konfigurasi OAuth/SHA-1 (`10` / `12500`) serta tambahkan guard anti-dobel `signIn()`.
+
+## [2.2.0 / Backend 1.2.0] - 2026-12-02
+
+### Added
+- Backend & OpenAPI: endpoint khusus Pemilik Toko `GET /api/v1/users` dan `PATCH /api/v1/users/:id/role` untuk melihat seluruh akun terdaftar serta menetapkan peran (`pemilik`, `kasir`, `pembeli`) dan status aktif akun tanpa edit database manual.
+- Frontend Owner UI: tab **Semua akun** (`OwnerAllAccountsTab`) serta menu **Semua Akun & Atur Role** di halaman Profil Pemilik dengan pencarian, filter peran, dan perlindungan anti-self-demote.
+
+### Changed
+- `auth_service.go` & `user_repo.go`: seluruh email Google sembarangan kini otomatis terdaftar ke PostgreSQL dengan role default `pembeli` jika belum ditetapkan, dan login berikutnya memprioritaskan role yang tersimpan di database.
+- Normalisasi menyeluruh kode tiket `PPL-*` menjadi kode kanonikal `TMG-*` di kode backend, frontend, test, OpenAPI, dan dokumentasi.
+
+## [2.1.0 / Backend 1.1.0] - 2026-12-02
+
+### Added
+- `VERSIONS.md`: pencatatan versi lokal terpusat untuk Frontend (`2.1.0+2005`) dan Backend (`1.1.0`) beserta aturan wajib bump versi di `CONTRIBUTING.md`.
+- `AboutAppDialog`: tampilan versi Frontend (`pubspec.yaml` / `AppConfig`) dan versi Backend live (dari `GET /health`) pada menu **Tentang Aplikasi & Tim Pengembang**.
+- Konfigurasi multi-developer SHA-1 & release keystore (`TOMUGO_DEBUG_STORE_FILE`, `key.properties` / `TOMUGO_UPLOAD_*`) di `android/app/build.gradle.kts` dan `docs/setup/integrations.md`.
+
+### Changed
+- Perbaikan null-safe SQL scan akun kasir di `user_repo.go` (`COALESCE`), skema payload booking Biteship `POST /v1/orders`, alur tombol `Sudah Bayar` sandbox & `Simpan QR`, serta hardening RBAC/keranjang tamu/nomor telepon wajib.
+
+### Removed
+- Pembersihan berkas kosong dan tidak terpakai (`backend/docs/swagger/`, `.editorconfig`, `scratch/`, `backend/bin/`).
+
 ## [2.0.0] - 2026-11-16 (Penutupan Sprint 1 & Sprint 2)
 
 ### Added

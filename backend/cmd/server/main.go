@@ -14,9 +14,11 @@ import (
 	"tomugo/backend/internal/config"
 	"tomugo/backend/internal/handler/http/middleware"
 	v1 "tomugo/backend/internal/handler/http/v1"
+	"tomugo/backend/internal/infrastructure/cache"
 	"tomugo/backend/internal/infrastructure/database"
 	repositoryimpl "tomugo/backend/internal/infrastructure/database/repository_impl"
 	"tomugo/backend/internal/infrastructure/payment"
+	"tomugo/backend/internal/infrastructure/shipping"
 	"tomugo/backend/internal/infrastructure/storage"
 	"tomugo/backend/internal/pkg/logger"
 	"tomugo/backend/internal/service"
@@ -72,19 +74,32 @@ func main() {
 	var transactionRepo = repositoryimpl.NewTransactionRepository(db)
 	var storeRepo = repositoryimpl.NewStoreRepository(db)
 	var orderRepo = repositoryimpl.NewOrderRepository(db)
+	var weeklySalesRepo = repositoryimpl.NewWeeklySalesRepository(db)
+	var reportRepo = repositoryimpl.NewReportRepository(db)
+	var mediaRepo = repositoryimpl.NewMediaRepository(db)
 
 	// 6. Inisialisasi Service
 	tokenService := service.NewTokenService(&cfg.JWT)
 	authService := service.NewAuthService(userRepo, authRepo, tokenService)
-	userService := service.NewUserService(userRepo)
-	storeService := service.NewStoreService(storeRepo)
-	productService := service.NewProductService(productRepo)
+	storageService := storage.NewR2Storage(&cfg.R2)
+	userService := service.NewUserServiceWithMedia(userRepo, mediaRepo, storageService.PublicBaseURL())
+	storeService := service.NewStoreServiceWithMedia(storeRepo, mediaRepo, storageService.PublicBaseURL())
+	productService := service.NewProductServiceWithMedia(productRepo, weeklySalesRepo, mediaRepo, storageService.PublicBaseURL())
 	stockService := service.NewStockService(productRepo, stockRepo)
 	transactionService := service.NewTransactionService(productRepo, transactionRepo, userRepo)
 	duitkuClient := payment.NewDuitkuClient(&cfg.Duitku)
 	paymentService := service.NewPaymentService(duitkuClient, orderRepo, stockRepo)
-	storageService := storage.NewR2Storage(&cfg.R2)
-	orderService := service.NewOrderService(orderRepo, productRepo, stockRepo, userRepo)
+	quoteStore := cache.NewRateQuoteStore()
+	biteshipClient := shipping.NewBiteshipClient(&cfg.Biteship)
+	shippingService := service.NewShippingService(biteshipClient, quoteStore, productRepo, orderRepo, storeRepo)
+	orderService := service.NewOrderServiceWithShipping(orderRepo, productRepo, stockRepo, userRepo, shippingService)
+	mediaService := service.NewMediaService(mediaRepo, storageService)
+	reportService := service.NewReportService(reportRepo)
+
+	// Background job pembersihan berkas media yatim (PENDING > 24 jam) di Cloudflare R2 (TMG-134)
+	service.StartOrphanCleanupWorker(ctx, time.Hour, mediaService, func() bool {
+		return db != nil && db.GetPool() != nil
+	})
 
 	// 7. Inisialisasi Middleware & Handler
 	authMiddleware := middleware.NewAuthMiddleware(authService)
@@ -99,6 +114,9 @@ func main() {
 	transactionHandler := v1.NewTransactionHandler(transactionService)
 	paymentHandler := v1.NewPaymentHandler(paymentService)
 	orderHandler := v1.NewOrderHandler(orderService)
+	shippingHandler := v1.NewShippingHandler(shippingService)
+	mediaHandler := v1.NewMediaHandler(mediaService)
+	reportHandler := v1.NewReportHandler(reportService)
 
 	// 8. Daftarkan router
 	router := v1.SetupRouter(v1.RouterConfig{
@@ -110,6 +128,9 @@ func main() {
 		TransactionHandler: transactionHandler,
 		PaymentHandler:     paymentHandler,
 		OrderHandler:       orderHandler,
+		ShippingHandler:    shippingHandler,
+		MediaHandler:       mediaHandler,
+		ReportHandler:      reportHandler,
 		HealthHandler:      healthHandler,
 		DocsHandler:        docsHandler,
 		AuthMiddleware:     authMiddleware,

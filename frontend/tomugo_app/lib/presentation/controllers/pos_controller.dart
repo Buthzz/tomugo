@@ -13,9 +13,7 @@ class PosController extends ChangeNotifier {
 
   TransactionRepository _txRepo = TransactionRepositoryImpl();
 
-  PosController._internal() {
-    _initDefaultTransactions();
-  }
+  PosController._internal();
 
   /// Memungkinkan injeksi repository untuk pengujian unit atau integrasi API
   void setTransactionRepository(TransactionRepository repo) {
@@ -24,9 +22,15 @@ class PosController extends ChangeNotifier {
 
   final List<CartItemModel> _cart = [];
   final List<TransactionModel> _transactions = [];
+  bool _isLoadingTransactions = false;
+  bool _hasLoadedTransactions = false;
+  String? _lastErrorMessage;
 
   List<CartItemModel> get cartItems => List.unmodifiable(_cart);
   List<TransactionModel> get transactions => List.unmodifiable(_transactions);
+  bool get isLoadingTransactions => _isLoadingTransactions;
+  bool get hasLoadedTransactions => _hasLoadedTransactions;
+  String? get lastErrorMessage => _lastErrorMessage;
 
   int get totalCartPrice => _cart.fold(0, (sum, item) => sum + item.subtotal);
 
@@ -36,10 +40,33 @@ class PosController extends ChangeNotifier {
   String get formattedTotalCartPrice =>
       ProductModel.formatRupiah(totalCartPrice);
 
-  int get todayTotalSales =>
-      _transactions.fold(0, (sum, tx) => sum + tx.totalAmount);
+  /// Daftar transaksi POS yang terjadi pada tanggal hari ini (waktu lokal).
+  List<TransactionModel> get todayTransactions {
+    final now = DateTime.now();
+    return _transactions.where((tx) {
+      final local = tx.timestamp.toLocal();
+      return local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day;
+    }).toList(growable: false);
+  }
 
-  int get todayTransactionCount => _transactions.length;
+  int get todayTotalSales =>
+      todayTransactions.fold(0, (sum, tx) => sum + tx.totalAmount);
+
+  int get todayTransactionCount => todayTransactions.length;
+
+  // BACKEND TODO (Fajar / @hexfjr) [BE-08]:
+  // `GET /api/v1/transactions` (`transaction_repo.go:294-315`) saat ini belum
+  // menyertakan array `items` atau `total_items_count` pada daftar transaksi,
+  // dan belum tersedia endpoint ringkasan harian khusus Kasir
+  // (`GET /api/v1/transactions/summary?date=YYYY-MM-DD`) tanpa HPP/laba.
+  // Nilai `todayItemsSold` di bawah dihitung dari item yang tersedia pada
+  // transaksi yang termuat di klien tanpa angka dummy.
+  int get todayItemsSold => todayTransactions.fold(
+        0,
+        (sum, tx) => sum + tx.items.fold(0, (s, item) => s + item.quantity),
+      );
 
   String get formattedTodayTotalSales =>
       ProductModel.formatRupiah(todayTotalSales);
@@ -115,8 +142,15 @@ class PosController extends ChangeNotifier {
     String cashierName = 'Kasir Toko',
     String paymentMethod = 'cash',
   }) async {
-    if (_cart.isEmpty || paidAmount < totalCartPrice) return null;
+    _lastErrorMessage = null;
+    if (_cart.isEmpty || paidAmount < totalCartPrice) {
+      _lastErrorMessage = _cart.isEmpty
+          ? 'Keranjang kasir masih kosong.'
+          : 'Nominal pembayaran kurang dari total belanja.';
+      return null;
+    }
 
+    final hasRemoteToken = token != null && token.trim().isNotEmpty;
     try {
       final tx = await _txRepo.createTransaction(
         items: List.unmodifiable(_cart),
@@ -130,11 +164,21 @@ class PosController extends ChangeNotifier {
         productController.reduceStock(item.product.id, item.quantity);
       }
 
+      _transactions.removeWhere((existing) => existing.id == tx.id);
       _transactions.insert(0, tx);
+      _hasLoadedTransactions = true;
       _cart.clear();
       notifyListeners();
       return tx;
-    } catch (_) {
+    } catch (e) {
+      if (hasRemoteToken) {
+        _lastErrorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+        if (_lastErrorMessage!.isEmpty) {
+          _lastErrorMessage = 'Gagal memproses transaksi kasir ke server.';
+        }
+        notifyListeners();
+        return null;
+      }
       return checkout(
         paidAmount: paidAmount,
         cashierName: cashierName,
@@ -188,82 +232,41 @@ class PosController extends ChangeNotifier {
   }
 
   /// Memuat riwayat transaksi dari backend API
-  Future<List<TransactionModel>> loadTransactions({String? token}) async {
+  Future<List<TransactionModel>> loadTransactions({
+    String? token,
+    int limit = 50,
+  }) async {
+    _isLoadingTransactions = true;
+    _lastErrorMessage = null;
+    notifyListeners();
     try {
-      final list = await _txRepo.getTransactions(token: token);
-      if (list.isNotEmpty) {
-        _transactions.clear();
-        _transactions.addAll(list);
-        notifyListeners();
+      final list = await _txRepo.getTransactions(limit: limit, token: token);
+      final seen = <String>{};
+      _transactions.clear();
+      for (final tx in list) {
+        if (seen.add(tx.id)) {
+          _transactions.add(tx);
+        }
       }
-    } catch (_) {}
+      _hasLoadedTransactions = true;
+    } catch (e) {
+      _lastErrorMessage = e.toString().replaceFirst('Exception: ', '').trim();
+      if (_lastErrorMessage!.isEmpty) {
+        _lastErrorMessage = 'Gagal memuat riwayat transaksi dari server.';
+      }
+    } finally {
+      _isLoadingTransactions = false;
+      notifyListeners();
+    }
     return List.unmodifiable(_transactions);
   }
 
-  /// Reset data transaksi demo
+  /// Membersihkan state keranjang dan cache transaksi lokal (tanpa menyuntikkan data dummy).
   void resetDemoData() {
     _cart.clear();
     _transactions.clear();
-    _initDefaultTransactions();
+    _hasLoadedTransactions = false;
+    _lastErrorMessage = null;
     notifyListeners();
-  }
-
-  /// Data transaksi awal agar dashboard konsisten dengan baseline desain Figma
-  void _initDefaultTransactions() {
-    _transactions.addAll([
-      TransactionModel(
-        id: 'TRX-1001',
-        timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-        items: const [
-          CartItemModel(
-            product: ProductModel(
-              id: 'PRD-001',
-              name: 'Minyak Goreng',
-              unit: '1 liter',
-              sellingPrice: 18000,
-              costPrice: 15000,
-              stock: 24,
-            ),
-            quantity: 2,
-          ),
-          CartItemModel(
-            product: ProductModel(
-              id: 'PRD-003',
-              name: 'Beras Pulen',
-              unit: '5 kg',
-              sellingPrice: 72000,
-              costPrice: 65000,
-              stock: 4,
-            ),
-            quantity: 1,
-          ),
-        ],
-        totalAmount: 108000,
-        paidAmount: 110000,
-        changeAmount: 2000,
-        cashierName: 'Ibu Ratna',
-      ),
-      TransactionModel(
-        id: 'TRX-1002',
-        timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-        items: const [
-          CartItemModel(
-            product: ProductModel(
-              id: 'PRD-002',
-              name: 'Gula Pasir',
-              unit: '1 kg',
-              sellingPrice: 17000,
-              costPrice: 14000,
-              stock: 18,
-            ),
-            quantity: 1,
-          ),
-        ],
-        totalAmount: 17000,
-        paidAmount: 20000,
-        changeAmount: 3000,
-        cashierName: 'Ibu Ratna',
-      ),
-    ]);
   }
 }

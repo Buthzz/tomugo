@@ -152,9 +152,15 @@ Aplikasi TOMUGO mengadopsi mekanisme *single-role RBAC* berbasis Google Sign-In 
 - **Android Client**:
   - **Client ID**: `592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com`
   - **Package Name**: `id.tomugo.app`
-  - **SHA-1 Fingerprint**: `<debug-keystore-sha1>`
+  - **SHA-1 Fingerprint (Developer 1 / Referensi)**: `<debug-keystore-sha1>`
 - **Web Application Client (untuk Backend Token Verification)**:
-  - **Client ID**: `592491258182-ht6vi96lq2l5f6l3eim3d5f50228340m.apps.googleusercontent.com`
+  - **Client ID**: `592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com`
+- **Standar Industri SHA-1 untuk Tim (2+ Developer Uji Debug & Produksi)**:
+  - **Pendekatan Utama (Multi-Client SHA-1 di GCP — Direkomendasikan)**:
+    1. Developer kedua menjalankan `cd frontend/tomugo_app/android && ./gradlew signingReport` (atau `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`) untuk menyalin `SHA1` lokalnya.
+    2. Tambahkan **OAuth 2.0 Client ID (Android)** baru di Google Cloud Console (`APIs & Services -> Credentials`) dengan `Package name: id.tomugo.app` + `SHA-1` milik developer tersebut (Google Cloud mengizinkan banyak Android Client ID dengan package yang sama; semua tetap memakai `Web Client ID` yang sama untuk backend).
+  - **Pendekatan Alternatif Debug (Shared Debug Keystore Lokal)**: `build.gradle.kts` mendukung override `TOMUGO_DEBUG_STORE_FILE` (atau file `android/app/debug.keystore` lokal yang sudah di-ignore Git) khusus untuk mode `debug` agar seluruh developer berbagi satu SHA-1 debug tanpa mengubah `~/.android/debug.keystore`.
+  - **Rilis Produksi (Upload Keystore Terpisah)**: Rilis Play Store / produksi wajib memakai `android/key.properties` atau env `TOMUGO_UPLOAD_*` (tidak pernah di-commit ke Git) dan mendaftarkan SHA-1 **App Signing / Upload Keystore** tersebut di Google Cloud Console.
 - **RBAC Redirection**:
   - Email Pemilik Toko (`OWNER_EMAILS=owner@example.com`): langsung diarahkan ke Dashboard Owner / Pemilik Toko.
   - Email Kasir Terdaftar: diarahkan ke Antarmuka POS Kasir.

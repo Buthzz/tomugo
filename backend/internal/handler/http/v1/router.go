@@ -17,6 +17,9 @@ type RouterConfig struct {
 	TransactionHandler *TransactionHandler
 	PaymentHandler     *PaymentHandler
 	OrderHandler       *OrderHandler
+	ShippingHandler    *ShippingHandler
+	MediaHandler       *MediaHandler
+	ReportHandler      *ReportHandler
 	HealthHandler      *HealthHandler
 	DocsHandler        *DocsHandler
 	AuthMiddleware     *middleware.AuthMiddleware
@@ -32,8 +35,12 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 	r.Use(middleware.CORSMiddleware())
 	r.Use(middleware.RateLimiter(200)) // batas 200 request per menit per IP
 
-	// Public Health Check & Scalar Docs
+	// Public Home, Legal Pages (OAuth Branding), Health Check & Scalar Docs
+	r.GET("/", cfg.DocsHandler.ServeHome)
+	r.GET("/privacy", cfg.DocsHandler.ServePrivacy)
+	r.GET("/terms", cfg.DocsHandler.ServeTerms)
 	r.GET("/health", cfg.HealthHandler.Check)
+	r.GET("/healthz", cfg.HealthHandler.Check)
 	r.GET("/docs", cfg.DocsHandler.ServeDocs)
 	r.GET("/scalar", cfg.DocsHandler.ServeDocs)
 	r.GET("/api/v1/openapi.yaml", cfg.DocsHandler.ServeOpenAPISpec)
@@ -51,7 +58,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			authGroup.POST("/logout", cfg.AuthMiddleware.RequireAuth(), cfg.AuthHandler.Logout)
 		}
 
-		// User Profile Routes
+		// User Profile & Owner Account Management Routes
 		userGroup := v1.Group("/users")
 		userGroup.Use(cfg.AuthMiddleware.RequireAuth())
 		{
@@ -59,6 +66,13 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			userGroup.PATCH("/me", cfg.UserHandler.UpdateProfile)
 			userGroup.PUT("/me", cfg.UserHandler.UpdateProfile)
 			userGroup.POST("/me/avatar", cfg.UserHandler.UploadAvatar)
+
+			ownerUsers := userGroup.Group("")
+			ownerUsers.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+			{
+				ownerUsers.GET("", cfg.UserHandler.ListUsers)
+				ownerUsers.PATCH("/:id/role", cfg.UserHandler.UpdateUserRole)
+			}
 		}
 
 		// Store Information Routes (Informasi Toko CRUD)
@@ -104,9 +118,9 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			// Peringatan stok menipis untuk dashboard Owner (TMG-37 / TMG-36, TMG-37)
 			productGroup.GET("/low-stock", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner), cfg.ProductHandler.GetLowStockAlerts)
 
-			// Katalog dapat dilihat publik atau semua peran
-			productGroup.GET("", cfg.ProductHandler.ListProducts)
-			productGroup.GET("/:id", cfg.ProductHandler.GetProduct)
+			// Manajemen internal produk hanya boleh diakses oleh Owner & Kasir (TMG-87)
+			productGroup.GET("", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner, entity.RoleCashier), cfg.ProductHandler.ListProducts)
+			productGroup.GET("/:id", cfg.AuthMiddleware.RequireAuth(), cfg.AuthMiddleware.RequireRoles(entity.RoleOwner, entity.RoleCashier), cfg.ProductHandler.GetProduct)
 
 			// Operasi modifikasi hanya boleh dilakukan Owner (TMG-23 / TMG-15)
 			ownerOnly := productGroup.Group("")
@@ -189,7 +203,7 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 			registerPaymentRoutes(v1.Group("/payments"))
 		}
 
-		// Online Orders Routes (TMG-58, TMG-59 / PPL-14 s.d. PPL-17)
+		// Online Orders Routes (TMG-58, TMG-59)
 		if cfg.OrderHandler != nil {
 			orderGroup := v1.Group("/orders")
 			orderGroup.Use(cfg.AuthMiddleware.RequireAuth())
@@ -198,17 +212,80 @@ func SetupRouter(cfg RouterConfig) *gin.Engine {
 				storeGroup := orderGroup.Group("/store")
 				storeGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
 				{
-					// Daftar pesanan masuk toko & filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17)
+					// Daftar pesanan masuk toko & filter khusus daftar "Perlu Diantar" desa (TMG-59)
 					storeGroup.GET("", cfg.OrderHandler.ListStoreOrders)
 
-					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (PPL-16, PPL-17)
+					// Kasir/Owner mengubah status pesanan (Diproses, Siap Diantar, Selesai) (TMG-59)
 					storeGroup.PATCH("/:id/status", cfg.OrderHandler.UpdateOrderStatus)
+
+					// Kasir/Owner mencatat atau memperbarui nomor resi manual pada pesanan kurir (TMG-78)
+					if cfg.ShippingHandler != nil {
+						storeGroup.PATCH("/:id/waybill", cfg.ShippingHandler.UpdateOrderWaybill)
+					}
 				}
 
-				// Rute pemesanan dan riwayat belanja milik pembeli (PPL-14, PPL-15)
+				// Rute pemesanan dan riwayat belanja milik pembeli (TMG-58, TMG-59)
 				orderGroup.POST("", cfg.OrderHandler.CreateOrder)
 				orderGroup.GET("", cfg.OrderHandler.ListBuyerOrders)
 				orderGroup.GET("/:id", cfg.OrderHandler.GetOrderDetail)
+
+				// Verifikasi fallback status pembayaran order langsung ke Duitku (ENGINEERING_STANDARDS §4.3)
+				if cfg.PaymentHandler != nil {
+					orderGroup.POST("/:id/verify-payment", cfg.PaymentHandler.VerifyOrderPayment)
+				}
+
+				// Booking resi kurir Biteship hanya boleh setelah pembayaran lunas/diproses oleh Kasir/Owner (TMG-74)
+				if cfg.ShippingHandler != nil {
+					bookCourierGroup := orderGroup.Group("")
+					bookCourierGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleCashier, entity.RoleOwner))
+					{
+						bookCourierGroup.POST("/:id/book-courier", cfg.ShippingHandler.BookCourier)
+					}
+				}
+			}
+		}
+
+		// Shipping & Biteship Agregator Kurir Routes (TMG-73, TMG-74)
+		if cfg.ShippingHandler != nil {
+			shippingGroup := v1.Group("/shipping")
+			{
+				// Webhook notifikasi Biteship (diverifikasi via HMAC-SHA256 pada service)
+				shippingGroup.POST("/biteship/webhook", cfg.ShippingHandler.HandleWebhook)
+
+				// Kalkulasi opsi pengiriman & tarif ongkir (memerlukan login)
+				shippingAuth := shippingGroup.Group("")
+				shippingAuth.Use(cfg.AuthMiddleware.RequireAuth())
+				{
+					shippingAuth.POST("/rates", cfg.ShippingHandler.CalculateRates)
+				}
+			}
+		}
+
+		// Owner Reports & Analytics Routes (TMG-83, TMG-84)
+		if cfg.ReportHandler != nil {
+			reportGroup := v1.Group("/reports")
+			reportGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			reportGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+			{
+				reportGroup.GET("/top-products", cfg.ReportHandler.GetTopProducts)
+				reportGroup.GET("/sales", cfg.ReportHandler.GetSalesReport)
+			}
+		}
+
+		// Cloudflare R2 Direct Presigned Media Upload & Orphan Cleanup (TMG-134)
+		if cfg.MediaHandler != nil {
+			mediaGroup := v1.Group("/media")
+			mediaGroup.Use(cfg.AuthMiddleware.RequireAuth())
+			{
+				mediaGroup.POST("/presign-upload", cfg.MediaHandler.PresignUpload)
+				mediaGroup.GET("/presign-download", cfg.MediaHandler.PresignDownload)
+				mediaGroup.POST("/attach", cfg.MediaHandler.AttachUpload)
+
+				ownerMediaGroup := mediaGroup.Group("")
+				ownerMediaGroup.Use(cfg.AuthMiddleware.RequireRoles(entity.RoleOwner))
+				{
+					ownerMediaGroup.POST("/cleanup-orphans", cfg.MediaHandler.CleanupOrphans)
+				}
 			}
 		}
 	}

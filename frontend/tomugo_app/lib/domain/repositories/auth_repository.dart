@@ -37,6 +37,9 @@ abstract class AuthRepository {
   /// Mendapatkan data pengguna yang sedang login saat ini
   Future<AuthUser?> getCurrentUser();
 
+  /// Memuat ulang profil pengguna terbaru dari backend (GET /api/v1/users/me)
+  Future<AuthUser?> fetchProfile() async => getCurrentUser();
+
   /// Memperbarui profil pengguna (misalnya nomor HP, nama, dan foto avatar)
   Future<AuthUser?> updateProfile(
       {String? name, String? phoneNumber, String? avatarUrl});
@@ -78,4 +81,15 @@ abstract class AuthRepository {
     required String id,
     required String email,
   });
+
+  /// Mendapatkan daftar seluruh akun terdaftar (Owner only)
+  Future<List<AuthUser>> getAllUsers() async => getCashiers();
+
+  /// Mengubah peran dan status aktif akun terdaftar (Owner only)
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async =>
+      null;
 }

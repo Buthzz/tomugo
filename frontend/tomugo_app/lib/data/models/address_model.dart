@@ -6,7 +6,9 @@ class AddressModel {
   final String recipientName;
   final String phoneNumber;
   final String fullAddress;
-  final String district; // Misal: 'Desa Kamal, Bangkalan'
+  final String district; // Misal: 'Desa Canditunggal, Kalitengah, Lamongan'
+  final String?
+      postalCode; // Opsional untuk kalkulasi ongkir berbasis kode pos (Biteship)
   final String? benchmark; // Patokan kurir: 'Pagar hitam depan musholla'
   final bool isDefault;
 
@@ -17,7 +19,8 @@ class AddressModel {
     required this.recipientName,
     required this.phoneNumber,
     required this.fullAddress,
-    this.district = 'Desa Kamal, Bangkalan',
+    this.district = 'Desa Canditunggal, Kalitengah, Lamongan',
+    this.postalCode,
     this.benchmark,
     this.isDefault = false,
   });
@@ -28,6 +31,11 @@ class AddressModel {
     if (fullAddress.isNotEmpty) parts.add(fullAddress);
     if (district.isNotEmpty && !fullAddress.contains(district)) {
       parts.add(district);
+    }
+    if (postalCode != null &&
+        postalCode!.trim().isNotEmpty &&
+        !fullAddress.contains(postalCode!.trim())) {
+      parts.add(postalCode!.trim());
     }
     if (benchmark != null && benchmark!.trim().isNotEmpty) {
       parts.add('(Patokan: ${benchmark!.trim()})');
@@ -43,6 +51,7 @@ class AddressModel {
     String? phoneNumber,
     String? fullAddress,
     String? district,
+    String? postalCode,
     String? benchmark,
     bool? isDefault,
   }) {
@@ -54,6 +63,7 @@ class AddressModel {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       fullAddress: fullAddress ?? this.fullAddress,
       district: district ?? this.district,
+      postalCode: postalCode ?? this.postalCode,
       benchmark: benchmark ?? this.benchmark,
       isDefault: isDefault ?? this.isDefault,
     );
@@ -68,6 +78,8 @@ class AddressModel {
       'phone_number': phoneNumber,
       'full_address': fullAddress,
       'district': district,
+      if (postalCode != null && postalCode!.trim().isNotEmpty)
+        'postal_code': postalCode!.trim(),
       'benchmark': benchmark,
       'is_default': isDefault,
     };
@@ -81,7 +93,9 @@ class AddressModel {
       recipientName: json['recipient_name']?.toString() ?? '',
       phoneNumber: json['phone_number']?.toString() ?? '',
       fullAddress: json['full_address']?.toString() ?? '',
-      district: json['district']?.toString() ?? 'Desa Kamal, Bangkalan',
+      district: json['district']?.toString() ??
+          'Desa Canditunggal, Kalitengah, Lamongan',
+      postalCode: json['postal_code']?.toString(),
       benchmark: json['benchmark']?.toString(),
       isDefault: json['is_default'] == true,
     );

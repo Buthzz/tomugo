@@ -113,7 +113,7 @@ func (m *mockOrderRepo) FindAllForStore(ctx context.Context, filter request.Stor
 
 	var matched []entity.Order
 	for _, o := range m.orders {
-		// Filter delivery_only=true (PPL-17: Pesanan perlu diantar satu desa)
+		// Filter delivery_only=true (TMG-59: Pesanan perlu diantar satu desa)
 		if filter.DeliveryOnly != nil && *filter.DeliveryOnly {
 			if o.DeliveryType != entity.DeliveryTypeStoreDelivery {
 				continue
@@ -181,6 +181,83 @@ func (m *mockOrderRepo) UpdatePaymentInfo(ctx context.Context, id uuid.UUID, pay
 	}
 	order.PaymentMethod = paymentMethod
 	order.PaymentRef = paymentRef
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
+func (m *mockOrderRepo) FindByBiteshipOrderID(ctx context.Context, biteshipOrderID string) (*entity.Order, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, o := range m.orders {
+		if o.BiteshipOrderID == biteshipOrderID && biteshipOrderID != "" {
+			cp := *o
+			return &cp, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockOrderRepo) UpdateShippingBooking(ctx context.Context, id uuid.UUID, biteshipOrderID, waybillNumber, shippingStatus string, statusWeight int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	order.BiteshipOrderID = biteshipOrderID
+	order.WaybillNumber = waybillNumber
+	order.ShippingStatus = shippingStatus
+	order.ShippingStatusWeight = statusWeight
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
+func (m *mockOrderRepo) UpdateShippingWebhook(ctx context.Context, id uuid.UUID, shippingStatus string, statusWeight int, waybillNumber string, actualCost, costDiff int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	order.ShippingStatus = shippingStatus
+	order.ShippingStatusWeight = statusWeight
+	if waybillNumber != "" {
+		order.WaybillNumber = waybillNumber
+	}
+	if actualCost > 0 {
+		order.ActualShippingCost = actualCost
+		order.ShippingCostDiff = costDiff
+	}
+	order.UpdatedAt = time.Now()
+	return nil
+}
+
+func (m *mockOrderRepo) UpdateManualWaybill(ctx context.Context, id uuid.UUID, courierCode, courierName, waybillNumber string, newStatus entity.OrderStatus, notes string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	order, exists := m.orders[id]
+	if !exists {
+		return fmt.Errorf("pesanan ID %s tidak ditemukan", id)
+	}
+	if courierCode != "" {
+		order.CourierCode = courierCode
+	}
+	if courierName != "" {
+		order.CourierName = courierName
+	}
+	order.WaybillNumber = waybillNumber
+	order.Status = newStatus
+	if order.ShippingStatusWeight < 2 {
+		order.ShippingStatus = "allocated"
+		order.ShippingStatusWeight = 2
+	}
+	if notes != "" {
+		order.Notes = notes
+	}
 	order.UpdatedAt = time.Now()
 	return nil
 }
@@ -408,6 +485,23 @@ func (m *mockUserRepoForOrder) DeleteCashier(ctx context.Context, id uuid.UUID) 
 	return nil
 }
 
+func (m *mockUserRepoForOrder) FindAll(ctx context.Context) ([]*entity.User, error) {
+	var list []*entity.User
+	for _, u := range m.users {
+		list = append(list, u)
+	}
+	return list, nil
+}
+
+func (m *mockUserRepoForOrder) UpdateRoleAndStatus(ctx context.Context, id uuid.UUID, role entity.UserRole, isActive bool) (*entity.User, error) {
+	if u, exists := m.users[id]; exists {
+		u.Role = role
+		u.IsActive = isActive
+		return u, nil
+	}
+	return nil, nil
+}
+
 // =========================================================================
 // TEST SUITE: PENGUJIAN LOGIKA BISNIS PESANAN ONLINE (TMG-58, TMG-59)
 // =========================================================================
@@ -502,6 +596,24 @@ func TestOrderService_CreateOrder(t *testing.T) {
 		Stock:     20,
 		IsActive:  true,
 		Unit:      "sak",
+	})
+
+	t.Run("Gagal jika nomor telepon penerima kosong", func(t *testing.T) {
+		noPhoneBuyerID := uuid.New()
+		_ = uRepo.Create(ctx, &entity.User{
+			ID:    noPhoneBuyerID,
+			Name:  "Pembeli Tanpa HP",
+			Email: "nophone@gmail.com",
+			Phone: "",
+			Role:  entity.RoleBuyer,
+		})
+		_, err := orderSvc.CreateOrder(ctx, noPhoneBuyerID, request.CreateOrderRequest{
+			Items:        []request.OrderItemInput{{ProductID: prod1ID, Quantity: 1}},
+			DeliveryType: entity.DeliveryTypePickup,
+		})
+		if err == nil {
+			t.Fatalf("seharusnya gagal jika nomor telepon penerima kosong")
+		}
 	})
 
 	t.Run("Gagal jika keranjang belanja kosong", func(t *testing.T) {
@@ -609,14 +721,14 @@ func TestOrderService_RBACAccessControl(t *testing.T) {
 		}
 	})
 
-	t.Run("Pembeli B DILARANG melihat pesanan milik Pembeli A (PPL-14 Kriteria 3)", func(t *testing.T) {
+	t.Run("Pembeli B DILARANG melihat pesanan milik Pembeli A (TMG-58 Kriteria 3)", func(t *testing.T) {
 		_, err := orderSvc.GetOrderByID(ctx, orderID, buyerB, entity.RoleBuyer)
 		if err == nil {
 			t.Fatalf("pembeli B harus mendapatkan 403 Forbidden saat melihat pesanan orang lain")
 		}
 	})
 
-	t.Run("Kasir dan Owner diizinkan melihat pesanan siapapun (PPL-16)", func(t *testing.T) {
+	t.Run("Kasir dan Owner diizinkan melihat pesanan siapapun (TMG-59)", func(t *testing.T) {
 		o, err := orderSvc.GetOrderByID(ctx, orderID, cashierID, entity.RoleCashier)
 		if err != nil || o == nil {
 			t.Fatalf("kasir seharusnya dapat melihat pesanan: %v", err)
@@ -661,7 +773,7 @@ func TestOrderService_StoreDeliveryFilter(t *testing.T) {
 		CreatedAt:       time.Now(),
 	})
 
-	t.Run("Filter delivery_only=true hanya memunculkan pesanan antar desa (PPL-17)", func(t *testing.T) {
+	t.Run("Filter delivery_only=true hanya memunculkan pesanan antar desa (TMG-59)", func(t *testing.T) {
 		isDelOnly := true
 		filter := request.StoreOrderFilter{
 			DeliveryOnly: &isDelOnly,
@@ -709,6 +821,7 @@ func TestOrderService_CancellationAndStockRollback(t *testing.T) {
 	order, err := orderSvc.CreateOrder(ctx, buyerID, request.CreateOrderRequest{
 		Items:        []request.OrderItemInput{{ProductID: prodID, Quantity: 3}},
 		DeliveryType: entity.DeliveryTypePickup,
+		BuyerPhone:   "081234567890",
 	})
 	if err != nil {
 		t.Fatalf("gagal membuat pesanan: %v", err)

@@ -20,4 +20,8 @@ type UserUsecase interface {
 	UpdateCashier(ctx context.Context, cashierID uuid.UUID, req request.UpdateCashierRequest) (*response.UserResponse, error)
 	SetCashierStatus(ctx context.Context, cashierID uuid.UUID, req request.SetCashierStatusRequest) (*response.UserResponse, error)
 	DeleteCashier(ctx context.Context, cashierID uuid.UUID) error
+
+	// Manajemen Semua Akun & Role oleh Pemilik Toko
+	ListUsers(ctx context.Context) ([]*response.UserResponse, error)
+	UpdateUserRole(ctx context.Context, actorID, targetUserID uuid.UUID, req request.UpdateUserRoleRequest) (*response.UserResponse, error)
 }

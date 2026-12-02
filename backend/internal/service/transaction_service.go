@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -84,17 +85,19 @@ func (s *transactionService) CreateTransaction(
 			)
 		}
 
-		unitPriceInt := int64(product.SellPrice)
+		unitPriceInt := int64(math.Round(product.SellPrice))
+		costPriceInt := int64(math.Round(product.BuyPrice))
 		subtotalInt := unitPriceInt * int64(it.Quantity)
 
 		items = append(items, entity.TransactionItem{
-			ID:          uuid.New(),
-			ProductID:   product.ID,
-			ProductName: product.Name,
-			ProductUnit: product.Unit,
-			Quantity:    it.Quantity,
-			UnitPrice:   unitPriceInt,
-			Subtotal:    subtotalInt,
+			ID:                uuid.New(),
+			ProductID:         product.ID,
+			ProductName:       product.Name,
+			ProductUnit:       product.Unit,
+			Quantity:          it.Quantity,
+			UnitPrice:         unitPriceInt,
+			CostPriceSnapshot: costPriceInt,
+			Subtotal:          subtotalInt,
 		})
 	}
 

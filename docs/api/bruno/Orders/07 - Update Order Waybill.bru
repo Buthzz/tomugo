@@ -1,0 +1,31 @@
+meta {
+  name: 07 - Update Order Waybill (Kasir Catat/Ubah Nomor Resi Manual)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/orders/store/{{testOrderId}}/waybill
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "waybill_number": "JP1234567890",
+    "courier_name": "J&T Express",
+    "courier_code": "jnt",
+    "notes": "Paket diserahkan ke agen J&T"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+  res.body.data.status: eq shipped
+  res.body.data.waybill_number: eq JP1234567890
+}

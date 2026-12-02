@@ -343,7 +343,7 @@ func TestDuitku_HTTPHandler(t *testing.T) {
 	})
 }
 
-// 5. Pengujian Integrasi Callback dengan Pembaruan Status Pesanan & Atomic Stock Rollback (PPL-20, TMG-62, TMG-120, TMG-63)
+// 5. Pengujian Integrasi Callback dengan Pembaruan Status Pesanan & Atomic Stock Rollback (TMG-62, TMG-63, TMG-120)
 func TestDuitku_CallbackUpdatesOrderStatusAndRollback(t *testing.T) {
 	cfg := &config.DuitkuConfig{
 		MerchantCode: "DS12345",
@@ -461,6 +461,201 @@ func TestDuitku_CallbackUpdatesOrderStatusAndRollback(t *testing.T) {
 		expectedStock := initialStock + 3
 		if prodRepo.products[productID].Stock != expectedStock {
 			t.Fatalf("Ekspektasi stok bertambah kembali menjadi %d setelah rollback, didapat: %d", expectedStock, prodRepo.products[productID].Stock)
+		}
+	})
+}
+
+// 6. Pengujian Konfirmasi "Sudah Bayar" Mode Sandbox & Error JSON Handler (TMG-64)
+func TestDuitku_VerifyOrderPayment_SandboxConfirmAndHandlerError(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("Sandbox confirm_sandbox=true Mempersisten Status Paid di Backend", func(t *testing.T) {
+		cfg := &config.DuitkuConfig{
+			MerchantCode: "DS12345",
+			APIKey:       "my-secret-duitku-key",
+			Env:          "sandbox",
+		}
+		client := payment.NewDuitkuClient(cfg)
+		orderRepo := newMockOrderRepo()
+		prodRepo := newMockProductRepository()
+		stockRepo := newMockStockRepository(prodRepo)
+		svc := service.NewPaymentService(client, orderRepo, stockRepo)
+		handler := v1.NewPaymentHandler(svc)
+
+		orderID := uuid.New()
+		_ = orderRepo.Create(ctx, &entity.Order{
+			ID:            orderID,
+			OrderNumber:   "ORD-SBX-001",
+			BuyerID:       uuid.New(),
+			Status:        entity.OrderStatusPendingPayment,
+			PaymentMethod: "qris",
+			TotalAmount:   10000,
+			CreatedAt:     time.Now(),
+			UpdatedAt:     time.Now(),
+		})
+
+		r := gin.New()
+		r.POST("/api/v1/orders/:id/verify-payment", handler.VerifyOrderPayment)
+
+		body, _ := json.Marshal(map[string]any{"confirm_sandbox": true})
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", orderID), bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("ekspektasi 200 OK, didapat %d: %s", w.Code, w.Body.String())
+		}
+
+		updatedOrder, _ := orderRepo.FindByID(ctx, orderID)
+		if updatedOrder.Status != entity.OrderStatusPaid {
+			t.Fatalf("ekspektasi status pesanan menjadi 'paid', didapat: %s", updatedOrder.Status)
+		}
+		if !strings.HasPrefix(updatedOrder.PaymentRef, "SBX-") {
+			t.Fatalf("ekspektasi PaymentRef berawalan 'SBX-', didapat: %q", updatedOrder.PaymentRef)
+		}
+
+		// Verifikasi idempotensi bila tombol ditekan ulang saat status sudah paid
+		req2 := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", orderID), bytes.NewReader(body))
+		req2.Header.Set("Content-Type", "application/json")
+		w2 := httptest.NewRecorder()
+		r.ServeHTTP(w2, req2)
+		if w2.Code != http.StatusOK {
+			t.Fatalf("ekspektasi idempoten 200 OK, didapat %d: %s", w2.Code, w2.Body.String())
+		}
+	})
+
+	t.Run("Production Mode Menolak confirm_sandbox=true dengan 403 JSON", func(t *testing.T) {
+		cfg := &config.DuitkuConfig{
+			MerchantCode: "DS12345",
+			APIKey:       "my-secret-duitku-key",
+			Env:          "production",
+		}
+		client := payment.NewDuitkuClient(cfg)
+		orderRepo := newMockOrderRepo()
+		prodRepo := newMockProductRepository()
+		stockRepo := newMockStockRepository(prodRepo)
+		svc := service.NewPaymentService(client, orderRepo, stockRepo)
+		handler := v1.NewPaymentHandler(svc)
+
+		orderID := uuid.New()
+		_ = orderRepo.Create(ctx, &entity.Order{
+			ID:            orderID,
+			OrderNumber:   "ORD-PROD-001",
+			BuyerID:       uuid.New(),
+			Status:        entity.OrderStatusPendingPayment,
+			PaymentMethod: "qris",
+			TotalAmount:   25000,
+			CreatedAt:     time.Now(),
+			UpdatedAt:     time.Now(),
+		})
+
+		r := gin.New()
+		r.POST("/api/v1/orders/:id/verify-payment", handler.VerifyOrderPayment)
+
+		body, _ := json.Marshal(map[string]any{"confirm_sandbox": true})
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", orderID), bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("ekspektasi 403 Forbidden pada mode produksi, didapat %d: %s", w.Code, w.Body.String())
+		}
+		var errResp map[string]any
+		if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
+			t.Fatalf("respons error harus berupa JSON valid (bukan body kosong): %v", err)
+		}
+		if errResp["success"] != false {
+			t.Fatalf("ekspektasi success=false, didapat: %v", errResp)
+		}
+
+		unchanged, _ := orderRepo.FindByID(ctx, orderID)
+		if unchanged.Status != entity.OrderStatusPendingPayment {
+			t.Fatalf("pesanan mode produksi tidak boleh termutasi, didapat: %s", unchanged.Status)
+		}
+	})
+
+	t.Run("PaymentHandler Mengembalikan JSON Error Valid Bukan Body Kosong", func(t *testing.T) {
+		cfg := &config.DuitkuConfig{
+			MerchantCode: "DS12345",
+			APIKey:       "my-secret-duitku-key",
+			Env:          "sandbox",
+		}
+		client := payment.NewDuitkuClient(cfg)
+		orderRepo := newMockOrderRepo()
+		svc := service.NewPaymentService(client, orderRepo, nil)
+		handler := v1.NewPaymentHandler(svc)
+
+		r := gin.New()
+		r.POST("/api/v1/orders/:id/verify-payment", handler.VerifyOrderPayment)
+
+		reqInvalid := httptest.NewRequest(http.MethodPost, "/api/v1/orders/not-a-uuid/verify-payment", nil)
+		wInvalid := httptest.NewRecorder()
+		r.ServeHTTP(wInvalid, reqInvalid)
+		if wInvalid.Code != http.StatusBadRequest {
+			t.Fatalf("ekspektasi 400 Bad Request, didapat %d: %s", wInvalid.Code, wInvalid.Body.String())
+		}
+		var errBody map[string]any
+		if err := json.Unmarshal(wInvalid.Body.Bytes(), &errBody); err != nil {
+			t.Fatalf("respons error invalid UUID harus berupa JSON valid: %v", err)
+		}
+
+		reqMissing := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", uuid.New()), nil)
+		wMissing := httptest.NewRecorder()
+		r.ServeHTTP(wMissing, reqMissing)
+		if wMissing.Code != http.StatusNotFound {
+			t.Fatalf("ekspektasi 404 Not Found, didapat %d: %s", wMissing.Code, wMissing.Body.String())
+		}
+		if err := json.Unmarshal(wMissing.Body.Bytes(), &errBody); err != nil {
+			t.Fatalf("respons error order not found harus berupa JSON valid: %v", err)
+		}
+	})
+
+	t.Run("BOLA Guard: Pembeli B Ditolak 403 Mengonfirmasi Pesanan Pembeli A", func(t *testing.T) {
+		cfg := &config.DuitkuConfig{
+			MerchantCode: "DS12345",
+			APIKey:       "my-secret-duitku-key",
+			Env:          "sandbox",
+		}
+		client := payment.NewDuitkuClient(cfg)
+		orderRepo := newMockOrderRepo()
+		svc := service.NewPaymentService(client, orderRepo, nil)
+		handler := v1.NewPaymentHandler(svc)
+
+		buyerA := uuid.New()
+		buyerB := uuid.New()
+		orderID := uuid.New()
+		_ = orderRepo.Create(ctx, &entity.Order{
+			ID:            orderID,
+			OrderNumber:   "ORD-BOLA-001",
+			BuyerID:       buyerA,
+			Status:        entity.OrderStatusPendingPayment,
+			PaymentMethod: "qris",
+			TotalAmount:   15000,
+			CreatedAt:     time.Now(),
+			UpdatedAt:     time.Now(),
+		})
+
+		r := gin.New()
+		r.POST("/api/v1/orders/:id/verify-payment", func(c *gin.Context) {
+			c.Set("user_id", buyerB)
+			c.Set("user_role", entity.RolePembeli)
+			c.Next()
+		}, handler.VerifyOrderPayment)
+
+		body, _ := json.Marshal(map[string]any{"confirm_sandbox": true})
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/orders/%s/verify-payment", orderID), bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("ekspektasi 403 Forbidden untuk BOLA lintas pembeli, didapat %d: %s", w.Code, w.Body.String())
+		}
+		unchanged, _ := orderRepo.FindByID(ctx, orderID)
+		if unchanged.Status != entity.OrderStatusPendingPayment {
+			t.Fatalf("pesanan Pembeli A tidak boleh termutasi oleh Pembeli B, status: %s", unchanged.Status)
 		}
 	})
 }

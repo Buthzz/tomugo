@@ -14,20 +14,31 @@ type OrderItemInput struct {
 
 // CreateOrderRequest adalah payload pembuatan pesanan daring baru oleh konsumen.
 type CreateOrderRequest struct {
-	Items           []OrderItemInput    `json:"items" binding:"required,min=1,dive"`
-	DeliveryType    entity.DeliveryType `json:"delivery_type" binding:"required,oneof=pickup store_delivery courier"`
-	ShippingAddress string              `json:"shipping_address"`
-	Notes           string              `json:"notes"`
+	Items                 []OrderItemInput    `json:"items" binding:"required,min=1,dive"`
+	DeliveryType          entity.DeliveryType `json:"delivery_type" binding:"required,oneof=pickup store_delivery courier"`
+	BuyerName             string              `json:"buyer_name"`
+	BuyerPhone            string              `json:"buyer_phone"`
+	PaymentMethod         string              `json:"payment_method"`
+	ShippingAddress       string              `json:"shipping_address"`
+	DestinationPostalCode string              `json:"destination_postal_code"`
+	DestinationDistrict   string              `json:"destination_district"`
+	DestinationLatitude   float64             `json:"destination_latitude"`
+	DestinationLongitude  float64             `json:"destination_longitude"`
+	CourierCode           string              `json:"courier_code"`
+	CourierServiceCode    string              `json:"courier_service_code"`
+	RateQuoteID           string              `json:"rate_quote_id"`
+	ClientShippingCost    *int64              `json:"shipping_cost"`
+	Notes                 string              `json:"notes"`
 }
 
-// OrderFilter adalah parameter filter untuk riwayat pesanan milik pembeli (PPL-14, PPL-15).
+// OrderFilter adalah parameter filter untuk riwayat pesanan milik pembeli (TMG-58, TMG-59).
 type OrderFilter struct {
 	Status *entity.OrderStatus `form:"status"`
 	Page   int                 `form:"page,default=1"`
 	Limit  int                 `form:"limit,default=10"`
 }
 
-// StoreOrderFilter adalah parameter filter untuk daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17).
+// StoreOrderFilter adalah parameter filter untuk daftar pesanan toko bagi Kasir & Owner (TMG-59).
 type StoreOrderFilter struct {
 	Status       *entity.OrderStatus  `form:"status"`
 	DeliveryType *entity.DeliveryType `form:"delivery_type"`
@@ -37,7 +48,7 @@ type StoreOrderFilter struct {
 	Limit        int                  `form:"limit,default=10"`
 }
 
-// UpdateOrderStatusRequest adalah payload pembaruan status pesanan oleh Kasir atau Owner (PPL-16, PPL-17).
+// UpdateOrderStatusRequest adalah payload pembaruan status pesanan oleh Kasir atau Owner (TMG-59).
 type UpdateOrderStatusRequest struct {
 	Status entity.OrderStatus `json:"status" binding:"required,oneof=paid processing shipped delivered cancelled"`
 	Notes  string             `json:"notes"`

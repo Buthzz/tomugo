@@ -13,9 +13,18 @@ abstract class OrderRepository {
     required List<CartItemModel> items,
     required int subtotal,
     required int shippingCost,
+    int discount = 0,
+    int otherFee = 0,
     required int totalAmount,
     String? paymentMethod,
     String? notes,
+    String? courierCode,
+    String? courierServiceCode,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? destinationLatitude,
+    double? destinationLongitude,
+    String? rateQuoteId,
     String? idempotencyKey,
     String? token,
   });
@@ -32,7 +41,7 @@ abstract class OrderRepository {
     String? token,
   });
 
-  /// Mengambil daftar pesanan toko bagi Kasir & Owner (PPL-16, PPL-17 / TMG-59)
+  /// Mengambil daftar pesanan toko bagi Kasir & Owner (TMG-59)
   Future<List<OrderModel>> getStoreOrders({
     String? status,
     String? deliveryType,
@@ -43,10 +52,20 @@ abstract class OrderRepository {
     String? token,
   });
 
-  /// Memperbarui status pesanan oleh Kasir/Owner (PPL-16, PPL-17 / TMG-59)
+  /// Memperbarui status pesanan oleh Kasir/Owner (TMG-59)
   Future<OrderModel?> updateOrderStatus({
     required String orderId,
     required OrderStatus status,
+    String? notes,
+    String? token,
+  });
+
+  /// Mencatat atau mengubah nomor resi pengiriman kurir manual oleh Kasir/Owner (TMG-77, TMG-78)
+  Future<OrderModel?> updateOrderWaybill({
+    required String orderId,
+    required String waybillNumber,
+    String? courierName,
+    String? courierCode,
     String? notes,
     String? token,
   });

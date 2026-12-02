@@ -179,3 +179,140 @@ Menggunakan **Biteship (Sandbox / Mode Testing)** sebagai agregator kurir logist
 - Backend menyediakan variabel konfigurasi `BITESHIP_API_KEY`, `BITESHIP_ENV`, dan `BITESHIP_ORIGIN_POSTAL_CODE`.
 - Biaya ongkir disimpan pada kolom `orders.shipping_cost` dan nomor resi/tracking ID disimpan pada `orders.tracking_id`.
 - Selama fase pengembangan dan pengujian, API key Biteship menggunakan prefix `biteship_test.` (Mode Testing Sandbox).
+
+---
+
+## ADR-008: Standar Integritas Finansial & Transaksional Basis Data PostgreSQL
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Aplikasi TOMUGO mengelola perputaran stok toko fisik dan pemesanan online secara bersamaan (*hybrid*). Ketidaktepatan representasi nilai uang (akibat pembulatan pecahan float) atau *race condition* saat dua pembeli checkout barang yang sama secara bersamaan dapat menyebabkan selisih kas dan *overselling* (stok minus).
+
+### Keputusan
+1. **Representasi Mata Uang Tanpa Float**: Dilarang keras menggunakan tipe `FLOAT`, `DOUBLE PRECISION`, atau `float64` untuk seluruh nilai uang. Wajib menggunakan `BIGINT` (Rupiah bulat) atau `NUMERIC(15,2)` dengan library `github.com/shopspring/decimal`.
+2. **Zona Waktu Terstandarisasi**: Seluruh kolom timestamp menggunakan `TIMESTAMPTZ` di PostgreSQL dan logika bisnis waktu diselaraskan ke `Asia/Jakarta` (WIB / UTC+7).
+3. **Pencegahan Overselling & Row Lock**: Checkout wajib dieksekusi di dalam transaksi database tunggal (`sql.Tx` / `pgx.Tx`) dengan mengunci baris produk melalui `SELECT ... FOR UPDATE` dan menegakkan constraint tabel `CHECK (stock >= 0)`.
+4. **Snapshot Historis Pesanan**: Menyimpan `product_name_snapshot`, `price_snapshot`, dan `weight_snapshot` pada `order_items` agar rekap penjualan masa lalu tidak terdistorsi jika data master produk diubah pemilik toko.
+5. **Idempotensi Transaksi**: Menerapkan constraint `UNIQUE` pada `orders.idempotency_key` dan `payment_transactions.provider_ref_id`.
+6. **Higienitas Query**: Mewajibkan passing `context.Context`, memanggil `defer rows.Close()`, menghindari query N+1, menggunakan *cursor-based pagination*, dan mengonfigurasi batas pool koneksi `pgxpool`.
+
+### Konsekuensi
+- Integritas data keuangan toko bebas dari risiko *floating-point drift*.
+- Stok terlindungi dari *concurrency race conditions*.
+- Performa query database optimal dan terhindar dari *connection leak*.
+
+---
+
+## ADR-009: Standar Keamanan API & Kontrak Serialisasi JSON Flutter
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Klien mobile Flutter rentan terhadap crash runtime (misalnya `TypeError: null is not a subtype of type List`) jika backend menserialisasi slice kosong sebagai `null`. Selain itu, celah manipulasi harga dari klien (client-side price tampering) dan IDOR dapat dieksploitasi jika backend mempercayai payload klien.
+
+### Keputusan
+1. **Zero-Trust Client Payload**: Backend tidak pernah menerima harga, diskon, ongkos kirim, atau total tagihan dari payload Flutter. Klien hanya mengirimkan ID produk, kuantitas, koordinat, dan kode kurir; backend menghitung seluruh subtotal dan total dari database.
+2. **Proteksi IDOR**: Setiap query yang mengakses resource pengguna (pesanan, keranjang, alamat) wajib memvalidasi kepemilikan berdasarkan user ID terautentikasi dari JWT claims (`WHERE id = $1 AND buyer_id = $2`).
+3. **Serialisasi JSON Anti-Crash**:
+   - Tag struct Go didefinisikan eksplisit dalam `json:"snake_case"`.
+   - Seluruh slice kosong wajib diinisialisasi dengan `make([]T, 0)` sehingga Go menghasilkan array kosong `[]` bukan `null`.
+4. **Safe Error Handling**: Dilarang membocorkan raw SQL error internal (`err.Error()`) pada respons HTTP JSON. Error internal dicatat menggunakan `log/slog` dengan `X-Request-ID`, sedangkan klien menerima envelope terstandarisasi `{"code": "...", "message": "..."}`.
+
+### Konsekuensi
+- Kontrak data antara backend Golang dan frontend Flutter kokoh dan bebas dari crash deserialisasi.
+- Keamanan transaksi terjamin dari eksploitasi parameter tampering dan IDOR.
+
+---
+
+## ADR-010: Aturan Formula Signature & Idempotensi Duitku Webhook
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Notifikasi webhook dari payment gateway merupakan pintu masuk dari internet publik yang rentan terhadap spoofing dan pengiriman berulang (*duplicate callbacks*).
+
+### Keputusan
+1. **Formula MD5 Signature**:
+   - Invoice inquiry: `MD5(merchantCode + merchantOrderId + paymentAmount + apiKey)`.
+   - Webhook callback: `MD5(merchantCode + amount + merchantOrderId + apiKey)`.
+   - Check status: `MD5(merchantCode + merchantOrderId + apiKey)`.
+   - Parameter `amount` diformat sebagai string bilangan bulat Rupiah tanpa desimal (mis. `"50000"`).
+2. **Validasi & Idempotensi**:
+   - Verifikasi MD5 signature, periksa `resultCode == "00"`, dan pastikan `amount == order.GrandTotal`.
+   - Mutasi status `pending_payment` ke `paid` hanya terjadi satu kali secara idempoten.
+   - Jika callback sukses (`00`) diterima untuk pesanan yang telah dibatalkan otomatis karena kedaluwarsa, ubah status pesanan menjadi `paid_need_review` untuk audit manual pemilik toko tanpa langsung merusak stok.
+3. **Endpoint Fallback & Konfirmasi Sandbox**: Menyediakan endpoint `POST /api/v1/orders/:id/verify-payment` yang dapat dipicu klien Flutter untuk memeriksa status transaksi Duitku secara aktif jika webhook terlambat, serta menerima flag `confirm_sandbox: true` (khusus mode non-produksi `DUITKU_ENV != production`, ditolak `403 Forbidden` pada produksi) agar tombol **"Sudah Bayar"** dapat melunasi pesanan Sandbox ke PostgreSQL dan meneruskannya ke alur Kasir/Owner & Biteship.
+
+### Konsekuensi
+- Webhook tahan terhadap manipulasi data dan *duplicate event delivery*.
+- Alur audit tersedia jika terjadi pembayaran yang terlambat melewati batas kedaluwarsa.
+
+---
+
+## ADR-011: Aturan Validasi Logistik & Anti-Spoofing Tarif Biteship
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Biaya pengiriman ekspedisi ditentukan oleh bobot volumetrik dan jarak. Ketiadaan validasi koordinat atau penguncian tarif membuka celah pengguna mengubah ongkos kirim.
+
+### Keputusan
+1. **Integritas Tarif & Bobot Volumetrik**: Menyertakan dimensi barang (`length`, `width`, `height`, `weight`) saat inquiry tarif ke Biteship. Mengunci penawaran tarif via `rate_quote_id` di Redis saat checkout.
+2. **Validasi Kurir Instan**: Menolak checkout kurir instan/same-day jika koordinat tujuan (`latitude`/`longitude`) kosong atau bernilai `0`.
+3. **Waktu Booking Resi**: API `POST /v1/orders` Biteship hanya dipanggil setelah pesanan berstatus `paid` (atau saat pemilik toko memproses pesanan), tidak pernah saat pesanan belum dibayar.
+4. **Bobot Numerik Status Pengiriman**: Mengurutkan bobot status pengiriman (`confirmed` < `allocated` < `picking_up` < `picked` < `dropping_off` < `delivered`) agar webhook yang datang terlambat tidak memundurkan status pesanan. Menangani webhook `order.price` untuk pencatatan penyesuaian ongkir aktual.
+
+### Konsekuensi
+- Biaya pengiriman akurat dan bebas dari manipulasi harga oleh pengguna.
+- Sinkronisasi status pengiriman ke database aman dari inkonsistensi urutan webhook.
+
+---
+
+## ADR-012: Pola Unggah Langsung Presigned URL Cloudflare R2
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Mengunggah file gambar produk atau dokumen melalui server backend membebani memori RAM dan bandwidth server Go. Selain itu, penyimpanan URL absolut pihak ketiga secara langsung di database menyulitkan migrasi domain CDN.
+
+### Keputusan
+1. **Presigned PUT URL**: Menggunakan `aws-sdk-go-v2` (`auto` region, endpoint R2) untuk menerbitkan URL Presigned PUT (TTL 10 menit) agar Flutter mengunggah file biner langsung ke Cloudflare R2.
+2. **Penyimpanan Path Relatif**: Database PostgreSQL hanya menyimpan `object_key` relatif (misal: `products/2026/uuid.webp`). Prefix `CDN_BASE_URL` ditambahkan saat mapping DTO respons ke klien.
+3. **Pemisahan Bucket**: Memisahkan aset publik (`public-assets`) dari dokumen privat (`private-docs` diakses via Presigned GET 5 menit). Memvalidasi MIME type (`image/jpeg`, `image/png`, `image/webp`) dan batas ukuran.
+4. **Pembersihan File Yatim**: Mencatat URL upload di tabel `media_uploads` (`PENDING` -> `ATTACHED` di dalam transaksi database) dan menyediakan background cleanup untuk file `PENDING` > 24 jam.
+
+### Konsekuensi
+- Server backend tetap ringan karena tidak melayani lalu lintas streaming biner gambar.
+- Database bersih dan portabel terhadap perubahan domain CDN publik.
+
+---
+
+## ADR-013: Resiliensi HTTP & Higienitas Server Backend
+
+- **Status**: Diterima (Accepted)
+- **Tanggal**: 2026-11-19
+- **Pengambil Keputusan**: Rafli, Syadat, Zakaria, Fajar
+
+### Konteks
+Panggilan API eksternal yang lambat tanpa timeout eksplisit dapat menghabiskan koneksi server (thread/goroutine starvation), dan penghentian mendadak server dapat merusak transaksi yang sedang berjalan.
+
+### Keputusan
+1. **Custom HTTP Client**: Dilarang keras menggunakan `http.DefaultClient`. Seluruh pemanggilan Duitku dan Biteship wajib menggunakan `http.Client` kustom dengan timeout eksplisit 10 detik (`Timeout: 10 * time.Second`).
+2. **Graceful Shutdown**: Mengimplementasikan `signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)` agar server HTTP menyelesaikan request yang sedang berjalan sebelum proses berhenti.
+3. **Rate Limiting**: Menerapkan rate limiting berbasis Redis pada endpoint publik sensitif (`/api/v1/auth/*` dan `/api/v1/orders`).
+
+### Konsekuensi
+- Layanan backend memiliki ketahanan tinggi terhadap lonjakan trafik dan kegagalan respons pihak ketiga.
+- Proses deployment atau restart kontainer tidak memutus transaksi pengguna yang sedang berlangsung.
+

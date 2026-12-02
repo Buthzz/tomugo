@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/theme/app_theme.dart';
+import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/pos_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/home/widgets/product_thumbnail.dart';
@@ -13,11 +15,21 @@ void main() {
   late PosController posController;
   late ProductController productController;
 
-  setUp(() {
+  setUp(() async {
+    final auth = AuthController(repository: MockAuthRepository());
+    auth.reset();
+    await auth.loginWithEmailPassword(
+      email: 'kasir@tomugo.com',
+      password: 'password123',
+    );
     productController = ProductController();
     productController.resetDefaultProducts();
     posController = PosController();
     posController.resetDemoData();
+  });
+
+  tearDown(() {
+    AuthController().reset();
   });
 
   void configureViewport(WidgetTester tester,
@@ -259,6 +271,11 @@ void main() {
         of: minyakCard,
         matching: find.byIcon(Icons.add),
       );
+      await tester.drag(
+        find.byKey(const ValueKey('pos_product_grid_view')),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(addBtn);
       await tester.pumpAndSettle();
 
@@ -313,6 +330,11 @@ void main() {
 
       final gulaCard =
           find.byKey(const ValueKey('pos_product_grid_card_PRD-002'));
+      await tester.drag(
+        find.byKey(const ValueKey('pos_product_grid_view')),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.descendant(
         of: gulaCard,
         matching: find.widgetWithText(ElevatedButton, 'Tambah'),

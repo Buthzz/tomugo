@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -143,6 +144,20 @@ class FakeProductRepository implements ProductRepository {
     final idx = productsToReturn.indexWhere((p) => p.id == product.id);
     if (idx != -1) productsToReturn[idx] = product;
     return product;
+  }
+
+  @override
+  Future<String> uploadProductImage({
+    required Uint8List fileBytes,
+    required String filename,
+    String? token,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (shouldThrow) {
+      throw const ServerException(message: 'Gagal unggah foto');
+    }
+    onProgress?.call(1.0);
+    return 'https://r2-tomugo.zenx.my.id/products/$filename';
   }
 
   @override

@@ -1,8 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/qr_gallery_saver.dart';
 import '../../../data/models/duitku_invoice_model.dart';
 import '../../../data/models/order_model.dart';
 import '../../../data/repositories/payment_repository_impl.dart';
@@ -26,40 +27,84 @@ class PaymentInstructionPage extends StatefulWidget {
 class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
   late OrderModel _currentOrder;
   bool _isCheckingStatus = false;
-  bool _isSimulatingPayment = false;
+  bool _isSavingQr = false;
   DuitkuInvoiceModel? _invoice;
   bool _isLoadingInvoice = false;
+  String? _invoiceError;
+  Timer? _countdownTimer;
+  late DateTime _paymentDeadline;
+  Duration _remainingTime = const Duration(minutes: 60);
 
   @override
   void initState() {
     super.initState();
     _currentOrder = widget.order;
+    _paymentDeadline = _currentOrder.createdAt.add(const Duration(minutes: 60));
+    _updateRemainingTime();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) _updateRemainingTime();
+    });
     _fetchPaymentInvoice();
+  }
+
+  void _updateRemainingTime() {
+    final diff = _paymentDeadline.difference(DateTime.now());
+    setState(() {
+      _remainingTime = diff.isNegative ? Duration.zero : diff;
+    });
+  }
+
+  String _formatCountdown(Duration d) {
+    if (d <= Duration.zero) return 'Kedaluwarsa';
+    final hours = d.inHours.toString().padLeft(2, '0');
+    final mins = (d.inMinutes % 60).toString().padLeft(2, '0');
+    final secs = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$mins:$secs';
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchPaymentInvoice() async {
     if (_isPaid || _currentOrder.isSimulated) return;
 
-    setState(() => _isLoadingInvoice = true);
+    setState(() {
+      _isLoadingInvoice = true;
+      _invoiceError = null;
+    });
     try {
       final token = AuthController().accessToken;
       final invoice = await PaymentRepositoryImpl().createQrisInvoice(
         orderId: _currentOrder.orderNumber,
         amount: _currentOrder.totalAmount,
         customerName: _currentOrder.buyerName,
-        email: 'pelanggan@tomugo.com',
+        email: AuthController().currentUser?.email ?? '',
         productDetails: 'Pesanan #${_currentOrder.orderNumber}',
+        paymentMethod: _currentOrder.paymentMethod,
+        phoneNumber: _currentOrder.buyerPhone,
         token: token,
       );
 
       if (mounted) {
         setState(() {
           _invoice = invoice;
+          _invoiceError = invoice == null
+              ? 'Server belum mengembalikan tagihan pembayaran Duitku.'
+              : null;
           _isLoadingInvoice = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoadingInvoice = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _invoice = null;
+          _invoiceError = e.toString().replaceFirst('Exception: ', '').trim();
+          _isLoadingInvoice = false;
+        });
+      }
     }
   }
 
@@ -69,14 +114,28 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
       _currentOrder.status == OrderStatus.shipped ||
       _currentOrder.status == OrderStatus.delivered;
 
-  bool get _isQRIS =>
-      _currentOrder.paymentMethod.toLowerCase().contains('qris');
+  bool get _isQRIS {
+    final method = _currentOrder.paymentMethod.trim().toLowerCase();
+    // Kenali baik label aplikasi ('qris') maupun kode channel Duitku ('SP', 'NQ')
+    // yang disimpan backend pada `orders.payment_method` (TMG-88).
+    if (method.contains('qris') || method == 'sp' || method == 'nq') {
+      return true;
+    }
+    if (_invoice != null &&
+        _invoice!.qrString.isNotEmpty &&
+        (_invoice!.vaNumber == null || _invoice!.vaNumber!.isEmpty)) {
+      return true;
+    }
+    return false;
+  }
 
   String get _bankName {
-    final method = _currentOrder.paymentMethod.toLowerCase();
-    if (method.contains('mandiri')) return 'Mandiri';
-    if (method.contains('bri')) return 'BRI';
-    if (method.contains('bni')) return 'BNI';
+    final method = _currentOrder.paymentMethod.trim().toLowerCase();
+    if (method.contains('mandiri') || method == 'm2') return 'Mandiri';
+    if (method.contains('bri') || method == 'br') return 'BRI';
+    if (method.contains('bni') || method == 'i1' || method == 'bn') {
+      return 'BNI';
+    }
     return 'BCA';
   }
 
@@ -94,7 +153,10 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     if (_invoice?.vaNumber != null && _invoice!.vaNumber!.isNotEmpty) {
       return _invoice!.vaNumber!;
     }
-    return _vaNumber;
+    if (_currentOrder.isSimulated) {
+      return _vaNumber;
+    }
+    return '';
   }
 
   void _copyToClipboard(String text, String message) {
@@ -108,12 +170,79 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     );
   }
 
-  Future<void> _checkPaymentStatus() async {
+  Future<void> _saveQrToGallery() async {
+    if (_isSavingQr) return;
+    final qrData = _invoice?.qrString.trim() ?? '';
+    if (qrData.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kode QR belum tersedia dari server. Muat ulang QRIS terlebih dahulu.',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSavingQr = true);
+    try {
+      await QrGallerySaver.saveQrToGallery(
+        qrData: qrData,
+        fileName: 'TOMUGO_QR_${_currentOrder.orderNumber}.png',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kode QR pembayaran berhasil disimpan ke Galeri (Pictures/TOMUGO).',
+          ),
+          backgroundColor: Color(0xFF16A34A),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final cleanMsg = e.toString().replaceFirst('Exception: ', '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cleanMsg.isNotEmpty
+                ? cleanMsg
+                : 'Gagal menyimpan kode QR ke galeri.',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingQr = false);
+      }
+    }
+  }
+
+  Future<void> _confirmSandboxOrCheckPayment() async {
     setState(() => _isCheckingStatus = true);
 
-    await Future.delayed(const Duration(milliseconds: 700));
-
+    String? verifyError;
+    bool verified = false;
     try {
+      final token = AuthController().accessToken;
+      if (!_currentOrder.isSimulated) {
+        try {
+          verified = await PaymentRepositoryImpl().verifyOrderPayment(
+            _currentOrder.id,
+            token: token,
+            confirmSandbox: true,
+          );
+        } catch (e) {
+          final raw = e.toString().replaceFirst('Exception: ', '').trim();
+          verifyError = raw.contains('FormatException') ||
+                  raw.contains('Unexpected end of input')
+              ? 'Server pembayaran Duitku sedang terkendala. Silakan coba lagi beberapa saat.'
+              : raw;
+        }
+      }
+
       final updated = await CartController().getOrderById(_currentOrder.id);
 
       if (mounted) {
@@ -127,57 +256,54 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
         if (_isPaid) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Pembayaran berhasil diverifikasi!'),
+              content: Text(
+                'Pembayaran berhasil dikonfirmasi! Pesanan siap diproses toko.',
+              ),
               backgroundColor: Color(0xFF16A34A),
+            ),
+          );
+        } else if (verified) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Pembayaran terkonfirmasi di server. Memuat ulang status pesanan...',
+              ),
+              backgroundColor: Color(0xFF16A34A),
+            ),
+          );
+        } else if (verifyError != null && verifyError.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(verifyError),
+              backgroundColor: AppColors.danger,
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Pembayaran belum terdeteksi. Silakan selesaikan pembayaran.',
+                'Pembayaran belum terdeteksi. Silakan coba lagi atau periksa koneksi.',
               ),
               backgroundColor: Color(0xFFEA580C),
             ),
           );
         }
       }
-    } catch (_) {
-      if (mounted) setState(() => _isCheckingStatus = false);
-    }
-  }
-
-  Future<void> _simulateSuccessfulPayment() async {
-    setState(() => _isSimulatingPayment = true);
-
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    try {
-      final cartController = CartController();
-      final updated = await cartController.updateOrderStatus(
-        _currentOrder.id,
-        OrderStatus.processing,
-      );
-
+    } catch (e) {
       if (mounted) {
-        setState(() {
-          _isSimulatingPayment = false;
-          if (updated != null) {
-            _currentOrder = updated;
-          }
-        });
-
+        setState(() => _isCheckingStatus = false);
+        final raw = e.toString().replaceFirst('Exception: ', '').trim();
+        final friendly = raw.contains('FormatException') ||
+                raw.contains('Unexpected end of input')
+            ? 'Respons server pembayaran tidak lengkap. Silakan coba lagi.'
+            : raw;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Simulasi Webhook Berhasil: Pembayaran Lunas Diterima!',
-            ),
-            backgroundColor: Color(0xFF16A34A),
+          SnackBar(
+            content: Text('Gagal mengonfirmasi pembayaran: $friendly'),
+            backgroundColor: AppColors.danger,
           ),
         );
       }
-    } catch (e) {
-      if (mounted) setState(() => _isSimulatingPayment = false);
     }
   }
 
@@ -341,9 +467,9 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFFFED7AA)),
                 ),
-                child: const Text(
-                  '23:59:45',
-                  style: TextStyle(
+                child: Text(
+                  _formatCountdown(_remainingTime),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFC2410C),
@@ -369,7 +495,7 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
-                'Mode Demo • Duitku Sandbox Payment Gateway',
+                'Duitku Payment Gateway',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -547,7 +673,11 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
           Text(
             _invoice != null && _invoice!.reference.isNotEmpty
                 ? 'Ref Duitku: ${_invoice!.reference}'
-                : 'NMID: ID1020039281720 • A01',
+                : _currentOrder.isSimulated
+                    ? 'NMID: ID1020039281720 • A01'
+                    : _invoiceError != null
+                        ? 'Gagal memuat tagihan QRIS dari server'
+                        : 'Menghubungkan ke server Duitku...',
             style: const TextStyle(
               fontSize: 11,
               color: AppColors.textSecondary,
@@ -580,20 +710,24 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const ValueKey('save_qr_image_button'),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Kode QR pembayaran berhasil disimpan ke galeri foto!',
-                        ),
-                        backgroundColor: AppColors.primary,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.download_rounded, size: 16),
-                  label: const Text(
-                    'Simpan QR',
-                    style: TextStyle(fontSize: 12.5),
+                  onPressed: (_isSavingQr ||
+                          _invoice == null ||
+                          _invoice!.qrString.isEmpty)
+                      ? null
+                      : _saveQrToGallery,
+                  icon: _isSavingQr
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : const Icon(Icons.download_rounded, size: 16),
+                  label: Text(
+                    _isSavingQr ? 'Menyimpan...' : 'Simpan QR',
+                    style: const TextStyle(fontSize: 12.5),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primary,
@@ -608,14 +742,18 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const ValueKey('copy_qris_nmid_button'),
-                  onPressed: () => _copyToClipboard(
-                    _invoice != null && _invoice!.qrString.isNotEmpty
-                        ? _invoice!.qrString
-                        : 'ID1020039281720',
-                    _invoice != null && _invoice!.qrString.isNotEmpty
-                        ? 'Kode bayar QRIS disalin ke clipboard!'
-                        : 'NMID Toko Muttoyah disalin ke clipboard!',
-                  ),
+                  onPressed: (_invoice != null &&
+                              _invoice!.qrString.isNotEmpty) ||
+                          _currentOrder.isSimulated
+                      ? () => _copyToClipboard(
+                            _invoice != null && _invoice!.qrString.isNotEmpty
+                                ? _invoice!.qrString
+                                : 'ID1020039281720',
+                            _invoice != null && _invoice!.qrString.isNotEmpty
+                                ? 'Kode bayar QRIS disalin ke clipboard!'
+                                : 'NMID Toko Muttoyah disalin ke clipboard!',
+                          )
+                      : null,
                   icon: const Icon(Icons.copy_rounded, size: 16),
                   label: const Text(
                     'Salin NMID',
@@ -726,46 +864,113 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             ),
           ),
           const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _displayVaNumber,
-                  key: const ValueKey('instruction_va_number_text'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                    color: AppColors.textPrimary,
+          if (_isLoadingInvoice && _displayVaNumber.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
                   ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Membuat nomor Virtual Account dari server...',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (_displayVaNumber.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.dangerLight,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.danger.withValues(alpha: 0.35),
                 ),
-                ElevatedButton.icon(
-                  key: const ValueKey('copy_va_button'),
-                  onPressed: () => _copyToClipboard(
-                    _displayVaNumber.replaceAll(' ', ''),
-                    'Nomor Virtual Account disalin ke clipboard!',
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _invoiceError ??
+                        'Nomor Virtual Account belum tersedia dari server Duitku.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  icon: const Icon(Icons.copy_rounded, size: 14),
-                  label: const Text('Salin'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    elevation: 0,
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _fetchPaymentInvoice,
+                    icon: const Icon(Icons.refresh_rounded, size: 15),
+                    label: const Text('Muat Ulang Virtual Account'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.danger),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundLight,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _displayVaNumber,
+                      key: const ValueKey('instruction_va_number_text'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    key: const ValueKey('copy_va_button'),
+                    onPressed: () => _copyToClipboard(
+                      _displayVaNumber.replaceAll(' ', ''),
+                      'Nomor Virtual Account disalin ke clipboard!',
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 14),
+                    label: const Text('Salin'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      elevation: 0,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 18),
           const Text(
             'Panduan Transfer m-Banking:',
@@ -783,7 +988,9 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
           ),
           _buildStepRow(
             '3',
-            'Masukkan nomor Virtual Account $_vaNumber di atas.',
+            _displayVaNumber.isNotEmpty
+                ? 'Masukkan nomor Virtual Account $_displayVaNumber di atas.'
+                : 'Masukkan nomor Virtual Account yang tampil setelah tagihan dimuat.',
           ),
           _buildStepRow(
             '4',
@@ -848,12 +1055,13 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
     return Column(
       children: [
         if (!_isPaid) ...[
-          // Tombol Cek Status Pembayaran
+          // Tombol konfirmasi pembayaran Sandbox / verifikasi ke server
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               key: const ValueKey('check_payment_status_button'),
-              onPressed: _isCheckingStatus ? null : _checkPaymentStatus,
+              onPressed:
+                  _isCheckingStatus ? null : _confirmSandboxOrCheckPayment,
               icon: _isCheckingStatus
                   ? const SizedBox(
                       width: 16,
@@ -863,11 +1071,9 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.refresh_rounded, size: 18),
+                  : const Icon(Icons.check_circle_outline_rounded, size: 18),
               label: Text(
-                _isCheckingStatus
-                    ? 'Sedang Memeriksa...'
-                    : 'Cek Status Pembayaran',
+                _isCheckingStatus ? 'Memproses Pembayaran...' : 'Sudah Bayar',
                 style:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
@@ -883,46 +1089,31 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             ),
           ),
           const SizedBox(height: 10),
-
-          // Tombol Simulasikan Pembayaran Lunas (Hanya aktif pada mode pengujian simulasi terisolasi di Debug Mode)
-          if (kDebugMode && _currentOrder.isSimulated) ...[
+          if ((_invoice?.paymentUrl.trim().isNotEmpty ?? false)) ...[
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey('simulate_payment_button'),
-                onPressed:
-                    _isSimulatingPayment ? null : _simulateSuccessfulPayment,
-                icon: _isSimulatingPayment
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFF16A34A),
-                        ),
-                      )
-                    : const Icon(Icons.verified_rounded,
-                        size: 18, color: Color(0xFF16A34A)),
-                label: Text(
-                  _isSimulatingPayment
-                      ? 'Memproses Simulasi...'
-                      : 'Simulasikan Pembayaran Lunas (Mode Demo)',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: Color(0xFF16A34A),
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  side: const BorderSide(color: Color(0xFF16A34A)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+              child: TextButton.icon(
+                key: const ValueKey('copy_duitku_payment_url_button'),
+                onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(text: _invoice!.paymentUrl.trim()),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Link pembayaran Duitku disalin. Buka di browser (atau demosuccesstransaction.aspx untuk VA) agar tercatat Lunas di Report/Mutasi Duitku.',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.link_rounded, size: 17),
+                label: const Text(
+                  'Salin Link Simulator Duitku',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
           ],
         ],
 
@@ -1091,18 +1282,25 @@ class _PaymentInstructionPageState extends State<PaymentInstructionPage> {
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.qr_code_2_rounded,
-                      size: 48, color: AppColors.textSecondary),
+                  const Icon(Icons.cloud_off_rounded,
+                      size: 40, color: AppColors.danger),
                   const SizedBox(height: 8),
-                  const Text(
-                    'QRIS belum aktif di server',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  Text(
+                    _invoiceError ?? 'QRIS belum tersedia dari server',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.danger,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   TextButton(
                     onPressed: _fetchPaymentInvoice,
                     child: const Text('Muat Ulang QRIS',
-                        style: TextStyle(fontSize: 11)),
+                        style: TextStyle(fontSize: 11.5)),
                   ),
                 ],
               ),

@@ -39,14 +39,27 @@ void main() {
       addressController.clearAll();
     });
 
-    test('1. Memuat alamat awal default untuk user baru', () {
+    test(
+        '1. Pengguna baru memulai dengan daftar alamat kosong tanpa data dummy',
+        () {
       final list = addressController.addresses;
-      expect(list.isNotEmpty, isTrue);
-      expect(addressController.selectedAddress, isNotNull);
-      expect(addressController.selectedAddress!.isDefault, isTrue);
+      expect(list.isEmpty, isTrue);
+      expect(addressController.selectedAddress, isNull);
     });
 
     test('2. Menambahkan alamat baru dan menjadikannya default', () {
+      const firstAddress = AddressModel(
+        id: 'addr-first-001',
+        userId: 'USR-TEST-001',
+        label: 'Rumah',
+        recipientName: 'Pembeli A',
+        phoneNumber: '0811111111',
+        fullAddress: 'Jl. Pertama No. 1',
+        district: 'Kamal, Bangkalan',
+        isDefault: true,
+      );
+      addressController.addAddress(firstAddress);
+
       const newAddress = AddressModel(
         id: 'addr-new-001',
         userId: 'USR-TEST-001',
@@ -74,6 +87,17 @@ void main() {
     });
 
     test('3. Memperbarui alamat yang sudah ada', () {
+      const seedUserAddress = AddressModel(
+        id: 'addr-edit-001',
+        userId: 'USR-TEST-001',
+        label: 'Rumah',
+        recipientName: 'Pembeli A',
+        phoneNumber: '0811111111',
+        fullAddress: 'Jl. Lama No. 1',
+        district: 'Kamal, Bangkalan',
+      );
+      addressController.addAddress(seedUserAddress);
+
       final initial = addressController.addresses.first;
       final updated = initial.copyWith(
         fullAddress: 'Jl. Raya Kamal No. 99 (Revisi)',
@@ -89,9 +113,24 @@ void main() {
     });
 
     test('4. Menghapus alamat dan memastikan fallback pilihan alamat aman', () {
-      final initialList = addressController.addresses;
-      final toDeleteId = initialList.first.id;
+      addressController.addAddress(const AddressModel(
+        id: 'addr-del-1',
+        userId: 'USR-TEST-001',
+        label: 'Rumah',
+        recipientName: 'Pembeli A',
+        phoneNumber: '0811111111',
+        fullAddress: 'Jl. Satu No. 1',
+      ));
+      addressController.addAddress(const AddressModel(
+        id: 'addr-del-2',
+        userId: 'USR-TEST-001',
+        label: 'Kantor',
+        recipientName: 'Pembeli A',
+        phoneNumber: '0811111111',
+        fullAddress: 'Jl. Dua No. 2',
+      ));
 
+      final toDeleteId = 'addr-del-1';
       addressController.selectAddress(toDeleteId);
       expect(addressController.selectedAddress?.id, equals(toDeleteId));
 
@@ -100,7 +139,12 @@ void main() {
       expect(
           addressController.addresses.any((a) => a.id == toDeleteId), isFalse);
       expect(addressController.selectedAddress, isNotNull);
-      expect(addressController.selectedAddress?.id, isNot(equals(toDeleteId)));
+      expect(addressController.selectedAddress?.id, equals('addr-del-2'));
+
+      // Hapus alamat terakhir -> kembali kosong (null) tanpa memunculkan alamat palsu
+      addressController.deleteAddress('addr-del-2');
+      expect(addressController.addresses.isEmpty, isTrue);
+      expect(addressController.selectedAddress, isNull);
     });
 
     test('5. Mengubah metode penerimaan (Diantar vs Ambil di Toko)', () {
@@ -117,13 +161,20 @@ void main() {
 
     test('6. Isolasi data alamat antar pengguna yang berbeda', () {
       authController.setCurrentUser(dummyUserA);
-      final countA = addressController.addresses.length;
-      expect(countA, isPositive);
+      expect(addressController.addresses, isEmpty);
+      addressController.addAddress(const AddressModel(
+        id: 'addr-a-custom',
+        userId: 'USR-TEST-001',
+        label: 'Rumah A',
+        recipientName: 'Pembeli A',
+        phoneNumber: '0811111111',
+        fullAddress: 'Jl. Pengguna A No. 1',
+      ));
+      expect(addressController.addresses.length, equals(1));
 
-      // Ganti ke User B
+      // Ganti ke User B -> harus kosong dan tidak melihat alamat User A
       authController.setCurrentUser(dummyUserB);
-      final listB = addressController.addresses;
-      expect(listB.every((a) => a.userId == 'USR-TEST-002'), isTrue);
+      expect(addressController.addresses, isEmpty);
 
       // Tambah alamat di User B
       addressController.addAddress(const AddressModel(
@@ -136,11 +187,15 @@ void main() {
       ));
       expect(addressController.addresses.any((a) => a.id == 'addr-b-custom'),
           isTrue);
+      expect(addressController.addresses.any((a) => a.id == 'addr-a-custom'),
+          isFalse);
 
       // Kembali ke User A, alamat User B tidak boleh bocor
       authController.setCurrentUser(dummyUserA);
       expect(addressController.addresses.any((a) => a.id == 'addr-b-custom'),
           isFalse);
+      expect(addressController.addresses.any((a) => a.id == 'addr-a-custom'),
+          isTrue);
     });
   });
 }

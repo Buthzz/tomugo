@@ -75,6 +75,8 @@ class OrderModel {
   final List<CartItemModel> items;
   final int subtotal;
   final int shippingCost;
+  final int discount;
+  final int otherFee;
   final int totalAmount;
   final OrderStatus status;
   final String paymentMethod;
@@ -85,6 +87,12 @@ class OrderModel {
   final bool isSimulated; // Penanda mode simulasi TMG-55
   final String? itemSummary; // Ringkasan teks barang dari API store_orders
   final int? totalItemsCount; // Jumlah item total dari API
+  final String? courierName;
+  final String? courierCode;
+  final String? courierService;
+  final String? estimatedDelivery;
+  final String? waybillNumber;
+  final String? waybillStatusLabel;
 
   const OrderModel({
     required this.id,
@@ -97,6 +105,8 @@ class OrderModel {
     required this.items,
     required this.subtotal,
     required this.shippingCost,
+    this.discount = 0,
+    this.otherFee = 0,
     required this.totalAmount,
     this.status = OrderStatus.pendingPayment,
     this.paymentMethod = 'qris',
@@ -107,12 +117,58 @@ class OrderModel {
     this.isSimulated = false,
     this.itemSummary,
     this.totalItemsCount,
+    this.courierName,
+    this.courierCode,
+    this.courierService,
+    this.estimatedDelivery,
+    this.waybillNumber,
+    this.waybillStatusLabel,
   });
 
   String get formattedSubtotal => ProductModel.formatRupiah(subtotal);
   String get formattedShippingCost =>
       shippingCost == 0 ? 'Gratis' : ProductModel.formatRupiah(shippingCost);
   String get formattedTotalAmount => ProductModel.formatRupiah(totalAmount);
+  bool get hasWaybill =>
+      waybillNumber != null && waybillNumber!.trim().isNotEmpty;
+
+  /// Label status resi untuk pembeli & kasir (TMG-77):
+  /// menampilkan "Belum dikirim" bila nomor resi kosong.
+  String get effectiveWaybillStatusLabel {
+    if (!hasWaybill) {
+      return 'Belum dikirim';
+    }
+    if (waybillStatusLabel != null && waybillStatusLabel!.trim().isNotEmpty) {
+      return waybillStatusLabel!.trim();
+    }
+    return status == OrderStatus.delivered ? 'Sudah diterima' : 'Dikirim';
+  }
+
+  /// Tautan halaman pelacakan resmi kurir untuk pembeli (TMG-78).
+  String get courierTrackingUrl {
+    final trimmedResi = Uri.encodeComponent((waybillNumber ?? '').trim());
+    final code = (courierCode ?? '').trim().toLowerCase();
+    final name = (courierName ?? '').trim().toLowerCase();
+    if (code == 'jne' || name.contains('jne')) {
+      return 'https://www.jne.co.id/tracking-package?awb=$trimmedResi';
+    }
+    if (code == 'jnt' || name.contains('j&t') || name.contains('jnt')) {
+      return 'https://jet.co.id/track?billcode=$trimmedResi';
+    }
+    if (code == 'sicepat' || name.contains('sicepat')) {
+      return 'https://www.sicepat.com/checkAwb/$trimmedResi';
+    }
+    if (code == 'pos' || name.contains('pos')) {
+      return 'https://www.posindonesia.co.id/id/tracking?resi=$trimmedResi';
+    }
+    if (code == 'anteraja' || name.contains('anteraja')) {
+      return 'https://anteraja.id/tracking?awb=$trimmedResi';
+    }
+    return trimmedResi.isEmpty
+        ? 'https://cekresi.com/'
+        : 'https://cekresi.com/?noresi=$trimmedResi';
+  }
+
   int get totalQuantity => items.isNotEmpty
       ? items.fold(0, (sum, i) => sum + i.quantity)
       : (totalItemsCount ?? 0);
@@ -138,6 +194,8 @@ class OrderModel {
         'shipping_address': shippingAddress,
         'subtotal': subtotal,
         'shipping_cost': shippingCost,
+        if (discount > 0) 'discount': discount,
+        if (otherFee > 0) 'other_fee': otherFee,
         'total_amount': totalAmount,
         'status': status.toDbValue(),
         'payment_method': paymentMethod,
@@ -148,6 +206,13 @@ class OrderModel {
         'is_simulated': isSimulated,
         'item_summary': itemSummary,
         'total_items': totalItemsCount,
+        if (courierName != null) 'courier_name': courierName,
+        if (courierCode != null) 'courier_code': courierCode,
+        if (courierService != null) 'courier_service': courierService,
+        if (estimatedDelivery != null) 'estimated_duration': estimatedDelivery,
+        if (waybillNumber != null) 'waybill_number': waybillNumber,
+        if (waybillStatusLabel != null)
+          'waybill_status_label': waybillStatusLabel,
         'items': items.map((e) => e.toJson()).toList(),
       };
 
@@ -185,6 +250,10 @@ class OrderModel {
       items: effectiveItems,
       subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
       shippingCost: (json['shipping_cost'] as num?)?.toInt() ?? 0,
+      discount: (json['discount'] as num?)?.toInt() ?? 0,
+      otherFee: (json['other_fee'] as num?)?.toInt() ??
+          (json['admin_fee'] as num?)?.toInt() ??
+          0,
       totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
       status: OrderStatus.fromString(json['status']?.toString()),
       paymentMethod: json['payment_method']?.toString() ?? 'qris',
@@ -199,6 +268,13 @@ class OrderModel {
       isSimulated: json['is_simulated'] == true,
       itemSummary: json['item_summary']?.toString(),
       totalItemsCount: (json['total_items'] as num?)?.toInt(),
+      courierName: json['courier_name']?.toString(),
+      courierCode: json['courier_code']?.toString(),
+      courierService: json['courier_service']?.toString() ??
+          json['courier_service_code']?.toString(),
+      estimatedDelivery: json['estimated_duration']?.toString(),
+      waybillNumber: json['waybill_number']?.toString(),
+      waybillStatusLabel: json['waybill_status_label']?.toString(),
     );
   }
 }

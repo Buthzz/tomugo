@@ -1,4 +1,6 @@
 // Implementasi mock autentikasi untuk pengujian & demo frontend TOMUGO
+import '../../core/errors/app_exception.dart';
+import '../../core/utils/cashier_form_validator.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_user_model.dart';
 
@@ -116,6 +118,25 @@ class MockAuthRepository implements AuthRepository {
     );
   }
 
+  /// Pergantian peran demonstrasi lokal terisolasi (tanpa kredensial di lapisan UI).
+  Future<AuthResult> switchDemoRole(UserRole targetRole) async {
+    await Future<void>.delayed(Duration.zero);
+    final match = _registeredAccounts.values.where(
+      (entry) => entry.user.isActive && entry.user.role == targetRole,
+    );
+    if (match.isEmpty) {
+      return const AuthResult(
+        status: AuthStatus.authFailed,
+        errorMessage: 'Peran demonstrasi tidak tersedia pada repositori lokal.',
+      );
+    }
+    _currentUser = match.first.user;
+    return AuthResult(
+      status: AuthStatus.authenticated,
+      user: _currentUser,
+    );
+  }
+
   @override
   Future<AuthResult> signInWithGoogle({
     GoogleMockCase? mockCase,
@@ -124,45 +145,35 @@ class MockAuthRepository implements AuthRepository {
     // Simulasi interaksi Google Account Picker
     await Future.delayed(const Duration(milliseconds: 350));
 
-    if (emailOrToken != null && emailOrToken.isNotEmpty) {
-      final clean = emailOrToken.toLowerCase();
-      if (clean.contains('owner') || clean.contains('pemilik')) {
-        const user = AuthUser(
-          id: 'usr-google-owner-001',
-          email: 'owner@tomugo.com',
-          name: 'Pemilik Toko',
-          role: UserRole.owner,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
-        _currentUser = user;
-        return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else if (clean.contains('kasir') || clean.contains('cashier')) {
-        const user = AuthUser(
-          id: 'usr-google-cashier-001',
-          email: 'kasir@tomugo.com',
-          name: 'Kasir Toko',
-          role: UserRole.cashier,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
-        _currentUser = user;
-        return const AuthResult(status: AuthStatus.authenticated, user: user);
-      } else {
-        final emailPart = emailOrToken.contains('@')
-            ? emailOrToken.split('@')[0]
-            : emailOrToken;
-        final user = AuthUser(
-          id: 'usr-google-buyer-001',
-          email: emailOrToken,
-          name: emailPart,
-          role: UserRole.buyer,
-          isProfileComplete: true,
-          authProvider: AuthProvider.google,
-        );
+    if (emailOrToken != null && emailOrToken.trim().isNotEmpty) {
+      final clean = emailOrToken.trim().toLowerCase();
+      final registered = _registeredAccounts[clean];
+      if (registered != null) {
+        if (!registered.user.isActive) {
+          return const AuthResult(
+            status: AuthStatus.accountDisabled,
+            errorMessage:
+                'Akun Anda telah dinonaktifkan oleh pemilik toko. Hubungi pemilik untuk mengaktifkan kembali akses.',
+          );
+        }
+        final user =
+            registered.user.copyWith(authProvider: AuthProvider.google);
         _currentUser = user;
         return AuthResult(status: AuthStatus.authenticated, user: user);
       }
+
+      // Tidak pernah menentukan role Owner/Kasir dari substring email dummy
+      final emailPart = clean.contains('@') ? clean.split('@').first : clean;
+      final user = AuthUser(
+        id: 'usr-google-buyer-001',
+        email: clean,
+        name: emailPart,
+        role: UserRole.buyer,
+        isProfileComplete: true,
+        authProvider: AuthProvider.google,
+      );
+      _currentUser = user;
+      return AuthResult(status: AuthStatus.authenticated, user: user);
     }
 
     final selectedCase = mockCase ?? _activeMockCase;
@@ -415,6 +426,11 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser?> fetchProfile() async {
+    return _currentUser;
+  }
+
+  @override
   Future<AuthUser?> updateProfile({
     String? name,
     String? phoneNumber,
@@ -462,7 +478,8 @@ class MockAuthRepository implements AuthRepository {
     return getCashiersSync();
   }
 
-  /// Membuat akun kasir baru oleh Owner (Scenario 9)
+  /// Membuat akun kasir baru oleh Owner dalam mode uji terisolasi (Scenario 9 / TMG-88)
+  /// Akun uji tidak disimpan ke server dan menggunakan alur Google-only tanpa password baru.
   @override
   Future<AuthUser> createCashier({
     required String name,
@@ -472,26 +489,45 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 250));
     final normalizedEmail = email.trim().toLowerCase();
+    final existing = _registeredAccounts[normalizedEmail];
+    if (existing != null) {
+      if (existing.user.role == UserRole.owner ||
+          existing.user.role == UserRole.admin) {
+        throw const ClientException(
+          statusCode: 409,
+          message:
+              'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        );
+      }
+      if (existing.user.role == UserRole.cashier) {
+        throw const ClientException(
+          statusCode: 409,
+          message: 'Email akun Google tersebut sudah terdaftar sebagai kasir.',
+        );
+      }
+    }
+
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
     final newCashier = AuthUser(
       id: 'usr-cashier-${DateTime.now().millisecondsSinceEpoch}',
       email: normalizedEmail,
       name: name.trim(),
-      phoneNumber: phone.trim(),
+      phoneNumber: normalizedPhone,
       role: UserRole.cashier,
       isProfileComplete: true,
-      authProvider: AuthProvider.emailPassword,
+      authProvider: AuthProvider.google,
       isActive: true,
     );
 
     _registeredAccounts[normalizedEmail] = _MockAccountData(
-      password: password ?? 'password123',
+      password: password ?? '',
       user: newCashier,
     );
 
     return newCashier;
   }
 
-  /// Memperbarui informasi akun kasir
+  /// Memperbarui informasi akun kasir (mode uji terisolasi)
   @override
   Future<AuthUser?> updateCashier({
     required String id,
@@ -501,24 +537,56 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    for (final key in _registeredAccounts.keys.toList()) {
-      final account = _registeredAccounts[key]!;
-      if (account.user.id == id ||
-          account.user.email.toLowerCase() == normalizedEmail) {
-        final updatedUser = account.user.copyWith(
-          name: name.trim(),
-          email: normalizedEmail,
-          phoneNumber: phone.trim(),
-        );
-        _registeredAccounts.remove(key);
-        _registeredAccounts[normalizedEmail] = _MockAccountData(
-          password: account.password,
-          user: updatedUser,
-        );
-        return updatedUser;
+    final normalizedPhone = CashierFormValidator.normalizePhone(phone);
+
+    String? targetKey;
+    _MockAccountData? targetAccount;
+    for (final entry in _registeredAccounts.entries) {
+      if (entry.value.user.id == id) {
+        targetKey = entry.key;
+        targetAccount = entry.value;
+        break;
       }
     }
-    return null;
+    if (targetAccount == null) {
+      final byEmail = _registeredAccounts[normalizedEmail];
+      if (byEmail != null && byEmail.user.role == UserRole.cashier) {
+        targetKey = normalizedEmail;
+        targetAccount = byEmail;
+      }
+    }
+    if (targetKey == null || targetAccount == null) {
+      return null;
+    }
+
+    final conflict = _registeredAccounts[normalizedEmail];
+    if (conflict != null && conflict.user.id != targetAccount.user.id) {
+      if (conflict.user.role == UserRole.owner ||
+          conflict.user.role == UserRole.admin) {
+        throw const ClientException(
+          statusCode: 409,
+          message:
+              'Email milik Pemilik Toko tidak dapat didaftarkan sebagai akun kasir.',
+        );
+      }
+      throw const ClientException(
+        statusCode: 409,
+        message: 'Email akun Google tersebut sudah terdaftar sebagai kasir.',
+      );
+    }
+
+    final updatedUser = targetAccount.user.copyWith(
+      name: name.trim(),
+      email: normalizedEmail,
+      phoneNumber: normalizedPhone,
+      authProvider: AuthProvider.google,
+    );
+    _registeredAccounts.remove(targetKey);
+    _registeredAccounts[normalizedEmail] = _MockAccountData(
+      password: targetAccount.password,
+      user: updatedUser,
+    );
+    return updatedUser;
   }
 
   /// Mengubah status aktif/nonaktif akun kasir oleh Owner (Scenario 10)
@@ -530,23 +598,38 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    final account = _registeredAccounts[normalizedEmail];
-    if (account == null) return false;
+    String? matchedKey;
+    _MockAccountData? account;
+    if (id != null && id.trim().isNotEmpty) {
+      for (final entry in _registeredAccounts.entries) {
+        if (entry.value.user.id == id.trim()) {
+          matchedKey = entry.key;
+          account = entry.value;
+          break;
+        }
+      }
+    }
+    if (account == null) {
+      matchedKey = normalizedEmail;
+      account = _registeredAccounts[normalizedEmail];
+    }
+    if (matchedKey == null || account == null) return false;
 
-    _registeredAccounts[normalizedEmail] = _MockAccountData(
+    _registeredAccounts[matchedKey] = _MockAccountData(
       password: account.password,
       user: account.user.copyWith(isActive: isActive),
     );
 
     // Jika akun kasir yang sedang login dinonaktifkan, batalkan sesi
-    if (_currentUser?.email.toLowerCase() == normalizedEmail && !isActive) {
+    if (_currentUser?.email.toLowerCase() == account.user.email.toLowerCase() &&
+        !isActive) {
       _currentUser = null;
     }
 
     return true;
   }
 
-  /// Menghapus akun kasir dari sistem
+  /// Menghapus akun kasir dari sistem (mode uji terisolasi)
   @override
   Future<bool> deleteCashier({
     required String id,
@@ -554,8 +637,75 @@ class MockAuthRepository implements AuthRepository {
   }) async {
     await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    _registeredAccounts.remove(normalizedEmail);
+    String? matchedKey;
+    for (final entry in _registeredAccounts.entries) {
+      if (id.trim().isNotEmpty && entry.value.user.id == id.trim()) {
+        matchedKey = entry.key;
+        break;
+      }
+    }
+    matchedKey ??= normalizedEmail;
+    _registeredAccounts.remove(matchedKey);
     return true;
+  }
+
+  @override
+  Future<List<AuthUser>> getAllUsers() async {
+    await Future.delayed(const Duration(milliseconds: 120));
+    return _registeredAccounts.values
+        .map((a) => a.user)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<AuthUser?> updateUserRole({
+    required String userId,
+    required UserRole role,
+    bool? isActive,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (role == UserRole.unknown || role == UserRole.admin) {
+      throw const ClientException(
+        statusCode: 400,
+        message: "role harus berupa 'pemilik', 'kasir', atau 'pembeli'",
+      );
+    }
+    for (final entry in _registeredAccounts.entries) {
+      if (entry.value.user.id == userId) {
+        final nextActive = isActive ?? entry.value.user.isActive;
+        if (_currentUser?.id == userId) {
+          if (role != UserRole.owner) {
+            throw const ClientException(
+              statusCode: 400,
+              message:
+                  'Anda tidak dapat menurunkan peran akun pemilik yang sedang login.',
+            );
+          }
+          if (!nextActive) {
+            throw const ClientException(
+              statusCode: 400,
+              message: 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
+            );
+          }
+        }
+        final updatedUser = entry.value.user.copyWith(
+          role: role,
+          isActive: nextActive,
+        );
+        _registeredAccounts[entry.key] = _MockAccountData(
+          password: entry.value.password,
+          user: updatedUser,
+        );
+        if (_currentUser?.id == userId) {
+          _currentUser = updatedUser;
+        }
+        return updatedUser;
+      }
+    }
+    throw const ClientException(
+      statusCode: 404,
+      message: 'Akun pengguna tidak ditemukan.',
+    );
   }
 
   /// Memeriksa isolasi data pengguna lain (Scenario 15)

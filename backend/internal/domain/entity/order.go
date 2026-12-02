@@ -117,34 +117,49 @@ func (d DeliveryType) DeliveryTypeLabel() string {
 
 // Order merepresentasikan data header pesanan belanja online konsumen.
 type Order struct {
-	ID              uuid.UUID    `json:"id"`
-	OrderNumber     string       `json:"order_number"`
-	BuyerID         uuid.UUID    `json:"buyer_id"`
-	BuyerName       string       `json:"buyer_name,omitempty"`
-	BuyerPhone      string       `json:"buyer_phone,omitempty"`
-	BuyerEmail      string       `json:"buyer_email,omitempty"`
-	Status          OrderStatus  `json:"status"`
-	DeliveryType    DeliveryType `json:"delivery_type"`
-	ShippingAddress string       `json:"shipping_address"`
-	Subtotal        int64        `json:"subtotal"`
-	ShippingCost    int64        `json:"shipping_cost"`
-	TotalAmount     int64        `json:"total_amount"`
-	PaymentMethod   string       `json:"payment_method"`
-	PaymentRef      string       `json:"payment_ref"`
-	Notes           string       `json:"notes"`
-	Items           []OrderItem  `json:"items,omitempty"`
-	CreatedAt       time.Time    `json:"created_at"`
-	UpdatedAt       time.Time    `json:"updated_at"`
+	ID                    uuid.UUID    `json:"id"`
+	OrderNumber           string       `json:"order_number"`
+	BuyerID               uuid.UUID    `json:"buyer_id"`
+	BuyerName             string       `json:"buyer_name,omitempty"`
+	BuyerPhone            string       `json:"buyer_phone,omitempty"`
+	BuyerEmail            string       `json:"buyer_email,omitempty"`
+	Status                OrderStatus  `json:"status"`
+	DeliveryType          DeliveryType `json:"delivery_type"`
+	ShippingAddress       string       `json:"shipping_address"`
+	DestinationPostalCode string       `json:"destination_postal_code,omitempty"`
+	DestinationDistrict   string       `json:"destination_district,omitempty"`
+	DestinationLatitude   float64      `json:"destination_latitude,omitempty"`
+	DestinationLongitude  float64      `json:"destination_longitude,omitempty"`
+	CourierCode           string       `json:"courier_code,omitempty"`
+	CourierServiceCode    string       `json:"courier_service_code,omitempty"`
+	CourierName           string       `json:"courier_name,omitempty"`
+	RateQuoteID           string       `json:"rate_quote_id,omitempty"`
+	WaybillNumber         string       `json:"waybill_number,omitempty"`
+	BiteshipOrderID       string       `json:"biteship_order_id,omitempty"`
+	ShippingStatus        string       `json:"shipping_status,omitempty"`
+	ShippingStatusWeight  int          `json:"shipping_status_weight,omitempty"`
+	ActualShippingCost    int64        `json:"actual_shipping_cost,omitempty"`
+	ShippingCostDiff      int64        `json:"shipping_cost_diff,omitempty"`
+	Subtotal              int64        `json:"subtotal"`
+	ShippingCost          int64        `json:"shipping_cost"`
+	TotalAmount           int64        `json:"total_amount"`
+	PaymentMethod         string       `json:"payment_method"`
+	PaymentRef            string       `json:"payment_ref"`
+	Notes                 string       `json:"notes"`
+	Items                 []OrderItem  `json:"items,omitempty"`
+	CreatedAt             time.Time    `json:"created_at"`
+	UpdatedAt             time.Time    `json:"updated_at"`
 }
 
 // OrderItem merepresentasikan satu baris barang dalam pesanan online.
 type OrderItem struct {
-	ID          uuid.UUID `json:"id"`
-	OrderID     uuid.UUID `json:"order_id"`
-	ProductID   uuid.UUID `json:"product_id"`
-	ProductName string    `json:"product_name,omitempty"`
-	ProductUnit string    `json:"product_unit,omitempty"`
-	Quantity    int       `json:"quantity"`
-	UnitPrice   int64     `json:"unit_price"`
-	Subtotal    int64     `json:"subtotal"`
+	ID                uuid.UUID `json:"id"`
+	OrderID           uuid.UUID `json:"order_id"`
+	ProductID         uuid.UUID `json:"product_id"`
+	ProductName       string    `json:"product_name,omitempty"`
+	ProductUnit       string    `json:"product_unit,omitempty"`
+	Quantity          int       `json:"quantity"`
+	UnitPrice         int64     `json:"unit_price"`
+	CostPriceSnapshot int64     `json:"-"` // HPP historis saat pesanan dibuat (khusus Owner)
+	Subtotal          int64     `json:"subtotal"`
 }

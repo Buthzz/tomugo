@@ -16,7 +16,7 @@ type ProductResponse struct {
 	ImageURL     string    `json:"image_url,omitempty"`
 	Category     string    `json:"category"`
 	SellPrice    float64   `json:"sell_price"`
-	BuyPrice     float64   `json:"buy_price"`
+	BuyPrice     *float64  `json:"buy_price,omitempty"`
 	Stock        int       `json:"stock"`
 	MinStock     int       `json:"min_stock"`
 	Unit         string    `json:"unit"`
@@ -30,21 +30,31 @@ type ProductResponse struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+// RedactSensitiveCost menyembunyikan informasi harga modal (buy_price) dari peran selain Pemilik/Owner (TMG-87).
+func (p *ProductResponse) RedactSensitiveCost() {
+	if p == nil {
+		return
+	}
+	p.BuyPrice = nil
+}
+
 // LowStockAlertResponse adalah DTO untuk daftar peringatan stok menipis khusus dashboard Owner (TMG-37 / TMG-36, TMG-37).
 type LowStockAlertResponse struct {
-	ID           uuid.UUID `json:"id"`
-	Name         string    `json:"name"`
-	Description  string    `json:"description,omitempty"`
-	ImageURL     string    `json:"image_url,omitempty"`
-	Stock        int       `json:"stock"`
-	MinStock     int       `json:"min_stock"`
-	Unit         string    `json:"unit"`
-	SellPrice    float64   `json:"sell_price"`
-	BuyPrice     float64   `json:"buy_price"`
-	IsLowStock   bool      `json:"is_low_stock"`
-	RestockAlert string    `json:"restock_alert"` // "Segera restock" atau "Habis"
-	DeficitStock int       `json:"deficit_stock"` // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID                 uuid.UUID `json:"id"`
+	Name               string    `json:"name"`
+	Description        string    `json:"description,omitempty"`
+	ImageURL           string    `json:"image_url,omitempty"`
+	Stock              int       `json:"stock"`
+	MinStock           int       `json:"min_stock"`
+	Unit               string    `json:"unit"`
+	SellPrice          float64   `json:"sell_price"`
+	BuyPrice           float64   `json:"buy_price"`
+	IsLowStock         bool      `json:"is_low_stock"`
+	RestockAlert       string    `json:"restock_alert"`       // "Segera restock" atau "Habis"
+	DeficitStock       int       `json:"deficit_stock"`       // Berapa unit yang dibutuhkan agar mencapai batas minimum aman
+	SMA3Forecast       int       `json:"sma3_forecast"`       // Perkiraan penjualan minggu depan dari rata-rata 3 minggu terakhir (TMG-121)
+	RecommendedRestock int       `json:"recommended_restock"` // Rekomendasi jumlah restock (TMG-121)
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // LowStockSummaryResponse adalah payload ringkasan peringatan stok untuk dashboard Owner (TMG-37 / TMG-36).
@@ -85,6 +95,7 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 	if !isInStock {
 		stockStatus = "Habis"
 	}
+	buyPrice := p.BuyPrice
 
 	return ProductResponse{
 		ID:           p.ID,
@@ -93,7 +104,7 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 		ImageURL:     p.ImageURL,
 		Category:     category,
 		SellPrice:    p.SellPrice,
-		BuyPrice:     p.BuyPrice,
+		BuyPrice:     &buyPrice,
 		Stock:        p.Stock,
 		MinStock:     p.MinStock,
 		Unit:         p.Unit,
@@ -110,20 +121,27 @@ func FromProductEntity(p *entity.Product) ProductResponse {
 
 // FromProductEntityToLowStockAlert mengonversi entity.Product ke LowStockAlertResponse.
 func FromProductEntityToLowStockAlert(p *entity.Product) LowStockAlertResponse {
+	return FromProductEntityToLowStockAlertWithSMA(p, [3]int{0, 0, 0})
+}
+
+// FromProductEntityToLowStockAlertWithSMA mengonversi entity.Product ke LowStockAlertResponse beserta rekomendasi restock SMA-3 (TMG-121).
+func FromProductEntityToLowStockAlertWithSMA(p *entity.Product, weeklySales [3]int) LowStockAlertResponse {
 	return LowStockAlertResponse{
-		ID:           p.ID,
-		Name:         p.Name,
-		Description:  p.Description,
-		ImageURL:     p.ImageURL,
-		Stock:        p.Stock,
-		MinStock:     p.MinStock,
-		Unit:         p.Unit,
-		SellPrice:    p.SellPrice,
-		BuyPrice:     p.BuyPrice,
-		IsLowStock:   p.IsLowStock(),
-		RestockAlert: p.RestockAlertStatus(),
-		DeficitStock: p.DeficitStock(),
-		UpdatedAt:    p.UpdatedAt,
+		ID:                 p.ID,
+		Name:               p.Name,
+		Description:        p.Description,
+		ImageURL:           p.ImageURL,
+		Stock:              p.Stock,
+		MinStock:           p.MinStock,
+		Unit:               p.Unit,
+		SellPrice:          p.SellPrice,
+		BuyPrice:           p.BuyPrice,
+		IsLowStock:         p.IsLowStock(),
+		RestockAlert:       p.RestockAlertStatus(),
+		DeficitStock:       p.DeficitStock(),
+		SMA3Forecast:       entity.CalculateSMA3(weeklySales[0], weeklySales[1], weeklySales[2]),
+		RecommendedRestock: p.RecommendedRestockQty(weeklySales[0], weeklySales[1], weeklySales[2]),
+		UpdatedAt:          p.UpdatedAt,
 	}
 }
 

@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 	"math/rand"
 	"strings"
 	"time"
@@ -19,10 +20,11 @@ import (
 )
 
 type orderService struct {
-	orderRepo   repository.OrderRepository
-	productRepo repository.ProductRepository
-	stockRepo   repository.StockRepository
-	userRepo    repository.UserRepository
+	orderRepo       repository.OrderRepository
+	productRepo     repository.ProductRepository
+	stockRepo       repository.StockRepository
+	userRepo        repository.UserRepository
+	shippingUsecase usecase.ShippingUsecase
 }
 
 // NewOrderService membuat instance baru service manajemen pesanan online.
@@ -40,30 +42,67 @@ func NewOrderService(
 	}
 }
 
+// NewOrderServiceWithShipping membuat service pesanan dengan integrasi verifikasi tarif & kuotasi Biteship (TMG-74).
+func NewOrderServiceWithShipping(
+	orderRepo repository.OrderRepository,
+	productRepo repository.ProductRepository,
+	stockRepo repository.StockRepository,
+	userRepo repository.UserRepository,
+	shippingUsecase usecase.ShippingUsecase,
+) usecase.OrderUsecase {
+	return &orderService{
+		orderRepo:       orderRepo,
+		productRepo:     productRepo,
+		stockRepo:       stockRepo,
+		userRepo:        userRepo,
+		shippingUsecase: shippingUsecase,
+	}
+}
+
 // CreateOrder memproses pembuatan pesanan baru oleh pembeli, memotong stok secara atomik, dan menerbitkan nomor pesanan unik.
 func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req request.CreateOrderRequest) (*entity.Order, error) {
 	if len(req.Items) == 0 {
 		return nil, appErrors.BadRequest(appErrors.ErrCodeEmptyCart, "keranjang pesanan tidak boleh kosong")
 	}
 
-	// Validasi alamat jika metode pengantaran memerlukan alamat (PPL-17)
+	// Validasi alamat jika metode pengantaran memerlukan alamat (TMG-59)
 	if req.DeliveryType == entity.DeliveryTypeStoreDelivery || req.DeliveryType == entity.DeliveryTypeCourier {
 		if strings.TrimSpace(req.ShippingAddress) == "" {
 			return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "alamat pengantaran wajib diisi untuk layanan antar")
 		}
 	}
 
-	// Ambil data profil pembeli untuk snapshot kontak
-	buyerName := "Pelanggan"
-	buyerPhone := ""
+	// Ambil data profil pembeli untuk snapshot kontak & validasi wajib nomor telepon penerima
+	buyerName := strings.TrimSpace(req.BuyerName)
+	buyerPhone := normalizePhoneDigits(req.BuyerPhone)
 	buyerEmail := ""
+	var fetchedUser *entity.User
 	if s.userRepo != nil {
 		user, err := s.userRepo.FindByID(ctx, buyerID)
 		if err == nil && user != nil {
-			buyerName = user.Name
-			buyerPhone = user.Phone
+			fetchedUser = user
+			if buyerName == "" {
+				buyerName = strings.TrimSpace(user.Name)
+			}
+			if buyerPhone == "" {
+				buyerPhone = normalizePhoneDigits(user.Phone)
+			}
 			buyerEmail = user.Email
 		}
+	}
+	if buyerName == "" {
+		buyerName = "Pelanggan"
+	}
+
+	digitCount := len(strings.TrimPrefix(buyerPhone, "+"))
+	if buyerPhone == "" || digitCount < 10 || digitCount > 15 {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "nomor telepon penerima wajib diisi dengan benar (10-15 digit)")
+	}
+
+	// Sinkronkan nomor telepon ke profil pengguna bila sebelumnya masih kosong agar JOIN orders->users konsisten
+	if fetchedUser != nil && strings.TrimSpace(fetchedUser.Phone) == "" && s.userRepo != nil {
+		fetchedUser.Phone = buyerPhone
+		_ = s.userRepo.Update(ctx, fetchedUser)
 	}
 
 	orderID := uuid.New()
@@ -72,11 +111,15 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 
 	var orderItems []entity.OrderItem
 	var subtotal int64 = 0
+	var totalWeightGram int = 0
 
 	// Validasi seluruh produk dan ketersediaan stok
 	for _, it := range req.Items {
 		prod, err := s.productRepo.FindByID(ctx, it.ProductID)
-		if err != nil || prod == nil {
+		if err != nil {
+			return nil, appErrors.Internal(appErrors.ErrCodeDatabaseError, "gagal mengambil data produk", err)
+		}
+		if prod == nil {
 			return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, fmt.Sprintf("produk dengan ID %s tidak ditemukan", it.ProductID))
 		}
 		if !prod.IsActive {
@@ -89,30 +132,50 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 			)
 		}
 
+		w, _, _, _ := prod.EffectiveDimensions()
+		totalWeightGram += w * it.Quantity
+
 		itemSubtotal := int64(prod.SellPrice) * int64(it.Quantity)
 		subtotal += itemSubtotal
 
 		orderItems = append(orderItems, entity.OrderItem{
-			ID:          uuid.New(),
-			OrderID:     orderID,
-			ProductID:   prod.ID,
-			ProductName: prod.Name,
-			ProductUnit: prod.Unit,
-			Quantity:    it.Quantity,
-			UnitPrice:   int64(prod.SellPrice),
-			Subtotal:    itemSubtotal,
+			ID:                uuid.New(),
+			OrderID:           orderID,
+			ProductID:         prod.ID,
+			ProductName:       prod.Name,
+			ProductUnit:       prod.Unit,
+			Quantity:          it.Quantity,
+			UnitPrice:         int64(prod.SellPrice),
+			CostPriceSnapshot: int64(math.Round(prod.BuyPrice)),
+			Subtotal:          itemSubtotal,
 		})
 	}
 
-	// Hitung biaya pengantaran
+	// Hitung & verifikasi biaya pengantaran (Zero-Trust Payload TMG-74)
 	var shippingCost int64 = 0
-	switch req.DeliveryType {
-	case entity.DeliveryTypePickup:
-		shippingCost = 0
-	case entity.DeliveryTypeStoreDelivery:
-		shippingCost = 0 // Gratis antar satu desa sesuai konfirmasi wawancara pemilik toko (Q20 / TMG-113)
-	case entity.DeliveryTypeCourier:
-		shippingCost = 10000 // Tarif flat kurir luar desa sesuai spike TMG-112
+	var resolvedQuote *entity.RateQuote
+	if s.shippingUsecase != nil {
+		var shipErr error
+		resolvedQuote, shippingCost, shipErr = s.shippingUsecase.ResolveCheckoutShipping(ctx, req, totalWeightGram)
+		if shipErr != nil {
+			return nil, shipErr
+		}
+	} else {
+		if req.ClientShippingCost != nil {
+			return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "nominal ongkos kirim tidak boleh dikirim langsung oleh klien")
+		}
+		switch req.DeliveryType {
+		case entity.DeliveryTypePickup:
+			shippingCost = 0
+		case entity.DeliveryTypeStoreDelivery:
+			shippingCost = 0 // Gratis antar satu desa sesuai konfirmasi wawancara pemilik toko (Q20 / TMG-113)
+		case entity.DeliveryTypeCourier:
+			if entity.RequiresCoordinatesService(req.CourierServiceCode) &&
+				(req.DestinationLatitude == 0 || req.DestinationLongitude == 0) {
+				return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "layanan kurir instant/same_day wajib menyertakan koordinat lokasi tujuan (latitude & longitude)")
+			}
+			shippingCost = 10000 // Tarif flat kurir luar desa sesuai spike TMG-112
+		}
 	}
 
 	totalAmount := subtotal + shippingCost
@@ -137,23 +200,50 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 		}
 	}
 
+	courierCode := strings.TrimSpace(req.CourierCode)
+	courierServiceCode := strings.TrimSpace(req.CourierServiceCode)
+	courierName := ""
+	rateQuoteID := strings.TrimSpace(req.RateQuoteID)
+	destinationPostal := strings.TrimSpace(req.DestinationPostalCode)
+	if resolvedQuote != nil {
+		if courierCode == "" {
+			courierCode = resolvedQuote.CourierCode
+		}
+		if courierServiceCode == "" {
+			courierServiceCode = resolvedQuote.CourierServiceCode
+		}
+		if destinationPostal == "" {
+			destinationPostal = resolvedQuote.DestinationPostalCode
+		}
+		courierName = resolvedQuote.CourierName
+	}
+
 	order := entity.Order{
-		ID:              orderID,
-		OrderNumber:     orderNumber,
-		BuyerID:         buyerID,
-		BuyerName:       buyerName,
-		BuyerPhone:      buyerPhone,
-		BuyerEmail:      buyerEmail,
-		Status:          entity.OrderStatusPendingPayment,
-		DeliveryType:    req.DeliveryType,
-		ShippingAddress: req.ShippingAddress,
-		Subtotal:        subtotal,
-		ShippingCost:    shippingCost,
-		TotalAmount:     totalAmount,
-		Notes:           req.Notes,
-		Items:           orderItems,
-		CreatedAt:       now,
-		UpdatedAt:       now,
+		ID:                    orderID,
+		OrderNumber:           orderNumber,
+		BuyerID:               buyerID,
+		BuyerName:             buyerName,
+		BuyerPhone:            buyerPhone,
+		BuyerEmail:            buyerEmail,
+		Status:                entity.OrderStatusPendingPayment,
+		DeliveryType:          req.DeliveryType,
+		ShippingAddress:       req.ShippingAddress,
+		DestinationPostalCode: destinationPostal,
+		DestinationDistrict:   req.DestinationDistrict,
+		DestinationLatitude:   req.DestinationLatitude,
+		DestinationLongitude:  req.DestinationLongitude,
+		CourierCode:           courierCode,
+		CourierServiceCode:    courierServiceCode,
+		CourierName:           courierName,
+		RateQuoteID:           rateQuoteID,
+		Subtotal:              subtotal,
+		ShippingCost:          shippingCost,
+		TotalAmount:           totalAmount,
+		PaymentMethod:         strings.TrimSpace(req.PaymentMethod),
+		Notes:                 req.Notes,
+		Items:                 orderItems,
+		CreatedAt:             now,
+		UpdatedAt:             now,
 	}
 
 	if err := s.orderRepo.Create(ctx, &order); err != nil {
@@ -163,7 +253,29 @@ func (s *orderService) CreateOrder(ctx context.Context, buyerID uuid.UUID, req r
 	return &order, nil
 }
 
-// GetOrderByID mengambil detail pesanan dengan penegakan isolasi hak akses peran (PPL-14 Kriteria 3).
+func normalizePhoneDigits(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	hasPlus := strings.HasPrefix(trimmed, "+")
+	var b strings.Builder
+	for _, r := range trimmed {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	digits := b.String()
+	if digits == "" {
+		return ""
+	}
+	if hasPlus {
+		return "+" + digits
+	}
+	return digits
+}
+
+// GetOrderByID mengambil detail pesanan dengan penegakan isolasi hak akses peran (TMG-58 Kriteria 3).
 func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uuid.UUID, userRole entity.UserRole) (*entity.Order, error) {
 	order, err := s.orderRepo.FindByID(ctx, id)
 	if err != nil {
@@ -173,15 +285,16 @@ func (s *orderService) GetOrderByID(ctx context.Context, id uuid.UUID, userID uu
 		return nil, appErrors.NotFound(appErrors.ErrCodeOrderNotFound, "pesanan tidak ditemukan")
 	}
 
-	// Pembeli hanya diizinkan melihat pesanan miliknya sendiri (PPL-14 Kriteria 3)
-	if userRole == entity.RoleBuyer && order.BuyerID != userID {
+	// Pembeli dan peran non-staf hanya diizinkan melihat pesanan miliknya sendiri (TMG-58 Kriteria 3)
+	normRole := entity.NormalizeRole(userRole)
+	if normRole != entity.RolePemilik && normRole != entity.RoleKasir && order.BuyerID != userID {
 		return nil, appErrors.Forbidden(appErrors.ErrCodeOrderAccessForbidden, "anda tidak memiliki hak akses untuk melihat pesanan ini")
 	}
 
 	return order, nil
 }
 
-// ListBuyerOrders menyajikan riwayat belanja pembeli terurut dari yang terbaru (PPL-14, PPL-15).
+// ListBuyerOrders menyajikan riwayat belanja pembeli terurut dari yang terbaru (TMG-58, TMG-59).
 func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, filter request.OrderFilter) ([]response.OrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllByBuyer(ctx, buyerID, filter)
 	if err != nil {
@@ -197,7 +310,7 @@ func (s *orderService) ListBuyerOrders(ctx context.Context, buyerID uuid.UUID, f
 	return summaries, &meta, nil
 }
 
-// ListStoreOrders menyajikan daftar pesanan masuk toko untuk Kasir dan filter khusus daftar "Perlu Diantar" desa (PPL-16, PPL-17).
+// ListStoreOrders menyajikan daftar pesanan masuk toko untuk Kasir dan filter khusus daftar "Perlu Diantar" desa (TMG-59).
 func (s *orderService) ListStoreOrders(ctx context.Context, filter request.StoreOrderFilter) ([]response.StoreOrderSummaryResponse, *pkgResponse.MetaPagination, error) {
 	orders, total, err := s.orderRepo.FindAllForStore(ctx, filter)
 	if err != nil {

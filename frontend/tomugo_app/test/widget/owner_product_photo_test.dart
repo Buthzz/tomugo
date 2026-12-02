@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomugo_app/core/theme/app_theme.dart';
+import 'package:tomugo_app/data/models/auth_user_model.dart';
+import 'package:tomugo_app/data/repositories/mock_auth_repository.dart';
+import 'package:tomugo_app/presentation/controllers/auth_controller.dart';
 import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/owner/add_product_page.dart';
 import 'package:tomugo_app/presentation/pages/owner/edit_product_page.dart';
@@ -9,7 +12,20 @@ import 'package:tomugo_app/presentation/pages/owner/widgets/product_card.dart';
 
 void main() {
   setUp(() {
+    final auth = AuthController(repository: MockAuthRepository());
+    auth.reset();
+    auth.setCurrentUser(const AuthUser(
+      id: 'usr-owner-photo-test',
+      email: 'owner@tomugo.com',
+      name: 'Ibu Muttoyah',
+      role: UserRole.owner,
+      isProfileComplete: true,
+    ));
     ProductController().resetDefaultProducts();
+  });
+
+  tearDown(() {
+    AuthController().reset();
   });
 
   Widget buildTestable(Widget child) {
