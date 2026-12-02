@@ -212,14 +212,13 @@ class GuidedTourController extends ChangeNotifier {
     _completedKeys.clear();
   }
 
-  /// Memulai tour otomatis saat pertama kali membuka area role terkait.
-  ///
-  /// - Tidak pernah memulai tour di luar `allowedShellRoles` (menjaga isolasi RBAC).
-  /// - Tidak pernah memulai jika pengguna sedang dalam transaksi aktif.
-  /// - Tidak muncul berulang jika sudah selesai/dilewati untuk `(userKey, role, version)`.
+  /// Memulai tour otomatis hanya saat:
+  /// - Belum selesai pada versi aktif role terkait, DAN
+  /// - Merupakan akun baru (<= 24 jam) ATAU terdapat fitur/menu baru setelah akun dibuat.
+  /// - Akun lama tanpa fitur baru tetap bisa membuka panduan manual via Profil/Pengaturan.
   Future<bool> maybeAutoStart({
     required Set<TourRole> allowedShellRoles,
-    String version = GuidedTourCatalog.currentVersion,
+    String? version,
     AuthController? authController,
   }) async {
     if (!_autoStartEnabled) return false;
@@ -228,18 +227,35 @@ class GuidedTourController extends ChangeNotifier {
     if (_isActive) return false;
     if (isTransactionInProgress()) return false;
 
-    final role = resolveRoleForSession(authController);
+    final auth = authController ?? AuthController();
+    final role = resolveRoleForSession(auth);
     if (!allowedShellRoles.contains(role)) return false;
 
-    final userKey = resolveUserKey(authController);
-    if (hasCompleted(userKey: userKey, role: role, version: version)) {
+    final effectiveVersion = version ?? GuidedTourCatalog.versionForRole(role);
+    final userKey = resolveUserKey(auth);
+    if (hasCompleted(userKey: userKey, role: role, version: effectiveVersion)) {
       return false;
+    }
+
+    if (version == null && role != TourRole.guest) {
+      final createdAt = auth.currentUser?.createdAt;
+      if (createdAt != null) {
+        final now = DateTime.now().toUtc();
+        final isNewAccount =
+            now.difference(createdAt.toUtc()) <= const Duration(hours: 24);
+        final featureDate = GuidedTourCatalog.featureIntroducedAt(role);
+        final hasNewFeatureSinceSignup =
+            featureDate != null && featureDate.isAfter(createdAt.toUtc());
+        if (!isNewAccount && !hasNewFeatureSinceSignup) {
+          return false;
+        }
+      }
     }
 
     return _activateTour(
       role: role,
       userKey: userKey,
-      version: version,
+      version: effectiveVersion,
     );
   }
 
@@ -247,21 +263,23 @@ class GuidedTourController extends ChangeNotifier {
   /// Selalu mengikuti role sesi terverifikasi (tidak dapat memilih role lain).
   Future<bool> startManualReplay({
     Set<TourRole>? allowedShellRoles,
-    String version = GuidedTourCatalog.currentVersion,
+    String? version,
     AuthController? authController,
   }) async {
     await ensureHydrated();
 
-    final role = resolveRoleForSession(authController);
+    final auth = authController ?? AuthController();
+    final role = resolveRoleForSession(auth);
     if (allowedShellRoles != null && !allowedShellRoles.contains(role)) {
       return false;
     }
 
-    final userKey = resolveUserKey(authController);
+    final userKey = resolveUserKey(auth);
+    final effectiveVersion = version ?? GuidedTourCatalog.versionForRole(role);
     return _activateTour(
       role: role,
       userKey: userKey,
-      version: version,
+      version: effectiveVersion,
     );
   }
 

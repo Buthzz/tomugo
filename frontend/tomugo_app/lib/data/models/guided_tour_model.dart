@@ -82,6 +82,33 @@ class GuidedTourCatalog {
   /// agar pengguna melihat pembaruan panduan tanpa kehilangan riwayat versi lama.
   static const String currentVersion = 'v1';
 
+  /// Versi fitur panduan per role; role yang mendapat menu baru dinaikkan ke versi baru.
+  static String versionForRole(TourRole role) {
+    switch (role) {
+      case TourRole.owner:
+        return 'v2';
+      case TourRole.guest:
+      case TourRole.buyer:
+      case TourRole.cashier:
+        return currentVersion;
+    }
+  }
+
+  /// Tanggal rilis fitur/menu baru terakhir per role agar akun lama tanpa fitur baru
+  /// tidak dipaksa melihat panduan otomatis berulang kali.
+  static DateTime? featureIntroducedAt(TourRole role) {
+    switch (role) {
+      case TourRole.owner:
+        // Tab Semua Akun & Atur Role ditambahkan untuk Pemilik Toko (2026-12-02)
+        return DateTime.utc(2026, 12, 2, 0, 0);
+      case TourRole.buyer:
+      case TourRole.cashier:
+        return DateTime.utc(2026, 11, 20, 0, 0);
+      case TourRole.guest:
+        return null;
+    }
+  }
+
   static List<GuidedTourStep> stepsForRole(TourRole role) {
     switch (role) {
       case TourRole.guest:
@@ -305,7 +332,7 @@ class GuidedTourCatalog {
       id: 'owner_cashier_settings',
       title: 'Pengaturan Kasir',
       description:
-          'Ketuk ikon Pengaturan di sudut kanan atas untuk menambah, mengaktifkan, atau menonaktifkan akun kasir dan profil toko.',
+          'Ketuk ikon Pengaturan di sudut kanan atas untuk mengelola kasir, mengatur role semua akun terdaftar (Pemilik/Kasir/Pembeli), serta profil toko.',
       targetId: TourTargetId.ownerSettingsButton,
       requiredTabIndex: 0,
       icon: Icons.settings_outlined,

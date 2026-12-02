@@ -101,6 +101,7 @@ class AuthUser {
   final AuthProvider authProvider;
   final String? token;
   final bool isActive;
+  final DateTime? createdAt;
 
   const AuthUser({
     required this.id,
@@ -113,6 +114,7 @@ class AuthUser {
     this.authProvider = AuthProvider.emailPassword,
     this.token,
     this.isActive = true,
+    this.createdAt,
   });
 
   AuthUser copyWith({
@@ -126,6 +128,7 @@ class AuthUser {
     AuthProvider? authProvider,
     String? token,
     bool? isActive,
+    DateTime? createdAt,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -138,6 +141,7 @@ class AuthUser {
       authProvider: authProvider ?? this.authProvider,
       token: token ?? this.token,
       isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -153,10 +157,12 @@ class AuthUser {
       'auth_provider': authProvider.value,
       'token': token,
       'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt!.toUtc().toIso8601String(),
     };
   }
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
+    final rawCreatedAt = json['created_at'] as String?;
     return AuthUser(
       id: json['id'] as String? ?? '',
       email: json['email'] as String? ?? '',
@@ -170,6 +176,7 @@ class AuthUser {
           : AuthProvider.emailPassword,
       token: json['token'] as String?,
       isActive: json['is_active'] as bool? ?? true,
+      createdAt: rawCreatedAt != null ? DateTime.tryParse(rawCreatedAt) : null,
     );
   }
 }

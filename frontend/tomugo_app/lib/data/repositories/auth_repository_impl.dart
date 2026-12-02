@@ -82,6 +82,7 @@ class AuthRepositoryImpl implements AuthRepository {
     final rawAvatar = (userMap['avatar_url'] as String?)?.trim();
     final rawName = (userMap['name'] as String?)?.trim();
     final rawEmail = (userMap['email'] ?? '').toString().trim();
+    final rawCreatedAt = userMap['created_at']?.toString().trim();
 
     return AuthUser(
       id: (userMap['id'] ?? '').toString(),
@@ -96,6 +97,9 @@ class AuthRepositoryImpl implements AuthRepository {
       authProvider: AuthProvider.google,
       token: token ?? _accessToken,
       isActive: userMap['is_active'] as bool? ?? true,
+      createdAt: rawCreatedAt != null && rawCreatedAt.isNotEmpty
+          ? DateTime.tryParse(rawCreatedAt)
+          : null,
     );
   }
 
