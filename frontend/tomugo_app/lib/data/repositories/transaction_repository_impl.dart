@@ -3,6 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../domain/repositories/transaction_repository.dart';
 import '../models/cart_item_model.dart';
+import '../models/product_model.dart';
 import '../models/transaction_model.dart';
 
 class TransactionRepositoryImpl implements TransactionRepository {
@@ -61,8 +62,15 @@ class TransactionRepositoryImpl implements TransactionRepository {
     String id, {
     String? token,
   }) async {
+    final trimmedId = id.trim();
+    if (trimmedId.isEmpty) return null;
+
+    final endpoint = ProductModel.isValidBackendUuid(trimmedId)
+        ? ApiConstants.transactionReceipt(trimmedId)
+        : ApiConstants.transactionReceiptByCode(trimmedId);
+
     final response = await _apiClient.get(
-      ApiConstants.transactionReceipt(id),
+      endpoint,
       headers: _buildHeaders(token),
     );
 

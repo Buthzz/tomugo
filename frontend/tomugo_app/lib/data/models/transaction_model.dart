@@ -4,6 +4,7 @@ import 'product_model.dart';
 /// Model transaksi kasir untuk modul POS TOMUGO (TMG-38, TMG-39, TMG-43)
 class TransactionModel {
   final String id;
+  final String? backendId;
   final DateTime timestamp;
   final List<CartItemModel> items;
   final int totalAmount;
@@ -15,6 +16,7 @@ class TransactionModel {
 
   const TransactionModel({
     required this.id,
+    this.backendId,
     required this.timestamp,
     required this.items,
     required this.totalAmount,
@@ -24,6 +26,9 @@ class TransactionModel {
     this.paymentMethod = 'cash',
     this.status = 'completed',
   });
+
+  bool get isCancelled => status.trim().toLowerCase() == 'cancelled';
+  bool get isRecognizedSale => !isCancelled;
 
   int get totalItemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -55,8 +60,11 @@ class TransactionModel {
       }).toList();
     }
 
+    final rawUuid = json['id']?.toString().trim();
+
     return TransactionModel(
       id: (json['code'] ?? json['id'] ?? '').toString(),
+      backendId: (rawUuid != null && rawUuid.isNotEmpty) ? rawUuid : null,
       timestamp: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
