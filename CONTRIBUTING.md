@@ -149,12 +149,12 @@ Setiap tiket pekerjaan dan Pull Request wajib memenuhi **4 poin utama Definition
 2. **Pengujian Mandiri Lulus 100% & Linter Bersih**:
    - Backend: `go test -v ./...` lulus dan `go vet ./...` bersih (0 warning/error).
    - Frontend: `flutter test` lulus dan `flutter analyze` bersih (no issues).
-   - Keamanan: Kunci API/rahasia tidak pernah di-commit (wajib `.env` ter-ignore).
+   - Keamanan & Anti-OSINT: Kunci API/rahasia tidak pernah di-commit (wajib `.env` ter-ignore), `./scripts/ci/osint-guard.sh` lulus (0 pelanggaran PII/OSINT), dan seluruh commit memakai email `@users.noreply.github.com`.
 3. **Review & Approval Minimal 2 Anggota Tim**:
    - PR ditinjau dan disetujui minimal oleh dua *reviewer* sesuai aturan `.github/CODEOWNERS`.
    - Bebas dari *merge conflict* dengan branch tujuan.
 4. **CI/CD Hijau & Keterlacakan Jira**:
-   - Pipeline GitHub Actions (`CI`) berstatus hijau (*Pass*).
+   - Seluruh pipeline GitHub Actions (`CI`, `Lint`, dan `Security`) berstatus hijau (*Pass*).
    - PR di-merge (*squash merge* ke `develop`), branch kerja dihapus, dan tiket Jira diperbarui ke *Done* dengan mencantumkan tautan PR.
 
 Dokumentasi lengkap DoD dapat dilihat di [`docs/sprint/definition-of-done.md`](docs/sprint/definition-of-done.md).
@@ -244,3 +244,14 @@ Setiap pengembang yang mengubah codebase Frontend atau Backend **WAJIB** memperb
 3. **Catatan Lokal Terpusat**:
    - Catat versi terbaru Frontend & Backend beserta ringkasannya ke [`VERSIONS.md`](VERSIONS.md) dan [`CHANGELOG.md`](CHANGELOG.md).
    - Dialog **Tentang Aplikasi** di aplikasi Flutter otomatis menampilkan versi Frontend dan mengambil versi Backend secara langsung dari `GET /health`.
+
+## Kebijakan Keamanan, Anti-OSINT, & Privasi Git
+
+Setiap kontributor **WAJIB** mematuhi aturan pencegahan kebocoran secret, PII, dan metadata OSINT yang ditegakkan oleh pipeline CI/CD:
+
+1. **Email Commit Git Wajib Noreply**: Konfigurasikan `git config user.email "<id>+<username>@users.noreply.github.com"`. Commit dengan email pribadi/kampus otomatis ditolak oleh job `OSINT, PII & Commit Privacy Guard` pada workflow `Security`.
+2. **Dilarang Menaruh Secret, `.env`, `.history/`, atau Key**: Seluruh kredensial wajib via `.env` lokal (ter-ignore) dan environment variable.
+3. **Dilarang Memuat PII/OSINT pada Kode, Seed, Mock, PR, atau Issue**: Gunakan email sintetis generik (`@tomugo.com` / `@example.com`), nomor telepon dummy (`0812-3456-7890`), serta placeholder konfigurasi.
+4. **Pemindaian Lokal Wajib Sebelum Push**: Jalankan `./scripts/ci/osint-guard.sh` sebelum membuka PR.
+
+Rincian aturan lengkap tercantum di [`SECURITY.md`](SECURITY.md) dan [`docs/setup/security-and-osint-policy.md`](docs/setup/security-and-osint-policy.md).
