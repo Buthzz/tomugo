@@ -60,7 +60,7 @@ class ReceiptDialog extends StatelessWidget {
                     .toUpperCase();
                 final storeAddress =
                     useLiveStore && store.address.trim().isNotEmpty
-                        ? store.address.trim()
+                        ? store.displayAddress
                         : StoreModel.defaultStoreAddress;
                 return Column(
                   children: [
