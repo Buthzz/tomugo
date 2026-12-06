@@ -71,6 +71,7 @@ class _ProductListPageState extends State<ProductListPage> {
       backgroundColor: AppColors.scaffoldBackground,
       body: RefreshIndicator(
         color: AppColors.primary,
+        notificationPredicate: (notification) => notification.depth <= 1,
         onRefresh: () => _controller.fetchCatalogProducts(forceRefresh: true),
         child: NestedScrollView(
           headerSliverBuilder: (context, _) => [
