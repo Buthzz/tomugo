@@ -587,7 +587,7 @@ class _DeliveryAddressSheetState extends State<DeliveryAddressSheet> {
         ? store.name.trim()
         : StoreModel.defaultStoreName;
     final storeAddress = useLiveStore && store.address.trim().isNotEmpty
-        ? store.address.trim()
+        ? store.displayAddress
         : StoreModel.defaultStoreAddress;
     final storeHours = useLiveStore && store.operatingHours.trim().isNotEmpty
         ? store.operatingHours.trim()

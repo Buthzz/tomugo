@@ -552,7 +552,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   : StoreModel.defaultStoreName;
           final pickupStoreAddress =
               hasLiveStore && resolvedStore.address.trim().isNotEmpty
-                  ? resolvedStore.address.trim()
+                  ? resolvedStore.displayAddress
                   : StoreModel.defaultStoreAddress;
           final pickupStoreHours =
               hasLiveStore && resolvedStore.operatingHours.trim().isNotEmpty

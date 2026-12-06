@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../../core/constants/api_constants.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/network/api_client.dart';
+import '../../core/utils/r2_url_helper.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../../presentation/pages/home/widgets/product_thumbnail.dart';
 import '../models/product_model.dart';
@@ -223,9 +224,9 @@ class ProductRepositoryImpl implements ProductRepository {
 
     try {
       final streamedResponse =
-          await _httpClient.send(request).timeout(const Duration(seconds: 30));
+          await _httpClient.send(request).timeout(const Duration(seconds: 45));
       final response = await http.Response.fromStream(streamedResponse)
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 20));
 
       Map<String, dynamic> decoded = {};
       if (response.body.trim().isNotEmpty) {
@@ -292,8 +293,9 @@ class ProductRepositoryImpl implements ProductRepository {
           );
         }
 
+        final normalizedUrl = R2UrlHelper.normalizePublicUrl(rawUrl) ?? rawUrl;
         onProgress?.call(1.0);
-        return rawUrl;
+        return normalizedUrl;
       }
 
       if (response.statusCode == 401) {

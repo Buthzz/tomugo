@@ -511,7 +511,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     : StoreModel.defaultStoreName;
                 final storeAddress =
                     useLiveStore && store.address.trim().isNotEmpty
-                        ? store.address.trim()
+                        ? store.displayAddress
                         : StoreModel.defaultStoreAddress;
                 final storeHours =
                     useLiveStore && store.operatingHours.trim().isNotEmpty

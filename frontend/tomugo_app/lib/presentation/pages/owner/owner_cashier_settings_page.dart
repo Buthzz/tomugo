@@ -1058,7 +1058,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   _buildStoreDetailRow(
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Toko',
-                    value: store.address,
+                    value: store.displayAddress,
                   ),
                   const SizedBox(height: 14),
                   _buildStoreDetailRow(
