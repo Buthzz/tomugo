@@ -2,7 +2,11 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
-## [2.2.4 / Backend 1.2.2] - 2026-12-06
+## [2.2.4 / Backend 1.2.2] - 2026-12-07
+
+### CI/CD Security & Policy
+- Menambahkan gerbang otomatis `OSINT, PII & Commit Privacy Guard` melalui [`scripts/ci/osint-guard.sh`](scripts/ci/osint-guard.sh) dan mengintegrasikannya ke workflow [`.github/workflows/security.yml`](.github/workflows/security.yml) serta pre-release gate [`.github/workflows/cd.yml`](.github/workflows/cd.yml) (bersama `Gitleaks` dan `TruffleHog`).
+- Memperketat [`.gitignore`](.gitignore) terhadap `.history/`, `**/.env.*`, dan `*.private.json`, serta menerbitkan aturan resmi di [`SECURITY.md`](SECURITY.md), [`docs/setup/security-and-osint-policy.md`](docs/setup/security-and-osint-policy.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`README.md`](README.md), dan PR template.
 
 ### Security & Hardening
 - `docs_handler.go`, `postgres.go`, & `auth_service.go`: menghapus seluruh hardcode email pribadi, nama alias, dan seed SQL kasir tetap dari source code; seluruh peran `OWNER_EMAILS`, `CASHIER_EMAILS`, dan `SUPPORT_EMAIL` kini 100% dikelola melalui environment variable sesuai praktik 12-Factor App.

@@ -18,7 +18,7 @@ Jelaskan perubahan kode apa saja yang dilakukan dalam PR ini:
 - [ ] **2. QA Mandiri & Linter Bersih**:
   - [ ] Go: `go test -v ./...` lulus dan `go vet ./...` bersih (0 issues).
   - [ ] Flutter: `flutter test` lulus dan `flutter analyze` bersih (no issues).
-  - [ ] Keamanan: Tidak ada secret/API key/credential ter-commit (menggunakan `.env`).
+  - [ ] Keamanan & Anti-OSINT: `./scripts/ci/osint-guard.sh` lulus, tidak ada secret/API key/PII/email pribadi ter-commit (memakai `.env` & email `@users.noreply.github.com`), serta tidak memuat metadata sensitif di deskripsi/komentar PR.
 - [ ] **3. Review & Approval**: Siap ditinjau oleh minimal 2 *reviewer* sesuai `.github/CODEOWNERS` dan bebas merge conflict.
 - [ ] **4. CI/CD & Keterlacakan Jira**: Seluruh pipeline GitHub Actions hijau dan branch kerja siap di-merge (*squash merge* ke `develop`).
 

@@ -90,6 +90,10 @@ TOMUGO (Toko Muttoyah Go) adalah aplikasi manajemen toko sembako modern berbasis
 ---
 
 ### 4. Menjalankan Seluruh Quality Gates & Pengujian
+* **Backend Security & OSINT Guard**:
+  ```bash
+  ./scripts/ci/osint-guard.sh
+  ```
 * **Backend Test Suite (Unit, Integration, E2E)**:
   ```bash
   cd backend
@@ -137,6 +141,8 @@ tomugo/
 
 ## 📖 Dokumentasi Terkait
 - [Spesifikasi Kebutuhan Perangkat Lunak IEEE Std 830-1998 (SRS.md)](./SRS.md)
+- [Kebijakan Keamanan & Pencegahan OSINT (SECURITY.md)](./SECURITY.md)
+- [Aturan Standar Keamanan, Anti-OSINT & CI/CD Guardrails](./docs/setup/security-and-osint-policy.md)
 - [Panduan Kontribusi & Aturan Kerja (CONTRIBUTING.md)](./CONTRIBUTING.md)
 - [Gambaran Umum Sistem](./docs/architecture/system-overview.md)
 - [Entity Relationship Diagram (ERD)](./docs/architecture/erd.md)
