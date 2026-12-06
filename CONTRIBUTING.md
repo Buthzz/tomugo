@@ -14,9 +14,9 @@ Dokumen ini berisi standar konvensi commit, alur percabangan (branching), dan at
 | Nama | Akun Jira | Peran Utama | Peran Second (Pendukung) |
 | :--- | :--- | :--- | :--- |
 | **Rafli Khiyanuran B** | Rafli Khiyanuran B | Scrum Master + Catatan Sprint | Frontend Secondary |
-| **Aslih Maulana Syadat** | TMG-DEV Aslih Maulana Syadat | Product Owner + System Analyst | Backend Secondary |
+| **Aslih Maulana Syadat** | Aslih Maulana Syadat | Product Owner + System Analyst | Backend Secondary |
 | **Zakaria Mujur Prasetyo** | Zakaria Mujur Prasetyo (Jek) | UI/UX Designer + Frontend + QA | - |
-| **Muhammad Fajar Nugroho** | TMG-OWN MUHAMMAD FAJAR NUGROHO | Backend + QA | - |
+| **Muhammad Fajar Nugroho** | Muhammad Fajar Nugroho | Backend + QA | - |
 | **Semua Anggota Tim** | - | Dokumentasi & Video Iklan | - |
 
 > [!IMPORTANT]

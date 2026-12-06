@@ -8,13 +8,13 @@ class AppConfig {
   /// Versi aplikasi Frontend TOMUGO (wajib sinkron dengan `pubspec.yaml` & `VERSIONS.md`)
   static const String frontendVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '2.2.3',
+    defaultValue: '2.2.4',
   );
 
   /// Nomor build aplikasi Frontend TOMUGO (wajib sinkron dengan `+BUILD` di `pubspec.yaml`)
   static const String frontendBuildNumber = String.fromEnvironment(
     'APP_BUILD_NUMBER',
-    defaultValue: '2009',
+    defaultValue: '2010',
   );
 
   static String get frontendVersionLabel =>

@@ -77,11 +77,11 @@ Selain unggah langsung dari galeri atau kamera ponsel, TOMUGO menyediakan kurasi
 
 ### Variabel Lingkungan R2 (Backend `.env`)
 ```bash
-R2_ACCOUNT_ID="<cloudflare-account-id>"
+R2_ACCOUNT_ID="your-cloudflare-account-id"
 R2_ACCESS_KEY_ID="<cloudflare_r2_access_key>"
 R2_SECRET_ACCESS_KEY="<cloudflare_r2_secret_key>"
 R2_BUCKET_NAME="tomugo-storage"
-R2_ENDPOINT="https://<cloudflare-account-id>.r2.cloudflarestorage.com"
+R2_ENDPOINT="https://your-cloudflare-account-id.r2.cloudflarestorage.com"
 R2_PUBLIC_URL="https://r2-tomugo.zenx.my.id"
 ```
 
@@ -152,7 +152,7 @@ Aplikasi TOMUGO mengadopsi mekanisme *single-role RBAC* berbasis Google Sign-In 
 - **Android Client**:
   - **Client ID**: `592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.googleusercontent.com`
   - **Package Name**: `id.tomugo.app`
-  - **SHA-1 Fingerprint (Developer 1 / Referensi)**: `<debug-keystore-sha1>`
+  - **SHA-1 Fingerprint (Developer 1 / Referensi)**: `<developer-debug-sha1>`
 - **Web Application Client (untuk Backend Token Verification)**:
   - **Client ID**: `592491258182-ht6vt58go6dsk1tq4d2lg3oqtpncpcc1.apps.googleusercontent.com`
 - **Standar Industri SHA-1 untuk Tim (2+ Developer Uji Debug & Produksi)**:

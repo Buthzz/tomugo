@@ -39,9 +39,9 @@ VALUES
     ),
     (
         '44444444-4444-4444-4444-444444444444',
-        'google-dev-kasir-zakaria',
+        'google-dev-kasir-002',
         'kasir.toko@tomugo.id',
-        'Zakaria Mujur Prasetyo (Kasir)',
+        'Kasir Toko (Toko Muttoyah Go)',
         'https://r2-tomugo.zenx.my.id/avatars/kasir.webp',
         '081311112222',
         'kasir',

@@ -2,6 +2,13 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.4 / Backend 1.2.2] - 2026-12-06
+
+### Security & Hardening
+- `docs_handler.go`, `postgres.go`, & `auth_service.go`: menghapus seluruh hardcode email pribadi, nama alias, dan seed SQL kasir tetap dari source code; seluruh peran `OWNER_EMAILS`, `CASHIER_EMAILS`, dan `SUPPORT_EMAIL` kini 100% dikelola melalui environment variable sesuai praktik 12-Factor App.
+- `.env.example`, `backend/.env.example`, `docs/setup/integrations.md`, `seed_users.sql`, Bruno, & test suite: mengganti identifier akun, SHA-1 debug, nomor telepon pribadi, dan data contoh menjadi placeholder/mock generik bebas informasi sensitif (OSINT-safe).
+- `.github/CODEOWNERS`, `README.md`, `CONTRIBUTING.md`, `SRS.md`, `docs/**`, & OpenAPI `1.2.2`: menyelaraskan dokumentasi, versi (`Frontend 2.2.4+2010` / `Backend 1.2.2`), dan kepemilikan repositori secara konsisten ke `@hexfjr`.
+
 ## [2.2.3 / Backend 1.2.1] - 2026-12-06
 
 ### Added

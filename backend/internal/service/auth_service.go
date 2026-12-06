@@ -120,9 +120,9 @@ func containsEmailInEnv(envKey, cleanEmail string) bool {
 	return false
 }
 
-// isPrimaryOwnerEmail memastikan akun pemilik utama selalu dipertahankan sebagai pemilik toko.
+// isPrimaryOwnerEmail memastikan akun pemilik utama yang terdaftar di OWNER_EMAILS selalu dipertahankan sebagai pemilik toko.
 func isPrimaryOwnerEmail(cleanEmail string) bool {
-	return strings.EqualFold(cleanEmail, "owner@tomugo.com")
+	return containsEmailInEnv("OWNER_EMAILS", cleanEmail)
 }
 
 // resolveInitialGoogleRole menentukan peran default saat akun Google pertama kali mendaftar ke DB.
@@ -130,13 +130,10 @@ func isPrimaryOwnerEmail(cleanEmail string) bool {
 func resolveInitialGoogleRole(cleanEmail string) entity.UserRole {
 	if isPrimaryOwnerEmail(cleanEmail) ||
 		strings.HasPrefix(cleanEmail, "owner@") ||
-		strings.HasPrefix(cleanEmail, "pemilik@") ||
-		strings.Contains(cleanEmail, "owner-bootstrap") ||
-		containsEmailInEnv("OWNER_EMAILS", cleanEmail) {
+		strings.HasPrefix(cleanEmail, "pemilik@") {
 		return entity.RolePemilik
 	}
-	if strings.EqualFold(cleanEmail, "kasir@tomugo.com") ||
-		strings.HasPrefix(cleanEmail, "kasir@") ||
+	if strings.HasPrefix(cleanEmail, "kasir@") ||
 		containsEmailInEnv("CASHIER_EMAILS", cleanEmail) {
 		return entity.RoleKasir
 	}

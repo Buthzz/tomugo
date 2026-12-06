@@ -29,9 +29,9 @@ TOMUGO (Toko Muttoyah Go) adalah aplikasi manajemen toko sembako modern berbasis
 | Nama Lengkap | Akun Jira | GitHub | Peran Utama | Peran Pendukung (Second Role) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Rafli Khiyanuran B** | Rafli Khiyanuran B | `@RafliKhiyanuranB` | Scrum Master + Catatan Sprint | Frontend Secondary |
-| **Aslih Maulana Syadat** | TMG-DEV Aslih Maulana Syadat | `@syadtt` | Product Owner + System Analyst | Backend Secondary |
+| **Aslih Maulana Syadat** | Aslih Maulana Syadat | `@syadtt` | Product Owner + System Analyst | Backend Secondary |
 | **Zakaria Mujur Prasetyo** | Zakaria Mujur Prasetyo (Jek) | `@ZekkCode` | UI/UX Designer + Frontend + QA | - |
-| **Muhammad Fajar Nugroho** | TMG-OWN MUHAMMAD FAJAR NUGROHO | `@hexfjr` (`@hexfjr`) | Backend Engineer + QA Backend | - |
+| **Muhammad Fajar Nugroho** | Muhammad Fajar Nugroho | `@hexfjr` | Backend Engineer + QA Backend | - |
 | **Seluruh Anggota** | - | - | Dokumentasi & Video Iklan Proyek | - |
 
 ---
