@@ -3,6 +3,7 @@ import '../../../core/router/route_guard.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/guided_tour_model.dart';
 import '../../../data/models/product_model.dart';
+import '../../../data/models/store_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../controllers/store_controller.dart';
@@ -149,7 +150,7 @@ class _HomePageState extends State<HomePage> {
           onRefresh: () =>
               _productController.fetchCatalogProducts(forceRefresh: true),
           child: AnimatedBuilder(
-            animation: _productController,
+            animation: Listenable.merge([_productController, _storeController]),
             builder: (context, _) {
               final products = _productController.filteredProducts;
               final hasNoProductsAtAll = _productController.allProducts.isEmpty;
@@ -157,120 +158,273 @@ class _HomePageState extends State<HomePage> {
               final selectedCategory = _productController.selectedCategory;
               final isLoading = _productController.isLoading;
               final errorMessage = _productController.errorMessage;
+              final store = _storeController.store;
+              final bannerStoreName = _storeController.hasSyncedFromServer &&
+                      store.name.trim().isNotEmpty
+                  ? store.name.trim()
+                  : 'Toko Muttayah';
+              final bannerStoreAddress = _storeController.hasSyncedFromServer &&
+                      store.address.trim().isNotEmpty
+                  ? store.displayAddress
+                  : 'Pemilik: Muttayah';
+              final bannerStoreHours = store.operatingHours.trim().isNotEmpty
+                  ? store.operatingHours.trim()
+                  : StoreModel.defaultOperatingHours;
 
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  // 1. Header Informasi Toko Kelontong
+                  // 1. Hero Storefront Warung Muttoyah (Foto Asli + Smart Lamongan Display + Keunggulan)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, Color(0xFF0077A8)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.25),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.circle,
-                                            color: Color(0xFF4ADE80), size: 8),
-                                        SizedBox(width: 6),
-                                        Flexible(
-                                          child: Text(
-                                            'Buka • Info Inventaris',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        elevation: 2,
+                        shadowColor: AppColors.primary.withValues(alpha: 0.18),
+                        child: InkWell(
+                          key: const ValueKey('home_store_banner_card'),
+                          onTap: () => _showStoreInfoDialog(context),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                height: 184,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.asset(
+                                      'assets/images/store_front_banner.webp',
+                                      key: const ValueKey(
+                                          'home_store_front_photo'),
+                                      fit: BoxFit.cover,
+                                      alignment: const Alignment(0, -0.15),
+                                      cacheWidth: 900,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              AppColors.primary,
+                                              Color(0xFF006D9C),
+                                            ],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
                                           ),
                                         ),
-                                      ],
+                                      ),
+                                    ),
+                                    // Scrim halus di atas & bawah agar teks putih tetap kontras WCAG AA+
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          stops: const [0.0, 0.42, 0.72, 1.0],
+                                          colors: [
+                                            Colors.black
+                                                .withValues(alpha: 0.42),
+                                            Colors.black
+                                                .withValues(alpha: 0.08),
+                                            const Color(0xFF004F75)
+                                                .withValues(alpha: 0.78),
+                                            const Color(0xFF003D5B)
+                                                .withValues(alpha: 0.94),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(13),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.black
+                                                        .withValues(
+                                                            alpha: 0.48),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            20),
+                                                    border: Border.all(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                              alpha: 0.25),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.circle,
+                                                        color:
+                                                            Color(0xFF4ADE80),
+                                                        size: 8,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Flexible(
+                                                        child: Text(
+                                                          _storeController
+                                                                  .hasSyncedFromServer
+                                                              ? 'Buka · $bannerStoreHours'
+                                                              : 'Buka • Info Inventaris',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.92),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                                child: const Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.storefront_rounded,
+                                                      color: AppColors.primary,
+                                                      size: 13,
+                                                    ),
+                                                    SizedBox(width: 4),
+                                                    Text(
+                                                      'Info Toko',
+                                                      style: TextStyle(
+                                                        color:
+                                                            AppColors.primary,
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            bannerStoreName,
+                                            key: const ValueKey(
+                                                'home_store_banner_name'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -0.3,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Padding(
+                                                padding:
+                                                    EdgeInsets.only(top: 1.5),
+                                                child: Icon(
+                                                  Icons.location_on_rounded,
+                                                  size: 13,
+                                                  color: Color(0xFF7DD3FC),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Expanded(
+                                                child: Text(
+                                                  bannerStoreAddress,
+                                                  key: const ValueKey(
+                                                      'home_store_banner_address'),
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: Colors.white
+                                                        .withValues(
+                                                            alpha: 0.96),
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    height: 1.25,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Strip keunggulan ringkas di bawah foto warung
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border(
+                                    top: BorderSide(
+                                      color: AppColors.border
+                                          .withValues(alpha: 0.7),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.storefront_rounded,
-                                  color: Colors.white,
-                                  size: 26,
+                                child: const Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceAround,
+                                  children: [
+                                    _StoreHighlightBadge(
+                                      icon: Icons.verified_rounded,
+                                      label: 'Stok Real-Time',
+                                    ),
+                                    _StoreHighlightBadge(
+                                      icon: Icons.delivery_dining_rounded,
+                                      label: 'Antar Desa',
+                                    ),
+                                    _StoreHighlightBadge(
+                                      icon: Icons.qr_code_2_rounded,
+                                      label: 'QRIS & VA',
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _storeController.hasSyncedFromServer &&
-                                      _storeController.store.name
-                                          .trim()
-                                          .isNotEmpty
-                                  ? _storeController.store.name.trim()
-                                  : 'Toko Muttayah',
-                              key: const ValueKey('home_store_banner_name'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _storeController.hasSyncedFromServer &&
-                                      _storeController.store.address
-                                          .trim()
-                                          .isNotEmpty
-                                  ? _storeController.store.address.trim()
-                                  : 'Pemilik: Muttayah',
-                              key: const ValueKey('home_store_banner_address'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.95),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Pantau ketersediaan barang dan harga resmi langsung dari rumah.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: 12,
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -826,10 +980,8 @@ class _HomePageState extends State<HomePage> {
           final store = _storeController.store;
           final storeName = store.name.trim().isNotEmpty
               ? store.name.trim()
-              : 'Toko Muttoyah';
-          final storeAddress = store.address.trim().isNotEmpty
-              ? store.address.trim()
-              : 'Alamat toko belum tersedia.';
+              : StoreModel.defaultStoreName;
+          final storeAddress = store.displayAddress;
           final storePhone =
               store.phone.trim().isNotEmpty ? store.phone.trim() : '-';
           final storeHours = store.operatingHours.trim().isNotEmpty
@@ -865,6 +1017,21 @@ class _HomePageState extends State<HomePage> {
                     const LinearProgressIndicator(minHeight: 2),
                     const SizedBox(height: 12),
                   ],
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 140,
+                      child: Image.asset(
+                        'assets/images/store_interior_banner.webp',
+                        key: const ValueKey('store_info_dialog_interior_photo'),
+                        fit: BoxFit.cover,
+                        cacheWidth: 800,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   const Text('Nama Toko:',
                       style: TextStyle(
                           fontSize: 12, color: AppColors.textSecondary)),
@@ -933,6 +1100,41 @@ class _HomePageState extends State<HomePage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _StoreHighlightBadge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _StoreHighlightBadge({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

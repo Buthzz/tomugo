@@ -798,6 +798,9 @@ class CartController extends ChangeNotifier {
     if (updated != null && _lastCreatedOrder?.id == orderId) {
       _lastCreatedOrder = updated;
     }
+    if (updated != null && newStatus == OrderStatus.cancelled) {
+      unawaited(_productController.fetchCatalogProducts(forceRefresh: true));
+    }
     notifyListeners();
     return updated;
   }

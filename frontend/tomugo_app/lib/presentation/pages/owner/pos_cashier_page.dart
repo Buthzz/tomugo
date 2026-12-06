@@ -184,9 +184,14 @@ class _PosCashierPageState extends State<PosCashierPage> {
                   key: const ValueKey('pos_today_sales_refresh_button'),
                   onTap: _posController.isLoadingTransactions
                       ? null
-                      : () => _posController.loadTransactions(
+                      : () {
+                          _posController.loadTransactions(
                             token: AuthController().accessToken,
-                          ),
+                          );
+                          _productController.fetchCatalogProducts(
+                            forceRefresh: true,
+                          );
+                        },
                   borderRadius: BorderRadius.circular(6),
                   child: Padding(
                     padding: const EdgeInsets.all(4),

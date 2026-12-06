@@ -353,7 +353,7 @@ class _AddressFormSheetState extends State<AddressFormSheet> {
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
                             labelText: 'Kode Pos (Opsional)',
-                            hintText: 'Contoh: 69162',
+                            hintText: 'Contoh: 62255',
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),

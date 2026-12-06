@@ -17,10 +17,12 @@ import 'widgets/owner_header.dart';
 /// Halaman Pengelolaan Pesanan Toko bagi Kasir dan Pemilik Toko (TMG-59)
 class StoreOrdersPage extends StatefulWidget {
   final bool showBackButton;
+  final Listenable? refreshTrigger;
 
   const StoreOrdersPage({
     super.key,
     this.showBackButton = false,
+    this.refreshTrigger,
   });
 
   @override
@@ -52,6 +54,7 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
   @override
   void initState() {
     super.initState();
+    widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
     final auth = AuthController();
     if (auth.isAuthenticated &&
         RouteGuard.hasPermission(auth.userRole, '/store-orders')) {
@@ -62,7 +65,27 @@ class _StoreOrdersPageState extends State<StoreOrdersPage> {
   }
 
   @override
+  void didUpdateWidget(covariant StoreOrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      oldWidget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
+      widget.refreshTrigger?.addListener(_onExternalRefreshRequested);
+    }
+  }
+
+  void _onExternalRefreshRequested() {
+    if (!mounted) return;
+    final auth = AuthController();
+    if (auth.isAuthenticated &&
+        RouteGuard.hasPermission(auth.userRole, '/store-orders') &&
+        !_isLoading) {
+      _loadOrders();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.refreshTrigger?.removeListener(_onExternalRefreshRequested);
     _searchController.dispose();
     super.dispose();
   }

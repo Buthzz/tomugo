@@ -2,6 +2,16 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.3 / Backend 1.2.1] - 2026-12-06
+
+### Added
+- Aset foto warung asli terkompresi WebP (`store_front_banner.webp`, `store_interior_banner.webp`) untuk Hero Storefront di Beranda Buyer dan dialog Informasi Toko (`TMG-88`).
+- `StoreModel.displayAddress`: normalisasi tampilan alamat resmi Desa Canditunggal, Kec. Kalitengah, Kab. Lamongan (`62255`) di seluruh UI Buyer, Checkout, Invoice, Profil, Pengaturan Toko, dan Struk POS tanpa mengubah alur perhitungan ongkir backend.
+
+### Changed
+- `OwnerMainScreen`, `StoreOrdersPage`, `ProductListPage`, `PosCashierPage`, dan `CartController`: sinkronisasi otomatis stok, HPP Owner, pesanan masuk antar tab (`refreshTrigger`), refresh katalog saat pembatalan pesanan, dan pull-to-refresh `NestedScrollView` daftar produk (`depth <= 1`).
+- `ProductController` & `ProductRepositoryImpl`: ketahanan timeout upload multipart (45s), normalisasi URL publik R2 via `R2UrlHelper`, serta 1x auto-refresh JWT saat HTTP 401 pada operasi CRUD/upload produk.
+
 ## [2.2.2 / Backend 1.2.1] - 2026-12-02
 
 ### Added
