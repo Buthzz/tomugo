@@ -27,7 +27,7 @@
 | **5. Checkout Form Validation & Auto-Scroll** | `CheckoutPage` tidak memiliki `ScrollController`, `FocusNode`, `GlobalKey` terurut visual, maupun `AutovalidateMode`, sehingga submit invalid dari bawah halaman diam tanpa scroll, fokus, atau umpan balik jelas. | `5f2e5f8` | **PASS** *(7/7 di `tmg_88_checkout_validation_autoscroll_test.dart` + 30/30 regresi checkout)* | **PASS** *(termasuk `tmg_76_shipping_integration_test.dart`)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED)* |
 | **6. Guided Tour pada Dashboard Utama** | Akses `Panduan Penggunaan` sebelumnya hanya ada di Profil/Pengaturan; belum ada kartu kompak di dashboard utama Guest/Buyer, Kasir POS, dan Owner dengan state tunggal `GuidedTourController`. | `6b24910` | **PASS** *(5/5 di `tmg_88_dashboard_guided_tour_test.dart` + 12/12 `role_based_guided_tour_test.dart`)* | **PASS** *(lintas peran, restart, logout, guard transaksi aktif)* | **NOT TESTED** | **PARTIAL** *(Frontend: PASS; Android UAT: NOT TESTED)* |
 
-> **Catatan Bug #9 (Informasi Toko & Alamat Resmi):** Seluruh alamat fallback usang (`Jl. Raya Pertanian No. 12`, `Jl. Raya Kamal No. 15`, `0858-5573-1048`) telah diganti menjadi alamat resmi **`Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan`** (`StoreModel.defaultStoreAddress`), dan `OrderInvoiceDialog` serta `ReceiptDialog` telah disinkronkan ke `StoreController`. Untuk database server produksi (`GET /api/v1/store`), Pemilik Toko cukup menyimpan alamat resmi yang sama melalui `Pengaturan → Informasi Toko`.
+> **Catatan Bug #9 (Informasi Toko & Alamat Resmi):** Seluruh alamat fallback usang (`Jl. Raya Pertanian No. 12`, `Jl. Raya Kamal No. 15`, `0812-3456-7890`) telah diganti menjadi alamat resmi **`Jl. Wijaya Kusuma, Desa Canditunggal, Kecamatan Kalitengah, Kabupaten Lamongan`** (`StoreModel.defaultStoreAddress`), dan `OrderInvoiceDialog` serta `ReceiptDialog` telah disinkronkan ke `StoreController`. Untuk database server produksi (`GET /api/v1/store`), Pemilik Toko cukup menyimpan alamat resmi yang sama melalui `Pengaturan → Informasi Toko`.
 
 ---
 
@@ -120,7 +120,7 @@ Seluruh 409 unit, widget, dan integration test lulus penuh tanpa regresi pada fi
 - `flutter build apk --release --dart-define-from-file=.env`: PASS (`build/app/outputs/flutter-apk/app-release.apk`, `60.04 MB`)
 - Manual Android UAT: Belum dijalankan (tidak ada perangkat/emulator Android terhubung pada sesi QA)
 
-### Backend Dependencies (PIC: @Buthzz)
+### Backend Dependencies (PIC: @hexfjr)
 Lihat detail lengkap di `docs/ui-ux/tmg-88-backend-handoff.md`:
 - **BE-01 (Critical Blocker)**: Jalankan migrasi DB `000012` (`products.image_path`) pada `api-tomugo.zenx.my.id` & bedakan error DB `500` vs `sql.ErrNoRows` `404` pada `order_service.go:98-101`.
 - **BE-02 / BE-03 / BE-04 / BE-05**: Proteksi email Owner pada `POST /api/v1/cashiers`, kembalikan `"data": []` pada `GET /api/v1/cashiers`, HTTP `409` duplikasi email pada `PUT /api/v1/cashiers/:id`, serta pembersihan record seed `mock-google-kasir`.

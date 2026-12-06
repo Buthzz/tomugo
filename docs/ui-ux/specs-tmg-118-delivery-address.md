@@ -207,7 +207,7 @@ flowchart TD
        - Teks: `"Buka Setiap Hari: 07.00 – 21.00 WIB"` (Medium 13 sp, `#0F172A`).
      - Baris 4 (Kontak Toko):
        - Ikon: `Icons.phone_outlined` (18 dp, `#019FDE`).
-       - Teks: `"0858-5573-1048"` (Medium 13 sp, `#334155`).
+       - Teks: `"0812-3456-7890"` (Medium 13 sp, `#334155`).
   4. **Kartu Panduan Pengambilan Pesanan (Step-by-Step Guide)**:
      - Container: border 1 dp `#E2E8F0`, latar `#FFFFFF`, radius 16 dp, padding 16 dp.
      - Judul: `"Panduan Pengambilan di Toko"` (SemiBold 14 sp, `#0F172A`).
@@ -235,7 +235,7 @@ flowchart TD
 | | 📍 Jl. Raya Kamal No. 15, Desa Kamal,             | |
 | |    Kec. Kamal, Kab. Bangkalan, Madura 69162       | |
 | | 🕒 Buka Setiap Hari: 07.00 – 21.00 WIB            | |
-| | 📞 0858-5573-1048                                 | |
+| | 📞 0812-3456-7890                                 | |
 | +---------------------------------------------------+ |
 |                                                       |
 | +---------------------------------------------------+ |

@@ -78,7 +78,7 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 - **test(buyer)**: Otomasi pengujian unit & widget Flutter Keranjang Belanja & Checkout (`TMG-56` / `TMG-57` / `TMG-54`).
   - **Suite Pengujian Unit Flutter**: Unit test cases pada `test/unit/cart_controller_test.dart` dan `test/unit/address_controller_test.dart` menguji seluruh invariant logika belanja tanpa network call eksternal.
   - **Suite Pengujian Widget Flutter**: Widget test cases pada `test/widget/buyer_cart_checkout_test.dart` dan `test/widget/delivery_address_payment_test.dart` memvalidasi rendering keranjang, interaksi tombol, modal alamat, metode pembayaran, empty state, dan alur checkout.
-  - **Hasil Pengujian**: Seluruh pengujian Flutter lulus 100% (**178/178 tests PASS**). Integrasi backend live ditandai **BLOCKED** secara transparan menunggu penyelesaian backend handler `TMG-55` (`@Buthzz`).
+  - **Hasil Pengujian**: Seluruh pengujian Flutter lulus 100% (**178/178 tests PASS**). Integrasi backend live ditandai **BLOCKED** secara transparan menunggu penyelesaian backend handler `TMG-55` (`@hexfjr`).
 - **docs(ui-ux)**: Spesifikasi Desain Figma Alur Pemesanan Online (`TMG-118`).
   - Penyusunan dokumen spesifikasi frame desain, token desain Material Design 3, komponen, spacing, dan palet warna di `docs/ui-ux/` serta pencatatan tautan Figma di `docs/ui-ux/figma-links.md`.
 - **feat(pos)**: Tambah pilihan tampilan produk Grid (2 kolom) & List dan integrasi foto katalog pada POS Kasir (`TMG-38` / `TMG-20` / `TMG-23`).

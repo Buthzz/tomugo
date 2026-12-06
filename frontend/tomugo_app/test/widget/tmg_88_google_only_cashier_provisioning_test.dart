@@ -36,7 +36,7 @@ void main() {
     id: '00000000-0000-0000-0000-000000000001',
     name: 'Muttayah Pemilik',
     email: 'owner@tomugo.id',
-    phoneNumber: '085855731048',
+    phoneNumber: '081234567890',
     role: UserRole.owner,
     authProvider: AuthProvider.google,
     isProfileComplete: true,

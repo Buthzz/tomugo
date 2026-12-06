@@ -11,7 +11,7 @@
 - **Versi Dokumen**: 3.0.0-draft (Sprint 4: Kelengkapan Bab 5–6 & Appendix A–C - TMG-70)
 - **Tanggal Rilis Dokumen**: 28 November 2026
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
-- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
+- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **UI/UX Designer & Frontend Engineer**: Zakaria Mujur Prasetyo (`@jek`)
 - **Scrum Master**: Rafli Khiyanuran B (`@raflikhiyanuran`)
 - **Organisasi / Mitra**: Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah

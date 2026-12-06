@@ -3,7 +3,7 @@
 - **Kode Tiket Jira**: `TMG-112` (*[Spike] Pilih API ongkos kirim sandbox + akun sandbox*)
 - **Parent Epic**: `TMG-7` (*Pengiriman*)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
-- **Kolaborator Backend**: Muhammad Fajar Nugroho (`@Buthzz`)
+- **Kolaborator Backend**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **Status Spike**: Selesai / Rekomendasi Terverifikasi (*Resolved*)
 - **Tanggal Evaluasi**: 13 November 2026 (Sprint 2 / Persiapan Sprint 4)
 

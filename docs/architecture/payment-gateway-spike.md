@@ -3,7 +3,7 @@
 - **Kode Tiket Jira**: `TMG-111` (*[Spike] Pilih API pembayaran sandbox + akun sandbox + panggilan pertama*)
 - **Parent Epic**: `TMG-6` (*Pembayaran*)
 - **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt`)
-- **Kolaborator Backend**: Muhammad Fajar Nugroho (`@Buthzz`)
+- **Kolaborator Backend**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **Status Spike**: Selesai / Rekomendasi Terverifikasi (*Resolved*)
 - **Tanggal Evaluasi**: 11 November 2026 (Sprint 2)
 
@@ -124,6 +124,6 @@ DUITKU_CALLBACK_URL="http://localhost:8080/api/v1/payments/duitku/callback"
 ---
 
 ## 6. Tindak Lanjut Implementasi (Sprint 3)
-1. **Backend**: Fajar (`@Buthzz`) dan Syadat (`@syadtt`) akan membuat adapter package `backend/internal/infrastructure/payment/duitku` pada Sprint 3.
+1. **Backend**: Fajar (`@hexfjr`) dan Syadat (`@syadtt`) akan membuat adapter package `backend/internal/infrastructure/payment/duitku` pada Sprint 3.
 2. **Frontend**: Zakaria (`@ZekkCode`) akan mengintegrasikan tampilan QRIS modal dan copy Virtual Account di layar pembayaran aplikasi Flutter.
 3. **Dokumentasi SRS**: Hasil spike ini diintegrasikan ke **SRS Bab 1.4 (Referensi [6])** dan **Bab 3.2.4 (*Software Interfaces: Payment Gateway*)**.

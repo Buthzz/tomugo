@@ -3,7 +3,7 @@
 Dokumen ini memuat rancangan Alur Data (**Data Flow Diagram / DFD**) untuk aplikasi **TOMUGO (Toko Muttoyah Go)** yang memetakan pertukaran data antara entitas eksternal, proses bisnis, dan penyimpanan data terpusat PostgreSQL v18.
 
 - **Penanggung Jawab (System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
-- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
+- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed)**
 
 ---

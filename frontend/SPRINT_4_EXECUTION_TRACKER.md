@@ -203,7 +203,7 @@
 - **GitHub CLI / PR Access:** Diperlukan `gh auth login` / `GH_TOKEN` untuk memeriksa PR existing pada branch `fix/TMG-18-relokasi-mockup-login-settings` -> `develop`, memperbarui judul/body PR agar menyertakan kode `TMG-*` yang relevan, dan mengawasi checks CI.
 - **Android Google Sign-In Live (`TMG-18`):** Membutuhkan perangkat Android dengan Google Play Services / akun Google aktif serta kecocokan SHA-1 keystore (debug/release) di Google Cloud Console agar OAuth `POST /api/v1/auth/google` dapat diuji end-to-end tanpa error `ApiException: 10` / SHA-1.
 - **Backend Dependency (`TMG-74` — `BLOCKED`):** Endpoint `POST /api/v1/shipping/rates` & webhook Biteship belum tersedia pada `backend/internal/handler/http/v1/router.go` dan mengembalikan **`HTTP 404`** pada server `https://api-tomugo.zenx.my.id/api/v1/shipping/rates`. Frontend (`TMG-75`) tetap patuh kontrak `POST /api/v1/orders` (`order_service.go`) & `GET /api/v1/store` dan menyertakan adapter `ShippingRepositoryImpl` yang tinggal diaktifkan saat `TMG-74` siap.
-- **Backend Dependency Lainnya:** Agregasi laporan, presigned R2, atau verifikasi pembayaran fallback harus disediakan backend Go (`@Buthzz`) di `router.go` & server `api-tomugo.zenx.my.id`.
+- **Backend Dependency Lainnya:** Agregasi laporan, presigned R2, atau verifikasi pembayaran fallback harus disediakan backend Go (`@hexfjr`) di `router.go` & server `api-tomugo.zenx.my.id`.
 
 ### Status Testing Saat Ini (Observasi Langsung `TMG-18`, `TMG-88`, `TMG-75`, `TMG-76`, `TMG-135`, `TMG-82`, `TMG-130`, & `TMG-132`)
 - Placeholder `expect(true, isTrue)`: **`ZERO_PLACEHOLDERS`** di seluruh `test/`.
@@ -271,7 +271,7 @@
 3. **Penyimpanan Token Sesi:** `pubspec.yaml` & dokumen arsitektur saat ini memakai `shared_preferences: ^2.5.6` (tanpa `flutter_secure_storage`), dan `AuthLocalDataSource` memisahkan token di memori/session keys serta memvalidasi ulang integritas user & `isActive` fail-closed. Migrasi token refresh ke `flutter_secure_storage` disarankan jika paket native Keystore disetujui pada proyek.
 4. **Audit Read-Only Backend Auth (`backend/internal/service/auth_service.go`, Tidak Dimodifikasi):**
    - L47–74: `verifyGoogleIDToken` menerima prefix `mock-google-*` tanpa pembatasan `APP_ENV`.
-   - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `mfajarninforutm`, `zakaria`, `kasir@`).
+   - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `OWNER_EMAILS`, `kasir@`).
    - L94–103: verifikasi live `oauth2.googleapis.com/tokeninfo` belum memeriksa `EmailVerified == "true"`.
 
 ### Matriks Verifikasi Transisi & Loading Pergantian Peran (`TMG-18` — Prompt 03)

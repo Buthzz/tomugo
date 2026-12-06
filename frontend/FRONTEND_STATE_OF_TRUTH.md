@@ -333,7 +333,7 @@ Seluruh perubahan frontend terbaru dikonsolidasikan ke satu branch **`fix/TMG-18
 4. **Grafik Laporan Penjualan Owner (`specs-owner-sales-analytics.md` — menunggu nomor tiket Jira resmi)**:
    - `OwnerReportPage` menampilkan 3 grafik `fl_chart` (`RevenueTrendLineChartCard`, `TransactionCountBarChartCard`, `TopProductsBarChartCard`) dari data API nyata (`transactions`, `orders/store`, `products`).
    - `SalesReportRepositoryImpl` mempaginasi daftar HPP produk (`_maxProductPages: 10`) dan menandai `SalesReportSummary.isTruncated` saat batas halaman klien atau batas hidrasi detail pesanan (`40`) tercapai agar `OwnerReportPage` menampilkan banner **Data parsial** secara transparan (sambil menunggu endpoint server `GET /api/v1/reports/sales`).
-5. **P0 Blocker Backend (Di Luar Scope Frontend — Hanya Dilaporkan untuk `@Buthzz`)**:
+5. **P0 Blocker Backend (Di Luar Scope Frontend — Hanya Dilaporkan untuk `@hexfjr`)**:
    - `backend/internal/service/auth_service.go` masih menerima prefix token `mock-google-` tanpa guard `APP_ENV` serta aturan role berbasis substring email pada backend; tim backend wajib menindaklanjuti di PR backend terpisah.
    - Quality Gates terverifikasi penuh pasca-konsolidasi: **241/241 tests lulus**, `0` analyzer issues, `0` format diffs (`173` berkas), cakupan **`7869 / 10780` baris (`73%`)**, dan `app-release.apk` (`59.4MB`) ter-build sukses.
 

@@ -41,6 +41,6 @@
 
 ## 3. Catatan Penting untuk Tim (Tidak Ada Perubahan ke `backend/`)
 
-1. **P0 Security Blocker di Backend (`@Buthzz`)**: `backend/internal/service/auth_service.go` masih mengizinkan token `mock-google-*` tanpa pembatasan `APP_ENV` serta pemetaan role berbasis substring email. Wajib diperbaiki oleh tim backend agar selaras dengan penghapusan stub di klien.
-2. **Kebutuhan Endpoint Agregasi Laporan (`@Buthzz` / `@syadtt`)**: Frontend saat ini mempaginasi `/transactions`, `/orders/store`, dan `/products`, serta menampilkan banner **Data parsial** bila batas halaman klien tercapai. Tim backend disarankan menyediakan `GET /api/v1/reports/sales`.
+1. **P0 Security Blocker di Backend (`@hexfjr`)**: `backend/internal/service/auth_service.go` masih mengizinkan token `mock-google-*` tanpa pembatasan `APP_ENV` serta pemetaan role berbasis substring email. Wajib diperbaiki oleh tim backend agar selaras dengan penghapusan stub di klien.
+2. **Kebutuhan Endpoint Agregasi Laporan (`@hexfjr` / `@syadtt`)**: Frontend saat ini mempaginasi `/transactions`, `/orders/store`, dan `/products`, serta menampilkan banner **Data parsial** bila batas halaman klien tercapai. Tim backend disarankan menyediakan `GET /api/v1/reports/sales`.
 3. **Penetapan Tiket Jira**: *Buyer Cart Snackbar + Role-Based Guided Tour* dan *Grafik Laporan Penjualan Owner* belum terikat pada kode `TMG-*` resmi dan perlu dibuatkan/dikaitkan tiket Jira oleh Scrum Master/PO sebelum atau saat review PR.

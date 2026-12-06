@@ -2,7 +2,7 @@
 ## For TOMUGO (Toko Muttoyah Go)
 
 Version 4.0 (Sprint 4 — Diselaraskan dengan Markdown SRS Template `jam01/SRS-Template`, IEEE Std 830-1998 & ISO/IEC/IEEE 29148)  
-Prepared by Aslih Maulana Syadat (`@syadtt`), Muhammad Fajar Nugroho (`@Buthzz`), Zakaria Mujur Prasetyo (`@ZekkCode`), Rafli Khiyanuran B (`@RafliKhiyanuranB`)  
+Prepared by Aslih Maulana Syadat (`@syadtt`), Muhammad Fajar Nugroho (`@hexfjr`), Zakaria Mujur Prasetyo (`@ZekkCode`), Rafli Khiyanuran B (`@RafliKhiyanuranB`)  
 Program Studi Informatika, Universitas Trunojoyo Madura & Toko Muttoyah  
 2026-12-01
 
@@ -571,7 +571,7 @@ Seluruh kebutuhan pada bagian ini ditulis menggunakan kata kunci normatif **shal
 - Kelayakan integrasi kritis telah dibuktikan lebih awal melalui dua dokumen *spike*: evaluasi sandbox *payment gateway* Duitku ([`payment-gateway-spike.md`](./payment-gateway-spike.md), `TMG-111`) dan evaluasi agregator tarif ongkos kirim Biteship ([`shipping-rates-spike.md`](./shipping-rates-spike.md), `TMG-112`).
 
 #### 3.5.10 Change Management
-- Perubahan perubahan kode wajib melalui *branch* berawalan tiket Jira (`TMG-xx`), *Pull Request* dari `Buthzz` / pengembang ke `develop` yang lolos seluruh CI checks serta review/approval pemilik area (`hexfjr`), sedangkan rilis produksi `v1.0.0` dipromosikan melalui PR `develop -> main` dengan tag SemVer.
+- Perubahan perubahan kode wajib melalui *branch* berawalan tiket Jira (`TMG-xx`), *Pull Request* dari `hexfjr` / pengembang ke `develop` yang lolos seluruh CI checks serta review/approval pemilik area (`hexfjr`), sedangkan rilis produksi `v1.0.0` dipromosikan melalui PR `develop -> main` dengan tag SemVer.
 
 #### 3.5.11 Logical Database Requirements
 
@@ -1042,7 +1042,7 @@ Setiap anggota memiliki peran utama yang terdokumentasi di papan Jira `TMG` dan 
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **Aslih Maulana Syadat** | `@syadtt` | Product Owner & System Analyst (penghubung mitra UMKM, prioritas *backlog*, penyusunan Laporan SRS IEEE) | Backend Secondary & Riset API |
 | **2** | **Rafli Khiyanuran B** | `@RafliKhiyanuranB` | Scrum Master / Project Manager & DevOps (fasilitator *planning*, *stand-up*, *review*, *retrospektif*, papan Jira) | Frontend Secondary |
-| **3** | **Muhammad Fajar Nugroho** | `@Buthzz` | Backend & Database Engineer (PostgreSQL v18, Golang Gin, Duitku/Biteship, R2 Storage) & Backend QA | Integrasi CI/CD & Regresi End-to-End |
+| **3** | **Muhammad Fajar Nugroho** | `@hexfjr` | Backend & Database Engineer (PostgreSQL v18, Golang Gin, Duitku/Biteship, R2 Storage) & Backend QA | Integrasi CI/CD & Regresi End-to-End |
 | **4** | **Zakaria Mujur Prasetyo** | `@ZekkCode` | UI/UX Designer (Figma Dev Mode) & Frontend Engineer (Flutter Clean Architecture) & Frontend QA | Penyusunan Skrip UAT & Media Visual |
 
 #### D.2 Product Backlog & Manajemen Sprint (Pekan 9 – Pekan 15)
@@ -1100,7 +1100,7 @@ Tabel berikut disusun mengikuti format **Tabel 12 Panduan Proyek PPL** (seluruh 
 #### Sign-Off Dokumen Kebutuhan
 - **Product Owner & System Analyst**: Aslih Maulana Syadat (`@syadtt`)
 - **Project Manager / Scrum Master / DevOps**: Rafli Khiyanuran B (`@RafliKhiyanuranB`)
-- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@Buthzz`)
+- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **UI/UX & Frontend Engineer**: Zakaria Mujur Prasetyo (`@ZekkCode`)
 - **Pembaruan Terakhir**: 1 Desember 2026 (Versi 4.2 — Diselaraskan dengan Panduan Proyek PPL & Template IEEE `jam01/SRS-Template`)
 - **Status Dokumen**: **FINAL REVIEW SPRINT 4 (Siap Dikumpulkan & Dilengkapi Tautan YouTube/Screenshot Slide Presentasi)**

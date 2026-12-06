@@ -148,7 +148,7 @@ class ShippingCheckoutController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // BACKEND TODO (Fajar / @Buthzz) [BE-07]:
+      // BACKEND TODO (Fajar / @hexfjr) [BE-07]:
       // `backend/internal/domain/entity/shipping.go:10,54-66` masih hardcoded
       // DefaultOriginPostalCode = "69112" & IsInStoreVillage ("telang").
       // Perlu diperbarui ke alamat resmi toko (Desa Canditunggal, Kec. Kalitengah,

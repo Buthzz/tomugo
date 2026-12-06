@@ -215,14 +215,14 @@ func TestUserService_CashierCRUD(t *testing.T) {
 	ownerID := uuid.New()
 	repo.users[ownerID] = &entity.User{
 		ID:       ownerID,
-		Email:    "mfajarninforutm@gmail.com",
-		Name:     "Fajar Owner",
+		Email:    "owner@tomugo.com",
+		Name:     "Owner Toko",
 		Role:     entity.RolePemilik,
 		IsActive: true,
 	}
 	if _, err := userService.CreateCashier(ctx, request.CreateCashierRequest{
 		Name:  "Coba Demote Owner",
-		Email: "mfajarninforutm@gmail.com",
+		Email: "owner@tomugo.com",
 		Phone: "081234567890",
 	}); err == nil {
 		t.Fatalf("CreateCashier seharusnya menolak email milik Pemilik Toko")

@@ -34,7 +34,7 @@ Sesuaikan kolom formulir sebagai berikut:
 - **Sync Name**: `tomugo-backend` (atau nama penanda bebas)
 - **Target Type**: `Project`
 - **Project**: `Create a new project` (atau sambungkan ke project tomugo yang sudah ada)
-- **Git Repository**: Pilih repositori GitHub `hexfjr/tomugo` (atau `Buthzz/tomugo`)
+- **Git Repository**: Pilih repositori GitHub `hexfjr/tomugo` 
 - **Branch**: `main` (untuk versi rilis stabil `v0.1.0`) atau `develop`
 - **Compose File Path**: `docker-compose.yml`
 - **Auto Sync**: Aktifkan (ON), misalnya interval setiap `5` menit
@@ -100,11 +100,11 @@ GOOGLE_ANDROID_CLIENT_ID=592491258182-fugvvhcl90obphnsgf6q8q381mbb9ot1.apps.goog
 OWNER_EMAILS=owner@example.com
 
 # Cloudflare R2 Storage (S3-Compatible Object Storage with Auto-WebP Conversion)
-R2_ACCOUNT_ID=e2f5dd1d88ee4e696a9ecf75e007051d
+R2_ACCOUNT_ID=your-cloudflare-account-id
 R2_ACCESS_KEY_ID=your-r2-access-key-id
 R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
 R2_BUCKET_NAME=tomugo-storage
-R2_ENDPOINT=https://e2f5dd1d88ee4e696a9ecf75e007051d.r2.cloudflarestorage.com
+R2_ENDPOINT=https://your-cloudflare-account-id.r2.cloudflarestorage.com
 R2_PUBLIC_URL=https://r2-tomugo.zenx.my.id
 
 # Payment Gateway (Duitku Sandbox - ADR-006)

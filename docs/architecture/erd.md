@@ -5,7 +5,7 @@ Dokumen ini memuat perancangan skema basis data relasional terpusat (**PostgreSQ
 - **Kode Tiket Jira**: `TMG-11` (Desain / Rancangan Basis Data Terpusat Toko), `TMG-14` (Pengujian Basis Data), `TMG-80` (Skema Relasional POS & Ecommerce)
 - **User Story Induk**: `TMG-10` ([TMG-14] Data toko tersimpan terpusat dalam satu basis data)
 - **Penanggung Jawab (PIC / System Analyst)**: Aslih Maulana Syadat (`@syadtt`)
-- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@mfajarninforutm`)
+- **Backend & Database Engineer**: Muhammad Fajar Nugroho (`@hexfjr`)
 - **Status Siklus Sprint**: **Sprint 1 & Sprint 2 TELAH SELESAI (100% Done & Closed)**
 
 > [!IMPORTANT]

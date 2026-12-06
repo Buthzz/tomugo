@@ -695,7 +695,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  // TODO(TMG-88) - Backend handoff: @Buthzz (PIC: Muhammad Fajar Nugroho).
+  // TODO(TMG-88) - Backend handoff: @hexfjr (PIC: Muhammad Fajar Nugroho).
   // Expected: GET /api/v1/cashiers returns `"data": []` (empty JSON array) when no cashier exists.
   // Actual: backend/internal/service/user_service.go:72 declares nil slice `var res []*response.UserResponse`
   // which serializes as `"data": null`. Frontend treats `data == null` as `[]` until fixed on backend.
@@ -737,7 +737,7 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
-  // TODO(TMG-88) - Backend handoff: @Buthzz (PIC: Muhammad Fajar Nugroho).
+  // TODO(TMG-88) - Backend handoff: @hexfjr (PIC: Muhammad Fajar Nugroho).
   // Kontrak Google-only terkonfirmasi: `CreateCashierRequest` (`cashier_request.go:5-9`) hanya
   // menerima `{name, email, phone}` tanpa password dan `UpsertFromGoogle` memetakan `google_id`
   // saat pemilik akun login Google. Namun mohon tindak lanjuti dua edge case backend:

@@ -87,6 +87,6 @@ flowchart TD
 
 ## 4. Tools Kolaborasi & Manajemen Proyek
 
-* **GitHub**: Repositori monorepo (`https://github.com/hexfjr/tomugo` & mirror `Buthzz/tomugo`), branch protection rules, code review, dan CI/CD automation via GitHub Actions.
+* **GitHub**: Repositori monorepo (`https://github.com/hexfjr/tomugo` & mirror `hexfjr/tomugo`), branch protection rules, code review, dan CI/CD automation via GitHub Actions.
 * **Jira Cloud**: Scrum board proyek `TOMUGO` (Key: `TMG`), sprint backlog, pelacakan tiket per user story / subtask, dan integrasi dengan commit/PR.
 * **Slack**: Notifikasi real-time dari GitHub Actions (PR alerts, CI status, deployment) dan kanal koordinasi tim.

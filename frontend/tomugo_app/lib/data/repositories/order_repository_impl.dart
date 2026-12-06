@@ -38,7 +38,7 @@ class OrderRepositoryImpl implements OrderRepository {
     return headers;
   }
 
-  // TODO(BACKEND - Fajar / @Buthzz) [TMG-88]:
+  // TODO(BACKEND - Fajar / @hexfjr) [TMG-88]:
   // Migrasi DB 000012 (products.image_path) sudah dijalankan via PR #113 sehingga
   // GET /api/v1/catalog/00000000-0000-0000-0000-000000000068 kini mengembalikan HTTP 200 OK.
   // Tindak lanjut tersisa di backend: `backend/internal/service/order_service.go:98-101`

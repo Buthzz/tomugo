@@ -59,7 +59,7 @@ class PosController extends ChangeNotifier {
 
   int get todayTransactionCount => todayTransactions.length;
 
-  // BACKEND TODO (Fajar / @Buthzz) [BE-08]:
+  // BACKEND TODO (Fajar / @hexfjr) [BE-08]:
   // `GET /api/v1/transactions` (`transaction_repo.go:294-315`) saat ini belum
   // menyertakan array `items` atau `total_items_count` pada daftar transaksi,
   // dan belum tersedia endpoint ringkasan harian khusus Kasir

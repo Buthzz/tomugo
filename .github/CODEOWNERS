@@ -17,13 +17,13 @@
 # - Rafli Khiyanuran B (@RafliKhiyanuranB): Scrum Master, Catatan Sprint (Secondary: Frontend)
 # - Aslih Maulana Syadat (@syadtt): Product Owner, System Analyst (Secondary: Backend)
 # - Zakaria Mujur Prasetyo (@ZekkCode): UI/UX Designer, Frontend Engineer (QA Frontend)
-# - Muhammad Fajar Nugroho (@Buthzz): Backend Engineer, Database (QA Backend)
+# - Muhammad Fajar Nugroho (@hexfjr): Backend Engineer, Database (QA Backend)
 
 # Default untuk berkas yang tidak cocok dengan aturan lain (maintainer repo)
-* @Buthzz @RafliKhiyanuranB
+* @hexfjr @RafliKhiyanuranB
 
 # Backend, Database, & Pengujian Backend (Utama: Fajar, Pendukung: Syadat)
-/backend/ @Buthzz @syadtt
+/backend/ @hexfjr @syadtt
 
 # Frontend Flutter, Tema, & Pengujian Frontend (Utama: Zakaria, Pendukung: Rafli)
 /frontend/ @ZekkCode @RafliKhiyanuranB
@@ -35,19 +35,19 @@
 /docs/sprint/ @RafliKhiyanuranB @syadtt
 
 # Analisis Sistem, Kebutuhan (SRS), & Spesifikasi API (Utama: Syadat, Pendukung: Fajar)
-/docs/architecture/ @syadtt @Buthzz
-/docs/api/ @syadtt @Buthzz
+/docs/architecture/ @syadtt @hexfjr
+/docs/api/ @syadtt @hexfjr
 
 # Pengujian & Quality Assurance (Zakaria: Frontend, Fajar: Backend)
-/docs/qa/ @ZekkCode @Buthzz
+/docs/qa/ @ZekkCode @hexfjr
 
 # Dokumentasi Umum & Materi Iklan (Semua Anggota)
-/docs/ads/ @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
-/README.md @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
-/CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @Buthzz
+/docs/ads/ @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
+/README.md @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
+/CONTRIBUTING.md @RafliKhiyanuranB @syadtt @ZekkCode @hexfjr
 
 # Infrastruktur, Docker, & Otomasi CI/CD (Utama: Fajar, Pendukung: Rafli)
-/docker-compose*.yml @Buthzz @RafliKhiyanuranB
-/Makefile @Buthzz @RafliKhiyanuranB
-/scripts/ @Buthzz @RafliKhiyanuranB
-/.github/ @RafliKhiyanuranB @Buthzz
+/docker-compose*.yml @hexfjr @RafliKhiyanuranB
+/Makefile @hexfjr @RafliKhiyanuranB
+/scripts/ @hexfjr @RafliKhiyanuranB
+/.github/ @RafliKhiyanuranB @hexfjr

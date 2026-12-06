@@ -2,12 +2,21 @@
 package v1
 
 import (
+	"html"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
+
+func supportEmail() string {
+	if val := strings.TrimSpace(os.Getenv("SUPPORT_EMAIL")); val != "" {
+		return val
+	}
+	return "support@tomugo.com"
+}
 
 // DocsHandler melayani spesifikasi OpenAPI dan tampilan Scalar API Reference.
 type DocsHandler struct{}
@@ -63,7 +72,7 @@ func (h *DocsHandler) ServeHome(c *gin.Context) {
 		<ul>
 			<li>API Server Produksi: <code>https://api-tomugo.zenx.my.id</code></li>
 			<li>Dokumentasi Interaktif API: <a href="/docs">/docs</a></li>
-			<li>Kontak Dukungan: <a href="mailto:mfajarninforutm@gmail.com">mfajarninforutm@gmail.com</a></li>
+			<li>Kontak Dukungan: <a href="mailto:`+html.EscapeString(supportEmail())+`">`+html.EscapeString(supportEmail())+`</a></li>
 		</ul>`,
 	)
 }
@@ -82,7 +91,7 @@ func (h *DocsHandler) ServePrivacy(c *gin.Context) {
 			<li>TOMUGO tidak menjual atau membagikan data pribadi pengguna kepada pihak ketiga di luar mitra pembayaran (Duitku) dan pengiriman (Biteship) yang diperlukan saat transaksi.</li>
 		</ul>
 		<h2>Permintaan Hapus Data</h2>
-		<p>Hubungi pengelola di <a href="mailto:mfajarninforutm@gmail.com">mfajarninforutm@gmail.com</a>.</p>`,
+		<p>Hubungi pengelola di <a href="mailto:`+html.EscapeString(supportEmail())+`">`+html.EscapeString(supportEmail())+`</a>.</p>`,
 	)
 }
 

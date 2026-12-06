@@ -3,8 +3,8 @@
 - **Kode Tiket Jira**: `TMG-63` (*Desain / Rancangan - Payment Gateway & Verifikasi Otomatis*)
 - **Parent Story**: `TMG-62` (*Pembayaran online terverifikasi otomatis*)
 - **Relasi Modul Pesanan**: `TMG-58` (*Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
-- **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `24-166 Aslih Maulana Syadat`)
-- **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@Buthzz` / `24-103 MUHAMMAD FAJAR NUGROHO`)
+- **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `Aslih Maulana Syadat`)
+- **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@hexfjr` / `Muhammad Fajar Nugroho`)
 - **Penyedia Gateway Terpilih**: Duitku Sandbox API v2 (Berdasarkan Spike `TMG-111` & `ADR-006`)
 - **Status Dokumen**: Disetujui untuk Implementasi (*Approved for Implementation*)
 
@@ -238,5 +238,5 @@ Kedua belah pihak (Backend TOMUGO dan Gateway Duitku) memverifikasi nilai hash M
 | Peran | Nama Anggota | Status Tinjauan | Catatan Penyelarasan |
 | :--- | :--- | :---: | :--- |
 | **System Analyst / PO** | Aslih Maulana Syadat (`@syadtt`) | **Penyusun (Done)** | Dokumen perancangan komprehensif selesai disusun. |
-| **Backend Lead / QA** | Muhammad Fajar Nugroho (`@Buthzz`) | **Disetujui (Approved)** | Selaras dengan integrasi `duitku_client.go` (`TMG-64`, `TMG-120`) dan siap dipakai acuan implementasi API pesanan `TMG-59`. |
+| **Backend Lead / QA** | Muhammad Fajar Nugroho (`@hexfjr`) | **Disetujui (Approved)** | Selaras dengan integrasi `duitku_client.go` (`TMG-64`, `TMG-120`) dan siap dipakai acuan implementasi API pesanan `TMG-59`. |
 | **Frontend Lead** | Zakaria Mujur Prasetyo (`@ZekkCode`) | **Disetujui (Approved)** | Label status dan transisi antarmuka Flutter pada `order_model.dart` telah konsisten. |
