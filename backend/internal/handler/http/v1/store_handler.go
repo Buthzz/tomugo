@@ -98,7 +98,11 @@ func (h *StoreHandler) UploadLogo(c *gin.Context) {
 	logoURL := fmt.Sprintf("https://r2-tomugo.zenx.my.id/%s", key)
 	if h.storageService != nil {
 		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
-		if err == nil && uploadedURL != "" {
+		if err != nil {
+			response.InternalServerError(c, "gagal mengunggah foto logo toko ke Cloudflare R2")
+			return
+		}
+		if uploadedURL != "" {
 			logoURL = uploadedURL
 		}
 	}

@@ -11,7 +11,7 @@ import (
 	"tomugo/backend/internal/pkg/response"
 )
 
-const defaultServiceVersion = "1.2.2"
+const defaultServiceVersion = "1.2.3"
 
 // HealthHandler menangani pengecekan status server dan database.
 type HealthHandler struct {

@@ -3,6 +3,8 @@ package service
 
 import (
 	"context"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,10 +67,16 @@ func (s *productService) CreateProduct(
 		category = "Sembako"
 	}
 
+	cleanImageURL := strings.TrimSpace(req.ImageURL)
+	if err := validateProductImageURL(cleanImageURL); err != nil {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, err.Error())
+	}
+
 	product := &entity.Product{
 		Name:        req.Name,
 		Description: req.Description,
-		ImageURL:    req.ImageURL,
+		ImageURL:    cleanImageURL,
+		ImagePath:   entity.NormalizeObjectKey(cleanImageURL, s.cdnBaseURL),
 		Category:    category,
 		SellPrice:   req.SellPrice,
 		BuyPrice:    req.BuyPrice,
@@ -133,9 +141,15 @@ func (s *productService) UpdateProduct(
 		return nil, appErrors.NotFound(appErrors.ErrCodeProductNotFound, "produk tidak ditemukan")
 	}
 
+	cleanImageURL := strings.TrimSpace(req.ImageURL)
+	if err := validateProductImageURL(cleanImageURL); err != nil {
+		return nil, appErrors.BadRequest(appErrors.ErrCodeValidationFailed, err.Error())
+	}
+
 	product.Name = req.Name
 	product.Description = req.Description
-	product.ImageURL = req.ImageURL
+	product.ImageURL = cleanImageURL
+	product.ImagePath = entity.NormalizeObjectKey(cleanImageURL, s.cdnBaseURL)
 	if req.Category != "" {
 		product.Category = req.Category
 	}
@@ -262,4 +276,18 @@ func (s *productService) ListCatalog(ctx context.Context, filter repository.Prod
 		Items:      items,
 		Pagination: pagination,
 	}, nil
+}
+
+func validateProductImageURL(raw string) error {
+	if raw == "" {
+		return nil
+	}
+	if strings.HasPrefix(raw, "products/") || strings.HasPrefix(raw, "assets/") {
+		return nil
+	}
+	parsed, err := url.ParseRequestURI(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return appErrors.BadRequest(appErrors.ErrCodeValidationFailed, "format image_url tidak valid (gunakan URL http(s) atau path produk yang valid)")
+	}
+	return nil
 }

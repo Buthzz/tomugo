@@ -176,8 +176,9 @@ class ProductController extends ChangeNotifier {
 
   /// Menyegarkan detail satu produk dari backend API agar data terbaru (termasuk image_url) selalu sinkron.
   Future<ProductModel?> refreshProductById(String id) async {
-    final token = AuthController().accessToken;
-    final remote = await _repository.getProductById(id, token: token);
+    final remote = await _runWithFreshToken(
+      (token) => _repository.getProductById(id, token: token),
+    );
     if (remote != null) {
       final idx = _products.indexWhere((p) => p.id == id);
       if (idx != -1) {
@@ -257,6 +258,7 @@ class ProductController extends ChangeNotifier {
     final hasSession = token != null && token.trim().isNotEmpty;
     final idx = _products.indexWhere((p) => p.id == id);
     final removedProduct = idx != -1 ? _products.removeAt(idx) : null;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -264,20 +266,22 @@ class ProductController extends ChangeNotifier {
         (freshToken) => _repository.deleteProduct(id, token: freshToken),
       );
       if (hasSession && !deletedRemote) {
+        _errorMessage = 'Server menolak penghapusan barang.';
         if (removedProduct != null) {
           _products.insert(idx.clamp(0, _products.length), removedProduct);
-          notifyListeners();
         }
+        notifyListeners();
         return false;
       }
       return true;
     } catch (e) {
       debugPrint('Gagal menghapus produk dari backend API: $e');
       if (hasSession) {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
         if (removedProduct != null) {
           _products.insert(idx.clamp(0, _products.length), removedProduct);
-          notifyListeners();
         }
+        notifyListeners();
         return false;
       }
       return true;
@@ -320,7 +324,12 @@ class ProductController extends ChangeNotifier {
       List<ProductModel> items = [];
       if (canAccessAdminProducts) {
         try {
-          items = await _repository.getProducts(limit: 150, token: token);
+          items = await _runWithFreshToken(
+            (freshToken) => _repository.getProducts(
+              limit: 150,
+              token: freshToken,
+            ),
+          );
         } on ClientException catch (e) {
           if (e.statusCode == 401 || e.statusCode == 403) {
             items = await _repository.getCatalogProducts(limit: 150);

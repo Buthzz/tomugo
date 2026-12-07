@@ -9,10 +9,8 @@ import '../../../../data/repositories/sales_report_repository_impl.dart';
 import '../../../../domain/repositories/sales_report_repository.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/cart_controller.dart';
-import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
-import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../../widgets/order_status_badge.dart';
 import '../auth/access_denied_page.dart';
@@ -510,21 +508,6 @@ class _OwnerSummaryPageState extends State<OwnerSummaryPage> {
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Kartu Kompak Panduan Penggunaan Pemilik Toko (Tepat setelah ringkasan utama, tidak menutupi Buka Kasir — TMG-88)
-                        DashboardGuidedTourCard(
-                          role: TourRole.owner,
-                          onTap: () {
-                            if (widget.onOpenGuidedTour != null) {
-                              widget.onOpenGuidedTour!();
-                            } else {
-                              GuidedTourController().startManualReplay(
-                                allowedShellRoles: const {TourRole.owner},
-                              );
-                            }
-                          },
                         ),
                         const SizedBox(height: 12),
 

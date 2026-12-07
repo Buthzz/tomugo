@@ -5,7 +5,7 @@ package request
 type CreateProductRequest struct {
 	Name        string  `json:"name" binding:"required,min=2,max=255"`
 	Description string  `json:"description" binding:"omitempty"`
-	ImageURL    string  `json:"image_url" binding:"omitempty,url"`
+	ImageURL    string  `json:"image_url" binding:"omitempty"`
 	Category    string  `json:"category" binding:"omitempty"`
 	SellPrice   float64 `json:"sell_price" binding:"required,gte=0"`
 	BuyPrice    float64 `json:"buy_price" binding:"required,gte=0"`
@@ -18,7 +18,7 @@ type CreateProductRequest struct {
 type UpdateProductRequest struct {
 	Name        string  `json:"name" binding:"required,min=2,max=255"`
 	Description string  `json:"description" binding:"omitempty"`
-	ImageURL    string  `json:"image_url" binding:"omitempty,url"`
+	ImageURL    string  `json:"image_url" binding:"omitempty"`
 	Category    string  `json:"category" binding:"omitempty"`
 	SellPrice   float64 `json:"sell_price" binding:"required,gte=0"`
 	BuyPrice    float64 `json:"buy_price" binding:"required,gte=0"`

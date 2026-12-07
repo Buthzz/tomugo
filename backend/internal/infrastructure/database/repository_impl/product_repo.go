@@ -45,7 +45,9 @@ func (r *productRepo) Create(ctx context.Context, p *entity.Product) error {
 		category = "Sembako"
 	}
 	p.Category = category
-	if p.ImagePath == "" && p.ImageURL != "" {
+	if strings.TrimSpace(p.ImageURL) == "" {
+		p.ImagePath = ""
+	} else if p.ImagePath == "" {
 		p.ImagePath = entity.NormalizeObjectKey(p.ImageURL, "")
 	}
 
@@ -146,7 +148,7 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	offset := (page - 1) * limit
 
 	dataQuery := fmt.Sprintf(`
-		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
+		SELECT id, name, COALESCE(description, ''), COALESCE(image_url, ''), COALESCE(image_path, ''), COALESCE(category, 'Sembako'), sell_price, buy_price, stock, min_stock, unit, is_active, created_by, created_at, updated_at
 		FROM products
 		%s
 		ORDER BY created_at DESC
@@ -164,14 +166,15 @@ func (r *productRepo) FindAll(ctx context.Context, filter repository.ProductFilt
 	var products []entity.Product
 	for rows.Next() {
 		var p entity.Product
-		var desc, img, cat string
+		var desc, img, imgPath, cat string
 		if scanErr := rows.Scan(
-			&p.ID, &p.Name, &desc, &img, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
+			&p.ID, &p.Name, &desc, &img, &imgPath, &cat, &p.SellPrice, &p.BuyPrice, &p.Stock, &p.MinStock, &p.Unit, &p.IsActive, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 		); scanErr != nil {
 			return nil, 0, fmt.Errorf("gagal scan baris produk: %w", scanErr)
 		}
 		p.Description = desc
 		p.ImageURL = img
+		p.ImagePath = imgPath
 		p.Category = cat
 		products = append(products, p)
 	}
@@ -189,7 +192,9 @@ func (r *productRepo) Update(ctx context.Context, p *entity.Product) error {
 		category = "Sembako"
 	}
 
-	if p.ImagePath == "" && p.ImageURL != "" {
+	if strings.TrimSpace(p.ImageURL) == "" {
+		p.ImagePath = ""
+	} else if p.ImagePath == "" {
 		p.ImagePath = entity.NormalizeObjectKey(p.ImageURL, "")
 	}
 
@@ -224,9 +229,30 @@ func (r *productRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+
+	// Cek apakah produk pernah tercatat di mutasi stok, transaksi POS, atau pesanan online (ON DELETE RESTRICT).
+	var hasReferences bool
+	refQuery := `
+		SELECT (
+			EXISTS(SELECT 1 FROM stock_movements WHERE product_id = $1) OR
+			EXISTS(SELECT 1 FROM transaction_items WHERE product_id = $1) OR
+			EXISTS(SELECT 1 FROM order_items WHERE product_id = $1)
+		)
+	`
+	if refErr := pool.QueryRow(ctx, refQuery, id).Scan(&hasReferences); refErr != nil {
+		return fmt.Errorf("gagal memeriksa keterkaitan data produk: %w", refErr)
+	}
+
+	if hasReferences {
+		// Soft-delete (nonaktifkan) agar integritas riwayat transaksi, pesanan, dan mutasi stok tetap terjaga.
+		if _, deactErr := pool.Exec(ctx, `UPDATE products SET is_active = false, updated_at = NOW() WHERE id = $1`, id); deactErr != nil {
+			return fmt.Errorf("gagal menonaktifkan produk: %w", deactErr)
+		}
+		return nil
+	}
+
 	query := `DELETE FROM products WHERE id = $1`
-	_, execErr := pool.Exec(ctx, query, id)
-	if execErr != nil {
+	if _, execErr := pool.Exec(ctx, query, id); execErr != nil {
 		return fmt.Errorf("gagal delete produk: %w", execErr)
 	}
 	return nil

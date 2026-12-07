@@ -353,13 +353,16 @@ class _ProductListPageState extends State<ProductListPage> {
     DeleteProductDialog.show(context, product, () async {
       final success = await _controller.deleteProduct(product.id);
       if (!mounted) return;
+      final serverErr = _controller.errorMessage?.trim();
       messenger?.showSnackBar(
         SnackBar(
           backgroundColor: success ? AppColors.danger : AppColors.warning,
           content: Text(
             success
                 ? 'Barang "${product.name}" berhasil dihapus'
-                : 'Gagal menghapus barang "${product.name}" dari server.',
+                : (serverErr != null && serverErr.isNotEmpty
+                    ? 'Gagal menghapus barang "${product.name}" dari server: $serverErr'
+                    : 'Gagal menghapus barang "${product.name}" dari server.'),
           ),
         ),
       );

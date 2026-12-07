@@ -49,7 +49,7 @@ class GoogleAccountPickerSheet extends StatelessWidget {
               child: Row(
                 children: [
                   Image.asset(
-                    'assets/images/google_logo.png',
+                    'assets/images/google_logo.webp',
                     width: 26,
                     height: 26,
                     errorBuilder: (_, __, ___) => const Icon(

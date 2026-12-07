@@ -2,6 +2,17 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.5 / Backend 1.2.3] - 2026-12-07
+
+### Fixed
+- `product_repo.go`, `product_service.go`, & `product_handler.go`: implementasi soft-delete (`is_active = false`) pada produk yang sudah terhubung riwayat `stock_movements`/`transaction_items`/`order_items`, pembaruan/penghapusan `image_path` saat edit/hapus foto produk, filter default `is_active = true`, sanitasi nama berkas upload ke WebP/R2, serta penanganan error upload avatar/logo & timeout server HTTP 60 detik.
+- `seed_store.sql`: mengubah upsert menjadi `ON CONFLICT (id) DO NOTHING` agar data informasi toko hasil edit Pemilik Toko tidak tertimpa saat server restart.
+- `EditProductPage`, `ProductController`, `ProductRepositoryImpl`, `StoreController`, & `OwnerCashierSettingsPage`: mencegah race condition async overwriting perubahan/penghapusan foto, meneruskan error server saat hapus produk, serta auto-refresh JWT 401 saat simpan informasi toko.
+
+### Changed
+- `OwnerSummaryPage`, `PosCashierPage`, & `OwnerCashierSettingsPage`: menghapus kartu/tombol duplikat **Panduan Penggunaan** sehingga seluruh peran mengaksesnya secara konsisten melalui tab **Profil**.
+- Mengompresi 17 aset gambar non-launcher PNG menjadi WebP (`assets/images/*.webp`) untuk ukuran aplikasi yang lebih ringan.
+
 ## [2.2.4 / Backend 1.2.2] - 2026-12-07
 
 ### CI/CD Security & Policy

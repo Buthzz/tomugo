@@ -6,6 +6,14 @@ Format pencatatan mengikuti standar Conventional Commits Bahasa Indonesia.
 
 ---
 
+## [2.2.5+2011] - 2026-12-07
+
+### Fixed & Changed
+- `EditProductPage`, `ProductController`, `ProductRepositoryImpl`, & `ProductListPage`: menjaga konsistensi perubahan/penghapusan foto produk (`_hasUserEditedImage`), auto-refresh JWT 401 saat hapus produk/ambil detail/katalog, serta meneruskan pesan error server ke snackbar.
+- `StoreController` & `OwnerCashierSettingsPage`: auto-refresh JWT 401 pada `updateStoreInfo`, sinkronisasi `displayAddress` saat dialog ubah toko dibuka, dan loading state tombol simpan.
+- `OwnerSummaryPage`, `PosCashierPage`, & `OwnerCashierSettingsPage`: menghapus kartu/tombol duplikat **Panduan Penggunaan** sehingga seluruh peran mengaksesnya secara konsisten melalui tab **Profil**.
+- Mengompresi 17 aset gambar non-launcher PNG menjadi WebP (`assets/images/*.webp`) dan menyelaraskan versi aplikasi ke `2.2.5+2011`.
+
 ## [Unreleased]
 
 ### Added

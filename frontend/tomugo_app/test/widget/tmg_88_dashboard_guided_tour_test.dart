@@ -15,7 +15,6 @@ import 'package:tomugo_app/presentation/controllers/product_controller.dart';
 import 'package:tomugo_app/presentation/pages/home/buyer_main_screen.dart';
 import 'package:tomugo_app/presentation/pages/owner/owner_main_screen.dart';
 import 'package:tomugo_app/presentation/widgets/cart_feedback_snackbar.dart';
-import 'package:tomugo_app/presentation/widgets/dashboard_guided_tour_card.dart';
 
 void main() {
   late AuthController authController;
@@ -226,7 +225,7 @@ void main() {
     );
 
     testWidgets(
-      '3. Kasir: kartu tampil dekat akses POS tanpa mengganggu tombol transaksi, tidak auto-start saat transaksi aktif, & mendukung next/prev/finish',
+      '3. Kasir: kartu panduan tidak duplikat di POS, tidak auto-start saat transaksi aktif, & replay lewat Profil mendukung next/prev/finish',
       (tester) async {
         configureViewport(tester);
         authController.setCurrentUser(const AuthUser(
@@ -247,23 +246,22 @@ void main() {
 
         expect(tourController.isActive, isFalse);
         expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
-            findsOneWidget);
-        expect(
-          find.text(
-              DashboardGuidedTourCard.descriptionForRole(TourRole.cashier)),
-          findsOneWidget,
-        );
+            findsNothing);
         // Tombol transaksi utama (Pesanan & Bayar & Tambah) tetap utuh dan tidak tertutup
         expect(find.byKey(const ValueKey('pos_pesanan_masuk_button')),
             findsOneWidget);
         expect(find.text('Bayar'), findsOneWidget);
 
-        // Kosongkan keranjang POS lalu buka panduan manual dari kartu dashboard POS
+        // Kosongkan keranjang POS lalu buka panduan manual melalui Profil Kasir
         posController.clearCart();
         await tester.pumpAndSettle();
 
-        await tester
-            .tap(find.byKey(const ValueKey('dashboard_guided_tour_action')));
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        final profileReplay =
+            find.byKey(const ValueKey('profile_guided_tour_tile'));
+        await tester.scrollUntilVisible(profileReplay, 120);
+        await tester.tap(profileReplay);
         await tester.pumpAndSettle();
 
         expect(tourController.isActive, isTrue);
@@ -285,13 +283,13 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(tourController.isActive, isFalse);
-        // Kembali ke tab POS Kasir setelah selesai
-        expect(find.text('Kasir Toko (POS)'), findsOneWidget);
+        // Kembali ke tab Profil setelah selesai dari Profil
+        expect(find.text('Dewi Kasir'), findsWidgets);
       },
     );
 
     testWidgets(
-      '4. Owner: kartu tampil di dekat ringkasan tanpa menutupi Buka Kasir, menjalankan 6 langkah Owner, & konsisten saat ganti role',
+      '4. Owner: kartu panduan tidak duplikat di Ringkasan (replay lewat Profil), menjalankan 6 langkah Owner, & konsisten saat ganti role',
       (tester) async {
         configureViewport(tester);
         authController.setCurrentUser(const AuthUser(
@@ -306,25 +304,19 @@ void main() {
             .pumpWidget(buildApp(const OwnerMainScreen(initialIndex: 0)));
         await tester.pumpAndSettle();
 
-        final bukaKasirFinder = find.text('Buka Kasir');
-        final cardFinder =
-            find.byKey(const ValueKey('dashboard_guided_tour_card'));
-        expect(bukaKasirFinder, findsOneWidget);
-        expect(cardFinder, findsOneWidget);
-        expect(
-          find.text(DashboardGuidedTourCard.descriptionForRole(TourRole.owner)),
-          findsOneWidget,
-        );
+        expect(find.text('Buka Kasir'), findsOneWidget);
+        expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
+            findsNothing);
 
-        // Buka Kasir tetap di atas dan tidak tertutup kartu panduan
-        final bukaKasirRect = tester.getRect(bukaKasirFinder);
-        final cardRect = tester.getRect(cardFinder);
-        expect(bukaKasirRect.bottom, lessThan(cardRect.top));
-
-        // Klik panduan dari dashboard Owner
-        await tester
-            .tap(find.byKey(const ValueKey('dashboard_guided_tour_action')));
+        // Klik panduan dari Profil Pemilik Toko
+        await tester.tap(find.text('Profil'));
         await tester.pumpAndSettle();
+        final profileReplay =
+            find.byKey(const ValueKey('profile_guided_tour_tile'));
+        await tester.scrollUntilVisible(profileReplay, 120);
+        await tester.tap(profileReplay);
+        await tester.pumpAndSettle();
+
         expect(tourController.isActive, isTrue);
         expect(tourController.activeRole, TourRole.owner);
         expect(find.text('Langkah 1 dari 6'), findsOneWidget);
@@ -359,11 +351,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(authController.userRole, UserRole.cashier);
-        expect(
-          find.text(
-              DashboardGuidedTourCard.descriptionForRole(TourRole.cashier)),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
+            findsNothing);
       },
     );
 
@@ -396,16 +385,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Kasir Toko (POS)'), findsOneWidget);
-        await tester.ensureVisible(
-          find.byKey(
-            const ValueKey('dashboard_guided_tour_card'),
-            skipOffstage: false,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
         expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
-            findsOneWidget);
+            findsNothing);
 
         // 3. Owner
         await tester.pumpWidget(const SizedBox.shrink());
@@ -428,7 +409,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byKey(const ValueKey('dashboard_guided_tour_card')),
-            findsOneWidget);
+            findsNothing);
       },
     );
   });

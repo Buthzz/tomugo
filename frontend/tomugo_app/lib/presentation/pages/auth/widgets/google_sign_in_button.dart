@@ -78,7 +78,7 @@ class GoogleLogoIcon extends StatelessWidget {
       width: size,
       height: size,
       child: Image.asset(
-        'assets/images/google_logo.png',
+        'assets/images/google_logo.webp',
         width: size,
         height: size,
         fit: BoxFit.contain,

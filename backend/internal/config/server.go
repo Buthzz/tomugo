@@ -32,12 +32,12 @@ func loadServerConfig() ServerConfig {
 
 	readTimeout, _ := strconv.Atoi(os.Getenv("HTTP_READ_TIMEOUT_SECONDS"))
 	if readTimeout == 0 {
-		readTimeout = 15
+		readTimeout = 60
 	}
 
 	writeTimeout, _ := strconv.Atoi(os.Getenv("HTTP_WRITE_TIMEOUT_SECONDS"))
 	if writeTimeout == 0 {
-		writeTimeout = 15
+		writeTimeout = 60
 	}
 
 	return ServerConfig{

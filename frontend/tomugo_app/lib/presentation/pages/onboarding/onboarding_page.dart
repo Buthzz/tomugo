@@ -100,7 +100,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     children: [
                       // Slide 1: Entrance (Node 50-564)
                       _buildSlideContent(
-                        illustrationAsset: 'assets/images/Belanja bersama.png',
+                        illustrationAsset: 'assets/images/Belanja bersama.webp',
                         badge: null,
                         headline: 'Belanja harian, dekat dari rumah',
                         description:
@@ -111,7 +111,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       // Slide 2: Onboarding Belanja (Node 50-350)
                       _buildSlideContent(
                         illustrationAsset:
-                            'assets/images/Pembeli dengan keranjang.png',
+                            'assets/images/Pembeli dengan keranjang.webp',
                         badge: null,
                         headline: 'Cek Stok, Keranjangin Belanja bisa Kirim!',
                         description:
@@ -122,7 +122,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       // Slide 3: Onboarding Toko (Node 50-692)
                       _buildSlideContent(
                         illustrationAsset:
-                            'assets/images/Belanja bersama-1.png',
+                            'assets/images/Belanja bersama-1.webp',
                         badge: 'Ambil di toko • Diantar',
                         headline: 'Dari toko sekitar, sesuai caramu',
                         description:

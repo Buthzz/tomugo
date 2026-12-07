@@ -101,6 +101,9 @@ class ProductRepositoryImpl implements ProductRepository {
         return ProductModel.fromJson(data);
       }
       return null;
+    } on ClientException catch (e) {
+      if (e.statusCode == 401) rethrow;
+      return null;
     } catch (_) {
       return null;
     }
@@ -600,8 +603,10 @@ class ProductRepositoryImpl implements ProductRepository {
         headers: _buildHeaders(token),
       );
       return response['success'] == true;
-    } catch (_) {
-      return false;
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw ServerException(message: 'Gagal menghapus barang: $e');
     }
   }
 

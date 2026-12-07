@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../data/models/auth_user_model.dart';
 import '../../../../data/models/guided_tour_model.dart';
 import '../../../../data/models/product_model.dart';
 import '../../controllers/auth_controller.dart';
-import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../controllers/pos_controller.dart';
 import '../../controllers/product_controller.dart';
-import '../../widgets/dashboard_guided_tour_card.dart';
 import '../../widgets/guided_tour_scope.dart';
 import '../auth/access_denied_page.dart';
 import 'store_orders_page.dart';
@@ -349,27 +346,6 @@ class _PosCashierPageState extends State<PosCashierPage> {
               SliverToBoxAdapter(
                 child: _buildCashierTodayStatsCard(),
               ),
-
-              // Kartu Kompak Panduan Penggunaan Kasir (Dekat akses POS, tidak mengganggu tombol transaksi — TMG-88)
-              if (!widget.showBackButton && auth.userRole == UserRole.cashier)
-                SliverToBoxAdapter(
-                  child: Container(
-                    color: Colors.white,
-                    child: DashboardGuidedTourCard(
-                      role: TourRole.cashier,
-                      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                      onTap: () {
-                        if (widget.onOpenGuidedTour != null) {
-                          widget.onOpenGuidedTour!();
-                        } else {
-                          GuidedTourController().startManualReplay(
-                            allowedShellRoles: const {TourRole.cashier},
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                ),
 
               // Bar Pencarian Barang
               SliverToBoxAdapter(
