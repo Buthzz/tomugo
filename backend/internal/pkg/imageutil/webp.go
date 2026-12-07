@@ -40,7 +40,7 @@ func ConvertToWebP(input []byte) ([]byte, error) {
 	tmpOut.Close()
 	defer os.Remove(tmpOutName)
 
-	cmd := exec.Command("cwebp", "-q", "85", tmpIn.Name(), "-o", tmpOutName)
+	cmd := exec.Command("cwebp", "-q", "80", "-m", "4", "-mt", tmpIn.Name(), "-o", tmpOutName)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 

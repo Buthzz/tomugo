@@ -175,7 +175,7 @@ class CartPage extends StatelessWidget {
             final store = storeController.store;
             final pickupLabel = storeController.hasSyncedFromServer &&
                     store.name.trim().isNotEmpty
-                ? '${store.name.trim()} • ${store.address.trim()} (Gratis)'
+                ? '${store.name.trim()} • ${store.displayAddress} (Gratis)'
                 : '${StoreModel.defaultStoreName} • ${StoreModel.defaultStoreAddress} (Gratis)';
 
             return Container(

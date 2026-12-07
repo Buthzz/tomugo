@@ -1,7 +1,7 @@
 # Gitleaks Ignore List
 # Historical sanitized test/sandbox placeholders and obsolete commits
-193e02a9fa55183b3667808d468d784382798e76:frontend/tomugo_app/test/widget/tmg_88_checkout_validation_autoscroll_test.dart:generic-api-key:157
 193e02a9fa55183b3667808d468d784382798e76:frontend/tomugo_app/test/widget/tmg_88_google_only_cashier_provisioning_test.dart:generic-api-key:53
 193e02a9fa55183b3667808d468d784382798e76:frontend/tomugo_app/test/widget/tmg_88_google_only_cashier_provisioning_test.dart:generic-api-key:63
+193e02a9fa55183b3667808d468d784382798e76:frontend/tomugo_app/test/widget/tmg_88_checkout_validation_autoscroll_test.dart:generic-api-key:157
 a2bfac88679a409e87fe92cda5b824d23b98753c:.env.example:generic-api-key:28
 f7003b256b772a950fc928bc6310afe3755e6e82:.env.example:generic-api-key:28

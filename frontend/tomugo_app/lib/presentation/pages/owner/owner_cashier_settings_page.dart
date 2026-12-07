@@ -6,9 +6,7 @@ import '../../../../core/router/route_guard.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/cashier_form_validator.dart';
 import '../../../../data/models/auth_user_model.dart';
-import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
-import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/store_controller.dart';
 import '../auth/access_denied_page.dart';
 import 'widgets/all_accounts_tab.dart';
@@ -47,6 +45,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
     _selectedTab = widget.initialTab;
     _authController.addListener(_onAuthStateChanged);
     _syncCashiersForActiveOwner();
+    unawaited(_storeController.loadStoreInfo());
   }
 
   @override
@@ -770,13 +769,15 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
   void _showEditStoreDialog() {
     final currentStore = _storeController.store;
     final nameController = TextEditingController(text: currentStore.name);
-    final addressController = TextEditingController(text: currentStore.address);
+    final addressController =
+        TextEditingController(text: currentStore.displayAddress);
     final phoneController = TextEditingController(text: currentStore.phone);
     final hoursController =
         TextEditingController(text: currentStore.operatingHours);
     final descController =
         TextEditingController(text: currentStore.description);
     String? validationError;
+    bool isSubmitting = false;
 
     showModalBottomSheet(
       context: context,
@@ -896,63 +897,88 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: () async {
-                      final name = nameController.text.trim();
-                      final address = addressController.text.trim();
-                      final phone = phoneController.text.trim();
-                      final hours = hoursController.text.trim();
-                      final desc = descController.text.trim();
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final name = nameController.text.trim();
+                            final address = addressController.text.trim();
+                            final phone = phoneController.text.trim();
+                            final hours = hoursController.text.trim();
+                            final desc = descController.text.trim();
 
-                      if (name.length < 3) {
-                        setSheetState(() {
-                          validationError = 'Nama toko minimal 3 karakter.';
-                        });
-                        return;
-                      }
-                      if (address.length < 5) {
-                        setSheetState(() {
-                          validationError = 'Alamat toko minimal 5 karakter.';
-                        });
-                        return;
-                      }
+                            if (name.length < 3) {
+                              setSheetState(() {
+                                validationError =
+                                    'Nama toko minimal 3 karakter.';
+                              });
+                              return;
+                            }
+                            if (address.length < 5) {
+                              setSheetState(() {
+                                validationError =
+                                    'Alamat toko minimal 5 karakter.';
+                              });
+                              return;
+                            }
 
-                      final saved = await _storeController.updateStoreInfo(
-                        name: name,
-                        address: address,
-                        phone: phone,
-                        operatingHours: hours,
-                        description: desc,
-                      );
+                            setSheetState(() {
+                              isSubmitting = true;
+                              validationError = null;
+                            });
 
-                      if (!mounted) return;
-                      if (!saved) {
-                        setSheetState(() {
-                          validationError = _storeController.errorMessage ??
-                              'Gagal menyimpan perubahan informasi toko.';
-                        });
-                        return;
-                      }
-                      Navigator.of(ctx).pop();
-                      setState(() {});
+                            final saved =
+                                await _storeController.updateStoreInfo(
+                              name: name,
+                              address: address,
+                              phone: phone,
+                              operatingHours: hours,
+                              description: desc,
+                            );
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Informasi "$name" berhasil disimpan.'),
-                          backgroundColor: AppColors.success,
-                        ),
-                      );
-                    },
+                            if (!mounted) return;
+                            if (!saved) {
+                              setSheetState(() {
+                                isSubmitting = false;
+                                validationError = _storeController
+                                        .errorMessage ??
+                                    'Gagal menyimpan perubahan informasi toko.';
+                              });
+                              return;
+                            }
+                            if (ctx.mounted) {
+                              Navigator.of(ctx).pop();
+                            }
+                            setState(() {});
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    'Informasi "$name" berhasil disimpan.'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Simpan Informasi Toko',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Simpan Informasi Toko',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white),
+                          ),
                   ),
                 ),
               ],
@@ -969,6 +995,9 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
       key: key,
       onPressed: () {
         setState(() => _selectedTab = index);
+        if (index == 1) {
+          unawaited(_storeController.loadStoreInfo());
+        }
       },
       style: ElevatedButton.styleFrom(
         backgroundColor: isSelected ? AppColors.primary : Colors.white,
@@ -1058,7 +1087,7 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                   _buildStoreDetailRow(
                     icon: Icons.location_on_outlined,
                     title: 'Alamat Toko',
-                    value: store.address,
+                    value: store.displayAddress,
                   ),
                   const SizedBox(height: 14),
                   _buildStoreDetailRow(
@@ -1720,59 +1749,6 @@ class _OwnerCashierSettingsPageState extends State<OwnerCashierSettingsPage> {
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Kartu Putar Ulang Panduan Penggunaan dari Pengaturan (TMG-88)
-                    Material(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        key: const ValueKey('settings_guided_tour_tile'),
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.explore_outlined,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        title: const Text(
-                          'Panduan Penggunaan',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Buka kembali tur fitur toko untuk Pemilik Toko',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                        onTap: () {
-                          if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          }
-                          GuidedTourController().startManualReplay(
-                            allowedShellRoles: const {TourRole.owner},
-                          );
-                        },
-                      ),
                     ),
                   ],
                   // Kartu Reset Data Pengujian (Demo Tool - hanya debug/non-release)

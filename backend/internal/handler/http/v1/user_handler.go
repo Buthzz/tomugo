@@ -118,7 +118,11 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 	imageURL := fmt.Sprintf("https://r2-tomugo.zenx.my.id/%s", key)
 	if h.storageService != nil {
 		uploadedURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
-		if err == nil && uploadedURL != "" {
+		if err != nil {
+			response.InternalServerError(c, "gagal mengunggah foto profil ke Cloudflare R2")
+			return
+		}
+		if uploadedURL != "" {
 			imageURL = uploadedURL
 		}
 	}

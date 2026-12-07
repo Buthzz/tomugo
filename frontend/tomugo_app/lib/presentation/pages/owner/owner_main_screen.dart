@@ -6,6 +6,7 @@ import '../../../../data/models/guided_tour_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/guided_tour_controller.dart';
 import '../../controllers/pos_controller.dart';
+import '../../controllers/product_controller.dart';
 import '../auth/access_denied_page.dart';
 import '../../widgets/cart_feedback_snackbar.dart';
 import '../../widgets/guided_tour_overlay.dart';
@@ -36,6 +37,17 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
   late int _currentIndex;
   late int _tabBeforeTour;
   final GuidedTourTargetRegistry _tourRegistry = GuidedTourTargetRegistry();
+  final ValueNotifier<int> _summaryRefreshTrigger = ValueNotifier<int>(0);
+  final ValueNotifier<int> _ordersRefreshTrigger = ValueNotifier<int>(0);
+  final ValueNotifier<int> _reportRefreshTrigger = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _summaryRefreshTrigger.dispose();
+    _ordersRefreshTrigger.dispose();
+    _reportRefreshTrigger.dispose();
+    super.dispose();
+  }
 
   Set<TourRole> _allowedRolesFor(UserRole? role) {
     if (role == UserRole.cashier) {
@@ -81,7 +93,12 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      PosController().loadTransactions(token: AuthController().accessToken);
+      final token = AuthController().accessToken;
+      PosController().loadTransactions(token: token);
+      // Segarkan katalog produk terautentikasi (/api/v1/products) agar stok terbaru & HPP Owner langsung sinkron.
+      if (token != null && token.trim().isNotEmpty) {
+        ProductController().fetchCatalogProducts(forceRefresh: true);
+      }
     });
 
     final isProfileTab = (role == UserRole.cashier && _currentIndex == 2) ||
@@ -102,6 +119,37 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
     setState(() {
       _currentIndex = index;
     });
+
+    final auth = AuthController();
+    final token = auth.accessToken?.trim();
+    if (!auth.isAuthenticated || token == null || token.isEmpty) {
+      return;
+    }
+
+    if (auth.userRole == UserRole.cashier) {
+      if (index == 0) {
+        ProductController().fetchCatalogProducts(forceRefresh: true);
+      } else if (index == 1) {
+        ProductController().fetchCatalogProducts(forceRefresh: true);
+        if (!PosController().isLoadingTransactions) {
+          PosController().loadTransactions(token: token);
+        }
+      }
+    } else {
+      if (index == 0) {
+        _summaryRefreshTrigger.value++;
+        ProductController().fetchCatalogProducts(forceRefresh: true);
+        if (!PosController().isLoadingTransactions) {
+          PosController().loadTransactions(token: token);
+        }
+      } else if (index == 1) {
+        ProductController().fetchCatalogProducts(forceRefresh: true);
+      } else if (index == 2) {
+        _ordersRefreshTrigger.value++;
+      } else if (index == 3) {
+        _reportRefreshTrigger.value++;
+      }
+    }
   }
 
   void _replayGuidedTour() {
@@ -157,19 +205,25 @@ class _OwnerMainScreenState extends State<OwnerMainScreen> {
               child: OwnerSummaryPage(
                 onNavigateToTab: _onTabSelected,
                 onOpenGuidedTour: _replayGuidedTour,
+                refreshTrigger: _summaryRefreshTrigger,
               ),
             ),
             // Tab 1: Barang & Stok
             const ProductListPage(),
             // Tab 2: Pesanan Masuk (Online & Toko)
-            const StoreOrdersPage(showBackButton: false),
+            StoreOrdersPage(
+              showBackButton: false,
+              refreshTrigger: _ordersRefreshTrigger,
+            ),
             // Tab 3: Laporan Penjualan & Laba Usaha
             RouteGuard.protect(
               context: context,
               routeKey: '/owner/report',
               featureName: 'Laporan Penjualan & Laba Usaha',
               requiredRoleName: 'Pemilik Toko',
-              child: const OwnerReportPage(),
+              child: OwnerReportPage(
+                refreshTrigger: _reportRefreshTrigger,
+              ),
             ),
             // Tab 4: Profil Pemilik Toko
             ProfilePage(

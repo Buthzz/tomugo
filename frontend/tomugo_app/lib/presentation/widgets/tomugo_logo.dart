@@ -19,7 +19,7 @@ class TomugoLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/Logo asli TOMUGO.png',
+      'assets/images/Logo asli TOMUGO.webp',
       height: height,
       width: width,
       fit: BoxFit.contain,

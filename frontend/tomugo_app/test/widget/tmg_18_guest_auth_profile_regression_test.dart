@@ -115,7 +115,7 @@ class _MockBackendApiClient implements ApiClient {
       : profileData = initialProfile ??
             {
               'id': 'usr-google-real-001',
-              'email': 'buyer@tomugo.com',
+              'email': 'po.demo@tomugo.com',
               'name': 'Aslih Maulana',
               'phone': '',
               'avatar_url': '',
@@ -384,7 +384,7 @@ void main() {
             () async => const GoogleSignInOutcome(
                   status: GoogleSignInOutcomeStatus.success,
                   idToken: 'valid-google-id-token-xyz-1234567890',
-                  email: 'buyer@tomugo.com',
+                  email: 'po.demo@tomugo.com',
                   displayName: 'Aslih Maulana',
                 );
 
@@ -395,7 +395,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(authController.isAuthenticated, isTrue);
-        expect(authController.currentUser?.email, 'buyer@tomugo.com');
+        expect(authController.currentUser?.email, 'po.demo@tomugo.com');
         expect(find.byType(CheckoutPage), findsOneWidget);
         // Login Gate tidak tampil dua kali
         expect(find.byType(LoginGateBottomSheet), findsNothing);
@@ -470,7 +470,7 @@ void main() {
             () async => const GoogleSignInOutcome(
                   status: GoogleSignInOutcomeStatus.success,
                   idToken: 'valid-google-token-payment-test',
-                  email: 'buyer@tomugo.com',
+                  email: 'po.demo@tomugo.com',
                 );
 
         final dummyOrder = OrderModel(
@@ -627,7 +627,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Email sesuai akun Google asli (bukan buyer@tomugo.com)
-        expect(find.text('buyer@tomugo.com'), findsOneWidget);
+        expect(find.text('po.demo@tomugo.com'), findsOneWidget);
         expect(find.text('buyer@tomugo.com'), findsNothing);
 
         // Nomor HP belum diisi -> kosong & ada tombol Tambahkan Nomor HP (bukan 0812 9876 5432)
@@ -880,7 +880,7 @@ void main() {
         // completeProfile gagal jika tidak ada sesi valid (tanpa stub usr-completed-001)
         final noTokenComplete = await repo.completeProfile(
           name: 'Aslih Maulana',
-          email: 'buyer@tomugo.com',
+          email: 'po.demo@tomugo.com',
           phoneNumber: '081234567890',
           role: UserRole.buyer,
           agreedToTerms: true,
@@ -894,7 +894,7 @@ void main() {
         expect(loginRes.status, AuthStatus.authenticated);
         final completedRes = await repo.completeProfile(
           name: 'Aslih Maulana',
-          email: 'buyer@tomugo.com',
+          email: 'po.demo@tomugo.com',
           phoneNumber: '081234567890',
           role: UserRole.buyer,
           agreedToTerms: true,
@@ -969,7 +969,7 @@ void main() {
         await addressController.restoreFromStorage();
 
         expect(authController.isAuthenticated, isTrue);
-        expect(authController.currentUser?.email, 'buyer@tomugo.com');
+        expect(authController.currentUser?.email, 'po.demo@tomugo.com');
         expect(authController.accessToken, 'real-jwt-access-token');
         expect(cartController.itemCount, 2);
         expect(addressController.addresses.length, 1);
@@ -993,7 +993,7 @@ void main() {
             () async => const GoogleSignInOutcome(
                   status: GoogleSignInOutcomeStatus.success,
                   idToken: 'valid-native-id-token',
-                  email: 'buyer@tomugo.com',
+                  email: 'po.demo@tomugo.com',
                   displayName: 'Aslih Maulana',
                 );
 
@@ -1001,7 +1001,7 @@ void main() {
         expect(successRes.status, AuthStatus.authenticated);
         expect(authController.isAuthenticated, isTrue);
         expect(authController.accessToken, 'real-jwt-access-token');
-        expect(authController.currentUser?.email, 'buyer@tomugo.com');
+        expect(authController.currentUser?.email, 'po.demo@tomugo.com');
         expect(authController.currentUser?.role, UserRole.buyer);
 
         // Reset ke Guest lalu simulasi batal di Account Picker
@@ -1356,7 +1356,7 @@ void main() {
             () async => const GoogleSignInOutcome(
                   status: GoogleSignInOutcomeStatus.success,
                   idToken: 'valid-tmg88-guest-to-buyer-token',
-                  email: 'buyer@tomugo.com',
+                  email: 'po.demo@tomugo.com',
                   displayName: 'Aslih Maulana',
                 );
         await tester

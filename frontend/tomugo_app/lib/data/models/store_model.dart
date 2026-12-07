@@ -1,5 +1,6 @@
 // Model data profil dan informasi toko TOMUGO
 import 'package:flutter/foundation.dart';
+import '../../core/utils/r2_url_helper.dart';
 
 @immutable
 class StoreModel {
@@ -10,6 +11,26 @@ class StoreModel {
   static const String defaultOperatingHours = '07:00 - 21:00 WIB';
   static const String defaultStoreDescription =
       'Mitra Resmi TOMUGO (Toko Muttoyah Go)';
+
+  static final RegExp _legacySeedAddressPattern = RegExp(
+    r'jl\.?\s*raya\s+telang.*(bangkalan|madura|69162|69112)',
+    caseSensitive: false,
+  );
+
+  /// Menormalisasi alamat tampilan toko pada UI.
+  /// Jika server masih mengembalikan alamat seed lama (Bangkalan/Telang/Kamal),
+  /// otomatis tampilkan alamat resmi Desa Canditunggal, Kalitengah, Lamongan (62255)
+  /// tanpa mengubah alur perhitungan ongkir/pengiriman backend.
+  static String resolveDisplayAddress(String? rawAddress) {
+    final trimmed = rawAddress?.trim() ?? '';
+    if (trimmed.isEmpty || _legacySeedAddressPattern.hasMatch(trimmed)) {
+      return defaultStoreAddress;
+    }
+    return trimmed;
+  }
+
+  /// Alamat tampilan resmi toko yang aman untuk UI Buyer & Owner.
+  String get displayAddress => resolveDisplayAddress(address);
 
   final String id;
   final String name;
@@ -38,7 +59,7 @@ class StoreModel {
       operatingHours:
           (json['operating_hours'] ?? defaultOperatingHours).toString(),
       description: (json['description'] ?? defaultStoreDescription).toString(),
-      logoUrl: json['logo_url'] as String?,
+      logoUrl: R2UrlHelper.normalizePublicUrl(json['logo_url'] as String?),
     );
   }
 

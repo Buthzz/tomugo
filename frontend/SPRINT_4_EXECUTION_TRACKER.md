@@ -271,7 +271,7 @@
 3. **Penyimpanan Token Sesi:** `pubspec.yaml` & dokumen arsitektur saat ini memakai `shared_preferences: ^2.5.6` (tanpa `flutter_secure_storage`), dan `AuthLocalDataSource` memisahkan token di memori/session keys serta memvalidasi ulang integritas user & `isActive` fail-closed. Migrasi token refresh ke `flutter_secure_storage` disarankan jika paket native Keystore disetujui pada proyek.
 4. **Audit Read-Only Backend Auth (`backend/internal/service/auth_service.go`, Tidak Dimodifikasi):**
    - L47–74: `verifyGoogleIDToken` menerima prefix `mock-google-*` tanpa pembatasan `APP_ENV`.
-   - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `owner-bootstrap`, `zakaria`, `kasir@`).
+   - L118–140: `GoogleLogin` menentukan role via substring email (`owner@`, `pemilik@`, `OWNER_EMAILS`, `kasir@`).
    - L94–103: verifikasi live `oauth2.googleapis.com/tokeninfo` belum memeriksa `EmailVerified == "true"`.
 
 ### Matriks Verifikasi Transisi & Loading Pergantian Peran (`TMG-18` — Prompt 03)

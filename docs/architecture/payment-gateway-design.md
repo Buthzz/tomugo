@@ -3,8 +3,8 @@
 - **Kode Tiket Jira**: `TMG-63` (*Desain / Rancangan - Payment Gateway & Verifikasi Otomatis*)
 - **Parent Story**: `TMG-62` (*Pembayaran online terverifikasi otomatis*)
 - **Relasi Modul Pesanan**: `TMG-58` (*Pesanan, status, dan riwayat belanja dapat dipantau*) & `TMG-59` (*Implementasi Backend Pesanan*)
-- **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `TMG-DEV Aslih Maulana Syadat`)
-- **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@hexfjr` / `TMG-OWN MUHAMMAD FAJAR NUGROHO`)
+- **Penanggung Jawab (System Analyst / Product Owner)**: Aslih Maulana Syadat (`@syadtt` / `Aslih Maulana Syadat`)
+- **Reviewer Teknis (Backend Lead & QA)**: Muhammad Fajar Nugroho (`@hexfjr` / `Muhammad Fajar Nugroho`)
 - **Penyedia Gateway Terpilih**: Duitku Sandbox API v2 (Berdasarkan Spike `TMG-111` & `ADR-006`)
 - **Status Dokumen**: Disetujui untuk Implementasi (*Approved for Implementation*)
 

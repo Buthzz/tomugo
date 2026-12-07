@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -48,6 +49,42 @@ func (h *ProductHandler) SetStorageService(st storage.StorageService) {
 	h.storageService = st
 }
 
+var unsafeImageNameRegex = regexp.MustCompile(`[^a-z0-9-]+`)
+
+func sanitizeProductImageBaseName(filename, ext string) string {
+	baseName := strings.TrimSuffix(filepath.Base(filename), ext)
+	clean := strings.ToLower(strings.TrimSpace(baseName))
+	clean = unsafeImageNameRegex.ReplaceAllString(clean, "-")
+	clean = strings.Trim(clean, "-")
+	if len(clean) > 64 {
+		clean = strings.TrimRight(clean[:64], "-")
+	}
+	if clean == "" {
+		return "product"
+	}
+	return clean
+}
+
+func detectImageContentTypeAndExt(data []byte, fallbackExt string) (contentType string, ext string) {
+	if len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP" {
+		return "image/webp", ".webp"
+	}
+	if len(data) >= 8 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4E && data[3] == 0x47 {
+		return "image/png", ".png"
+	}
+	if len(data) >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF {
+		return "image/jpeg", ".jpg"
+	}
+	switch strings.ToLower(fallbackExt) {
+	case ".png":
+		return "image/png", ".png"
+	case ".jpg", ".jpeg":
+		return "image/jpeg", ".jpg"
+	default:
+		return "image/webp", ".webp"
+	}
+}
+
 // UploadImage menangani POST /api/v1/products/upload-image (Khusus Owner - TMG-23 / TMG-45).
 // Mengunggah berkas gambar produk, validasi ukuran & ekstensi, dan menyimpan ke Cloudflare R2 bucket.
 func (h *ProductHandler) UploadImage(c *gin.Context) {
@@ -69,12 +106,7 @@ func (h *ProductHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	baseName := strings.TrimSuffix(header.Filename, ext)
-	if baseName == "" {
-		baseName = "product"
-	}
-	cleanName := strings.ToLower(strings.ReplaceAll(baseName, " ", "-"))
-	key := fmt.Sprintf("products/%s-%s.webp", cleanName, uuid.New().String()[:8])
+	cleanName := sanitizeProductImageBaseName(header.Filename, ext)
 
 	if h.storageService == nil {
 		response.InternalServerError(c, "layanan penyimpanan Cloudflare R2 belum aktif")
@@ -82,8 +114,12 @@ func (h *ProductHandler) UploadImage(c *gin.Context) {
 	}
 
 	fileBytes, err := io.ReadAll(file)
-	if err != nil {
+	if err != nil || len(fileBytes) == 0 {
 		response.BadRequest(c, "gagal membaca berkas gambar produk", nil)
+		return
+	}
+	if len(fileBytes) > 5*1024*1024 {
+		response.BadRequest(c, "ukuran berkas melebihi batas maksimal 5 MB", nil)
 		return
 	}
 
@@ -92,7 +128,10 @@ func (h *ProductHandler) UploadImage(c *gin.Context) {
 		webpBytes = fileBytes
 	}
 
-	imageURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), "image/webp")
+	contentType, finalExt := detectImageContentTypeAndExt(webpBytes, ext)
+	key := fmt.Sprintf("products/%s-%s%s", cleanName, uuid.New().String()[:8], finalExt)
+
+	imageURL, err := h.storageService.Upload(c.Request.Context(), key, bytes.NewReader(webpBytes), contentType)
 	if err != nil {
 		response.InternalServerError(c, "gagal mengunggah foto ke Cloudflare R2")
 		return
@@ -167,8 +206,16 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 	category := c.Query("category")
 
 	var isActive *bool
-	if activeStr := c.Query("is_active"); activeStr != "" {
-		val := activeStr == "true"
+	activeStr := strings.ToLower(strings.TrimSpace(c.Query("is_active")))
+	switch activeStr {
+	case "":
+		// Default hanya tampilkan produk aktif agar produk yang dinonaktifkan (soft-delete) tidak muncul lagi.
+		val := true
+		isActive = &val
+	case "all":
+		isActive = nil
+	default:
+		val := activeStr == "true" || activeStr == "1"
 		isActive = &val
 	}
 

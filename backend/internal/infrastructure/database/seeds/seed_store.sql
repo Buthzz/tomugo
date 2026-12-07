@@ -10,12 +10,4 @@ VALUES (
     'https://r2-tomugo.zenx.my.id/store/logo.png',
     NOW()
 )
-ON CONFLICT (id) DO UPDATE
-SET
-    name = EXCLUDED.name,
-    address = EXCLUDED.address,
-    phone = EXCLUDED.phone,
-    operating_hours = EXCLUDED.operating_hours,
-    description = EXCLUDED.description,
-    logo_url = EXCLUDED.logo_url,
-    updated_at = NOW();
+ON CONFLICT (id) DO NOTHING;

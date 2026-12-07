@@ -2,6 +2,38 @@
 
 Semua perubahan pada proyek TOMUGO (Toko Muttoyah Go) dicatat di berkas ini sesuai format Conventional Commits.
 
+## [2.2.5 / Backend 1.2.3] - 2026-12-07
+
+### Fixed
+- `product_repo.go`, `product_service.go`, & `product_handler.go`: implementasi soft-delete (`is_active = false`) pada produk yang sudah terhubung riwayat `stock_movements`/`transaction_items`/`order_items`, pembaruan/penghapusan `image_path` saat edit/hapus foto produk, filter default `is_active = true`, sanitasi nama berkas upload ke WebP/R2, serta penanganan error upload avatar/logo & timeout server HTTP 60 detik.
+- `seed_store.sql`: mengubah upsert menjadi `ON CONFLICT (id) DO NOTHING` agar data informasi toko hasil edit Pemilik Toko tidak tertimpa saat server restart.
+- `EditProductPage`, `ProductController`, `ProductRepositoryImpl`, `StoreController`, & `OwnerCashierSettingsPage`: mencegah race condition async overwriting perubahan/penghapusan foto, meneruskan error server saat hapus produk, serta auto-refresh JWT 401 saat simpan informasi toko.
+
+### Changed
+- `OwnerSummaryPage`, `PosCashierPage`, & `OwnerCashierSettingsPage`: menghapus kartu/tombol duplikat **Panduan Penggunaan** sehingga seluruh peran mengaksesnya secara konsisten melalui tab **Profil**.
+- Mengompresi 17 aset gambar non-launcher PNG menjadi WebP (`assets/images/*.webp`) untuk ukuran aplikasi yang lebih ringan.
+
+## [2.2.4 / Backend 1.2.2] - 2026-12-07
+
+### CI/CD Security & Policy
+- Menambahkan gerbang otomatis `OSINT, PII & Commit Privacy Guard` melalui [`scripts/ci/osint-guard.sh`](scripts/ci/osint-guard.sh) dan mengintegrasikannya ke workflow [`.github/workflows/security.yml`](.github/workflows/security.yml) serta pre-release gate [`.github/workflows/cd.yml`](.github/workflows/cd.yml) (bersama `Gitleaks` dan `TruffleHog`).
+- Memperketat [`.gitignore`](.gitignore) terhadap `.history/`, `**/.env.*`, dan `*.private.json`, serta menerbitkan aturan resmi di [`SECURITY.md`](SECURITY.md), [`docs/setup/security-and-osint-policy.md`](docs/setup/security-and-osint-policy.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`README.md`](README.md), dan PR template.
+
+### Security & Hardening
+- `docs_handler.go`, `postgres.go`, & `auth_service.go`: menghapus seluruh hardcode email pribadi, nama alias, dan seed SQL kasir tetap dari source code; seluruh peran `OWNER_EMAILS`, `CASHIER_EMAILS`, dan `SUPPORT_EMAIL` kini 100% dikelola melalui environment variable sesuai praktik 12-Factor App.
+- `.env.example`, `backend/.env.example`, `docs/setup/integrations.md`, `seed_users.sql`, Bruno, & test suite: mengganti identifier akun, SHA-1 debug, nomor telepon pribadi, dan data contoh menjadi placeholder/mock generik bebas informasi sensitif (OSINT-safe).
+- `.github/CODEOWNERS`, `README.md`, `CONTRIBUTING.md`, `SRS.md`, `docs/**`, & OpenAPI `1.2.2`: menyelaraskan dokumentasi, versi (`Frontend 2.2.4+2010` / `Backend 1.2.2`), dan kepemilikan repositori secara konsisten ke `@hexfjr`.
+
+## [2.2.3 / Backend 1.2.1] - 2026-12-06
+
+### Added
+- Aset foto warung asli terkompresi WebP (`store_front_banner.webp`, `store_interior_banner.webp`) untuk Hero Storefront di Beranda Buyer dan dialog Informasi Toko (`TMG-88`).
+- `StoreModel.displayAddress`: normalisasi tampilan alamat resmi Desa Canditunggal, Kec. Kalitengah, Kab. Lamongan (`62255`) di seluruh UI Buyer, Checkout, Invoice, Profil, Pengaturan Toko, dan Struk POS tanpa mengubah alur perhitungan ongkir backend.
+
+### Changed
+- `OwnerMainScreen`, `StoreOrdersPage`, `ProductListPage`, `PosCashierPage`, dan `CartController`: sinkronisasi otomatis stok, HPP Owner, pesanan masuk antar tab (`refreshTrigger`), refresh katalog saat pembatalan pesanan, dan pull-to-refresh `NestedScrollView` daftar produk (`depth <= 1`).
+- `ProductController` & `ProductRepositoryImpl`: ketahanan timeout upload multipart (45s), normalisasi URL publik R2 via `R2UrlHelper`, serta 1x auto-refresh JWT saat HTTP 401 pada operasi CRUD/upload produk.
+
 ## [2.2.2 / Backend 1.2.1] - 2026-12-02
 
 ### Added

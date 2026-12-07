@@ -1,5 +1,6 @@
 // Controller reaktif untuk profil & informasi toko TOMUGO
 import 'package:flutter/foundation.dart';
+import '../../core/errors/app_exception.dart';
 import '../../data/models/store_model.dart';
 import '../../data/repositories/store_repository_impl.dart';
 import '../../domain/repositories/store_repository.dart';
@@ -82,11 +83,29 @@ class StoreController extends ChangeNotifier {
         logoUrl: logoUrl ?? _store.logoUrl,
       );
 
-      final token = AuthController().accessToken;
-      final result = await _repository.updateStoreInfo(
-        store: updatedModel,
-        token: token,
-      );
+      final auth = AuthController();
+      StoreModel result;
+      try {
+        result = await _repository.updateStoreInfo(
+          store: updatedModel,
+          token: auth.accessToken,
+        );
+      } on ClientException catch (e) {
+        if (e.statusCode == 401) {
+          final refreshed = await auth.refreshSession();
+          final newToken = auth.accessToken?.trim();
+          if (refreshed.isSuccess && newToken != null && newToken.isNotEmpty) {
+            result = await _repository.updateStoreInfo(
+              store: updatedModel,
+              token: newToken,
+            );
+          } else {
+            rethrow;
+          }
+        } else {
+          rethrow;
+        }
+      }
 
       _store = result;
       _errorMessage = null;

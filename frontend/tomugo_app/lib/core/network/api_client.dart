@@ -45,7 +45,7 @@ abstract class ApiClient {
 
 /// Implementasi klien API berbasis package http
 class HttpApiClient implements ApiClient {
-  static const Duration _defaultTimeout = Duration(seconds: 15);
+  static const Duration _defaultTimeout = Duration(seconds: 25);
 
   final http.Client _client;
   final String _baseUrl;

@@ -34,6 +34,7 @@ class _EditProductPageState extends State<EditProductPage> {
   late final TextEditingController _stockController;
 
   bool _isSaved = false;
+  bool _hasUserEditedImage = false;
   late ProductModel _currentProduct;
   String? _selectedImagePath;
   PickedProductImage? _pendingGalleryImage;
@@ -80,8 +81,13 @@ class _EditProductPageState extends State<EditProductPage> {
     final remote =
         await ProductController().refreshProductById(widget.product.id);
     if (!mounted || remote == null) return;
-    // Jangan menimpa pilihan galeri yang sedang dipilih pengguna
-    if (_pendingGalleryImage != null || _isUploadingImage || _isSaving) return;
+    // Jangan menimpa pilihan foto yang sudah diubah atau sedang dipilih pengguna
+    if (_hasUserEditedImage ||
+        _pendingGalleryImage != null ||
+        _isUploadingImage ||
+        _isSaving) {
+      return;
+    }
 
     setState(() {
       _currentProduct = remote;
@@ -230,6 +236,7 @@ class _EditProductPageState extends State<EditProductPage> {
         _uploadedGalleryUrl = null;
         _uploadError = null;
         _uploadProgress = null;
+        _hasUserEditedImage = false;
         _isSaving = false;
         _isSaved = true;
       });
@@ -376,6 +383,7 @@ class _EditProductPageState extends State<EditProductPage> {
                                 : _ensureGalleryImageUploaded,
                             onImageChanged: (newPath) {
                               setState(() {
+                                _hasUserEditedImage = true;
                                 _selectedImagePath = newPath;
                                 _pendingGalleryImage = null;
                                 _uploadedGalleryUrl = null;
@@ -385,6 +393,7 @@ class _EditProductPageState extends State<EditProductPage> {
                             },
                             onGalleryImageSelected: (picked) {
                               setState(() {
+                                _hasUserEditedImage = true;
                                 _pendingGalleryImage = picked;
                                 _uploadedGalleryUrl = null;
                                 _uploadError = null;

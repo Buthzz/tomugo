@@ -129,6 +129,25 @@ class ProductController extends ChangeNotifier {
     return getProductById(id);
   }
 
+  /// Menjalankan operasi CRUD/upload terautentikasi dengan 1x auto-refresh sesi bila JWT kedaluwarsa (HTTP 401).
+  Future<T> _runWithFreshToken<T>(
+    Future<T> Function(String? token) action,
+  ) async {
+    final auth = AuthController();
+    try {
+      return await action(auth.accessToken);
+    } on ClientException catch (e) {
+      if (e.statusCode == 401) {
+        final refreshed = await auth.refreshSession();
+        final newToken = auth.accessToken?.trim();
+        if (refreshed.isSuccess && newToken != null && newToken.isNotEmpty) {
+          return await action(newToken);
+        }
+      }
+      rethrow;
+    }
+  }
+
   /// Mengunggah foto produk dari galeri ke backend API & Cloudflare R2 (TMG-135).
   /// Dilindungi guard RBAC fail-closed (hanya Pemilik Toko) dan tidak pernah membuat URL palsu.
   Future<String> uploadProductImage({
@@ -145,19 +164,21 @@ class ProductController extends ChangeNotifier {
       );
     }
 
-    final token = auth.accessToken;
-    return _repository.uploadProductImage(
-      fileBytes: fileBytes,
-      filename: filename,
-      token: token,
-      onProgress: onProgress,
+    return _runWithFreshToken(
+      (token) => _repository.uploadProductImage(
+        fileBytes: fileBytes,
+        filename: filename,
+        token: token,
+        onProgress: onProgress,
+      ),
     );
   }
 
   /// Menyegarkan detail satu produk dari backend API agar data terbaru (termasuk image_url) selalu sinkron.
   Future<ProductModel?> refreshProductById(String id) async {
-    final token = AuthController().accessToken;
-    final remote = await _repository.getProductById(id, token: token);
+    final remote = await _runWithFreshToken(
+      (token) => _repository.getProductById(id, token: token),
+    );
     if (remote != null) {
       final idx = _products.indexWhere((p) => p.id == id);
       if (idx != -1) {
@@ -181,7 +202,9 @@ class ProductController extends ChangeNotifier {
     final hasSession = token != null && token.trim().isNotEmpty;
 
     if (hasSession || requireRemoteSuccess) {
-      final created = await _repository.createProduct(product, token: token);
+      final created = await _runWithFreshToken(
+        (freshToken) => _repository.createProduct(product, token: freshToken),
+      );
       _products.removeWhere((p) => p.id == product.id || p.id == created.id);
       _products.insert(0, created);
       _isFromApi = true;
@@ -205,8 +228,10 @@ class ProductController extends ChangeNotifier {
     final hasSession = token != null && token.trim().isNotEmpty;
 
     if (hasSession || requireRemoteSuccess) {
-      final updated =
-          await _repository.updateProduct(updatedProduct, token: token);
+      final updated = await _runWithFreshToken(
+        (freshToken) =>
+            _repository.updateProduct(updatedProduct, token: freshToken),
+      );
       final idx = _products.indexWhere((p) => p.id == updatedProduct.id);
       if (idx != -1) {
         _products[idx] = updated;
@@ -233,25 +258,30 @@ class ProductController extends ChangeNotifier {
     final hasSession = token != null && token.trim().isNotEmpty;
     final idx = _products.indexWhere((p) => p.id == id);
     final removedProduct = idx != -1 ? _products.removeAt(idx) : null;
+    _errorMessage = null;
     notifyListeners();
 
     try {
-      final deletedRemote = await _repository.deleteProduct(id, token: token);
+      final deletedRemote = await _runWithFreshToken(
+        (freshToken) => _repository.deleteProduct(id, token: freshToken),
+      );
       if (hasSession && !deletedRemote) {
+        _errorMessage = 'Server menolak penghapusan barang.';
         if (removedProduct != null) {
           _products.insert(idx.clamp(0, _products.length), removedProduct);
-          notifyListeners();
         }
+        notifyListeners();
         return false;
       }
       return true;
     } catch (e) {
       debugPrint('Gagal menghapus produk dari backend API: $e');
       if (hasSession) {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
         if (removedProduct != null) {
           _products.insert(idx.clamp(0, _products.length), removedProduct);
-          notifyListeners();
         }
+        notifyListeners();
         return false;
       }
       return true;
@@ -294,7 +324,12 @@ class ProductController extends ChangeNotifier {
       List<ProductModel> items = [];
       if (canAccessAdminProducts) {
         try {
-          items = await _repository.getProducts(limit: 150, token: token);
+          items = await _runWithFreshToken(
+            (freshToken) => _repository.getProducts(
+              limit: 150,
+              token: freshToken,
+            ),
+          );
         } on ClientException catch (e) {
           if (e.statusCode == 401 || e.statusCode == 403) {
             items = await _repository.getCatalogProducts(limit: 150);

@@ -59,7 +59,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final store = _storeController.store;
     final storeName =
         store.name.trim().isNotEmpty ? store.name.trim() : 'Toko Muttoyah';
-    final storeAddress = store.address.trim();
+    final storeAddress = store.displayAddress;
     return storeAddress.isNotEmpty ? '$storeName · $storeAddress' : storeName;
   }
 
@@ -1058,9 +1058,7 @@ class _ProfilePageState extends State<ProfilePage> {
           final storeName = store.name.trim().isNotEmpty
               ? store.name.trim()
               : 'Toko Muttoyah';
-          final storeAddress = store.address.trim().isNotEmpty
-              ? store.address.trim()
-              : 'Alamat toko belum tersedia.';
+          final storeAddress = store.displayAddress;
           final storePhone =
               store.phone.trim().isNotEmpty ? store.phone.trim() : '-';
           final storeHours = store.operatingHours.trim().isNotEmpty

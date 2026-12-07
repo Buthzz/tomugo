@@ -216,7 +216,7 @@ func TestUserService_CashierCRUD(t *testing.T) {
 	repo.users[ownerID] = &entity.User{
 		ID:       ownerID,
 		Email:    "owner@tomugo.com",
-		Name:     "Fajar Owner",
+		Name:     "Owner Toko",
 		Role:     entity.RolePemilik,
 		IsActive: true,
 	}

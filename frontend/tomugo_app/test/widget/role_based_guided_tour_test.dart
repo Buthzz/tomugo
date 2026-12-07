@@ -594,7 +594,7 @@ void main() {
     );
 
     testWidgets(
-      '11. Owner dapat membuka kembali Panduan Penggunaan dari halaman Pengaturan (OwnerCashierSettingsPage)',
+      '11. Owner tidak melihat tombol Panduan duplikat di Pengaturan & dapat memutar ulang dari halaman Profil',
       (tester) async {
         configureViewport(tester);
         authController.setCurrentUser(const AuthUser(
@@ -615,14 +615,24 @@ void main() {
         await tester.pumpAndSettle();
         expect(tourController.isActive, isFalse);
 
-        // Buka Pengaturan Owner via tombol ikon Pengaturan
+        // Buka Pengaturan Owner -> tombol Panduan Penggunaan tidak duplikat di Pengaturan
         await tester.tap(find.byTooltip('Pengaturan').first);
         await tester.pumpAndSettle();
 
-        final settingsReplayTile =
-            find.byKey(const ValueKey('settings_guided_tour_tile'));
-        await tester.ensureVisible(settingsReplayTile);
-        await tester.tap(settingsReplayTile);
+        expect(
+          find.byKey(const ValueKey('settings_guided_tour_tile')),
+          findsNothing,
+        );
+        await tester.tap(find.byIcon(Icons.arrow_back));
+        await tester.pumpAndSettle();
+
+        // Buka Panduan Penggunaan dari tab Profil Pemilik Toko
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        final profileReplay =
+            find.byKey(const ValueKey('profile_guided_tour_tile'));
+        await tester.scrollUntilVisible(profileReplay, 120);
+        await tester.tap(profileReplay);
         await tester.pumpAndSettle();
 
         expect(tourController.isActive, isTrue);
